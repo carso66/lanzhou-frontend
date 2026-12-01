@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第七篇随堂闯关自测（容器运维与架构选型 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --red: #8f3520; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: #2a2418; font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8f3520; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: #2a2418; cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: #1f5c50; background: #eff7f5; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第七篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_Nodejs框架与数据库中间件组合选型决策器.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/24">返回 PPT 第 24 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">可观测运维、Docker 编排与全景架构选型 · 第七篇综合检验</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · 启动期配置校验',
+        q: '为什么在 NestJS 中推荐配合 Joi / Zod 对环境变量做启动期强校验，而不是直接在使用处读取 process.env？',
+        opts: [
+          'A. 为了让数据库运行速度翻倍',
+          'B. 遵循 Fail-Fast 原则，缺漏密钥或端口类型错误时在启动瞬间直接报错退出，防止上线后半途异常',
+          'C. 因为 Node.js 20 已经移除 process.env 对象',
+          'D. 可以省略所有环境变量文件'
+        ],
+        ans: 1,
+        why: '启动期校验能阻断带病容器接管流量，避免 JWT 密钥缺失等问题直到深夜业务触发时才暴露。',
+        lab: '../slides/index.html#/2'
+      },
+      {
+        tag: 'Q02 · 链路追踪与 Pino 日志',
+        q: '在多个并发请求同时执行异步数据库查询时，如何在不修改中间各层方法参数的前提下为日志自动注入各自专属的 traceId？',
+        opts: [
+          'A. 把 traceId 存进全局单例变量 global.currentTraceId 中',
+          'B. 使用 Node.js 原生 AsyncLocalStorage 在请求入口调用 run() 绑定异步上下文',
+          'C. 让每个请求暂停等待上一条请求写完磁盘再继续',
+          'D. 只用 console.log 拼接当前时间戳'
+        ],
+        ans: 1,
+        why: '全局变量会被并发请求互相覆盖；AsyncLocalStorage 在异步调用链间自动隔离并延续存储上下文。',
+        lab: '01_AsyncLocalStorage全链路traceId日志追踪排障模拟器.html'
+      },
+      {
+        tag: 'Q03 · 存活与就绪探针',
+        q: '在 @nestjs/terminus 设计中，/health（存活探针）与 /ready（就绪探针）最核心的职责分工是？',
+        opts: [
+          'A. 两者完全一致，都只需返回字符串 ok',
+          'B. /health 仅判断自身进程是否存活；/ready 检测 MySQL/Redis/MQ 等依赖连通，失败则返回 503 摘流',
+          'C. /ready 只在开发模式调用，上线后关闭',
+          'D. /health 用于清空数据库缓存'
+        ],
+        ans: 1,
+        why: '区分存活与就绪可防止外部中间件短暂抖动导致容器被无意义反复重启，同时保证未就绪实例不接入流量。',
+        lab: '../slides/index.html#/6'
+      },
+      {
+        tag: 'Q04 · 安全响应头与 CORS',
+        q: 'StarMall 需支持携带凭证（credentials: true）的跨域请求，CORS 白名单应当如何配置？',
+        opts: [
+          'A. 设置 origin: "*" 放行全网域名',
+          'B. 动态原样反射客户端发来的任意 Origin 请求头',
+          'C. 在 origin 回调函数中严格比对官方域名白名单（如 mall.starmall.com），未命中直接拒绝',
+          'D. 只开启 Helmet 即可完全替代 CORS'
+        ],
+        ans: 2,
+        why: '携带 Cookie 或认证凭证时，不能放任通配符或任意 Origin 反射，必须严格校验受信任的域名白名单。',
+        lab: '04_敏感字段脱敏与后端8项安全漏洞体检室.html'
+      },
+      {
+        tag: 'Q05 · 响应字段脱敏防泄漏',
+        q: '为了从出口统一杜绝控制器直接返回包含 passwordHash、twoFactorSecret 的用户记录，应采取什么机制？',
+        opts: [
+          'A. 依赖每位开发者在返回前手工写 delete user.passwordHash',
+          'B. 全局注册 ClassSerializerInterceptor 并在响应实体敏感属性上标注 @Exclude()',
+          'C. 把密码字段以明文存进浏览器 localStorage',
+          'D. 将接口请求方法全部改为 DELETE'
+        ],
+        ans: 1,
+        why: '全局序列化拦截器配合 @Exclude() 与查询层 select 裁剪，可避免人工漏删敏感字段的风险。',
+        lab: '04_敏感字段脱敏与后端8项安全漏洞体检室.html'
+      },
+      {
+        tag: 'Q06 · PM2 Cluster 多核状态',
+        q: '使用 PM2 Cluster 模式开启多核多进程后，下列哪项状态依然可以安全保存在 Node 进程内存变量 Map 中？',
+        opts: [
+          'A. 用户登录 JWT 强制下线黑名单',
+          'B. 分布式锁与接口防刷限流计数器',
+          'C. 只读的静态配置字典（不随单次请求修改且各实例一致）',
+          'D. 秒杀商品实时可售库存计数'
+        ],
+        ans: 2,
+        why: 'Cluster 各 Worker 进程内存互不共享，任何动态会话、锁与限流状态都必须外置至 Redis 统一维护。',
+        lab: '../slides/index.html#/11'
+      },
+      {
+        tag: 'Q07 · SIGTERM 优雅停机',
+        q: '滚动发版收到 SIGTERM 信号执行优雅停机时，正确的执行先后顺序是？',
+        opts: [
+          'A. 立即断开 Prisma 与 Redis 连接 → 再处理完剩余请求 → 退出进程',
+          'B. 停止接新请求并置 /ready 为 503 → 等待在途事务完成 → 顺序关闭 MQ/Prisma/Redis → 退出',
+          'C. 直接发送 SIGKILL（kill -9）加速容器重启',
+          'D. 忽略 SIGTERM 直到人工登录服务器关闭'
+        ],
+        ans: 1,
+        why: '先摘流排空在途请求，再释放数据库和消息队列连接，能保证发版零 502 与零半截脏数据。',
+        lab: '02_暴力强杀丢单坏账vs_SIGTERM优雅停机排空连接对比台.html'
+      },
+      {
+        tag: 'Q08 · Dockerfile 多阶段瘦身',
+        q: '使用 Docker Multi-stage 多阶段构建部署 NestJS 项目的主要收益是什么？',
+        opts: [
+          'A. 可以省略编写 package.json',
+          'B. 运行阶段仅保留 dist 编译产物与生产依赖（约 150MB）并切换非 root 用户，大幅减小体积与攻击面',
+          'C. 让单核 Node 自动变成多线程共享内存',
+          'D. 自动把 TypeScript 源码上传到公网'
+        ],
+        ans: 1,
+        why: '多阶段构建剥离了编译器、源码和 devDependencies，结合 Alpine 与 USER node 兼顾镜像体积与安全。',
+        lab: '../slides/index.html#/15'
+      },
+      {
+        tag: 'Q09 · Compose 容器编排与网络',
+        q: '在 Docker Compose 编排集群中，api 容器报错 ECONNREFUSED 127.0.0.1:3306 或抢跑启动连不上库，正确的修复组合是？',
+        opts: [
+          'A. 把数据库端口改用 localhost 并在代码里死循环睡眠 1 小时',
+          'B. 同网桥内改用服务名 mysql:3306 访问，并为 MySQL 配置 healthcheck 配合 service_healthy 依赖',
+          'C. 把 MySQL 装进 api 同一个容器内',
+          'D. 关闭防火墙并把数据库密码清空'
+        ],
+        ans: 1,
+        why: '容器内 127.0.0.1 指向自身而非隔壁容器；必须使用服务名 DNS，并依赖 healthcheck 确保数据库初始化完毕。',
+        lab: '03_DockerCompose多容器网络拓扑与healthcheck编排沙盒.html'
+      },
+      {
+        tag: 'Q10 · 测试与技术选型矩阵',
+        q: '关于自动化测试与中间件选型，下列哪项判断符合企业级工程最佳实践？',
+        opts: [
+          'A. 单元测试只需用真实线上数据库测试，无需 Mock',
+          'B. 无论什么业务，都强行把订单、图片日志和缓存全部塞进 MongoDB 一个库',
+          'C. Jest 单测用 IoC Mock 依赖保快速反馈 + Supertest E2E 测切面主链路；订单归 MySQL/PG，缓存锁归 Redis，跨语言延迟队列可选 RabbitMQ',
+          'D. Express 是唯一可用的 Node.js Web 框架'
+        ],
+        ans: 2,
+        why: '单测与 E2E 测试各司其职；存储与框架选型应依据事务一致性、吞吐规模与团队边界理性组合。',
+        lab: '05_Nodejs框架与数据库中间件组合选型决策器.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      const ok = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('okNum').textContent = ok;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

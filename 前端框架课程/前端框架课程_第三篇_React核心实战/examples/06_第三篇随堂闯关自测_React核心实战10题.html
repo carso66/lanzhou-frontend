@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第三篇随堂闯关自测（React 核心实战 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+
+    .score-bar {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px;
+      margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      position: sticky; top: 64px; z-index: 10; box-shadow: 0 4px 16px rgba(60,45,20,0.05);
+    }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn {
+      text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none;
+      background: var(--surface); border-left: 4px solid var(--accent);
+    }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第三篇 React 核心实战随堂闯关（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_React思路完整实战_星选优品一体化交易台.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/26">返回 PPT 第 26 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">紧扣第三篇 27 页 React 核心原理与 StarMall 实战</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · 函数组件与 JSX',
+        q: '写好一个商品卡片组件 function skuCard() 并在首页写 <skuCard />，界面却渲染空白，最可能的原因是？',
+        opts: [
+          'A. React 规定自定义组件名必须首字母大写，否则会被当成原生 HTML 标签忽略',
+          'B. 组件必须写 class 才允许显示',
+          'C. JSX 里不允许出现中文标题',
+          'D. 没有引入 jQuery'
+        ],
+        ans: 0,
+        why: '小写标签（如 <div>、<skuCard>）会被转译成普通 DOM 字符串标签；必须写成大写的 SkuCard 才会被 React 当成自定义函数执行。',
+        lab: '../slides/index.html#/2'
+      },
+      {
+        tag: 'Q02 · JSX 语法规则与插槽',
+        q: '通用弹窗外壳 Modal({ title, children }) 想既能包裹 LoginForm 又能包裹 CouponList，下列 JSX 写法哪个最合规？',
+        opts: [
+          'A. <Modal class="box"><LoginForm></Modal>',
+          'B. <Modal title="登录"><LoginForm /></Modal>',
+          'C. <Modal>{ if (show) { <LoginForm /> } }</Modal>',
+          'D. <Modal><h1>标题</h1><LoginForm /></Modal> 里不包根标签当返回值'
+        ],
+        ans: 1,
+        why: 'B 正确闭合单标签且利用了 children 插槽；A 错在 class 未用 className 且未闭合；C 错在 {} 内直接写 if 语句。',
+        lab: '01_JSX规则与组件插槽_星选商品卡实验室.html'
+      },
+      {
+        tag: 'Q03 · State 快照与函数式更新',
+        q: '假设当前商品件数 qty 为 1，点击「加 2 件」按钮时连写两行 setQty(qty + 1); setQty(qty + 1); 最后屏幕显示几件？',
+        opts: [
+          'A. 3 件，因为调用了两次加 1',
+          'B. 2 件，因为同一次渲染里 qty 快照固定是 1，两次都在算 1+1；改写 setQty(q => q + 1) 才会变成 3',
+          'C. 1 件，完全报错不执行',
+          'D. 4 件，自动翻倍'
+        ],
+        ans: 1,
+        why: '同一轮事件内 State 就像定格快照不会当场变动；连续基于上次值递增必须传箭头函数 prev => prev + 1。',
+        lab: '../slides/index.html#/7'
+      },
+      {
+        tag: 'Q04 · 不可变数据原则',
+        q: '往购物车数组追加新商品时，执行 cart.push(sku); setCart(cart); 界面没有更新的原因是？',
+        opts: [
+          'A. React 禁止购物车超过 5 件商品',
+          'B. React 使用 Object.is 浅比引用地址，push 改原数组导致新旧地址相同，被直接跳过重绘',
+          'C. push 方法已被浏览器废弃',
+          'D. 必须整页刷新 window.location.reload()'
+        ],
+        ans: 1,
+        why: '必须通过 [...cart, sku] 生成新数组引用，让 Object.is 检查出地址变更才触发刷新。',
+        lab: '02_useState不可变更新_购物车增删改排错台.html'
+      },
+      {
+        tag: 'Q05 · Hook 两条基本规则',
+        q: '下列哪段代码违反了 React Hook 的核心调用规则，会导致状态彻底串座报错？',
+        opts: [
+          'A. 在组件函数最顶层连续写两个 useState',
+          'B. 把 useState 放进 if (isVip) { ... } 条件分支里面',
+          'C. 在自定义函数 useCart() 里面调用 useState',
+          'D. 在事件函数里调用 setCart(...)'
+        ],
+        ans: 1,
+        why: 'React 严格依靠每次渲染 Hook 的调用顺序表来匹配状态，绝对不能将 Hook 放进 if 条件或 for 循环里。',
+        lab: '../slides/index.html#/10'
+      },
+      {
+        tag: 'Q06 · 条件渲染 0 陷阱',
+        q: '当购物车为空（cart.length 为 0）时，写 {cart.length && <CartBadge />} 会出现什么意外结果？',
+        opts: [
+          'A. 什么都不显示',
+          'B. 画面上多印出一个阿拉伯数字 0',
+          'C. 整个页面直接白屏崩溃',
+          'D. 显示字符串 "false"'
+        ],
+        ans: 1,
+        why: '0 && JSX 表达式的返回值就是数字 0，React 会把数字 0 渲染成文本。应写成 {cart.length > 0 && <CartBadge />}。',
+        lab: '../slides/index.html#/11'
+      },
+      {
+        tag: 'Q07 · 列表 Key 错位',
+        q: '在购物车给第一行耳机填好备注后，顶部插入一件新秒杀商品，却发现备注文字贴到了新秒杀商品身上，原因是什么？',
+        opts: [
+          'A. 列表渲染时错误地写了 key={index}，新商品抢走了 key=0 的旧输入框节点',
+          'B. 输入框写成了只读属性',
+          'C. CSS 样式错位覆盖',
+          'D. 没有写 useMemo'
+        ],
+        ans: 0,
+        why: '顶部插入或删除行会使下标 index 重新漂移，必须用业务上稳定唯一的 item.skuId 当作 key。',
+        lab: '03_列表Key陷阱演示_购物车备注错位现场.html'
+      },
+      {
+        tag: 'Q08 · useEffect 依赖数组与清理',
+        q: '用户在商品详情页快速从 /item/8848（慢接口）切到 /item/9021（快接口），防止旧响应反过来盖掉新页面的标准做法是？',
+        opts: [
+          'A. 不传依赖数组让页面无限发请求',
+          'B. 依赖数组写 [skuId]，并在 cleanup 返回函数里将局部标志 cancelled 置为 true 作废旧响应',
+          'C. 把 fetch 写在组件最外层而不放 useEffect 里',
+          'D. 禁止用户连续点击商品'
+        ],
+        ans: 1,
+        why: '依赖变化触发新请求前，React 会先运行上一轮的清理函数，把旧请求对应的 cancelled 改为 true 丢弃过期数据。',
+        lab: '04_useEffect生命周期与清理_秒杀倒计时与拉取防串台.html'
+      },
+      {
+        tag: 'Q09 · 克制滥用 useEffect',
+        q: '想要根据当前购物车 cart 列表实时算出实付金额 totalPay，下面哪种 React 写法最地道高效？',
+        opts: [
+          'A. 新建一个 totalPay 的 useState，再写个 useEffect 监听 cart 去 setTotalPay',
+          'B. 不设多余 State 也不写 useEffect，直接在组件渲染逻辑里写 const totalPay = calcPay(cart) 现场派生',
+          'C. 用 setInterval 每 100 毫秒轮询算一遍',
+          'D. 每次改动用 document.getElementById 手改金额文本'
+        ],
+        ans: 1,
+        why: '能由现有 State 计算出的数值直接渲染时现算即可，用 useEffect 同步反而多出一次多余渲染与维护风险。',
+        lab: '../slides/index.html#/19'
+      },
+      {
+        tag: 'Q10 · 事件绑定高频误区',
+        q: '删除商品按钮写成 <button onClick={removeItem(item.skuId)}>删除</button>，一打开页面刚渲染商品就被删光甚至报错死循环，原因是什么？',
+        opts: [
+          'A. onClick 后面直接加括号会在组件渲染那一刻立即执行 removeItem，而不是传回调函数等待点击',
+          'B. skuId 必须是字符串',
+          'C. button 标签在 React 里不能绑定点击事件',
+          'D. 因为没有给 button 加上 key'
+        ],
+        ans: 0,
+        why: '事件属性期待的是函数本身，应写 onClick={() => removeItem(item.skuId)}，点击时才调用。',
+        lab: '../slides/index.html#/24'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => { state.picked = {}; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    render();
+  </script>
+</body>
+</html>

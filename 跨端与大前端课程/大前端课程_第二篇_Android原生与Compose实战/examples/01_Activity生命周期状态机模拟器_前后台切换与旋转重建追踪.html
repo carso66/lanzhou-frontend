@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：Activity 生命周期状态机模拟器（前后台切换与旋转重建追踪）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.55;
+    }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 12px 24px;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      text-decoration: none; border: 1px solid var(--border);
+      color: var(--ink-soft); background: var(--bg); transition: all 0.15s;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      font-weight: 700; font-size: 13px; margin: 4px 6px 4px 0; transition: all 0.15s;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-g { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-g:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-warn { background: var(--gold-soft); border-color: var(--gold); color: #8b5114; }
+    .btn-warn:hover:not(:disabled) { background: #d88a3a; border-color: #d88a3a; color: #fff; }
+    .state-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+    .st-node {
+      padding: 10px 8px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--bg); text-align: center; font-size: 13px; font-weight: 700;
+    }
+    .st-node.active {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+      box-shadow: 0 4px 12px rgba(45,125,110,0.16);
+    }
+    .st-node.dead { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+    .phone-sim {
+      border: 2px solid var(--border); border-radius: 14px; padding: 14px;
+      background: var(--surface); margin-top: 10px; transition: all 0.2s;
+    }
+    .phone-sim.land { border-color: var(--gold); background: var(--gold-soft); }
+    .var-row {
+      display: flex; justify-content: space-between; padding: 8px 12px;
+      border-radius: 8px; background: var(--card); border: 1px solid var(--border);
+      margin-top: 8px; font-size: 13.5px;
+    }
+    .log-list {
+      max-height: 220px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; background: var(--bg);
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+    }
+    .log-item { padding: 4px 6px; border-bottom: 1px dashed var(--border); }
+    pre.code {
+      margin: 10px 0 0; padding: 13px; border-radius: 10px;
+      background: var(--walnut); color: #f4f1e8;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+      line-height: 1.5; overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· Activity 生命周期状态机模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/5">返回 PPT 第 05 页</a>
+      <a class="nav-btn" href="02_Kotlin空安全与协程线程调度台_Main主线程防ANR演练.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Activity 生命周期回调追踪：前后台切换与屏幕旋转重建</h1>
+    <p class="sub">操作下方手机行为按钮，观察回调序列以及「普通成员变量」与「ViewModel 状态」在转屏销毁重建时的本质区别。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px">📱 1. 触发系统与用户操作</h3>
+        <div id="actionBtns"></div>
+
+        <div class="state-grid" id="stateGrid"></div>
+
+        <div id="phoneBox" class="phone-sim">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong id="orientLabel">竖屏模式（Instance #1）</strong>
+            <button id="addQtyBtn" class="btn btn-g" style="margin:0">+1 勾选商品数量</button>
+          </div>
+          <div class="var-row">
+            <span>❌ 普通字段 <code>var selectedQty</code>（随 Activity 销毁清空）</span>
+            <strong id="plainQty" style="color:var(--red)">1 件</strong>
+          </div>
+          <div class="var-row">
+            <span>✅ <code>ViewModel</code> 托管数量（跨越配置变更存活）</span>
+            <strong id="vmQty" style="color:var(--accent)">1 件</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">📜 2. 生命周期回调实时日志</h3>
+        <div id="logBox" class="log-list"></div>
+
+        <h4 style="margin:14px 0 6px;font-size:14px">📄 Kotlin 原生生命周期与 ViewModel 对照</h4>
+        <pre class="code">class SkuDetailActivity : ComponentActivity() {
+  private var selectedQty = 1 // 旋转重建后将重置为 1
+  private val vm: ShopViewModel by viewModels() // 跨旋转存活
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    Log.d("Lifecycle", "onCreate -> 初始化视图并连接 ViewModel")
+  }
+  override fun onPause() { super.onPause(); /* 失去焦点暂停动画 */ }
+  override fun onDestroy() { super.onDestroy(); /* 页面销毁或旋转重建 */ }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STATES = ['Created', 'Started', 'Resumed', 'Paused', 'Stopped', 'Destroyed'];
+    const sim = {
+      state: 'Resumed',
+      instanceId: 1,
+      landscape: false,
+      plainQty: 1,
+      vmQty: 1,
+      logs: ['[Instance #1] onCreate() -> 初始化视图', '[Instance #1] onStart() -> 页面可见',
+        '[Instance #1] onResume() -> 进入前台可交互']
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function pushLog(msg) {
+      sim.logs.unshift(`[Instance #${sim.instanceId}] ${msg}`);
+      if (sim.logs.length > 24) sim.logs.pop();
+    }
+
+    function act(type) {
+      if (type === 'dialog' && sim.state === 'Resumed') {
+        sim.state = 'Paused';
+        pushLog('onPause() -> 弹出半透明权限/分享弹窗，失去焦点但仍可见');
+      } else if (type === 'resume' && (sim.state === 'Paused' || sim.state === 'Stopped')) {
+        if (sim.state === 'Stopped') pushLog('onRestart() -> 从后台返回准备重启');
+        if (sim.state === 'Stopped') pushLog('onStart() -> 重新变为可见');
+        sim.state = 'Resumed';
+        pushLog('onResume() -> 恢复前台交互');
+      } else if (type === 'home' && (sim.state === 'Resumed' || sim.state === 'Paused')) {
+        if (sim.state === 'Resumed') pushLog('onPause() -> 失去前台焦点');
+        sim.state = 'Stopped';
+        pushLog('onStop() -> 按 Home 切至桌面，页面完全不可见');
+      } else if (type === 'rotate' && sim.state !== 'Destroyed') {
+        if (sim.state === 'Resumed') pushLog('onPause() -> 准备旋转配置变更');
+        if (sim.state !== 'Stopped') pushLog('onStop() -> 停止旧实例显示');
+        pushLog('onDestroy() -> 销毁旧 Activity（普通变量清空）');
+        sim.instanceId += 1;
+        sim.landscape = !sim.landscape;
+        sim.plainQty = 1;
+        sim.state = 'Resumed';
+        pushLog('onCreate(savedInstanceState) -> 创建新实例（连接原 ViewModel）');
+        pushLog('onStart() -> onResume() -> 旋转后恢复交互');
+      } else if (type === 'finish' && sim.state !== 'Destroyed') {
+        if (sim.state === 'Resumed') pushLog('onPause() -> 准备关闭页面');
+        if (sim.state !== 'Stopped') pushLog('onStop() -> 退场不可见');
+        sim.state = 'Destroyed';
+        pushLog('onDestroy() -> 正常关闭退出，ViewModel 同步清理 onCleared()');
+      } else if (type === 'reopen') {
+        sim.instanceId += 1;
+        sim.state = 'Resumed';
+        sim.plainQty = 1;
+        sim.vmQty = 1;
+        pushLog('onCreate() -> onStart() -> onResume() 重新打开页面');
+      }
+      render();
+    }
+
+    function render() {
+      const alive = sim.state !== 'Destroyed';
+      const btns = [
+        { id: 'dialog', label: '💬 弹出半透明弹窗 (Pause)', en: sim.state === 'Resumed' },
+        { id: 'home', label: '🏠 按 Home 切后台 (Stop)', en: sim.state === 'Resumed' || sim.state === 'Paused' },
+        { id: 'resume', label: '↩️ 回到前台 (Resume)', en: sim.state === 'Paused' || sim.state === 'Stopped' },
+        { id: 'rotate', label: '🔄 旋转屏幕 (重建实例)', en: alive, cls: 'btn btn-warn' },
+        { id: 'finish', label: '✖️ 返回键关闭 (Destroy)', en: alive },
+        { id: 'reopen', label: '🚀 重新打开页面', en: !alive, cls: 'btn btn-g' }
+      ];
+      document.getElementById('actionBtns').innerHTML = btns.map(b => {
+        const cls = b.cls || 'btn';
+        const dis = b.en ? '' : 'disabled';
+        return `<button class="${cls}" ${dis} onclick="act('${b.id}')">${esc(b.label)}</button>`;
+      }).join('');
+
+      document.getElementById('stateGrid').innerHTML = STATES.map(st => {
+        let cls = 'st-node';
+        if (st === sim.state) cls += (st === 'Destroyed' ? ' dead' : ' active');
+        return `<div class="${cls}">${esc(st)}</div>`;
+      }).join('');
+
+      const pb = document.getElementById('phoneBox');
+      pb.className = 'phone-sim' + (sim.landscape ? ' land' : '');
+      const dir = sim.landscape ? '横屏模式' : '竖屏模式';
+      document.getElementById('orientLabel').textContent = `${dir}（Instance #${sim.instanceId} · ${sim.state}）`;
+      document.getElementById('addQtyBtn').disabled = sim.state !== 'Resumed';
+      document.getElementById('plainQty').textContent = `${sim.plainQty} 件`;
+      document.getElementById('vmQty').textContent = `${sim.vmQty} 件`;
+      document.getElementById('logBox').innerHTML = sim.logs.map(l => `<div class="log-item">${esc(l)}</div>`).join('');
+    }
+
+    document.getElementById('addQtyBtn').addEventListener('click', () => {
+      if (sim.state !== 'Resumed') return;
+      sim.plainQty += 1;
+      sim.vmQty += 1;
+      render();
+    });
+    window.act = act;
+    render();
+  </script>
+</body>
+</html>

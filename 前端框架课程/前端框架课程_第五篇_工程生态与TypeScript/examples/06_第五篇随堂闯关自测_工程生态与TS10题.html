@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第五篇随堂闯关自测（工程生态与 TypeScript 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第五篇工程生态与 TS 随堂闯关（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_中大型工程全景沙盒_登录Token与全局购物车联动.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/28">返回 PPT 第 28 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">紧扣第五篇 28 页中大型工程生态与 TypeScript</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · 全局状态仓作用',
+        q: '为什么组件嵌套超过四五层后，不推荐一层层往下透传 Props，而要改用 Zustand 或 Pinia？',
+        opts: [
+          'A. 避免无关的中间层组件被迫透传无关属性，且支持按需选择字段订阅减少无效重绘',
+          'B. 因为 React 不允许传超过 3 层的 Props',
+          'C. 状态仓可以自动帮后端连接数据库',
+          'D. 用了状态仓就不需要写组件了'
+        ],
+        ans: 0,
+        why: '全局 Store 把跨页共享数据请出组件树，组件直连读取自己需要的字段，改一处不牵连沿途外壳。',
+        lab: '01_全局状态仓模拟器_告别Props五层透传.html'
+      },
+      {
+        tag: 'Q02 · 状态存放边界',
+        q: '在星选商城里，下面哪项数据最不应该放进全局 Store，而应该留在组件局部 State？',
+        opts: [
+          'A. 当前登录用户的 VIP 等级与 Token',
+          'B. 全站购物车已加购商品列表',
+          'C. 某一个「商品详情规格弹窗」当前是否处于打开状态',
+          'D. 当前站点的中英文语言切换'
+        ],
+        ans: 2,
+        why: '关闭组件或跳去别页后即废弃的临时开关应当留在组件内部，避免全局仓库堆满脏状态。',
+        lab: '../slides/index.html#/6'
+      },
+      {
+        tag: 'Q03 · UI 组件库主题定制',
+        q: '想把引入的 Ant Design / Element Plus 按钮从默认蓝色统一改造成「星选松绿 #2d7d6e」，最推荐怎么做？',
+        opts: [
+          'A. 到处手写 !important 强行覆盖所有按钮 class',
+          'B. 在根部 ConfigProvider / 主题配置文件中统一修改 primaryColor Theme Token',
+          'C. 去 node_modules 里直接手改组件库源码',
+          'D. 不用组件库全部重新手写'
+        ],
+        ans: 1,
+        why: '通过 Theme Token 全局定制一处改动全站生效，且升级组件库不会被覆盖；直接改 node_modules 换电脑就丢。',
+        lab: '02_原子样式与主题换肤_StarMall商品卡皮肤实验室.html'
+      },
+      {
+        tag: 'Q04 · Tailwind 与样式隔离',
+        q: '为什么几百个页面都写满 flex、p-4、rounded-xl 这样的 Tailwind 原子类，最后打出来的 CSS 文件反而非常小？',
+        opts: [
+          'A. 相同的原子类名全站共用唯一 1 条底层样式规则，不会随组件增多而线性膨胀',
+          'B. Tailwind 会自动删掉所有的边距样式',
+          'C. 浏览器内置了所有 Tailwind 样式不需要下载',
+          'D. Tailwind 把样式转成了图片'
+        ],
+        ans: 0,
+        why: '原子类高度复用，无论多少组件使用 p-4，最终 CSS 中只生成一条 .p-4 规则。',
+        lab: '02_原子样式与主题换肤_StarMall商品卡皮肤实验室.html'
+      },
+      {
+        tag: 'Q05 · TypeScript 价值',
+        q: '开发时写错成 sku.pirce 而在纯 JS 下毫无提示，引入 TypeScript 后能在哪个阶段第一时间拦住？',
+        opts: [
+          'A. 仅当用户在手机端打开报错白屏时',
+          'B. 在代码编辑器里刚敲完字母那一刻画红线提示，并阻止打包通过',
+          'C. 必须部署到线上服务器运行一小时后',
+          'D. TS 不会检查拼写错误'
+        ],
+        ans: 1,
+        why: 'TS 进行编译期静态类型检查，上线打包前自动剥离所有类型标记，实现零运行成本的安全护栏。',
+        lab: '03_TypeScript静态排雷室_电商接口与价格字段体检.html'
+      },
+      {
+        tag: 'Q06 · 泛型接口定义',
+        q: '后端统一返回 { code: number; data: T }，想让查用户时 data 为 UserInfo、查商品时为 SkuItem[]，应该写哪种定义？',
+        opts: [
+          'A. interface ApiResponse<T> { code: number; data: T; }',
+          'B. interface ApiResponse { code: any; data: any; }',
+          'C. 手写 50 个完全重复的外壳 interface',
+          'D. 把所有接口返回值改名'
+        ],
+        ans: 0,
+        why: '泛型 <T> 就像类型参数占位符，传入具体模型类型即可既复用外壳又保留精确字段提示。',
+        lab: '../slides/index.html#/15'
+      },
+      {
+        tag: 'Q07 · TS 实战守则',
+        q: '下面哪种写 TypeScript 的习惯最容易彻底丧失类型防护意义，把 TS 退化成普通 JS？',
+        opts: [
+          'A. 一看到红色波浪线嫌麻烦，随手写上 : any 或 as any',
+          'B. 简单变量靠 TS 自动类型推导，外部接口边界写 interface',
+          'C. 用联合类型限定订单状态取值',
+          'D. 对可选字段使用 ?. 可选链判空'
+        ],
+        ans: 0,
+        why: 'any 会彻底关闭该变量及其下游操作的类型检查，遇到未知结构应使用 unknown 并做类型缩窄。',
+        lab: '../slides/index.html#/17'
+      },
+      {
+        tag: 'Q08 · Axios 双重拦截器',
+        q: '在 request.ts 中配置 Axios 响应拦截器捕获 HTTP 401 状态码时，下面哪个注意事项能防止死循环跳转？',
+        opts: [
+          'A. 清空失效 Token 并跳转到 /login 之前，先判断当前路径是否已经在 /login',
+          'B. 遇到 401 自动把金额乘以 0',
+          'C. 让每个组件各自拷贝一遍 window.location.href',
+          'D. 忽略 401 状态码不提示用户'
+        ],
+        ans: 0,
+        why: '如果 /login 页本身误发鉴权接口返回 401，不做路径判断会导致无限刷新死循环。',
+        lab: '04_Axios请求拦截器模拟器_Token鉴权与401自动跳登.html'
+      },
+      {
+        tag: 'Q09 · TanStack Query 服务端状态',
+        q: '使用 TanStack Query（如 useQuery({ queryKey: ["sku", id], ... })）管理接口请求相比手写 useEffect 最大的优势是？',
+        opts: [
+          'A. 自带 loading/error 状态、按 queryKey 缓存秒开以及防竞态覆盖与失败重试',
+          'B. 可以替代 TypeScript 进行语法检查',
+          'C. 会把图片自动压缩成 WebP',
+          'D. 专门用来替代 Tailwind CSS 写圆角'
+        ],
+        ans: 0,
+        why: '服务端请求缓存库专门解决接口加载态、重复请求缓存、后台静默更新和竞态问题。',
+        lab: '../slides/index.html#/22'
+      },
+      {
+        tag: 'Q10 · 多人代码规范协同',
+        q: '为了防止同事把漏加 Hook 依赖、类型错误甚至格式混乱的代码推送到 Git 主分支，正确的工程自动化防线是？',
+        opts: [
+          'A. 配置 ESLint（抓逻辑隐患）+ Prettier（统一格式）+ Husky commit 门禁自动拦截',
+          'B. 每天群里口头提醒大家注意缩进',
+          'C. 把所有代码全合并写进同一个 1 万行文件里',
+          'D. 提交前手动删除 package-lock.json'
+        ],
+        ans: 0,
+        why: '自动化工具在 git commit 前一刻对改动文件做强校验，彻底守住主干分支健康度。',
+        lab: '../slides/index.html#/23'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => { state.picked = {}; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    render();
+  </script>
+</body>
+</html>

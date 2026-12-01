@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：Cache-Aside 旁路缓存与改价删缓存一致性模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: #8f3520; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .stores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .store-box { border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface); }
+    .store-box.dirty { border-color: #8f3520; background: var(--red-soft); }
+    .store-box.clean { border-color: #2d7d6e; background: var(--accent-soft); }
+    .store-val { font-size: 26px; font-weight: 800; margin: 6px 0 2px; font-family: ui-monospace, Menlo, monospace; }
+    .step-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .step-item { padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .step-item.done { background: var(--accent-soft); border-color: rgba(45,125,110,0.35); }
+    .step-item.bad { background: var(--red-soft); border-color: rgba(143,53,32,0.4); }
+    .tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); white-space: nowrap; }
+    .log-box { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--surface); font-size: 13px; max-height: 155px; overflow-y: auto; border: 1px solid var(--border); }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .status-banner { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
+    .status-banner.ok { background: var(--accent-soft); border-left: 4px solid var(--accent); color: #1f5c50; }
+    .status-banner.warn { background: var(--red-soft); border-left: 4px solid var(--red); color: var(--red); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· Cache-Aside 旁路缓存与改价删缓存一致性模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/10">返回 PPT 第 10 页</a>
+      <a class="nav-btn" href="02_缓存穿透击穿与雪崩故障复现及三防开关演练台.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>商品改价并发时序模拟器：先删缓存 vs 先更新 MySQL</h1>
+    <p class="sub">商品 <code>sku:1001</code>（无线降噪耳机）原价 <strong>¥199</strong>，后台运营准备将其调价为 <strong>¥149</strong>。选择不同策略并推进并发步骤，观测 Redis 与 MySQL 状态是否分叉。</p>
+
+    <div id="modeTabs" class="tabs"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="stores">
+          <div id="redisBox" class="store-box">
+            <div style="font-size:12px;font-weight:800;color:var(--muted)">REDIS CACHE · starmall:sku:1001</div>
+            <div id="redisVal" class="store-val">¥199</div>
+            <div id="redisMeta" style="font-size:12.5px;color:var(--ink-soft)">TTL: 580s</div>
+          </div>
+          <div id="mysqlBox" class="store-box">
+            <div style="font-size:12px;font-weight:800;color:var(--muted)">MYSQL PRIMARY · skus.price</div>
+            <div id="mysqlVal" class="store-val">¥199</div>
+            <div id="mysqlMeta" style="font-size:12.5px;color:var(--ink-soft)">事务已提交基线</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="nextBtn" class="btn primary">▶ 推进下一步并发时序</button>
+          <button id="autoBtn" class="btn amber">⚡ 一键连续演示全过程</button>
+          <button id="resetBtn" class="btn danger">↺ 重置商品到 ¥199</button>
+        </div>
+
+        <div id="stepList" class="step-list"></div>
+        <div id="banner" class="status-banner ok"></div>
+        <div id="logBox" class="log-box"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 当前策略 Node.js + ioredis 实现代码</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">对比代码执行顺序与高并发穿插时序之间的因果关系。</p>
+        <pre id="codeView" class="code"></pre>
+        <div id="adviceBox" style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--gold-soft);border-left:4px solid var(--gold);font-size:13.5px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      delFirst: {
+        label: '1. 错误示范：先删缓存，再改 MySQL',
+        advice: '先删缓存后把 Redis 置空，在慢写库事务提交前恰好进入的读请求会回源读到旧价并回填，造成长期脏数据。',
+        steps: [
+          { who: '写线程 A', act: '执行 redis.del("starmall:sku:1001") 清空缓存', r: 'NULL (Miss)', m: '¥199', bad: false },
+          { who: '读线程 B', act: '查缓存未命中，回源 MySQL 读到未更新的旧价 ¥199', r: 'NULL (Miss)', m: '¥199', bad: false },
+          { who: '写线程 A', act: '执行 UPDATE skus SET price=149 提交新价格', r: 'NULL (Miss)', m: '¥149', bad: false },
+          { who: '读线程 B', act: '把刚才拿到的旧价 ¥199 写回 Redis 并设 600s TTL', r: '¥199 (脏数据)', m: '¥149', bad: true }
+        ],
+        code: [
+          '// ❌ 危险顺序：先删缓存再写数据库',
+          'async function badUpdatePrice(skuId, price) {',
+          '  const key = `starmall:sku:${skuId}`;',
+          '  await redis.del(key); // 1. 清空缓存露出并发窗口',
+          '  await db.query(',
+          '    "UPDATE skus SET price = ? WHERE id = ?",',
+          '    [price, skuId]',
+          '  ); // 2. 写库慢，期间读请求已将旧价回填进 Redis',
+          '}'
+        ].join('\n')
+      },
+      dbFirst: {
+        label: '2. 标准准则：先改 MySQL，再删缓存',
+        advice: 'Cache-Aside 标准准则：先把新值安全落库再淘汰缓存，读请求要么命中旧缓存极短瞬时，要么读取已提交的新库值。',
+        steps: [
+          { who: '写线程 A', act: '执行 UPDATE skus SET price=149 提交 MySQL 事务', r: '¥199', m: '¥149', bad: false },
+          { who: '读线程 B', act: '并发读取商详（若未失效短暂读到 ¥199，不回填污染）', r: '¥199', m: '¥149', bad: false },
+          { who: '写线程 A', act: '落库成功后立刻执行 redis.del("starmall:sku:1001")', r: 'NULL (Miss)', m: '¥149', bad: false },
+          { who: '读线程 C', act: '新请求未命中，从 MySQL 读出最新 ¥149 回填 Redis', r: '¥149 (一致)', m: '¥149', bad: false }
+        ],
+        code: [
+          '// ✅ Cache-Aside 标准顺序：先更新数据库，再删除缓存',
+          'async function updateSkuPrice(skuId, price) {',
+          '  await db.query(',
+          '    "UPDATE skus SET price = ? WHERE id = ?",',
+          '    [price, skuId]',
+          '  );',
+          '  await redis.del(`starmall:sku:${skuId}`);',
+          '  // 下次读请求按需回源加载最新 ¥149',
+          '}'
+        ].join('\n')
+      },
+      delayedDouble: {
+        label: '3. 读写分离兜底：先改库 + 异步延迟双删',
+        advice: '当 MySQL 开启主从同步有几百毫秒延迟时，首次删完可能被读从库回填旧值，500ms 后第二次删除可清除残留脏缓存。',
+        steps: [
+          { who: '写线程 A', act: '更新 MySQL 主库为 ¥149 并立即执行第 1 次 redis.del', r: 'NULL (Miss)', m: '¥149 (主库)', bad: false },
+          { who: '读线程 B', act: '主从同步尚差 80ms，读从库旧值 ¥199 回填 Redis', r: '¥199 (短暂脏值)', m: '¥149 (主库)', bad: true },
+          { who: '异步定时器', act: '500ms 后主从已同步，执行第 2 次延迟删除', r: 'NULL (已清理)', m: '¥149 (全同步)', bad: false },
+          { who: '读线程 C', act: '重新回源加载最新价 ¥149 并刷新 Redis 缓存', r: '¥149 (最终一致)', m: '¥149 (全同步)', bad: false }
+        ],
+        code: [
+          '// ✅ 读写分离场景：先更新主库 + 异步延迟双删',
+          'async function updateWithDoubleDel(skuId, price) {',
+          '  await db.query("UPDATE skus SET price=? WHERE id=?", [price, skuId]);',
+          '  const key = `starmall:sku:${skuId}`;',
+          '  await redis.del(key);',
+          '  setTimeout(() => {',
+          '    redis.del(key).catch((err) => enqueueRetry(key, err));',
+          '  }, 500); // 大于主从复制典型延迟窗口',
+          '}'
+        ].join('\n')
+      }
+    };
+
+    let mode = 'delFirst';
+    let stepIdx = 0;
+    let logs = [];
+    let timer = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function stopAuto() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    function resetState() {
+      stopAuto();
+      stepIdx = 0;
+      logs = ['[INIT] 商品 sku:1001 初始状态：Redis = ¥199，MySQL = ¥199。'];
+      render();
+    }
+
+    function advance() {
+      const m = MODES[mode];
+      if (stepIdx >= m.steps.length) return;
+      const st = m.steps[stepIdx];
+      stepIdx += 1;
+      logs.push(`[T${stepIdx}] ${st.who}：${st.act} -> Redis=${st.r}, MySQL=${st.m}`);
+      render();
+    }
+
+    function render() {
+      const m = MODES[mode];
+      document.getElementById('modeTabs').innerHTML = Object.entries(MODES).map(([k, v]) => {
+        const cls = 'btn' + (k === mode ? ' active' : '');
+        return `<button class="${cls}" onclick="pickMode('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      const cur = stepIdx > 0 ? m.steps[stepIdx - 1] : { r: '¥199', m: '¥199', bad: false };
+      document.getElementById('redisVal').textContent = cur.r;
+      document.getElementById('mysqlVal').textContent = cur.m;
+
+      const mismatch = stepIdx === m.steps.length && cur.r.includes('199') && cur.m.includes('149');
+      const rBox = document.getElementById('redisBox');
+      const mBox = document.getElementById('mysqlBox');
+      rBox.className = 'store-box ' + (cur.bad || mismatch ? 'dirty' : (stepIdx > 0 ? 'clean' : ''));
+      mBox.className = 'store-box ' + (stepIdx > 0 && cur.m.includes('149') ? 'clean' : '');
+
+      document.getElementById('stepList').innerHTML = m.steps.map((st, idx) => {
+        const done = idx < stepIdx;
+        const cls = 'step-item' + (done ? (st.bad ? ' bad' : ' done') : '');
+        return `<div class="${cls}"><div><strong>T${idx + 1} · ${esc(st.who)}：</strong>${esc(st.act)}</div>`
+          + `<span class="tag">${done ? esc(st.r) : '待执行'}</span></div>`;
+      }).join('');
+
+      const banner = document.getElementById('banner');
+      if (mismatch) {
+        banner.className = 'status-banner warn';
+        banner.textContent = '⚠ 告警：时序结束，Redis 留存脏价 ¥199 与 MySQL ¥149 严重不一致！';
+      } else if (stepIdx === m.steps.length) {
+        banner.className = 'status-banner ok';
+        banner.textContent = '✅ 演练完成：Redis 与 MySQL 最终保持 ¥149 一致。';
+      } else {
+        banner.className = 'status-banner ok';
+        banner.textContent = `当前进度：${stepIdx} / ${m.steps.length} 步，点击按钮继续推演并发读写顺序。`;
+      }
+
+      document.getElementById('logBox').innerHTML = logs.map((l) => `<div>${esc(l)}</div>`).join('');
+      document.getElementById('codeView').textContent = m.code;
+      document.getElementById('adviceBox').innerHTML = '<strong>工程结论：</strong>' + esc(m.advice);
+      document.getElementById('nextBtn').disabled = stepIdx >= m.steps.length;
+    }
+
+    window.pickMode = (k) => { mode = k; resetState(); };
+    document.getElementById('nextBtn').addEventListener('click', advance);
+    document.getElementById('resetBtn').addEventListener('click', resetState);
+    document.getElementById('autoBtn').addEventListener('click', () => {
+      resetState();
+      timer = setInterval(() => {
+        if (stepIdx >= MODES[mode].steps.length) stopAuto();
+        else advance();
+      }, 650);
+    });
+    resetState();
+  </script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：上线发布与 Nginx 排错台（SPA 刷新 404 &amp; 环境变量）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .browser-box { border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; background: var(--bg); margin-top: 10px; min-height: 130px; }
+    pre.code { margin: 10px 0 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· 上线发布与 Nginx 排错台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/4">返回 PPT 第 04 页</a>
+      <a class="nav-btn" href="02_前端性能体检实验室_分包懒加载与防CLS布局抖动.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>线上发布排错：<code>try_files</code> 拯救 F5 刷新 404 &amp; 检查 <code>.env</code> 泄密</h1>
+    <p class="sub">左边演练把 <code>dist/</code> 部署上 Nginx 后的常见 404 故障；右边审核一份存在泄密风险的 <code>.env</code> 配置文件。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px">🌐 1. Nginx 部署路由模式测试</h3>
+        <div>
+          <button id="ngBad" class="btn on-r">❌ 默认静态配置（无 try_files）</button>
+          <button id="ngGood" class="btn">✅ 加上 try_files $uri $uri/ /index.html</button>
+        </div>
+        <div style="margin-top:10px">
+          <button id="clickDetail" class="btn">1️⃣ 从首页内链点进 /item/8848</button>
+          <button id="pressF5" class="btn">🔄 2️⃣ 在 /item/8848 按 F5 刷新</button>
+        </div>
+        <div id="ngScreen" class="browser-box"></div>
+        <pre id="ngConf" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">🔐 2. 环境变量泄密排查体检（点击修复隐患）</h3>
+        <pre id="envCode" class="code"></pre>
+        <div id="envBtns" style="margin-top:12px"></div>
+        <div id="envResult" style="margin-top:12px;padding:12px;border-radius:10px;font-size:13.5px;font-weight:700"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ngMode = 'bad';
+    let curPath = '/';
+
+    function updateNginx(action) {
+      document.getElementById('ngBad').className = 'btn' + (ngMode === 'bad' ? ' on-r' : '');
+      document.getElementById('ngGood').className = 'btn' + (ngMode === 'good' ? ' on-g' : '');
+      document.getElementById('ngConf').textContent = ngMode === 'bad'
+        ? `location / {\n  root /var/www/starmall/dist;\n  index index.html;\n  # ❌ 缺少 try_files 兜底！\n}`
+        : `location / {\n  root /var/www/starmall/dist;\n  index index.html;\n  try_files $uri $uri/ /index.html; # ✅ 找不到就交给前端路由\n}`;
+
+      const scr = document.getElementById('ngScreen');
+      if (action === 'init') {
+        scr.innerHTML = [
+          '<strong>当前位于首页 https://starmall.com/</strong>',
+          '<p style="font-size:13.5px;color:var(--ink-soft)">',
+          '先点「1️⃣ 从首页内链点进 /item/8848」，再点「🔄 2️⃣ 按 F5 刷新」！</p>'
+        ].join('');
+      } else if (action === 'link') {
+        curPath = '/item/8848';
+        scr.innerHTML = [
+          '<strong style="color:var(--accent)">🎧 展示正常（/item/8848）</strong>',
+          '<p style="font-size:13.5px">',
+          '从首页点击由浏览器 History API 本地切换组件，没有向 Nginx 要硬盘文件，所以看起来一切正常！</p>'
+        ].join('');
+      } else if (action === 'f5') {
+        if (curPath === '/') {
+          scr.innerHTML = `<strong>首页按 F5：硬盘上有 dist/index.html，加载正常。</strong>`;
+          return;
+        }
+        if (ngMode === 'bad') {
+          scr.innerHTML = [
+            '<strong style="color:var(--red);font-size:18px">💥 404 Not Found (nginx/1.24)</strong>',
+            '<p style="font-size:13.5px;color:var(--red)">',
+            'Nginx 去硬盘找 /dist/item/8848 找不到真实文件，直接返回 404 错误页面！</p>'
+          ].join('');
+        } else {
+          scr.innerHTML = [
+            '<strong style="color:var(--accent);font-size:18px">✅ 200 OK · 降噪耳机详情正常恢复！</strong>',
+            '<p style="font-size:13.5px;color:var(--accent)">',
+            'Nginx 找不到文件后通过 try_files 交回 index.html，由前端路由器接管 /item/8848 正常渲染！</p>'
+          ].join('');
+        }
+      }
+    }
+
+    document.getElementById('ngBad').addEventListener('click', () => { ngMode = 'bad'; curPath = '/'; updateNginx('init'); });
+    document.getElementById('ngGood').addEventListener('click', () => { ngMode = 'good'; curPath = '/'; updateNginx('init'); });
+    document.getElementById('clickDetail').addEventListener('click', () => updateNginx('link'));
+    document.getElementById('pressF5').addEventListener('click', () => updateNginx('f5'));
+    updateNginx('init');
+
+    // 环境变量检查
+    let fixedEnv = false;
+    function renderEnv() {
+      document.getElementById('envCode').textContent = fixedEnv
+        ? `# .env.production（已修复安全隐患）\nVITE_API_BASE=https://api.starmall.com\n# ✅ 支付私钥已撤离前端，仅保存在后端服务器环境变量中：\n# SERVER_ALIPAY_SECRET=***`
+        : `# .env.production（危险配置！）\nVITE_API_BASE=https://api.starmall.com\nVITE_ALIPAY_PRIVATE_KEY=sk_live_9988776655  # 🚨 带了 VITE_ 前缀！`;
+
+      document.getElementById('envBtns').innerHTML = fixedEnv
+        ? `<button class="btn" onclick="toggleEnv(false)">还原危险配置查看风险</button>`
+        : `<button class="btn on-g" onclick="toggleEnv(true)">🛠️ 立即修复：将私钥移出 VITE_ 前缀并放回后端</button>`;
+
+      const res = document.getElementById('envResult');
+      res.style.background = fixedEnv ? 'var(--accent-soft)' : 'var(--red-soft)';
+      res.style.color = fixedEnv ? 'var(--accent)' : 'var(--red)';
+      res.textContent = fixedEnv
+        ? '✅ 安全通过：前端 JS 包内仅公开 API 基址域名，任何机密密钥均未暴露！'
+        : '🚨 高危泄密：npm run build 会把 sk_live_9988776655 明文硬编码进 dist/assets/index.js，任意访客按 F12 即可搜到并盗刷接口！';
+    }
+    window.toggleEnv = (v) => { fixedEnv = v; renderEnv(); };
+    renderEnv();
+  </script>
+</body>
+</html>

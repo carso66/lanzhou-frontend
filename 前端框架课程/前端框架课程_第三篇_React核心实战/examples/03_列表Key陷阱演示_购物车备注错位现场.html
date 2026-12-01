@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：列表 Key 陷阱演示（StarMall 购物车备注错位现场）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+
+    .toolbar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 16px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 18px;
+    }
+    .btn {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink);
+    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-warn { background: var(--gold-soft); border-color: var(--gold); color: #8c5113; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 18px; }
+    .panel.bad { border-top: 5px solid var(--red); }
+    .panel.good { border-top: 5px solid var(--accent); }
+    .row-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    }
+    .row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; }
+    .key-pill {
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+    }
+    .key-bad { background: var(--red-soft); color: var(--red); }
+    .key-good { background: var(--accent-soft); color: var(--accent); }
+    .note-input {
+      width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; background: #fff;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· 列表 Key 陷阱演示现场</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_useState不可变更新_购物车增删改排错台.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/12">返回 PPT 第 12 页</a>
+      <a class="nav-btn" href="04_useEffect生命周期与清理_秒杀倒计时与拉取防串台.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>为什么严禁把数组下标 <code>index</code> 当作列表的 <code>key</code>？</h1>
+    <p class="sub">实验步骤：① 两边默认都为「降噪耳机」写好备注；② 点击下方「顶部插入秒杀商品」或「删除第一行」，看哪边的备注输入错位！</p>
+
+    <div class="toolbar">
+      <button id="prependBtn" class="btn btn-primary">⚡ 1. 顶部插入一件秒杀新品</button>
+      <button id="shiftBtn" class="btn btn-warn">🗑️ 2. 删除第 1 行商品</button>
+      <button id="reverseBtn" class="btn">🔄 3. 上下倒序排列</button>
+      <button id="resetBtn" class="btn" style="margin-left:auto">恢复初始列表</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel bad">
+        <h2 style="margin:0 0 6px;font-size:18px;color:var(--red)">❌ 反面：key={index}（React 按位置号认 DOM）</h2>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--ink-soft)">新插入第 0 行的商品会直接抢走原来的 <code>key=0</code>，导致输入框 DOM（含里面写好的备注文字）张冠李戴！</p>
+        <div id="badList"></div>
+      </div>
+
+      <div class="panel good">
+        <h2 style="margin:0 0 6px;font-size:18px;color:var(--accent)">✅ 正确：key={item.skuId}（React 按唯一身份证认 DOM）</h2>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--ink-soft)">无论顶部插队还是倒序，React 始终认准 <code>skuId=8848</code> 带着原备注整行移动，绝不错位。</p>
+        <div id="goodList"></div>
+      </div>
+    </div>
+    <pre style="margin:18px 0 0;padding:14px 16px;border-radius:12px;background:#282219;color:#f4f1e8;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.58;white-space:pre-wrap">// 错误写法：用数组下标，列表顶部插入新元素后所有下标后移，旧输入框被错配给新商品
+{items.map((item, index) =&gt; &lt;CartRow key={index} item={item} /&gt;)}
+
+// 正确写法：绑定业务上唯一且稳定的主键 skuId，节点随商品整行迁移不错位
+{items.map((item) =&gt; &lt;CartRow key={item.skuId} item={item} /&gt;)}</pre>
+  </div>
+
+  <script>
+    const INITIAL_ITEMS = [
+      { skuId: 8848, name: '🎧 星选降噪耳机 Pro', price: 599, defaultNote: '送朋友生日礼，请发顺丰加急！' },
+      { skuId: 3305, name: '🔊 星选桌面蓝牙音箱', price: 299, defaultNote: '' }
+    ];
+    let items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+    let seq = 1;
+
+    // 模拟真实 DOM 节点按 key 缓存的组件内部非受控状态（输入框 DOM 实况）
+    let badDomPoolByKey = { '0': '送朋友生日礼，请发顺丰加急！', '1': '' };
+    let goodDomPoolByKey = { '8848': '送朋友生日礼，请发顺丰加急！', '3305': '' };
+
+    function captureInputs() {
+      document.querySelectorAll('#badList input').forEach(inp => {
+        badDomPoolByKey[inp.dataset.key] = inp.value;
+      });
+      document.querySelectorAll('#goodList input').forEach(inp => {
+        goodDomPoolByKey[inp.dataset.key] = inp.value;
+      });
+    }
+
+    function render() {
+      document.getElementById('badList').innerHTML = items.map((item, idx) => {
+        const k = String(idx);
+        const val = badDomPoolByKey[k] !== undefined ? badDomPoolByKey[k] : '';
+        return `
+          <div class="row-card">
+            <div class="row-head">
+              <strong>${item.name}（¥${item.price}）</strong>
+              <span class="key-pill key-bad">key={${idx}}</span>
+            </div>
+            <input class="note-input" data-key="${k}" value="${val.replace(/"/g, '&quot;')}" placeholder="填写这件商品的专属备注..." />
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('goodList').innerHTML = items.map((item) => {
+        const k = String(item.skuId);
+        const val = goodDomPoolByKey[k] !== undefined ? goodDomPoolByKey[k] : '';
+        return `
+          <div class="row-card">
+            <div class="row-head">
+              <strong>${item.name}（¥${item.price}）</strong>
+              <span class="key-pill key-good">key={${item.skuId}}</span>
+            </div>
+            <input class="note-input" data-key="${k}" value="${val.replace(/"/g, '&quot;')}" placeholder="填写这件商品的专属备注..." />
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('prependBtn').addEventListener('click', () => {
+      captureInputs();
+      const newSku = { skuId: 9100 + seq, name: `⌨️ 秒杀新品·机械键盘 #${seq}`, price: 399 };
+      seq += 1;
+      items = [newSku, ...items];
+      render();
+    });
+
+    document.getElementById('shiftBtn').addEventListener('click', () => {
+      if (items.length <= 1) return;
+      captureInputs();
+      const removed = items[0];
+      delete goodDomPoolByKey[String(removed.skuId)];
+      // 注意 React 用 index 当 key 删除首行后，数组只剩 0..n-2，导致第 1 行的输入竟落到原本的 key=0 框上！
+      items = items.slice(1);
+      render();
+    });
+
+    document.getElementById('reverseBtn').addEventListener('click', () => {
+      captureInputs();
+      items = [...items].reverse();
+      render();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+      seq = 1;
+      badDomPoolByKey = { '0': '送朋友生日礼，请发顺丰加急！', '1': '' };
+      goodDomPoolByKey = { '8848': '送朋友生日礼，请发顺丰加急！', '3305': '' };
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

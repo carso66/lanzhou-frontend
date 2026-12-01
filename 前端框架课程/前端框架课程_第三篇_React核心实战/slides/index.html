@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>现代前端框架全景指南 · 第三篇：React 核心原理与电商实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · React 核心原理与电商实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">REACT CORE &amp; PRACTICE MODULE 03 · 星选优品 STARMALL 全链路</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          React 核心原理与<br>
+          <em class="accent-em">电商一体化实战</em>
+        </h1>
+        <p class="lede">前两篇理清了浏览器底层机制与声明式框架思路，这一篇正式动手写 React：从 JSX 语法、useState 不可变更新、列表 Key 与受控登录表单，一直到 useEffect 防竞态与组装完整的 StarMall 交易台。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个配套 React 互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 27 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">JSX 与函数组件（P02–P05）</strong><div class="bm-sub">拆解 jsx() 编译对象、4 条语法规则与 children 插槽</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">useState 与不可变更新（P06–P10）</strong><div class="bm-sub">理解快照、Object.is 浅比、购物车增删改与 Hook 规则</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">条件列表与受控表单（P11–P15）</strong><div class="bm-sub">避开 0 渲染问题与 index 错位，写通登录认证表单</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">useEffect 与异步副作用（P16–P19）</strong><div class="bm-sub">依赖数组、定时器清理与防商品详情接口竞态串台</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">复用优化与交易台实战（P20–P26）</strong><div class="bm-sub">自定义 Hook、useRef/useMemo 与组装 StarMall 结算台，篇末 P27 附技术基线</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>现代前端框架全景指南 · 第三篇：React 核心原理与电商实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="27"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到第三篇 React 核心原理与电商实战。前两篇我们把浏览器的 DOM 树、Fetch 请求以及 UI 等于 f(State) 和 Vite 工程化彻底打通，今天正式进入一线工作最常写的代码阶段。</p>
+      <p>这二十四页我们不背枯燥的 API 字典，依然围绕星选优品 StarMall 电商平台，从函数组件怎么返回 JSX 开始，接着吃透 useState 快照与不可变更新、列表 Key 陷阱、登录受控表单，再到 useEffect 清理定时器和防接口串台，最后把整套交易结算台拼装起来。按 S 键可以随时查看讲稿，我们先从第一阶段开始。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：React 的本质：函数组件 ==================== -->
+  <section class="slide" data-title="P02 · React 本质：函数收 Props 返回 JSX">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 JSX 与函数组件</li>
+          <li>02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">函数组件</span>
+          <span class="pill-academic">JSX 返回值</span>
+          <span class="pill-academic">首字母大写</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="2" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / FUNCTION COMPONENT · 阶段一：JSX 与函数组件</p>
+        <h2 class="h2">React 组件的本质：<em class="accent-em">接收 Props，返回界面描述</em></h2>
+        <p class="lede">在现代 React 中，每一个页面模块与卡片，其实就是一个普通的 JavaScript 函数。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>src/components/SkuCard.jsx</span><span>REACT COMPONENT</span></div>
+<pre><span class="kw">export function</span> <span class="fn">SkuCard</span>({ title, price, isVip }) {
+  <span class="kw">const</span> finalPrice = isVip ? price * <span class="str">0.9</span> : price;
+
+  <span class="kw">return</span> (
+    &lt;div className=<span class="str">"sku-card"</span>&gt;
+      &lt;h3&gt;{title}&lt;/h3&gt;
+      &lt;p&gt;现价：¥{finalPrice}&lt;/p&gt;
+      &lt;button&gt;加入购物车&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:22px 24px">
+            <h3>1. 输入是 Props，输出是 UI 描述</h3>
+            <p>把商品标题 <code>title</code>、价格 <code>price</code> 和会员态 <code>isVip</code> 像普通函数参数一样传进来，函数现场算好折后价，直接 <code>return</code> 一块画面描述（JSX）。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:22px 24px">
+            <h3 style="color:var(--accent-2)">2. 为什么组件名必须首字母大写？</h3>
+            <p>小写 <code>&lt;div&gt;</code>、<code>&lt;button&gt;</code> 会被当成浏览器原生 HTML 标签；只有<strong>首字母大写</strong>的 <code>&lt;SkuCard /&gt;</code>，React 才知道去调用你写的函数组件。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>记住一条最直白的对应：</b><code>UI = f(State, Props)</code> 在 React 里真的就是写一个 JS 函数 <code>function SkuCard(props) { return &lt;... /&gt; }</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多刚学 React 的同学容易把组件想成非常重、非常复杂的结构。其实你在现代 React 里写的每一个页面和商品卡片，简单来说就是一个普通的 JavaScript 函数。</p>
+      <p>看左边的 SkuCard：参数括号里接住外面递进来的 title、price、isVip，函数体里顺手把折后价算出来，然后 return 一段长得很像 HTML 的 JSX 界面图纸。</p>
+      <p>记住右边这个新手必记规矩：组件名首字母必须大写！因为写小写的 button，React 会老实去画原生按钮；写大写的 SkuCard，React 才认出这是你自定义的组件函数，跑去执行它。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：JSX 底层真相 ==================== -->
+  <section class="slide" data-title="P03 · JSX 底层真相：编译成 JS 对象">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 JSX 与函数组件</li>
+          <li>02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">JSX 语法糖</span>
+          <span class="pill-academic">ReactElement 对象</span>
+          <span class="pill-academic">编译转译</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="3" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / UNDER THE HOOD · JS 里面为什么能直接写尖括号？</p>
+        <h2 class="h2">JSX 不是 HTML，而是 <em class="accent-em">普通 JS 对象的语法糖</em></h2>
+        <p class="lede">我们在第二篇讲过，浏览器看不懂尖括号；Vite 在打包或开发预览时，会把 JSX 翻译成函数调用。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>1. 你写出来的 JSX（方便看结构）</span><span>AUTHORING</span></div>
+<pre><span class="kw">const</span> card = (
+  &lt;div className=<span class="str">"sku-box"</span>&gt;
+    &lt;h3&gt;降噪耳机&lt;/h3&gt;
+    &lt;span&gt;¥599&lt;/span&gt;
+  &lt;/div&gt;
+);</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head"><span>2. Vite 转译后交给浏览器的真 JS</span><span>COMPILED JS</span></div>
+<pre><span class="kw">const</span> card = <span class="fn">jsxs</span>(<span class="str">"div"</span>, {
+  className: <span class="str">"sku-box"</span>,
+  children: [
+    <span class="fn">jsx</span>(<span class="str">"h3"</span>, { children: <span class="str">"降噪耳机"</span> }),
+    <span class="fn">jsx</span>(<span class="str">"span"</span>, { children: <span class="str">"¥599"</span> })
+  ]
+});
+<span class="cmt">// 执行后得到轻量 JS 描述对象（即 Virtual DOM 节点）</span></pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>看透这一点就全通了：</b>因为 JSX 编译完就是普通 JS 表达式，所以它能存进变量、放进数组、当作函数返回值，还能无缝用 <code>.map()</code> 循环生成上百张商品卡，而不需要像原生那样去硬拼长字符串。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看到刚才函数里面直接 return 尖括号标签，很多学过原生 JS 的同学会犯嘀咕：JS 语法里明明不允许写 HTML 标签啊？</p>
+      <p>答案就在这页的左右两栏。左边是你写给人看的 JSX 源码，右边才是 Vite 转译后真正喂给浏览器的代码。其实没有半行 HTML，全被换成了 jsx 函数调用，运行结果就是一棵普通又轻巧的 JS 对象树，这就是大家常听到的虚拟 DOM 节点。</p>
+      <p>正因为 JSX 归根结底是个 JS 值，所以它能直接赋值给变量、作为参数传递、或者用数组 map 批量循环出商品列表，灵活性比死板的模板字符串高得多。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：JSX 必记 4 条硬规则 ==================== -->
+  <section class="slide" data-title="P04 · 写 JSX 必记 4 条硬规则">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 JSX 与函数组件</li>
+          <li>02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Fragment &lt;&gt;&lt;/&gt;</span>
+          <span class="pill-academic">className</span>
+          <span class="pill-academic">{} JS 表达式</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="4" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / JSX RULES · 上手写第一行组件就避开红字报错</p>
+        <h2 class="h2">写 JSX 必记的 <em class="amber-em">4 条硬规则</em>（和 HTML 的差异）</h2>
+        <p class="lede">因为最终都要编译成 JS 函数和对象，JSX 对语法的要求比松散的普通 HTML 更严格。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>1. 只能返回一个总根标签</h3>
+          <p>一个函数只能 return 1 个对象。如果并排返回两个元素，必须包一层空壳 <code>&lt;&gt; ... &lt;/&gt;</code>（Fragment），这样既能过编译又不往真实 DOM 多塞多余 <code>div</code>。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">2. 属性改用驼峰：<code>className</code> / <code>onClick</code></h3>
+          <p>因为 <code>class</code> 是 JS 保留关键字，样式类名要写 <code>className="sku-card"</code>；点击事件也统一写小驼峰 <code>onClick</code>、输入写 <code>onChange</code>。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">3. 所有标签必须严格闭合</h3>
+          <p>HTML 中允许省略闭合斜杠的 <code>&lt;img src="..."&gt;</code> 或 <code>&lt;input&gt;</code> 在 JSX 里直接报错！必须写成自闭合 <code>&lt;img /&gt;</code>、<code>&lt;input /&gt;</code>。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>4. 花括号 <code>{}</code> 里只能放表达式（有值的式子）</h3>
+          <p>可以写变量 <code>{sku.price}</code>、三元 <code>{isVip ? '9折' : '原价'}</code>、<code>.map()</code>；<strong>不能在花括号里直接写 <code>if (...)</code> 或 <code>for (...)</code> 语句</strong>。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>虽然 JSX 长得像 HTML，但新手照着写经常满屏报红。其实只需要记住这四条硬规矩。</p>
+      <p>第一条，函数只能返回一个根值，如果商品标题和价格平级摆着不想多套一层 div，用一对尖括号空壳 Fragment 包住就行。第二条，JS 里 class 是保留字，写样式名改用 className，事件统一用驼峰写法 onClick。第三条，每个标签都要有头有尾，像 img、input 这种单标签必须在末尾加上斜杠自闭合。第四条非常关键：花括号里面只能放能算出一个具体结果的表达式，比如三元运算或者变量，绝对不能把整个 if、for 语句塞进大括号里。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：Props 解构与 children 插槽 ==================== -->
+  <section class="slide" data-title="P05 · Props 解构与 children 万能插槽">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 JSX 与函数组件</li>
+          <li>02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Props 解构</span>
+          <span class="pill-academic">children 插槽</span>
+          <span class="pill-academic">容器复用</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="5" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / PROPS &amp; CHILDREN · 同一套弹窗外壳既装登录框又装优惠券</p>
+        <h2 class="h2">Props 进阶：用 <em class="accent-em">children</em> 搭万能组件插槽</h2>
+        <p class="lede">StarMall 有登录弹窗、选优惠券弹窗、改收货地址弹窗——外框遮罩都一样，怎么只写一套 <code>&lt;Modal&gt;</code> 组件？</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 定义通用弹窗外壳（留出 children 槽位）</span><span>MODAL.JSX</span></div>
+<pre><span class="kw">function</span> <span class="fn">Modal</span>({ title, onClose, <span class="kw">children</span> }) {
+  <span class="kw">return</span> (
+    &lt;div className=<span class="str">"modal-mask"</span>&gt;
+      &lt;div className=<span class="str">"modal-box"</span>&gt;
+        &lt;h3&gt;{title}&lt;/h3&gt;
+        {<span class="kw">children</span>}  <span class="cmt">{/* 👈 谁用就把标签夹进这里 */}</span>
+        &lt;button onClick={onClose}&gt;关闭&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 在登录与交易页面随意往里塞内容</span><span>USAGE</span></div>
+<pre><span class="cmt">// 用法 A：当登录验证弹窗</span>
+&lt;Modal title=<span class="str">"星选会员登录"</span> onClose={close}&gt;
+  &lt;LoginForm /&gt;
+&lt;/Modal&gt;
+
+<span class="cmt">// 用法 B：当优惠券选择弹窗</span>
+&lt;Modal title=<span class="str">"选择满减券"</span> onClose={close}&gt;
+  &lt;CouponList coupons={myCoupons} /&gt;
+&lt;/Modal&gt;</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">实时对照 JSX 与编译后的 JS 对象结构，切换 Modal 的 children 插槽并闯关 4 条语法纠错</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_JSX规则与组件插槽_星选商品卡实验室.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学会传字符串和数字属性之后，实际电商里还有一种高频需求：像 Modal 弹窗、页面卡片外壳，它们的圆角边框和关闭按钮完全一致，唯独中间肚子里装的东西不一样，有的装登录表单，有的装优惠券列表。</p>
+      <p>React 为此准备了一个自带属性叫 children。只要你把子组件夹在开闭标签之间，比如 Modal 里面放 LoginForm，React 就会自动把夹在中间的这段 JSX 塞进 props.children 里，我们在外壳里用大括号渲染它就行。</p>
+      <p>右边按钮打开实验一，可以亲手切换弹窗肚子里的内容，顺便把四条 JSX 报错纠错练熟。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：为什么普通变量 let qty 页面不动 ==================== -->
+  <section class="slide" data-title="P06 · 为什么普通变量页面不会刷新">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="current">02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">useState</span>
+          <span class="pill-academic">触发重渲染</span>
+          <span class="pill-academic">状态记忆</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="6" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / USESTATE BASICS · 阶段二：useState 与不可变更新</p>
+        <h2 class="h2">为什么写 <code>let qty = 1; qty++</code>，屏幕纹丝不动？</h2>
+        <p class="lede">想让星选购物车里的加号按钮真的把数字加上去，必须借用 React 提供的 <code>useState</code>。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">❌ 普通局部变量（两大死穴）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>错误写法：React 根本不知道它变了</span><span>NO RENDER</span></div>
+<pre><span class="kw">function</span> <span class="fn">CartItem</span>() {
+  <span class="kw">let</span> qty = <span class="str">1</span>;
+  <span class="kw">return</span> &lt;button onClick={() =&gt; { <span class="bad">qty += 1</span>; }}&gt;{qty}&lt;/button&gt;;
+}</pre>
+          </div>
+          <ul>
+            <li><strong>1. 不触发更新</strong>：改完普通变量，React 没收到重新渲染的通知。</li>
+            <li><strong>2. 下次会归零</strong>：就算组件重跑一次，<code>let qty = 1</code> 又初始化回 1。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✅ useState（记忆 + 通知重绘）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>正确写法：解构出 [当前值, 修改器]</span><span>REACT STATE</span></div>
+<pre><span class="kw">import</span> { useState } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">function</span> <span class="fn">CartItem</span>() {
+  <span class="kw">const</span> [qty, setQty] = <span class="fn">useState</span>(<span class="str">1</span>);
+  <span class="kw">return</span> &lt;button onClick={() =&gt; <span class="fn">setQty</span>(qty + <span class="str">1</span>)}&gt;{qty}&lt;/button&gt;;
+}</pre>
+          </div>
+          <ul>
+            <li><strong>qty</strong>：React 帮你跨渲染记住的最新状态值。</li>
+            <li><strong>setQty</strong>：调用它既把值存新，又告诉 React「重跑组件对比刷新界面」。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写好了静态卡片，接下来让按钮真能改状态。很多有 JS 基础的同学第一天都会犯左边这个错：在函数里写一个 let qty 等于 1，点击按钮让 qty 加 1，结果网页上的数字纹丝不动。</p>
+      <p>原因有二：第一，普通变量改了就改了，React 完全不知道你改过，根本不会重新跑函数；第二，就算因为父组件更新顺便重跑了一次函数，let qty 等于 1 这句代码也会重新执行，把数字洗回 1。</p>
+      <p>所以必须请出 useState。它给你返回一个两件套：前面是 React 帮忙长期托管记着的当前值 qty，后面是专用遥控器 setQty。只有按遥控器改数，React 才会记住新值并重算画面。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：快照机制与函数式更新 ==================== -->
+  <section class="slide" data-title="P07 · useState 快照机制与函数式更新">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="current">02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">状态快照</span>
+          <span class="pill-academic">异步批处理</span>
+          <span class="pill-academic">q =&gt; q + 1</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="7" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / STATE SNAPSHOT · 为什么连着写两次 setQty(qty + 1) 只加了 1？</p>
+        <h2 class="h2"><em class="accent-em">State 是当次渲染的快照</em>：连续更新要用箭头函数</h2>
+        <p class="lede">点击「买 2 件立减」按钮时，连续调用两次 <code>setQty</code> 为什么结果往往出人意料？</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>❌ 坑：在同一次快照里连加两次</span><span>STALE SNAPSHOT</span></div>
+<pre><span class="kw">function</span> <span class="fn">handleBuyTwo</span>() {
+  <span class="cmt">// 假设这次渲染时 qty 快照固定是 1</span>
+  <span class="fn">setQty</span>(qty + <span class="str">1</span>); <span class="cmt">// 相当于 setQty(1 + 1) → 2</span>
+  <span class="fn">setQty</span>(qty + <span class="str">1</span>); <span class="cmt">// 还是拿这次的快照 1！setQty(1 + 1) → 2</span>
+  <span class="bad">// alert(qty) 这里读到的也还是旧快照 1！</span>
+}</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head"><span>✅ 正解：传更新函数接住最新值</span><span>UPDATER FUNCTION</span></div>
+<pre><span class="kw">function</span> <span class="fn">handleBuyTwo</span>() {
+  <span class="cmt">// 告诉 React：别用旧快照，把排队中的最新数递给我</span>
+  <span class="fn">setQty</span>((prev) =&gt; prev + <span class="str">1</span>); <span class="cmt">// 1 → 2</span>
+  <span class="fn">setQty</span>((prev) =&gt; prev + <span class="str">1</span>); <span class="cmt">// 2 → 3</span>
+  <span class="cmt">// 下一次渲染时，qty 稳稳变成 3！</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>记住重要原则：</b>在同一次点击事件里，<code>qty</code> 就像一张定格照片不会立刻原地变成新数字；当<strong>新状态必须依赖上一次结果</strong>（比如连续递增、累加购物车）时，一律写成 <code>setX(prev =&gt; ...)</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>用熟了 useState 之后，经常有人问：我在点击事件里刚调用完 setQty，紧接着下面 console.log 打印 qty 怎么还是旧的？连调两次加一，结果怎么只加了一？</p>
+      <p>因为每次渲染就像拍了一张定格照片。在这次点击事件运行期间，变量 qty 永远定格在拍照那一刻的旧值，setQty 只是向 React 预约「等我这轮函数跑完，下一帧换成新值再重绘」。</p>
+      <p>如果你确实需要在同一轮里连续累加，比如定时器每秒递减、或者点一次连加两件商品，记得给 setQty 传一个箭头函数 prev 到 prev 加 1，React 就会按排队顺序把最新算完的数递给下一个函数。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：不可变数据铁律 ==================== -->
+  <section class="slide" data-title="P08 · 不可变数据基本规则：为什么 push 不刷新">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="current">02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">不可变更新</span>
+          <span class="pill-academic">Object.is 比较</span>
+          <span class="pill-academic">新引用地址</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="8" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / IMMUTABILITY · React 最核心的数据原则</p>
+        <h2 class="h2">不可变更新规则：<em class="rust-em">cart.push()</em> 为什么让界面停止刷新？</h2>
+        <p class="lede">React 拿到你调用 <code>setCart</code> 传来的参数后，只用 <code>Object.is(旧引用, 新引用)</code> 检查内存地址变没变。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">❌ 原地修改（地址还是那个旧箱子）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>直接改原数组 / 原对象</span><span>MUTATION BUG</span></div>
+<pre>cart.<span class="bad">push</span>(newItem);
+<span class="fn">setCart</span>(cart); <span class="cmt">// ❌ 内存地址 #0x101 === #0x101！</span>
+
+user.<span class="bad">isVip</span> = <span class="kw">true</span>;
+<span class="fn">setUser</span>(user); <span class="cmt">// React 认为数据没变，直接跳过渲染！</span></pre>
+          </div>
+          <div class="note-strip rust">虽然数组里多了一条，但纸箱编号没换，React 拒不刷屏</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>✅ 不可变更新（换一个新箱子递过去）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>生成全新的数组 / 对象引用</span><span>IMMUTABLE</span></div>
+<pre><span class="fn">setCart</span>([ ...cart, newItem ]); <span class="cmt">// ✅ 地址 #0x101 → #0x208</span>
+
+<span class="fn">setUser</span>({ ...user, isVip: <span class="kw">true</span> }); <span class="cmt">// ✅ 新对象，立刻触发重绘！</span></pre>
+          </div>
+          <div class="note-strip green">不破坏旧快照，Object.is 一眼发现地址变了，马上精准刷新</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>用总结而言，记住为什么这么设计：</b>React 不想每次都深层递归几百个商品字段去对比改了哪一个，它仅浅比对<strong>最外层对象引用地址</strong>（O(1) 复杂度校验），所以你必须每次给一个新对象或新数组。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>理解了快照，接下来这页是所有从原生 JS 或 Vue 转学 React 的同学最常卡死的地方。在原生 JS 里往购物车加一件商品，大家习惯写 cart.push 新商品，然后调用 setCart 把 cart 传进去，结果点破鼠标界面都不动。</p>
+      <p>这是因为 React 在判断状态有没有改变时，不会钻进数组里面逐个比对几十个字段，它只用 Object.is 比较最外层的内存地址。你用 push 原地改，纸箱子还是那个旧箱子，地址没变，React 就以为啥也没发生，直接跳过渲染！</p>
+      <p>用三个点展开语法造一个新数组或者新对象递给 set 函数，换个新箱子交过去，React 一秒识别并刷新界面。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：电商购物车增删改 4 个标准写法 ==================== -->
+  <section class="slide" data-title="P09 · 购物车增删改 4 个标准写法">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="current">02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">[...arr, x]</span>
+          <span class="pill-academic">.map() 改某项</span>
+          <span class="pill-academic">.filter() 删除</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="9" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / CRUD CHEATSHEET · StarMall 购物车常用不可变操作模板</p>
+        <h2 class="h2">掌握这 <em class="accent-em">4 种不可变写法</em>，覆盖日常业务增删改</h2>
+        <p class="lede">避开会直接改原数组的 <code>push / pop / splice / sort</code>，改用返回新数组的纯方法。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 新增商品 &amp; 2. 删除商品</span><span>ADD &amp; REMOVE</span></div>
+<pre><span class="cmt">// ✅ 1. 加购新商品（用扩展运算符生成新数组）</span>
+<span class="fn">setCart</span>(prev =&gt; [...prev, newSku]);
+
+<span class="cmt">// ✅ 2. 移出购物车指定 skuId（filter 天然返回新数组）</span>
+<span class="fn">setCart</span>(prev =&gt; prev.<span class="fn">filter</span>(item =&gt; item.id !== targetId));</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>3. 修改某件数量 &amp; 4. 默认收货地址排他更新</span><span>UPDATE ITEM</span></div>
+<pre><span class="cmt">// ✅ 3. 某商品数量 +1（map 仅替换命中的那一项对象）</span>
+<span class="fn">setCart</span>(prev =&gt; prev.<span class="fn">map</span>(item =&gt;
+  item.id === targetId ? { ...item, qty: item.qty + <span class="str">1</span> } : item
+));
+
+<span class="cmt">// ✅ 4. 收货地址设为默认（全量 map 排他标记命中项）</span>
+<span class="fn">setAddrs</span>(prev =&gt; prev.<span class="fn">map</span>(a =&gt; ({
+  ...a, isDefault: a.id === targetId
+})));</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">对比「直接 push / 改属性（内存引用不变拒不刷屏）」与「4 个不可变标准写法（引用地址变更）」</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_useState不可变更新_购物车增删改排错台.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>既然不能用 push 和 splice 直接改动原数组，平时写 StarMall 购物车和收货地址簿增删改到底用什么方法？掌握以下四种标准不可变更新写法即可覆盖绝大多数业务场景。</p>
+      <p>加购新商品用展开语法生成新数组；删除不要的商品用 filter 过滤留下的组成新数组；最常用的是改某一行商品的件数，用 map 遍历一遍，遇到目标 id 就返回一个复制修改过 qty 的新对象，没撞上的直接原样返回；而在收货地址簿里点击「设为默认地址」，同样可以用 map 排他更新，让命中 targetId 的那一条 isDefault 为 true、其余全为 false。</p>
+      <p>打开实验二，大家能直观看到左边原地 push 后内存地址编号完全不动导致页面卡死，右边换成新引用后界面瞬间同步刷新。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：Hook 的两条死规矩 ==================== -->
+  <section class="slide" data-title="P10 · Hook 两条基本规则：顶层调用与顺序">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="current">02 useState 与不可变更新</li>
+          <li>03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Rules of Hooks</span>
+          <span class="pill-academic">顶层调用约束</span>
+          <span class="pill-academic">链表顺序索引</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="10" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / RULES OF HOOKS · 为什么编辑器禁止把 useState 写进 if 里？</p>
+        <h2 class="h2">Hook 两条核心规则：<em class="rust-em">绝不进条件与循环</em>，按序排座</h2>
+        <p class="lede">React 内部并没有给每个状态取名字，它全靠你每次渲染时调用 <code>useState</code> 的<strong>第几个顺序</strong>来对号入座。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">❌ 错误：把 Hook 塞进 if 判断里</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>条件跳过会导致后面状态全串座</span><span>HOOK ERROR</span></div>
+<pre><span class="kw">function</span> <span class="fn">Checkout</span>({ isVip }) {
+  <span class="kw">if</span> (isVip) {
+    <span class="kw">const</span> [vipCode, setVipCode] = <span class="fn">useState</span>(<span class="str">''</span>); <span class="cmt">// ❌ 有时不执行!</span>
+  }
+  <span class="kw">const</span> [note, setNote] = <span class="fn">useState</span>(<span class="str">''</span>);
+}</pre>
+          </div>
+          <div class="note-strip rust">当 isVip 为假时，第 1 个格子被跳过，原本第 2 格的发票备注直接顶错位！</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>✅ 正确：全写在组件函数最顶层</h3>
+          <ul>
+            <li><strong>1. 只在顶层调用</strong>：将所有 <code>useState</code>、<code>useEffect</code> 固定声明在组件函数最顶层，不进 <code>if</code>、<code>for</code>、普通嵌套子函数，也不要放在 <code>return</code> 语句之后。</li>
+            <li><strong>2. 只在组件或自定义 Hook 里调用</strong>：不能在普通工具函数（如 <code>calcPrice()</code>）里面调。</li>
+          </ul>
+          <div class="note-strip green">每次渲染 Hook 调用次数和顺序 100% 固定，状态绝对不会坐错位</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>用 Hook 时，很多同学一不小心在上面写了个提前 return 或者包了层 if 判断，页面立刻爆出一句「Rendered fewer hooks than expected」，这是怎么回事？</p>
+      <p>原因很简单：React 后台记状态靠的是一张只看序号的数组座位表。第一次渲染时，一号座坐着会员券码，二号座坐着发票备注。结果下次渲染你用 if 把一号座跳过不叫了，React 接着读到后面的备注 Hook 时，误以为它就是一号座，将券码状态错误映射到发票输入框，导致状态完全错位！</p>
+      <p>因此必须严格遵循：所有 use 开头的 Hook 一律放在组件函数最顶层，绝不写进 if 判断或 for 循环里。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：条件渲染 3 写法与 0 陷阱 ==================== -->
+  <section class="slide" data-title="P11 · 条件渲染与 0 陷阱">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="current">03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">条件渲染 ? :</span>
+          <span class="pill-academic">逻辑与 &amp;&amp;</span>
+          <span class="pill-academic">Falsy 值 0 陷阱</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="11" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / CONDITIONAL RENDERING · 阶段三：条件列表与受控表单</p>
+        <h2 class="h2">条件渲染 3 写法与经典坑：<em class="rust-em">别在界面多印出一个 0</em></h2>
+        <p class="lede">登录成功显示用户头像、没登录显示登录按钮、购物车空时不显示角标——三种常见控制显隐的方法。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 提前返回 / 2. 三元二选一 / 3. 短路显隐</span><span>PATTERNS</span></div>
+<pre><span class="cmt">// 写法一：提前 return（没登录整块拦住）</span>
+<span class="kw">if</span> (!user) <span class="kw">return</span> &lt;LoginPrompt /&gt;;
+
+<span class="cmt">// 写法二：三元表达式（A 或 B 二选一）</span>
+{isVip ? &lt;VipBadge /&gt; : &lt;NormalBadge /&gt;}
+
+<span class="cmt">// 写法三：&amp;&amp; 短路（只管满足时显示，否则不画）</span>
+{hasDiscount &amp;&amp; &lt;CouponTag /&gt;}</pre>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">⚠️ 高频细节坑：<code>cart.length &amp;&amp; &lt;Badge /&gt;</code></h3>
+          <p>当购物车里是 <strong>0 件商品</strong>时，<code>0 &amp;&amp; &lt;Badge /&gt;</code> 这个 JS 表达式的结果既不是 <code>false</code> 也不是 <code>null</code>，而是数字 <strong><code>0</code></strong>！React 会直接将数字 <code>0</code> 渲染到页面上！</p>
+          <div class="code-card dense">
+            <div class="code-head"><span>正确布尔值判断写法</span><span>FIX</span></div>
+<pre>{cart.length <span class="kw">&gt; 0</span> &amp;&amp; &lt;CartBadge count={cart.length} /&gt;}</pre>
+          </div>
+          <div class="note-strip green">永远确保 &amp;&amp; 左边是一个明确的布尔值（&gt; 0 或 Boolean）</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>数据管稳了，接下来介绍构建商城界面最常用的三类基础模式：条件显示、循环列表和输入表单。</p>
+      <p>React 里不能在标签里写 v-if，而是靠 JS 表达式实现：如果整块内容没登录就不给看，直接组件开头 if 提前 return 登录引导卡；如果是 VIP 和普通用户二选一展示，用三元表达式问号冒号；如果满足条件才出现、不满足就啥也不画，用双与符号。</p>
+      <p>注意右侧的常见边界问题：当购物车为空（length === 0）时，直接写 cart.length 与条件运算，JS 会返回数字 0 导致界面意外渲染出 0；明确编写 length > 0 的布尔判断即可规避。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：列表 map() 与为什么严禁用 index 当 key ==================== -->
+  <section class="slide" data-title="P12 · 列表渲染与严禁用 index 当 key">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="current">03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">.map() 列表</span>
+          <span class="pill-academic">key={sku.id}</span>
+          <span class="pill-academic">禁止 index</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="12" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / LISTS &amp; KEYS · 为什么用数组下标 index 当 key 会串行错位？</p>
+        <h2 class="h2">循环渲染列表：必须用唯一 <em class="accent-em">skuId</em> 当 <code>key</code>，严禁用 <code>index</code></h2>
+        <p class="lede"><code>key</code> 是 React 在对比新旧列表时，用来精准识别列表节点对应关系的唯一标识。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">❌ 用序号 index 当 key（删改必串位）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>错误写法：下标随位置漂移</span><span>BAD KEY</span></div>
+<pre>{cart.<span class="fn">map</span>((item, <span class="bad">index</span>) =&gt; (
+  &lt;CartRow key={<span class="bad">index</span>} item={item} /&gt;
+))}</pre>
+          </div>
+          <p>原本第 0 行是「耳机」备注写「要黑色」，顶部突然插入一条秒杀「键盘」后，<strong>新来的键盘抢走了 <code>key=0</code></strong>，导致耳机的备注框直接张冠李戴贴到键盘上！</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✅ 用数据唯一 ID 当 key（稳稳认出老节点）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>正确写法：绑定稳定业务 ID</span><span>STABLE KEY</span></div>
+<pre>{cart.<span class="fn">map</span>((item) =&gt; (
+  &lt;CartRow key={item.<span class="str">skuId</span>} item={item} /&gt;
+))}</pre>
+          </div>
+          <p>哪怕顶部插队、中间删掉一行或按价格重新排序，耳机永远带着自己的 <code>skuId=8848</code> 身份证，React 精准挪动整行 DOM，备注内容半个字不串。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在购物车每行写好备注后点击「顶部插入秒杀商品」，亲眼复现 key=index 备注错位粘连现象</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_列表Key陷阱演示_购物车备注错位现场.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>商城首页和购物车全靠数组的 map 方法把商品数据映射成一排 JSX 组件。写 map 时 React 会弹窗警告必须加 key 属性，很多同学图省事顺手填了个数组下标 index，这在静态展示没问题，一旦涉及增删和排序就是大雷。</p>
+      <p>为什么？因为 key 是 React 认人的身份证。如果给第零行耳机写好了「送人要礼品袋」的备注，接着购物车顶部插进来一条新秒杀商品。新商品抢了序号 0，React 一对照发现原来叫 key 0 的节点还在，就直接把旧的备注输入框留给了新商品，文字全串位！</p>
+      <p>一定用业务唯一的 skuId 当 key，点开实验三立刻就能看到对比效果。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：受控组件 ==================== -->
+  <section class="slide" data-title="P13 · 受控组件：React 掌管输入框的值">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="current">03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Controlled Component</span>
+          <span class="pill-academic">value 绑定</span>
+          <span class="pill-academic">onChange 事件</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="13" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / CONTROLLED INPUTS · 实时校验与一键清空搜索框</p>
+        <h2 class="h2">受控组件：让 React State 掌管输入框的 <em class="accent-em">value</em></h2>
+        <p class="lede">在原生写法里，我们得提交时才用 <code>input.value</code> 去抓输入框里的字；React 讲究把输入框也纳入 <code>UI = f(State)</code>。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>State 定显示值</h4><p>写死 <code>value={keyword}</code>，屏幕只显示 State</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>用户敲击键盘</h4><p>触发 <code>onChange(e)</code>，拿到 <code>e.target.value</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>更新 State 状态</h4><p>调用 <code>setKeyword(e.target.value)</code> 存起来</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>反哺显示与过滤</h4><p>新值喂回 <code>value</code>，并实时过滤下方商品墙</p></div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>StarMall 搜索框与一键清空标准代码</span><span>CONTROLLED INPUT</span></div>
+<pre><span class="kw">const</span> [keyword, setKeyword] = <span class="fn">useState</span>(<span class="str">''</span>);
+
+&lt;input
+  value={keyword}
+  onChange={(e) =&gt; <span class="fn">setKeyword</span>(e.target.value)}
+  placeholder=<span class="str">"搜索星选商品..."</span>
+/&gt;
+&lt;button onClick={() =&gt; <span class="fn">setKeyword</span>(<span class="str">''</span>)}&gt;清空&lt;/button&gt; <span class="cmt">// 👈 只改 State，输入框自动变空！</span></pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>以前在原生开发时，输入框里写了啥字全归浏览器 DOM 自己私管，等点提交了才去读 input.value。到了 React 里，推荐用「受控组件」把它收编回状态管理体系。</p>
+      <p>受控写法由两项配对属性组成：value 严格绑定 state，同时写上 onChange 事件。用户每敲一个字母，触发 onChange 读出最新的输入值存进 setState，React 重绘把新值喂回给输入框显示。</p>
+      <p>这样做完，只要点一下旁边的「清空」按钮把 keyword 设成空串，输入框瞬间归零；而且想在用户输入手机号时顺便限制不能敲字母或者实时显示报错，写代码就非常清晰。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：StarMall 登录表单完整代码剖析 ==================== -->
+  <section class="slide" data-title="P14 · StarMall 登录表单完整 React 实战">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="current">03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">受控表单状态</span>
+          <span class="pill-academic">派生表单校验</span>
+          <span class="pill-academic">disabled 联动</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="14" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / AUTH FORM PART 1 · 注册与登录双模式状态设计与校验</p>
+        <h2 class="h2">综合演练 ①：<em class="accent-em">StarMall 注册与登录</em>的受控绑定与派生校验</h2>
+        <p class="lede">只定义最小原始状态，用 <code>mode</code>、<code>phone</code>、<code>pwd</code>、<code>confirmPwd</code> 与 <code>agreed</code> 现场派生出格式校验结果。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 状态定义与注册/登录派生校验</span><span>STATE &amp; DERIVED</span></div>
+<pre><span class="kw">function</span> <span class="fn">AuthForm</span>({ onAuthSuccess }) {
+  <span class="kw">const</span> [mode, setMode] = <span class="fn">useState</span>(<span class="str">'login'</span>); <span class="cmt">// 'login' | 'register'</span>
+  <span class="kw">const</span> [phone, setPhone] = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [pwd, setPwd] = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [confirmPwd, setConfirmPwd] = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [agreed, setAgreed] = <span class="fn">useState</span>(<span class="kw">false</span>);
+
+  <span class="kw">const</span> isValidPhone = /^1\d{10}$/.<span class="fn">test</span>(phone);
+  <span class="kw">const</span> isPwdOk = pwd.length &gt;= <span class="str">6</span> &amp;&amp; (mode === <span class="str">'login'</span> || pwd === confirmPwd);
+  <span class="kw">const</span> canSubmit = isValidPhone &amp;&amp; isPwdOk &amp;&amp; agreed;</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✅ 为什么这样划分注册与登录状态？</h3>
+          <ul>
+            <li><strong>双模式复用</strong>：通过 <code>mode</code> 切换登录与新用户注册，共享同一套手机号和密码校验规则。</li>
+            <li><strong>派生校验</strong>：注册时要求两次密码一致，<code>isPwdOk</code> 与 <code>canSubmit</code> 全由原始状态实时派生，修改任意输入框即刻联动按钮状态。</li>
+            <li><strong>免冗余 State</strong>：不额外存储 <code>isDisabled</code>，杜绝状态不同步漏洞。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>实战规范：</b>提交按钮直接绑定 <code>disabled={!canSubmit}</code>，注册密码不一致时在下方派生提示文案即可。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>接下来两页，我们把前面学到的 JSX、useState 和受控组件结合起来，完成一个支持新用户注册与账号登录双模式的 StarMall 认证表单。</p>
+      <p>第一部分先看状态怎么设计。表单只存放手机号、密码、确认密码、模式切换 mode 与协议勾选这些原始状态。手机号正则格式、密码长度不少于六位、以及注册模式下两次输入密码是否一致，全部写成普通派生变量现场计算。</p>
+      <p>这样只要用户删改密码或切换模式，按钮的禁用状态和提示文字就会立刻同步变化，直接为第八篇大作业的注册查重与安全登录页面打下基础。下一页我们看提交防重与查重报错处理。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：StarMall 登录表单 ② 提交与错误反馈 ==================== -->
+  <section class="slide" data-title="P15 · StarMall 登录表单提交与防重">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="current">03 条件列表与受控表单</li>
+          <li>04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">e.preventDefault()</span>
+          <span class="pill-academic">submitting 防重锁</span>
+          <span class="pill-academic">异步异常捕获</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="15" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / AUTH FORM PART 2 · 注册查重与登录请求回调</p>
+        <h2 class="h2">综合演练 ②：拦截默认跳转、防重点击与<em class="accent-em">查重错误反馈</em></h2>
+        <p class="lede">点击提交后如何阻止浏览器整页刷新，并在账号已注册或密码错误时向用户回显清晰提示？</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 表单提交、查重异常捕获与 JSX 视图</span><span>SUBMIT HANDLER</span></div>
+<pre><span class="kw">const</span> [errMsg, setErrMsg] = <span class="fn">useState</span>(<span class="str">''</span>);
+<span class="kw">const</span> [submitting, setSubmitting] = <span class="fn">useState</span>(<span class="kw">false</span>);
+
+<span class="kw">async function</span> <span class="fn">handleSubmit</span>(e) {
+  e.<span class="fn">preventDefault</span>();
+  <span class="kw">if</span> (!canSubmit || submitting) <span class="kw">return</span>;
+  <span class="fn">setSubmitting</span>(<span class="kw">true</span>); <span class="fn">setErrMsg</span>(<span class="str">''</span>);
+  <span class="kw">try</span> {
+    <span class="kw">const</span> user = mode === <span class="str">'register'</span>
+      ? <span class="kw">await</span> <span class="fn">registerApi</span>(phone, pwd) : <span class="kw">await</span> <span class="fn">loginApi</span>(phone, pwd);
+    <span class="fn">onAuthSuccess</span>(user);
+  } <span class="kw">catch</span> (err) { <span class="fn">setErrMsg</span>(err.message); }
+  <span class="kw">finally</span> { <span class="fn">setSubmitting</span>(<span class="kw">false</span>); }
+}
+<span class="cmt">// 视图：{errMsg &amp;&amp; &lt;p className="err"&gt;{errMsg}&lt;/p&gt;}</span></pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h3 style="color:var(--accent-2)">1. 为什么要调用 <code>e.preventDefault()</code>？</h3>
+            <p>原生 HTML 表单默认会在提交时把当前网址重新跳转加载一次；SPA 单页应用必须先拦截默认刷新，改用 JS 异步发请求并锁住 <code>submitting</code> 防重复提交。 React 19 也可以完全不拦：<code>&lt;form action={fn}&gt;</code> 配合 <code>useActionState()</code>，pending 直接由框架给出，对照见 P27。</p>
+          </div>
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h3>2. 异常回显与回调上报父级</h3>
+            <p>注册遇手机号已存在（409）或密码错误时写入 <code>errMsg</code> 提示；通过校验后呼叫 <code>onAuthSuccess(user)</code>，让顶栏头像与角色权限同步更新。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二部分来看用户按下提交按钮后的异步流程。写在 form 上的 onSubmit 函数第一件事，就是调用 preventDefault 阻止浏览器自带的整页提交刷新行为。</p>
+      <p>确认符合提交条件后，把 submitting 设为 true 并清空上一次的错误提示，按 mode 分别调用注册或登录接口。若注册时账号已存在或者登录密码错误，catch 捕获错误并写入 errMsg 回显；finally 块确保无论成功还是失败，都会恢复按钮可点击状态。</p>
+      <p>认证成功后，通过父组件传进来的 onAuthSuccess 回调上报用户资料和角色信息，整个注册登录流程就完整串通了。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：副作用与 useEffect ==================== -->
+  <section class="slide" data-title="P16 · 什么是副作用？认识 useEffect">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="current">04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">纯渲染</span>
+          <span class="pill-academic">副作用 Effect</span>
+          <span class="pill-academic">useEffect</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="16" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / SIDE EFFECTS · 阶段四：useEffect 与异步副作用</p>
+        <h2 class="h2">什么是「副作用」？何时才需要请出 <em class="accent-em">useEffect</em>？</h2>
+        <p class="lede">商品详情页刚打开时自动向服务器发 Fetch 请求，或者启动秒杀倒计时——这类「画完界面后去触碰外部世界」的动作就叫副作用。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>🎨 渲染主逻辑（保持纯粹计算）</h3>
+          <p>函数主体只干一件事：拿现在的 <code>Props</code> 和 <code>State</code> 算出今天应该返回什么 <code>JSX</code>。</p>
+          <ul>
+            <li>算商品折后价、拼装标题、过滤列表</li>
+            <li><strong>绝不能</strong>在函数体最外层直接写 <code>fetch(...)</code> 或 <code>setInterval</code>——否则每重绘一次就狂发一次请求甚至死循环！</li>
+          </ul>
+          <div class="note-strip green">只计算 JSX，不碰网络与外部系统</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🔌 外部同步动作（交给 useEffect）</h3>
+          <p>等浏览器真正把页面画在屏幕后，<code>useEffect</code> 才在后台悄悄执行与外部对接的事务：</p>
+          <ul>
+            <li>刚进商品详情页时发 <code>fetch('/api/sku/...')</code> 拉取真实库存</li>
+            <li>开启秒杀 <code>setInterval</code> 定时器或改网页标签标题 <code>document.title</code></li>
+            <li>把购物车同步写进本地硬盘缓存 <code>localStorage</code></li>
+          </ul>
+          <div class="note-strip">总结而言，定位：useEffect 是「和外部系统对齐状态」的专用通道</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>目前我们所有的交互还停留在用户点一下按钮触发的瞬间。可电商里有很多事是自动发生的，比如刚打开商品详情页立刻向服务器要商品库存，或者页面一显示秒杀倒计时就开始走。这类动作放哪写呢？</p>
+      <p>不可直接写在组件函数体顶层执行流中！因为组件每次刷新都会重跑函数体，直接把 fetch 放外面会导致无限发请求把服务器打垮。React 把这种需要触碰网络、定时器或者本地缓存的动作统称为「副作用」，专门安排在画完页面之后执行的 useEffect 里处理。记住它不是万能脚本，而是专门负责在渲染后把界面和外部世界对齐的通道。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：依赖数组 [] 的 3 种写法 ==================== -->
+  <section class="slide" data-title="P17 · useEffect 依赖数组的 3 种写法">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="current">04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">依赖数组 deps</span>
+          <span class="pill-academic">挂载期 []</span>
+          <span class="pill-academic">[skuId] 监听</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="17" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / DEPENDENCY ARRAY · 控制副作用什么时候重跑</p>
+        <h2 class="h2"><code>useEffect</code> 第二个参数 <em class="amber-em">依赖数组 []</em> 的 3 种写法</h2>
+        <p class="lede"><code>useEffect(执行函数, 依赖数组)</code> 的第二个参数决定这段副作用到底何时触发。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">1. 不传第二个参数</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>慎用：每次重绘都跑</span><span>EVERY RENDER</span></div>
+<pre><span class="fn">useEffect</span>(() =&gt; {
+  <span class="bad">// 每次 State 变都重跑！</span>
+});</pre>
+          </div>
+          <p><strong>后果</strong>：如果在里面写了 <code>fetch</code> + <code>setState</code>，会立刻陷入「重绘 → 发请求 → 改 State → 再重绘」死循环。</p>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>2. 传入空数组 <code>[]</code></h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>仅首次挂载运行 1 次</span><span>ON MOUNT</span></div>
+<pre><span class="fn">useEffect</span>(() =&gt; {
+  <span class="fn">fetchBannerList</span>();
+}, <span class="str">[]</span>);</pre>
+          </div>
+          <p><strong>场景</strong>：组件刚在屏幕亮起时跑 1 次。适合加载商城首页轮播图、只初始化一次的全局配置。</p>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">3. 传入变量 <code>[skuId]</code></h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>依赖变了才重跑</span><span>ON CHANGE</span></div>
+<pre><span class="fn">useEffect</span>(() =&gt; {
+  <span class="fn">fetchSkuDetail</span>(skuId);
+}, [skuId]);</pre>
+          </div>
+          <p><strong>场景</strong>：用户从 <code>/item/8848</code> 切到 <code>/item/9021</code> 时，<code>skuId</code> 变了，自动去拉新商品详情！</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学会用 useEffect 后，第二项重点是掌握它的第二个参数——依赖数组。写错它最容易导致发请求漏发或者发到死循环。</p>
+      <p>第一种，省略第二个参数：组件每次重新渲染后都会执行副作用，若内部又调用了状态更新函数则会陷入无限重渲染循环，实际开发中极少使用。第二种，传一对空方括号：表示没有任何依赖，只在组件刚挂载露脸那一刻跑一次，适合进首页拉活动横幅。第三种，方括号里填上特定变量，比如 skuId：刚进页面跑一次，之后只有当用户点进了另一个新商品 id 时它才重跑去拉新商品详情，点别的加购按钮完全不打扰它。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：清理函数与防接口竞态 ==================== -->
+  <section class="slide" data-title="P18 · 清理函数与防接口竞态串台">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="current">04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Cleanup 清理函数</span>
+          <span class="pill-academic">clearInterval</span>
+          <span class="pill-academic">异步竞态取消</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="18" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / CLEANUP &amp; RACE CONDITION · 中高级工程师的分水岭细节</p>
+        <h2 class="h2">清理函数 <code>return () =&gt; {}</code>：停掉定时器，防<em class="rust-em">快慢接口串台</em></h2>
+        <p class="lede">在 <code>useEffect</code> 里 <code>return</code> 一个清理函数，React 会在下次重跑前与组件卸载时自动帮我们善后。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 关闭秒杀弹窗时停掉定时器</span><span>TIMER CLEANUP</span></div>
+<pre><span class="fn">useEffect</span>(() =&gt; {
+  <span class="kw">const</span> timer = <span class="fn">setInterval</span>(() =&gt; <span class="fn">tick</span>(), <span class="str">1000</span>);
+  <span class="cmt">// 👇 关掉组件或重跑前必须清理，否则后台越开越多！</span>
+  <span class="kw">return</span> () =&gt; <span class="fn">clearInterval</span>(timer);
+}, []);</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 狂点切商品时防旧请求覆盖新页面</span><span>RACE GUARD</span></div>
+<pre><span class="fn">useEffect</span>(() =&gt; {
+  <span class="kw">let</span> cancelled = <span class="kw">false</span>;
+  <span class="fn">fetchSku</span>(skuId).<span class="fn">then</span>((data) =&gt; {
+    <span class="kw">if</span> (!cancelled) <span class="fn">setDetail</span>(data); <span class="cmt">// 旧的作废！</span>
+  });
+  <span class="kw">return</span> () =&gt; { cancelled = <span class="kw">true</span>; };
+}, [skuId]);</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">亲自复现「忘记清定时器导致秒杀倒计时倍速跳秒」与「慢接口覆盖新商品的竞态串台 Bug」</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_useEffect生命周期与清理_秒杀倒计时与拉取防串台.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写 useEffect 最体现专业度的一步是懂得写 return 清理函数，它专门解决两类线上疑难杂症。</p>
+      <p>第一类看左边：打开秒杀弹窗开启定时器，如果关窗时忘了清理，下次再开弹窗就同时有两个定时器在扣秒，开五次倒计时一秒狂掉五秒！只要在里面 return 一个 clearInterval，关窗时自动刹停。第二类看右边，叫接口竞态串台：用户先点了慢吞吞的 8848 号耳机，还没回来又秒点了 9021 号键盘。键盘瞬间显示出来了，两秒后耳机的慢请求突然到货，直接把键盘页盖成耳机！用 cancelled 标记在清理函数里作废旧请求，彻底治好串台。实验四建议重点点一下！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：别滥用 useEffect ==================== -->
+  <section class="slide" data-title="P19 · 别滥用 useEffect：两个不该用它的场景">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="current">04 useEffect 与异步副作用</li>
+          <li>05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">避免冗余 Effect</span>
+          <span class="pill-academic">渲染期派生</span>
+          <span class="pill-academic">事件处理函数</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="19" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / YOU MIGHT NOT NEED AN EFFECT · 常见误区提醒</p>
+        <h2 class="h2">合理克制 <code>useEffect</code>：这 <em class="rust-em">2 种情况不需要用它</em></h2>
+        <p class="lede">遇事都写 <code>useEffect</code> 会增加不必要的多余渲染，也会让逻辑变得迂回难追。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">场景 1：根据已有状态算总价 / 筛选</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>❌ 绕远：监听 items 再去 setTotal</span><span>BAD</span></div>
+<pre><span class="kw">const</span> [total, setTotal] = <span class="fn">useState</span>(<span class="str">0</span>);
+<span class="fn">useEffect</span>(() =&gt; { <span class="bad">setTotal(calc(items))</span>; }, [items]);</pre>
+          </div>
+          <div class="note-strip green">✅ 正解：渲染时直接算 const total = calc(items)，少一次多余渲染</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">场景 2：处理用户点击下单提交</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>❌ 绕远：点按钮改标记再让 Effect 提交</span><span>BAD</span></div>
+<pre><span class="fn">onClick</span>={() =&gt; <span class="bad">setShouldSubmit(true)</span>}
+<span class="fn">useEffect</span>(() =&gt; { <span class="kw">if</span> (shouldSubmit) <span class="bad">submitOrder()</span>; }, [shouldSubmit]);</pre>
+          </div>
+          <div class="note-strip green">✅ 正解：用户点「提交订单」Triggered 的事，直接放 onClick 函数里调用！</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>总结而言，判断标准：</b>是因为「页面<strong>显示出来了</strong>」才必须和外部对齐（拉接口、开定时器），用 <code>useEffect</code>；是因为「用户<strong>点了一下</strong>」发生的逻辑，放事件函数；能直接算出的结果，渲染时现算。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>刚学会 useEffect 很容易上瘾，总觉得只要一个变量变了要跟着做件事就该写个 useEffect。React 官方自己都专门提醒过，下面这两个场景绝对别滥用它。</p>
+      <p>第一个是用 State 加 useEffect 去算购物车总价：不仅多写六行代码，还会让网页先拿旧总价闪一帧再拿新总价再绘一帧，直接在函数里写一句 const total 现算就完事了。第二个是处理用户点击下单：明明可以顺手直接在按钮的 onClick 里发提交请求，非要绕个弯改一个标志位让 useEffect 监听着去提交，逻辑跳来跳去非常绕。分清「渲染算」「点击做」「展示后对齐」三件事，代码立刻清爽一半。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：自定义 Hook 抽离复用逻辑 ==================== -->
+  <section class="slide" data-title="P20 · 自定义 Hook 抽离电商复用逻辑">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="done">04 useEffect 与异步副作用</li>
+          <li class="current">05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">自定义 Hook</span>
+          <span class="pill-academic">useCart()</span>
+          <span class="pill-academic">逻辑复用</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="20" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / CUSTOM HOOKS · 阶段五：复用优化与交易台实战</p>
+        <h2 class="h2">自定义 Hook：把「购物车操作与算价逻辑」打包成 <em class="accent-em">useCart()</em></h2>
+        <p class="lede">组件能复用 UI 长相，而以 <code>use</code> 开头的普通函数（Custom Hook）专门用来跨页面复用带有 State 的业务逻辑。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 抽离出的 src/hooks/useCart.js</span><span>CUSTOM HOOK</span></div>
+<pre><span class="kw">export function</span> <span class="fn">useCart</span>() {
+  <span class="kw">const</span> [items, setItems] = <span class="fn">useState</span>([]);
+  <span class="kw">const</span> addItem = (sku) =&gt; <span class="fn">setItems</span>(p =&gt; [...p, sku]);
+  <span class="kw">const</span> removeItem = (id) =&gt; <span class="fn">setItems</span>(p =&gt; p.<span class="fn">filter</span>(i =&gt; i.id !== id));
+  <span class="kw">const</span> totalCount = items.length;
+  <span class="kw">return</span> { items, addItem, removeItem, totalCount };
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 首页与结算页都能一行拿来直接用</span><span>REUSE</span></div>
+<pre><span class="kw">function</span> <span class="fn">CheckoutPage</span>() {
+  <span class="kw">const</span> { items, removeItem, totalCount } = <span class="fn">useCart</span>();
+  <span class="kw">return</span> &lt;div&gt;共 {totalCount} 件待结算商品&lt;/div&gt;;
+}</pre>
+          <div style="padding:14px 20px;background:#1f1a13;border-top:1px solid #3f3628;font-size:19.5px;color:#e6decb">
+            💡 <b>关键特点</b>：不同组件调用 <code>useCart()</code> 时，彼此拥有<strong>各自独立</strong>的状态；如果全站共享一份购物车，需结合状态提升或 Context。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>掌握了常用 Hook 后，到了真正大型电商项目，代码里最讲究复用。我们都知道组件能把商品卡的长相拆出来复用，可如果两个不同页面都要做「60秒验证码倒计时」或者「购物车增删改逻辑」，总不能把十行 useState 和 useEffect 到处复制粘贴吧？</p>
+      <p>解法非常优雅：建一个以小写 use 开头的函数，比如 useCart，把里面的状态、增删方法和派生算价全包进去最后 return 出来。以后页面想用，一行调用就能拆包拿到全部功能。不过要注意：每个组件调用自定义 Hook 都会生成自己独立的那一份状态，如果要全站共享，依然需要状态提升或全局仓。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：useRef 与 useMemo 一句话用对场景 ==================== -->
+  <section class="slide" data-title="P21 · useRef 与 useMemo 用对场景">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="done">04 useEffect 与异步副作用</li>
+          <li class="current">05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">useRef</span>
+          <span class="pill-academic">DOM 引用 .current</span>
+          <span class="pill-academic">跨渲染可变容器</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="21" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / USEREF · 进阶工具 Hook（上）</p>
+        <h2 class="h2"><em class="accent-em">useRef</em>：获取 DOM 引用与跨渲染保存变量</h2>
+        <p class="lede">不需要触发画面重绘，又想在组件多次渲染之间稳稳记住某样东西时使用。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>常见用法：聚焦输入框 &amp; 记录定时器 ID</span><span>USEREF</span></div>
+<pre><span class="kw">const</span> inputRef = <span class="fn">useRef</span>(<span class="kw">null</span>);
+<span class="kw">const</span> timerRef = <span class="fn">useRef</span>(<span class="kw">null</span>);
+
+<span class="fn">useEffect</span>(() =&gt; {
+  <span class="cmt">// 1. 弹窗打开后自动把光标送进真实 input 元素</span>
+  inputRef.current?.<span class="fn">focus</span>();
+}, []);
+
+<span class="cmt">// JSX 上绑定 ref：{&lt;input ref={inputRef} /&gt;}</span></pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:22px 24px">
+            <h3>1. 操作真实 DOM 节点</h3>
+            <p>比如登录弹窗刚展开时自动聚焦手机号输入框，或下单后把订单列表平滑滚动到底部。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:22px 24px">
+            <h3 style="color:var(--accent-2)">2. 静默存放变量（与 useState 的核心区别）</h3>
+            <p>修改 <code>ref.current</code> <strong>不会触发组件重新渲染</strong>。适合保存定时器 ID、上一次滚动位置等幕后数据。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>接下来分两页介绍两个常用辅助 Hook：useRef 和 useMemo。</p>
+      <p>先看 useRef，它主要解决两件事：第一，React 平时不建议手写 querySelector 找 DOM，当确实需要直接操作节点（如自动聚焦输入框、控制音视频播放、测量元素高度）时，就定义一个 ref 绑在标签上，通过 ref.current 拿到真实 DOM。</p>
+      <p>第二，改变 ref.current 不会引发组件重绘，同时这个值在组件下一次重新渲染后不会像普通 let 变量那样被清零，因此非常适合用来保存定时器的 ID 或防抖句柄。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：useMemo 派生计算缓存 ==================== -->
+  <section class="slide" data-title="P22 · useMemo 缓存计算与使用边界">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="done">04 useEffect 与异步副作用</li>
+          <li class="current">05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">useMemo</span>
+          <span class="pill-academic">依赖浅比较</span>
+          <span class="pill-academic">高开销计算缓存</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="22" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / USEMEMO · 进阶工具 Hook（下）</p>
+        <h2 class="h2"><em class="amber-em">useMemo</em>：缓存高开销计算与合理使用边界</h2>
+        <p class="lede">只有当派生计算明显耗时（例如过滤排序数千条历史订单）时，才值得用它记住上次算出的结果。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>5000 条订单仅在搜索词或数组变化时重滤</span><span>MEMO CACHE</span></div>
+<pre><span class="kw">const</span> visibleOrders = <span class="fn">useMemo</span>(() =&gt; {
+  <span class="kw">return</span> orders
+    .<span class="fn">filter</span>(o =&gt; o.title.<span class="fn">includes</span>(kw))
+    .<span class="fn">sort</span>((a, b) =&gt; b.time - a.time);
+}, [orders, kw]);</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-amber" style="padding:22px 24px">
+            <h3 style="color:var(--accent-2)">1. 依赖不变就直接返回上次缓存</h3>
+            <p>页面上仅仅切换弹窗显隐或输入备注时，<code>orders</code> 与 <code>kw</code> 都没变，<code>useMemo</code> 跳过过滤与排序，直接复用缓存数组。</p>
+          </div>
+          <div class="concept-box top-rust" style="padding:22px 24px">
+            <h3 style="color:var(--accent-3)">2. 不要无差别到处套 useMemo</h3>
+            <p>像 <code>a + b</code> 或十几件商品算小计本身耗时不到 0.01 毫秒；套上 <code>useMemo</code> 反而平白增加内存开销与依赖对比代码。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>再看 useMemo，它就像给一段计算逻辑加上带条件的结果缓存。</p>
+      <p>如果组件里有一份五千条的历史订单，每次重渲染都执行过滤加排序就会比较卡顿。用 useMemo 包起来并写明依赖 orders 和关键字 kw，以后页面上其它无关状态（比如开关弹窗）变化时，React 发现依赖没变，直接把上次算好的数组交出来。</p>
+      <p>需要明确边界：简单的加减乘除或几十条数据没必要加 useMemo，避免为了微弱的收益把代码写得冗长难读。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：合体实战：StarMall 交易台完整架构 ==================== -->
+  <section class="slide" data-title="P23 · 合体实战：StarMall 一体化交易台">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="done">04 useEffect 与异步副作用</li>
+          <li class="current">05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">状态提升</span>
+          <span class="pill-academic">不可变状态流</span>
+          <span class="pill-academic">useCart 抽离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="23" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / FULL ARCHITECTURE · 把第 1～20 页全部拼进同一个真实商城</p>
+        <h2 class="h2">合体实战：用 React 思维组装 <em class="accent-em">StarMall 一体化交易台</em></h2>
+        <p class="lede">第一篇存在同步局限的原生交易台，现在用 React 的 4 块分工重新装一遍，看数据怎样在组件间干净流转。</p>
+      </div>
+
+      <div class="wire-panel">
+        <div style="font-weight:800;font-size:20px;color:var(--text-1);padding-bottom:6px;border-bottom:1px solid var(--border)">
+          🏗️ StarMallCheckout 顶层状态中心与 4 个子模块分工
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">1</span>
+            <span><span class="comp-tag">&lt;TopHeader /&gt;</span> 接收受控搜索词 <code>keyword</code>、VIP 会员切换回调与购物车派生总数</span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">2</span>
+            <span><span class="comp-tag">&lt;SkuShelf /&gt;</span> 渲染条件过滤后的商品列表（<code>key={sku.id}</code>），点击通过回调不可变加购</span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">3</span>
+            <span><span class="comp-tag amber">&lt;CartSection /&gt;</span> 满减券切换 + 受控发票备注框（局部精确补丁更新，<strong>打字永不丢焦点</strong>）</span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin rust">4</span>
+            <span><span class="comp-tag rust">&lt;OrderList /&gt;</span> <code>useEffect</code> 秒杀计时 + 提交按钮一键把当前交易快照生成真实订单流水</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05 · 全链路核心综合演练</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">亲手操作 React 思维驱动的星选交易台：登录 VIP、搜索、不可变加购、写发票备注并提交真实订单</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_React思路完整实战_星选优品一体化交易台.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>走到这里，现在可以将第一篇中存在同步隐患的原生交易台，用我们新学的整套 React 体系重新装配起来了。</p>
+      <p>整个交易台最顶层管好几份最小原始 State：搜索词、VIP 登录态、购物车数组、优惠券、受控的发票备注以及历史订单流水。上面顶栏展示登录态和派生出的购物车总件数；商品货架用条件过滤和唯一 skuId key 铺开列表；下面结算区一边算着九五折和满减金额，一边稳稳护住正在输入税号的发票框，就算旁边秒杀定时器每秒都在走，打字光标丝毫不乱；最后提交下单把订单不可变推进历史流水。打开实验五，把整套商城完整玩一遍！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：React 新手 4 个高频隐蔽坑速查 ==================== -->
+  <section class="slide" data-title="P24 · React 新手 4 个高频隐蔽坑速查">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="done">04 useEffect 与异步副作用</li>
+          <li class="current">05 复用优化与交易台实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">事件回调引用</span>
+          <span class="pill-academic">Effect 死循环</span>
+          <span class="pill-academic">闭包陈旧值</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="24" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / REACT PITFALLS · 调试页面莫名其妙死机或不动先查这 4 条</p>
+        <h2 class="h2">React 实战常见问题排查：<em class="rust-em">4 个高频隐蔽 Bug</em> 速查</h2>
+        <p class="lede">初学阶段开发 React 电商页面时，多数常见渲染异常源于以下四类典型写法问题。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">1. <code>onClick={removeItem(id)}</code> 一渲染就狂删！</h3>
+          <p>加了括号等于渲染时<strong>当场执行函数</strong>（如果里面调了 <code>setState</code> 还会引发死循环崩溃）。</p>
+          <div class="note-strip green">解法：包一层箭头函数 onClick={() =&gt; removeItem(id)}</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">2. 直接修改原数组/原对象后界面不刷新</h3>
+          <p>对 <code>cart.push()</code> 或 <code>user.name = ...</code> 念念不忘，内存地址没变被 React 跳过。</p>
+          <div class="note-strip green">解法：严格使用 [...arr]、.filter()、.map()、{ ...obj }</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">3. <code>useEffect</code> 漏写依赖数组打爆后端接口</h3>
+          <p>忘加 <code>[]</code> 导致每次渲染发请求 → 拿到数据 <code>setState</code> → 再次渲染再发请求。</p>
+          <div class="note-strip green">解法：明确传 [] 或 [skuId]，并养成写清理函数的习惯</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">4. 写 <code>key={index}</code> 导致表单状态张冠李戴</h3>
+          <p>商品删除第一行后，底下那行的数量或备注输入框黏着原来旧值不走。</p>
+          <div class="note-strip green">解法：永远给列表元素绑定唯一且稳定的 item.skuId</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大家开始动手写项目后，如果哪天突然碰上浏览器卡死崩溃，或者点击后没反应，对照这四条即可快速定位问题原因。</p>
+      <p>第一名最隐蔽：给加购或删除按钮绑定事件时，不小心在函数名后面直接写了括号传 id，结果刚打开网页还没点按钮，它渲染时就自动把商品删光甚至死循环，记得必须用箭头函数包一层再传。第二名是 push 改数组不刷新；第三名是 useEffect 忘了加第二个参数方括号把接口打成死循环；第四名是顺手用 index 当列表 key 造成增删后备注文字张冠李戴。这四点贴在桌边，写 React 能少熬一半夜。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：第三篇 6 个配套实验导览 ==================== -->
+  <section class="slide" data-title="P25 · 第三篇 6 个配套实验导览">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="done">04 useEffect 与异步副作用</li>
+          <li class="current">05 复用优化与交易台实战</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="25" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / LABS OVERVIEW · 全部紧扣 StarMall 电商实战线</p>
+        <h2 class="h2">第三篇 <em class="accent-em">6 个配套互动实验</em>总览</h2>
+        <p class="lede">不需要配环境，把最抽象的不可变引用地址、Key 错位、定时器泄漏和竞态串台全做成了可视化沙盒。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P05</span></div>
+          <h4>JSX 与插槽实验室</h4>
+          <p class="lab-card-desc">JSX 转 JS 结构透视、Modal children 动态插槽切换与 4 道纠错。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P09</span></div>
+          <h4>不可变增删改排错台</h4>
+          <p class="lab-card-desc">直观观察 push 不改地址不更新 vs 扩展运算符换新引用刷屏。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P12</span></div>
+          <h4>列表 Key 错位演示</h4>
+          <p class="lab-card-desc">顶部插队后看 index 导致的备注粘连 vs skuId 稳稳跟踪商品。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P18</span></div>
+          <h4>Effect 清理与防串台</h4>
+          <p class="lab-card-desc">复现秒杀倒计时叠加泄漏与快慢接口切换的竞态覆盖修复。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P23</span></div>
+          <h4>React 完整交易台</h4>
+          <p class="lab-card-desc">登录 VIP + 搜索 + 加购算价 + 发票不丢焦 + 提交生成订单流水。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P26</span></div>
+          <h4>10 题实战闯关</h4>
+          <p class="lab-card-desc">10 道基于 StarMall 开发的 React 核心排障题，带解析与跳转复习。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第三篇互动实验大厅，依次实操 6 个核心专题（每个实验内均可一键回到对应 PPT 页）</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第三篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>光听概念不过瘾，这一页把第三篇对应的六个浏览器互动沙盒给大家集中列出来。</p>
+      <p>前四个是专项排雷：实验一看透 JSX 编译成对象和 children 插槽；实验二盯着内存引用号体会为什么 push 不更新画面；实验三亲手插入商品看 index 当 key 如何把备注贴歪；实验四最建议重点玩，同时复现定时器叠加速度翻倍和慢请求反杀新页面的 Bug。实验五是全套星选交易台的完整跑通版，实验六是十道随堂闯关题。大家点右下角进实验大厅就可以挨个上手了。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P24：随堂检验、本篇总结与第四篇预告 ==================== -->
+  <section class="slide" data-title="P26 · 随堂检验与本篇总结">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="done">04 useEffect 与异步副作用</li>
+          <li class="current">05 复用优化与交易台实战</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="26" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / CHECKPOINT · 检验 React 核心原理是否全部吃透</p>
+        <h2 class="h2">第三篇随堂检验与<em class="accent-em">知识小结</em></h2>
+        <p class="lede">能独立讲清下面 4 个问题，你就已经真正跨过了 React 入门到写业务项目的关键门槛。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>为什么往购物车直接 cart.push() 后调用 setCart(cart) 不刷新？</b>
+            <p>→ Object.is 比对的是外层引用地址，必须用 [...cart, item] 生成新数组</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>连续两次调用 setQty(qty + 1) 为什么最后只加了 1？</b>
+            <p>→ 同一次渲染中 qty 是固定快照，连续增量必须写 setQty(q =&gt; q + 1)</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>顶部插入秒杀商品时，为什么用 index 当 key 会导致备注错位？</b>
+            <p>→ 下标随位置变化被新商品抢走，必须使用业务唯一稳定的 skuId</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>从 /item/8848 切到 9021 时怎么拉新数据，又怎么防旧请求盖掉新页？</b>
+            <p>→ useEffect 依赖写 [skuId]，并用 cleanup 里的 cancelled 标志作废过期请求</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 大作业拼图进度（3 / 7）：React 认证与选品组件就绪</div>
+          <div><b>✓ 已点亮模块：</b>购物车增删改、默认收货地址排他切换、注册/登录派生校验与防重提交。</div>
+          <div><b>✓ 异步与复用：</b>详情页 <code>[skuId]</code> 拉取防竞态串台，以及 <code>useCart()</code> 算价逻辑抽离。</div>
+          <div><b>→ 下一篇衔接：</b>用 Vue 3 同题实现认证与交易模块，掌握双框架等价开发能力。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第四篇预告：Vue 3 响应式与同题实战</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">Vue 3 核心：SFC 单文件、Proxy 自动追踪与双框架对比</div>
+          <div class="bm-sub">同样是星选交易台，看 Vue 如何用直接改属性也能刷新，对比两大框架取舍。</div>
+          <div class="row" style="gap:12px;margin-top:4px">
+            <a class="btn-scholar sm" href="../examples/06_第三篇随堂闯关自测_React核心实战10题.html" target="_blank">🎯 去做 10 题 React 闯关</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>二十四页 React 实战课程到此告一段落，最后我们借左侧这四道核心面试高频题做一次检验。</p>
+      <p>为什么 push 不刷？引用地址没换。为什么连写两次加一不生效？同一帧快照锁死，得用箭头函数接最新值。为什么列表增删会备注串位？拿 index 当身份证被插队抢了号。切换商品详情怎么既拉新又防串台？依赖数组填 skuId 再加上清理函数作废旧响应。</p>
+      <p>做好实验六的十道闯关测试后，下一篇我们将用 Vue 3 把同一个星选优品交易台再写一遍，体验完全不同的响应式写法并把两大主流框架彻底比透！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P27：技术基线（2026 核对） ==================== -->
+  <section class="slide" data-title="P27 · 技术基线：React 19 与旧写法迁移">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">React 核心原理与实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 JSX 与函数组件</li>
+          <li class="done">02 useState 与不可变更新</li>
+          <li class="done">03 条件列表与受控表单</li>
+          <li class="done">04 useEffect 与异步副作用</li>
+          <li class="done">05 复用优化与交易台实战</li>
+          <li class="current">06 技术基线 · React 19</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">React 19</span>
+          <span class="pill-academic">Actions</span>
+          <span class="pill-academic">useOptimistic</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="27" data-total="27"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">27 / TECH BASELINE · 版本基线与旧写法迁移</p>
+        <h2 class="h2">地基没变，只有 4 个「手动挡」习惯该换成 <em class="accent-em">React 19</em></h2>
+        <p class="lede">本课全部代码在 React 18 与 19 上都能跑。真正过时的是下面 4 个手写套路——读完这页，你就知道旧项目该改哪几行。</p>
+      </div>
+
+      <div class="grid g2" style="gap:14px">
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">① 表单提交：不必再手写 preventDefault</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>onSubmit + e.preventDefault() + 自建 submitting 锁<br>
+            <b>新：</b>&lt;form action={fn}&gt; + useActionState()；按钮的 pending 交给 useFormStatus()
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">② 乐观更新：回滚逻辑不必自己写</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>先 setCart 加一行，catch 里再手动整表回滚<br>
+            <b>新：</b>useOptimistic(cart, reducer)，action 失败自动回退到真实值
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">③ 转发 ref：forwardRef 不再是必需品</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>forwardRef((props, ref) =&gt; …) 再往下传<br>
+            <b>新：</b>React 19 起 ref 就是普通 prop，函数组件直接接 props.ref（旧写法仍兼容）
+          </p>
+        </div>
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">④ 读最新值：别再拿 ref 绕闭包</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>const latest = useRef(fn); latest.current = fn<br>
+            <b>新：</b>useEffectEvent（React 19.2 起）在 Effect 里直接读最新 props/state，不进依赖数组
+          </p>
+        </div>
+      </div>
+
+      <div class="note-strip" style="font-size:18px;margin-top:12px">
+        版本基线（2026-11 核对）：React 19.x · TypeScript 5.x；构建与上线工具链见第五、七篇。
+        而 State 快照、不可变更新、key、依赖数组、自定义 Hook 这五件事与版本无关——它们才是本课的地基。
+      </div>
+
+      <div class="note-strip" style="font-size:17.5px;border-left-color:var(--accent);margin-top:10px">
+        旧项目迁移顺序：① react / react-dom 升到 19 → ② 全局搜 forwardRef 与旧版 Context.Provider → ③ 表单页先迁 action → ④ 结算、加购这类会失败的操作改 useOptimistic。每步都能独立上线，不必一次改完。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>最后补一页技术基线。学员最常问的一句是「老师，我们公司还在 18，这课还能用吗」——能，因为真正决定你写不写得对的不是版本号，而是不可变更新、快照、key、依赖数组这些 React 十八、十九都一样的地基。</p>
+      <p>但确实有四个写法在 19 里该升级：表单提交从 preventDefault 手写锁，迁到 form action 加 useActionState；加购、下单这类可能失败的操作，用 useOptimistic 让框架帮你回滚，别再自己写 catch 整表还原；ref 从 forwardRef 变成普通 prop；Effect 里要读最新值，用 19.2 的 useEffectEvent，不要再拿 useRef 手动同步一个 latest。</p>
+      <p>讲的时候不用展开每个 API 的细节，先把这张对照表投出来，让学员知道自己项目里哪几行是「手动挡」。真要迁移，按页脚这四步走，一步一个 PR，风险最低。</p>
+    </aside>
+  </section>
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

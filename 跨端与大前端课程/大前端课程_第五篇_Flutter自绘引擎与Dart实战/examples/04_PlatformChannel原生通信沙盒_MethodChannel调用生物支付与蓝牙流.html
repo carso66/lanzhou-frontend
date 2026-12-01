@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：PlatformChannel 原生通信沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn.on-a { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.on-a:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .log-box { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--bg); margin-top: 10px; height: 190px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+    .log-item { padding: 5px 8px; border-radius: 6px; margin-bottom: 6px; background: #fff; border: 1px solid var(--border); }
+    pre.code { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· PlatformChannel 原生通信沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/16">返回 PPT 第 16 页</a>
+      <a class="nav-btn" href="05_Flutter商城实战工作台_StarMall多规格选品与Sliver吸顶预览.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Platform Channel 异步通信：MethodChannel 生物支付 &amp; EventChannel 蓝牙流</h1>
+    <p class="sub">模拟 Dart 业务层通过 StandardMethodCodec 编码报文调用 iOS/Android 宿主生物认证，以及持续订阅蓝牙外设电量推送。</p>
+
+    <div class="grid2">
+      <section class="panel">
+        <h3 style="margin:0 0 8px">🔐 1. MethodChannel（一次调用等待异步结果）</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button id="hostOkBtn" class="btn on-g">宿主环境：指纹/FaceID 正常</button>
+          <button id="hostFailBtn" class="btn">宿主环境：用户取消验证</button>
+        </div>
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+          <button id="callPayBtn" class="btn on-a">💳 invokeMethod('authPay', 89900 分)</button>
+          <button id="callScanBtn" class="btn">📷 invokeMethod('scanQrCode')</button>
+        </div>
+        <div id="methodLog" class="log-box"></div>
+        <pre class="code">// Dart 调用端（Pigeon 自动生成或手写 MethodChannel）
+const _ch = MethodChannel('com.starmall/biometric_pay');
+final bool ok = await _ch.invokeMethod('authPay', {
+  'orderNo': 'SM2026112901',
+  'amountCents': 89900,
+});</pre>
+      </section>
+
+      <section class="panel">
+        <h3 style="margin:0 0 8px">📡 2. EventChannel（原生持续向 Dart 推流）</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button id="subBleBtn" class="btn on-g">▶ 订阅蓝牙体脂秤连接流</button>
+          <button id="unsubBleBtn" class="btn">⏹ 取消订阅 (onCancel)</button>
+        </div>
+        <div id="bleStatus" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--surface);font-size:13.5px;font-weight:700">
+          状态：尚未开启 EventChannel.receiveBroadcastStream()
+        </div>
+        <div id="eventLog" class="log-box"></div>
+        <pre class="code">// 原生端通过 EventSink.success() 定时推送字节包
+const _bleStream = EventChannel('com.starmall/ble_scale');
+StreamSubscription? _sub = _bleStream
+  .receiveBroadcastStream()
+  .listen((event) => setState(() => battery = event['bat']));</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    let hostAllow = true;
+    const methodLogs = [];
+    const eventLogs = [];
+    let bleTimer = null;
+    let bat = 92;
+
+    function addMethodLog(text) {
+      const ts = new Date().toLocaleTimeString();
+      methodLogs.unshift(`[${ts}] ${text}`);
+      if (methodLogs.length > 10) methodLogs.pop();
+      document.getElementById('methodLog').innerHTML = methodLogs
+        .map((l) => `<div class="log-item">${esc(l)}</div>`).join('');
+    }
+
+    function addEventLog(text) {
+      const ts = new Date().toLocaleTimeString();
+      eventLogs.unshift(`[${ts}] ${text}`);
+      if (eventLogs.length > 12) eventLogs.pop();
+      document.getElementById('eventLog').innerHTML = eventLogs
+        .map((l) => `<div class="log-item">${esc(l)}</div>`).join('');
+    }
+
+    document.getElementById('hostOkBtn').addEventListener('click', () => {
+      hostAllow = true;
+      document.getElementById('hostOkBtn').className = 'btn on-g';
+      document.getElementById('hostFailBtn').className = 'btn';
+    });
+
+    document.getElementById('hostFailBtn').addEventListener('click', () => {
+      hostAllow = false;
+      document.getElementById('hostOkBtn').className = 'btn';
+      document.getElementById('hostFailBtn').className = 'btn on-r';
+    });
+
+    document.getElementById('callPayBtn').addEventListener('click', () => {
+      addMethodLog('Dart -> 二进制编码 (0x07 "authPay", {orderNo, 89900})');
+      setTimeout(() => {
+        if (hostAllow) {
+          addMethodLog('Host(Swift/Kotlin) -> 生物验证通过，回传 true');
+        } else {
+          addMethodLog('Host(Swift/Kotlin) -> PlatformException(USER_CANCEL)');
+        }
+      }, 280);
+    });
+
+    document.getElementById('callScanBtn').addEventListener('click', () => {
+      addMethodLog('Dart -> 二进制编码 (0x07 "scanQrCode", null)');
+      setTimeout(() => {
+        addMethodLog('Host Camera -> 识别条码 "starmall://sku/8848"');
+      }, 280);
+    });
+
+    document.getElementById('subBleBtn').addEventListener('click', () => {
+      if (bleTimer) return;
+      document.getElementById('bleStatus').textContent = '🟢 已订阅：宿主正在通过 EventSink 连续推流';
+      addEventLog('EventChannel.onListen 触发，宿主开始蓝牙采样');
+      bleTimer = setInterval(() => {
+        bat = bat > 20 ? bat - 1 : 98;
+        const rssi = -52 - Math.floor(Math.random() * 12);
+        addEventLog(`EventSink.success({"device":"StarScale","bat":${bat}%,"rssi":${rssi}})`);
+      }, 900);
+    });
+
+    document.getElementById('unsubBleBtn').addEventListener('click', () => {
+      if (!bleTimer) return;
+      clearInterval(bleTimer);
+      bleTimer = null;
+      document.getElementById('bleStatus').textContent = '⏹ 已退订：触发宿主 onCancel 释放蓝牙监听';
+      addEventLog('Dart dispose() 调用 _sub.cancel()，释放原生资源');
+    });
+
+    addMethodLog('通道就绪：点击上方按钮发起异步二进制消息调用');
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "starmall-nd-02-middleware-chain",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall Node 第二篇配套动手任务：Express 5 / Koa 中间件顺序与错误冒泡模拟",
+  "scripts": {
+    "test": "node --test"
+  }
+}

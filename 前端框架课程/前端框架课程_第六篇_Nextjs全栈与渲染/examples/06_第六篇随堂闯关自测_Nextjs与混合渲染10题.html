@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第六篇随堂闯关自测（Next.js 与混合渲染 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第六篇 Next.js 随堂闯关（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_StarMall混合渲染全栈模拟器_从SEO直出到登录下单.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/26">返回 PPT 第 26 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">紧扣第六篇 26 页 Next.js 全栈框架与混合渲染</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · 纯 SPA 的局限',
+        q: '为什么做公开面向买家的 StarMall 官方商品页时，纯 Vite + React 单页应用（CSR）在引流上有明显短板？',
+        opts: [
+          'A. 首次访问只返回空 <div id="root"></div>，导致弱网首屏白屏偏长且搜索引擎抓不到商品介绍',
+          'B. 单页应用不支持展示商品图片',
+          'C. 单页应用无法发 Fetch 请求',
+          'D. 浏览器禁止单页应用设置价格'
+        ],
+        ans: 0,
+        why: 'CSR 必须等待 JS 下载执行再拉取数据才出现内容，对首屏加载速度与搜索引擎 SEO 均不友好。',
+        lab: '01_四大渲染模式对比台_CSR_SSR_SSG_ISR首屏与SEO模拟.html'
+      },
+      {
+        tag: 'Q02 · 混合渲染选型',
+        q: '在星选商城里，10 万个既要求极速响应高并发、又要 SEO 收录且允许后台改价后刷新的商品详情页，最适合用哪种模式？',
+        opts: [
+          'A. 纯 CSR',
+          'B. 每次请求现查现拼的纯 SSR',
+          'C. ISR 增量静态再生 + 按需 revalidateTag 清缓存',
+          'D. 手写 10 万个静态 txt 文件'
+        ],
+        ans: 2,
+        why: 'ISR 平时如 SSG 毫秒直出缓存抗高并发，运营改价时调 revalidateTag 精准再生单页缓存，完美平衡速度与新鲜度。',
+        lab: '04_全栈下单与ISR缓存模拟器_改价秒级再生演示.html'
+      },
+      {
+        tag: 'Q03 · 水合 Hydration',
+        q: '服务端直出 HTML 让用户第 0.2 秒就看见耳机和价格，随后浏览器在不重建 DOM 的前提下把点击事件接通上去，这个过程叫？',
+        opts: [
+          'A. Tree-shaking 摇树',
+          'B. Hydration 水合',
+          'C. State Lifting 状态提升',
+          'D. Proxy 拦截'
+        ],
+        ans: 1,
+        why: '水合即浏览器加载轻 JS 后复用服务端已画好的 DOM 结构绑定事件与状态，使页面真正可交互。',
+        lab: '../slides/index.html#/6'
+      },
+      {
+        tag: 'Q04 · App Router 约定路由',
+        q: '在 Next.js App Router 中，文件 src/app/item/[id]/page.tsx 对应的浏览器访问网址规范是？',
+        opts: [
+          'A. 只能访问 /item/[id] 字面量',
+          'B. 匹配所有动态商品路径，如 /item/8848 与 /item/9021',
+          'C. 变成后端 API 接口',
+          'D. 必须再手写一份 react-router 路由表'
+        ],
+        ans: 1,
+        why: '中括号目录名 [id] 代表动态路由参数段，通过 params.id 接收传入的不同商品编号。',
+        lab: '02_AppRouter目录映射模拟器_文件夹自动生成商城路由.html'
+      },
+      {
+        tag: 'Q05 · 特殊约定文件',
+        q: '想让 /account/orders 接口加载时自动先展示局部骨架屏、报错时不拖累顶部导航栏一起白屏，同目录下应该放哪两个文件？',
+        opts: [
+          'A. loading.tsx 与 error.tsx',
+          'B. spinner.css 与 catch.js',
+          'C. package.json 与 vite.config.js',
+          'D. 404.html 与 500.html'
+        ],
+        ans: 0,
+        why: 'App Router 内置 loading.tsx 自动作为等待骨架屏，error.tsx 作为局部错误安全网。',
+        lab: '02_AppRouter目录映射模拟器_文件夹自动生成商城路由.html'
+      },
+      {
+        tag: 'Q06 · RSC 服务端组件优势',
+        q: '在 Next.js App Router 默认的服务端组件（RSC）中，下面哪项说法是正确的？',
+        opts: [
+          'A. 组件可以直接写 async/await 读库且其代码和依赖不会打包下发给浏览器',
+          'B. 可以在里面任意使用 useState 和 onClick',
+          'C. 所有环境变量哪怕没加前缀也会暴露给客户端',
+          'D. 默认组件全部在浏览器运行'
+        ],
+        ans: 0,
+        why: 'RSC 仅在服务器端执行并输出渲染结果，大库零下发、密钥零泄漏，但不能使用 Hook 与浏览器事件。',
+        lab: '03_RSC边界划分实验室_服务端与客户端组件拆解.html'
+      },
+      {
+        tag: 'Q07 · 客户端边界下沉',
+        q: '一个纯展示型商品详情页里，只有底部的「加入购物车按钮」需要点击，最佳实践应该把 "use client" 写在哪？',
+        opts: [
+          'A. 写在最外层 app/layout.tsx 顶部一劳永逸',
+          'B. 写在 app/item/[id]/page.tsx 顶部',
+          'C. 仅拆出小按钮组件 AddToCartBtn.tsx，只在其顶部写 "use client"',
+          'D. 每个文件都必须写 "use client"'
+        ],
+        ans: 2,
+        why: '避免连坐效应拖动整页图文进入客户端 JS 包，把交互边界尽量下沉到最小叶子节点。',
+        lab: '03_RSC边界划分实验室_服务端与客户端组件拆解.html'
+      },
+      {
+        tag: 'Q08 · Server Actions 与 Route Handler',
+        q: '关于标注了 "use server" 的 Server Actions，下面描述最准确的是？',
+        opts: [
+          'A. 可以直接绑定在 <form action={fn}> 上，提交时由 Next 自动加密调用服务端写入数据库',
+          'B. 只能在客户端操作 DOM 样式',
+          'C. 会把数据库密码暴露到前端网络请求参数里',
+          'D. 只能用来跳转外部网址'
+        ],
+        ans: 0,
+        why: 'Server Actions 省去手写 /api/* 路由和前端 fetch 样板，安全在服务端执行写入后可用 revalidatePath 刷新数据。',
+        lab: '../slides/index.html#/18'
+      },
+      {
+        tag: 'Q09 · middleware.ts 网关守门',
+        q: '未登录访客直接输入网址 starmall.com/checkout，希望连结算页骨架都不闪出来就直接跳去 /login，应该在哪拦截？',
+        opts: [
+          'A. 在 src/middleware.ts 里检查请求 Cookie，无有效令牌直接重定向 /login',
+          'B. 等页面彻底加载完再用 setTimeout 跳转',
+          'C. 在 CSS 里写 display: none',
+          'D. 等提交付款时再提示'
+        ],
+        ans: 0,
+        why: 'middleware.ts 在服务端收到请求、渲染页面之前即可查验 Cookie 并做 307 重定向。',
+        lab: '05_StarMall混合渲染全栈模拟器_从SEO直出到登录下单.html'
+      },
+      {
+        tag: 'Q10 · Next.js 高频红屏排查',
+        q: '标了 "use client" 的组件里直接写 const token = localStorage.getItem("tk")，运行报 ReferenceError: window/localStorage is not defined，原因及解法是？',
+        opts: [
+          'A. 浏览器删掉了 localStorage',
+          'B. 客户端组件首帧预渲染也在服务器上执行，服务器上没有浏览器对象，需把读取放进 useEffect 里',
+          'C. 必须改名成 "use local"',
+          'D. 把代码放进 package.json 里'
+        ],
+        ans: 1,
+        why: '"use client" 组件仍会在服务端做初始 HTML 预渲染，任何访问 window/document/localStorage 的操作应放在挂载后的 useEffect 中。',
+        lab: '../slides/index.html#/24'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => { state.picked = {}; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>现代前端框架全景指南 · 第七篇：上线部署、性能优化与选型指南</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · 上线部署、性能优化与选型指南">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">DEPLOY, PERFORMANCE &amp; ARCHITECTURE MODULE 07 · 星选优品 STARMALL 全链路</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          上线部署、性能优化与<br>
+          <em class="accent-em">技术选型全景指南</em>
+        </h1>
+        <p class="lede">本地功能开发完成只是工程交付的前半程。怎么解决 SPA 部署上线后刷新报错 404？怎么让商品页刷出满分 Core Web Vitals？怎么防住 XSS 恶意注入与重复扣款？最后我们用一张决策矩阵串联前 7 篇核心技术，全面衔接第 8 篇双端电商实战大作业。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个上线与选型互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 23 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">打包发布与部署（P02–P05）</strong><div class="bm-sub">公网 5 步发布流、Nginx 解决刷新 404、环境变量与 CDN</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">性能监控与容错（P06–P11）</strong><div class="bm-sub">LCP/INP/CLS 指标、分包与防抖动、虚拟列表及报错监控</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">前端安全与稳态（P12–P16）</strong><div class="bm-sub">XSS 防护、CORS 跨域与 CSRF 策略、防重复下单与上线核查</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">技术选型决策树（P17–P20）</strong><div class="bm-sub">React/Vue/Next/Nuxt 选型矩阵与全 8 篇演进全景串联</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">选型总结与验收（P21–P23）</strong><div class="bm-sub">6 个专题实验、6 条工程原则与第 8 篇大作业预告</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>现代前端框架全景指南 · 第七篇：上线部署、性能优化与选型指南 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="23"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到第七篇：上线部署、性能优化与选型指南。前面六篇我们学完了浏览器底层原理、组件工程思想、React、Vue 3、TypeScript 以及 Next.js 全栈开发。</p>
+      <p>当项目真正面向公网发布时，还需要解决三件核心事项：怎么安全部署并配置 Nginx、怎么优化性能指标防止页面抖动卡顿、以及面对不同业务时如何选型。本篇共二十三页，学完后即可进入第八篇从零到一实战大作业。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：代码到公网 5 步发布流水线 ==================== -->
+  <section class="slide" data-title="P02 · 代码到公网 5 步发布流水线">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 打包发布与部署</li>
+          <li>02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CI/CD 流水线</span>
+          <span class="pill-academic">dist 静态托管</span>
+          <span class="pill-academic">Node 部署</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="2" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / RELEASE PIPELINE · 阶段一：打包发布与部署</p>
+        <h2 class="h2">本地跑通后，从敲 <code>git push</code> 到公网可访问的 <em class="accent-em">5 步流水线</em></h2>
+        <p class="lede">现代开发团队不会手动把压缩包通过微信发给运维；全自动 CI/CD 流水线替你把关。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>提交推代码</h4><p>通过 Husky 门禁推送代码到 Git 主分支</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>自动装包体检</h4><p>云端构建机运行 <code>install</code> + <code>tsc</code> 检查</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>执行生产构建</h4><p>跑 <code>npm run build</code> 打出 <code>dist/</code> 或 <code>.next/</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>上传服务器/CDN</h4><p>分发成品文件并启用 HTTPS 安全证书</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 05</span><h4>灰度切流量</h4><p>先放 5% 用户验证正常，再全量放行！</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📁 纯 SPA（Vite）上线有多简单？</h3>
+          <p>只需要把打包出的 <code>dist/</code> 静态文件丢到 Nginx、OSS 或 Vercel 静态空间，服务器连 Node 都不用常驻运行！</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🖥️ Next.js / Nuxt 全栈上线区别</h3>
+          <p>除了静态资源，因为需要执行 SSR 现场拼 HTML 和 API 接口，服务器需常驻 Node 进程（如 PM2 / Docker / Serverless）。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>本地 localhost:5173 跑通之后，怎么才能让全国买家输入正式网址都能打开星选优品？答案靠画面上这条自动化发布流水线。</p>
+      <p>开发把代码推向 Git 仓库后，云端自动拉代码、跑 TS 检查、再跑 npm run build 生成产物。注意这两种部署区别：纯 Vite 单页商城只产生静态文件 dist，丢上 Nginx 或阿里云静态存储就能跑；如果用上了 Next.js 的服务端渲染和 API 路由，服务器就得一直开着 Node 进程待命。最后上线往往先切百分之五流量试跑正常才全量。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：Nginx try_files 解决 SPA 刷新 404 ==================== -->
+  <section class="slide" data-title="P03 · Nginx 解决 SPA 刷新报 404">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 打包发布与部署</li>
+          <li>02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">HTML5 History 模式</span>
+          <span class="pill-academic">Nginx try_files</span>
+          <span class="pill-academic">SPA 路由回退</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="3" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / NGINX SPA 404 FIX · 上线第一天几乎人人都会撞上的经典故障</p>
+        <h2 class="h2">线上点击跳 <code>/item/8848</code> 正常，为什么<em class="rust-em">一按 F5 刷新就 404</em>？</h2>
+        <p class="lede">在本地 Vite 测试好好的，把 <code>dist/</code> 传到 Nginx 后，点首页进详情没事，按刷新立刻 404 Not Found！</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">💥 为什么一刷新就 404？</h3>
+          <ul>
+            <li>从首页点过去时，是前端 JS 用 History API 伪装改的网址，没问过 Nginx。</li>
+            <li>按下 F5 刷新那一秒，浏览器老实向 Nginx 请求硬盘里找 <code>dist/item/8848</code> 文件——可 <code>dist/</code> 里<strong>明明只有一个 <code>index.html</code></strong>，当然报 404！</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>nginx.conf 路由兜底配置（未匹配文件统一转给 index.html）</span><span>NGINX CONFIG</span></div>
+<pre><span class="kw">location</span> / {
+  <span class="fn">root</span> /var/www/starmall/dist;
+  <span class="fn">index</span> index.html;
+  <span class="cmt"># 按文件找、按目录找都找不到时，全部转交给 index.html</span>
+  <span class="kw">try_files</span> $uri $uri/ <span class="str">/index.html</span>;
+}</pre>
+          <div style="padding:14px 20px;background:#1f1a13;border-top:1px solid #3f3628;font-size:19.5px;color:#e6decb;line-height:1.45">
+            📌 交回给 <code>index.html</code> 后，前端路由器接管地址栏并渲染出 <code>&lt;ItemDetailPage /&gt;</code>。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>几乎每个团队第一次自己把 Vite 打包产物放到 Nginx 上线时，都会惊呼：本地明明跑得好好的，线上首页点进商品详情也正常，可只要按一下 F5 刷新或者把详情页链接发给朋友直接打开，服务器立刻吐出一个冷冰冰的 404 页面！</p>
+      <p>原因在于单页应用 dist 目录里只有一个 index.html，根本没有 item 8848 这个真实文件夹。点 F5 刷新时请求真发给了 Nginx，它去硬盘找不着文件自然报 404。解决办法是在 nginx 配置里加上这句 try_files，找不到真实文件就统一兜底交给 index.html 处理。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：环境变量分层与密钥安全 ==================== -->
+  <section class="slide" data-title="P04 · 环境变量分层与密钥安全红线">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 打包发布与部署</li>
+          <li>02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">.env 多环境文件</span>
+          <span class="pill-academic">import.meta.env</span>
+          <span class="pill-academic">客户端变量前缀</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="4" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / ENV &amp; SECRETS · 开发连测试库，上线自动切正式库</p>
+        <h2 class="h2">环境变量隔离：<em class="accent-em">.env</em> 切换多套环境与<em class="rust-em">密钥安全红线</em></h2>
+        <p class="lede">禁止在源码中硬编码 <code>http://localhost:8080</code>，否则上线后用户电脑全去连他自己的本机端口！</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="code-card dense">
+          <div class="code-head"><span>.env.development vs .env.production</span><span>ENV FILES</span></div>
+<pre><span class="cmt"># .env.development（npm run dev 自动读取）</span>
+VITE_API_BASE=<span class="str">http://test-api.starmall.demo</span>
+
+<span class="cmt"># .env.production（npm run build 自动读取）</span>
+VITE_API_BASE=<span class="str">https://api.starmall.com</span></pre>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🚨 两条绝不能碰的保密红线</h3>
+          <ul>
+            <li><strong>带 <code>VITE_</code> 或 <code>NEXT_PUBLIC_</code> 的变量会明文写死进前端 JS 包</strong>：任何人打开浏览器 F12 都能看得一清二楚！</li>
+            <li><strong>数据库密码、支付商户私钥</strong>：严禁加上述暴露前缀，只能放在服务器端环境变量并把 <code>.env.local</code> 写进 <code>.gitignore</code>！</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在 Nginx 排错台亲手测试「刷新 404 vs try_files 兜底成功」并排查前端打包暴露私钥的事故</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_上线发布与Nginx排错台_SPA刷新404与环境变量模拟.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>以前写死本地请求地址，发布上线总忘记改成正式域名；正确做法是用 .env.development 和 .env.production 分别存测试和正式接口域名，Vite 打包时会自动按指令选对环境。</p>
+      <p>但同时有两条红线必须记住：第一，凡是加了 VITE_ 或 NEXT_PUBLIC_ 前缀的变量，打包时都会明文写进 JS 里送到每个用户电脑，因此数据库密码与支付私钥严禁写入此类公开前缀变量！第二，装有真实密码的本地 .env.local 绝不传进 Git 仓库。下面可以打开实验一亲自排查这两个上线隐患。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：CDN 与强缓存/哈希缓存策略 ==================== -->
+  <section class="slide" data-title="P05 · CDN 加速与静态缓存策略">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 打包发布与部署</li>
+          <li>02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CDN 就近分发</span>
+          <span class="pill-academic">HTML 协商缓存</span>
+          <span class="pill-academic">JS/CSS 强缓存</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="5" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / CDN &amp; HTTP CACHE · 呼应第二篇讲过的文件名哈希！</p>
+        <h2 class="h2">CDN 加速与缓存配合重要原则：<em class="accent-em">HTML 不死缓存，JS/CSS 长期强缓存</em></h2>
+        <p class="lede">新疆的买家访问放在杭州机房的星选商城为什么也能秒开？再配合正确的缓存头让发版后立刻生效。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">1. <code>index.html</code>（绝对不能长期强缓存！）</h3>
+          <p>因为 <code>index.html</code> 文件名永远叫 <code>index.html</code> 不会变，而且里面写着新版 JS 的名字！</p>
+          <div class="note-strip">策略：Cache-Control: no-cache（每次来问一下有没有新版）</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>2. <code>assets/index.a8f31c.js</code>（放心强缓存 1 年！）</h3>
+          <p>JS/CSS/商品图片放在全国几百个 <strong>CDN 边缘节点</strong>，文件名自带哈希指纹，改一行代码文件名直接换新。</p>
+          <div class="note-strip green">策略：Cache-Control: max-age=31536000（1 年免重复下载）</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>完美完整流程：</b>老版本用户刷首页 → 询问确认 <code>index.html</code> 已更新 → 下载新 HTML 指向新 <code>index.b92e11.js</code> → 既享受 1 年极速本地缓存，又保证发版零延迟生效！
+      </div>
+    </div>
+    <aside class="notes">
+      <p>还记得第二篇讲打包时文件名带着那串 a8f31c 的内容哈希吗？今天在部署上线这页终于看到它的绝佳搭档：CDN 与浏览器缓存策略。</p>
+      <p>记住这两条刚好相反的规则：入口网页 index.html 因文件名固定，不可配置为长期强缓存，应设置为 no-cache，保证每次刷新都能来核对有没有新版本；而里面带了哈希尾巴的 JS、CSS 和静态图放心地配上一年强缓存并推送给全国就近的 CDN 节点。这样不改版时秒开，一改版立刻拉最新包！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：Core Web Vitals 性能指标 ==================== -->
+  <section class="slide" data-title="P06 · Core Web Vitals 三大核心体验指标">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="current">02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">LCP 首屏加载</span>
+          <span class="pill-academic">INP 交互响应</span>
+          <span class="pill-academic">CLS 布局抖动</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="6" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / CORE WEB VITALS · 阶段二：性能监控与提速</p>
+        <h2 class="h2">衡量商城快不快的 <em class="accent-em">3 个核心性能指标</em></h2>
+        <p class="lede">前端性能优化不能凭「感觉快不快」，Google 与主流监控平台统一盯着这三个真实体验数值。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>🚀 1. LCP（看主内容多快出来）</h3>
+          <p>页面最大那张商品主图或大标题多久出现在屏幕。</p>
+          <div class="note-strip green">及格线：≤ 2.5 秒（越早看见越好）</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🖱️ 2. INP（点下去多久有反应）</h3>
+          <p>用户点击「加入购物车」到屏幕真正反馈变动的卡顿延迟。</p>
+          <div class="note-strip">及格线：≤ 200 毫秒（主线程不能被死算卡住）</div>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">📐 3. CLS（页面乱不乱跳）</h3>
+          <p>正准备点「取消」时，上面广告图突然加载完把整页往下顶，误触点击了「确认付款」的布局偏移指标！</p>
+          <div class="note-strip rust">及格线：≤ 0.1（给图片提前占位绝不乱跳）</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>网站上了线，老板或者测试说「商品页用起来有点卡」，具体怎么衡量卡在哪里？前端界有三个国际通用的体检指标，叫 Core Web Vitals。</p>
+      <p>第一个 LCP 管看得快不快，看最大那张商品海报几秒出来，要求两秒半以内；第二个 INP 管点得顺不顺，点完按钮必须在两百毫秒内给出响应，不能让长计算卡死画面；第三个 CLS 管稳不稳，很多 App 广告图片慢半拍加载出来把下方按钮顶飞，让用户点错，这种布局跳动分数必须压到 0.1 以下。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：前端提速 4 板斧 ==================== -->
+  <!-- ==================== P07：性能优化 ① 构建与传输 ==================== -->
+  <section class="slide" data-title="P07 · 性能优化 ①：路由分包懒加载与压缩传输">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="current">02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">路由懒加载</span>
+          <span class="pill-academic">Code Splitting</span>
+          <span class="pill-academic">Brotli 压缩</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="7" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / BUNDLE &amp; TRANSFER · 缩减首屏 JS 下载体积最有效的方法</p>
+        <h2 class="h2">性能优化 ①：<em class="accent-em">路由按需分包</em>与压缩传输</h2>
+        <p class="lede">用户刚打开商城首页时，没必要把商家后台表格、退货弹窗与图表大库全部一次性打包下载下来。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 路由懒加载拆包（Code Splitting）</span><span>LAZY IMPORT</span></div>
+<pre><span class="kw">import</span> { lazy, Suspense } <span class="kw">from</span> <span class="str">'react'</span>;
+
+<span class="cmt">// 访问 /orders 时才去下载对应的 JS 块</span>
+<span class="kw">const</span> OrdersPage = <span class="fn">lazy</span>(() =&gt; <span class="kw">import</span>(<span class="str">'./pages/Orders'</span>));
+
+&lt;Suspense fallback={&lt;Skeleton /&gt;}&gt;
+  &lt;OrdersPage /&gt;
+&lt;/Suspense&gt;</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. Nginx / CDN 开启 Gzip 与 Brotli 压缩</span><span>COMPRESSION</span></div>
+<pre><span class="cmt"># 在 Nginx 服务器层开启文本传输压缩</span>
+gzip on;
+brotli on;
+brotli_types text/css application/javascript;
+<span class="cmt"># 1MB 文本静态脚本通常可压缩至约 280KB</span></pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        ✂️ <strong>收益汇总</strong>：先用懒加载砍掉首屏不需要的业务代码，再用 Brotli 把必须下载的文本包再压小七成，可明显压低弱网下的 LCP 耗时。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>想把上一页提到的三个性能指标拉进绿色区间，我们先抓体积这一头：路由分包和服务器传输压缩。</p>
+      <p>用 lazy 动态导入把不急用的页面拆出去，让买家打开首页只加载首页所需的 JS；同时在 Nginx 或 CDN 层打开 Brotli 压缩，能把前端 JS 与 CSS 的网络传输体积再削减一大截，对手机端弱网尤为明显。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：性能优化 ② 图片与渲染稳定 ==================== -->
+  <section class="slide" data-title="P08 · 性能优化 ②：WebP 懒加载与占位防 CLS">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="current">02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">WebP / AVIF</span>
+          <span class="pill-academic">loading="lazy"</span>
+          <span class="pill-academic">aspect-ratio</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="8" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / MEDIA &amp; CLS · 压缩图片流量并消除页面加载后突然往下跳</p>
+        <h2 class="h2">性能优化 ②：<em class="amber-em">图片瘦身</em>与预留空间防 CLS 抖动</h2>
+        <p class="lede">电商站点超过一半的流量来自商品图；压缩图片格式并提前固定容器比例，能兼顾加载速度与操作稳定。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🖼️ WebP/AVIF + 屏幕外懒加载</h3>
+          <p>将几 MB 的高清原图转为几十 KB 的 <code>WebP</code>；对于长商品列表底部的图片加上原生属性 <code>loading="lazy"</code>，用户向下滚动接近时再发请求下载。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📐 提前写死 <code>aspect-ratio</code> 防布局抖动</h3>
+          <p>给海报或商品图容器预先声明 <code>aspect-ratio: 16 / 9</code> 或固定宽高。即使图片还未下载完成，框子早已撑住位置，下方的「立即支付」按钮绝不被顶跑。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">开关「路由分包」「WebP 压缩」与「aspect-ratio 占位」，把体验分刷至 90+</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_前端性能体检实验室_分包懒加载与防CLS布局抖动.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二类优化围绕电商里占比最大的图片和布局稳定性。商品原图动辄几兆，上传和分发时尽量转成 WebP 格式，并且给首屏以下的列表图加一个 loading="lazy" 延迟加载。</p>
+      <p>更要记住写死图片的 aspect-ratio 宽高比，先把空间在页面上撑稳，就不会出现买家刚想点付款按钮却因为上方广告图加载进来导致按钮下移误点的问题。打开实验二可以亲手测试这一场景。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：万条订单长列表与虚拟滚动 ==================== -->
+  <section class="slide" data-title="P09 · 万条历史订单优化与虚拟滚动">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="current">02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">DOM 节点膨胀</span>
+          <span class="pill-academic">服务端分页</span>
+          <span class="pill-academic">Virtual List 虚拟列表</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="9" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / VIRTUAL LIST · 如果一次在浏览器渲染 10,000 条订单会怎样？</p>
+        <h2 class="h2">万级长列表优化：从<em class="amber-em">分页器</em>到<em class="accent-em">虚拟滚动窗口</em></h2>
+        <p class="lede">若在页面中一次性渲染 1 万行带交互按钮的 <code>&lt;div&gt;</code>，即使使用现代框架，DOM 树也会占用大量内存并导致主线程阻塞卡顿。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">1. 首选常规解法：后端分页 / 触底加载</h3>
+          <p>90% 的电商场景根本不需要把一万条同时塞进页面：每次向后端请求 <code>page=1&amp;size=20</code>，或者划到底部再追加 20 条，既省网络流量又轻便。</p>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>2. 极端场景：虚拟滚动（Virtual List）</h3>
+          <p>如果商家后台导表必须在单页滑看 1 万条商品数据：<strong>只真正在 DOM 里画出当前屏幕看得见的 15 行</strong>，上下用空白高度垫出来；鼠标一滚，动态替换这 15 行里显示的文字。</p>
+          <div class="note-strip green">无论总数据是 1 千条还是 10 万条，页面真实 DOM 永远只有十几行，流畅 60 帧</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>平时咱们写商品墙一次只有几十个，可一旦做商家后台或者批处理一万条订单，无论采用何种框架，若一次性向 DOM 树挂载一万个复杂卡片节点，均会消耗大量内存与 CPU 资源并引发明显的渲染卡顿。</p>
+      <p>最省心的首选方案永远是配合后端做分页或者滑到底部懒加载，每次只看二十条。如果实在遇到必须单页上下拖拽浏览一万行的情况，行业标准解法叫虚拟滚动：屏幕高度一共就能看见十五行，那就只画这十五个真实节点，上面下面用空白高度撑出滚动条，滑到哪就拿这十五个节点换上哪段数据，永远不卡。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：SourceMap 与 ErrorBoundary 兜底 ==================== -->
+  <!-- ==================== P10：运行时局部容错 ErrorBoundary ==================== -->
+  <section class="slide" data-title="P10 · 运行时局部容错：ErrorBoundary 错误边界">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="current">02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ErrorBoundary</span>
+          <span class="pill-academic">Fallback 降级 UI</span>
+          <span class="pill-academic">渲染异常隔离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="10" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / ERROR BOUNDARY · 单个非核心模块崩溃时保住全页可用</p>
+        <h2 class="h2">线上防白屏：<em class="accent-em">ErrorBoundary</em> 局部容错隔离</h2>
+        <p class="lede">不允许因为角落一个「猜你喜欢」推荐卡片报空指针错误，导致整张结账页白屏无法付款。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 用错误边界隔离非核心子模块</span><span>ERROR BOUNDARY</span></div>
+<pre>&lt;CheckoutMain /&gt;
+
+<span class="cmt">{/* 推荐模块内部报错只显示降级提示，不连累上方结账主区 */}</span>
+&lt;<span class="fn">ErrorBoundary</span> fallback={&lt;RetryBanner /&gt;}&gt;
+  &lt;RecommendShelf /&gt;
+&lt;/<span class="fn">ErrorBoundary</span>&gt;</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🛡️ 各框架等价容错机制</h3>
+          <ul>
+            <li><strong>React</strong>：使用 <code>ErrorBoundary</code>（或封装好的 <code>react-error-boundary</code>）捕获子组件渲染期异常。</li>
+            <li><strong>Vue 3</strong>：使用 <code>onErrorCaptured</code> 钩子或内置 <code>&lt;Suspense&gt;</code> 异常捕获。</li>
+            <li><strong>Next.js</strong>：在同级目录放置约定文件 <code>error.tsx</code>。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>即使做过严格的 TypeScript 类型检查，真实用户设备环境下仍有可能出现数据格式意外导致的渲染报错。我们要做的第一件事，是不让局部报错扩散为整站白屏。</p>
+      <p>借助 ErrorBoundary 把推荐卡、评论区等非核心板块分别隔离包起来。内部发生异常时，安全边界会自动把那一小块替换成降级重试卡片，确保核心的下单与支付按钮始终正常运作。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：生产环境 SourceMap 定位 ==================== -->
+  <section class="slide" data-title="P11 · 生产错误还原：监控上报与私有 SourceMap">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="current">02 性能监控与提速</li>
+          <li>03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SourceMap</span>
+          <span class="pill-academic">Sentry 监控</span>
+          <span class="pill-academic">私有上传</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="11" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / SOURCEMAP &amp; OBSERVABILITY · 看懂压缩后的生产报错栈</p>
+        <h2 class="h2">线上排障定位：监控上报与私有 <em class="amber-em">SourceMap</em></h2>
+        <p class="lede">构建上线后的代码全部压缩混淆成了单行文件，出报错时必须靠 <code>.map</code> 映射文件还原出真实源代码位置。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🗺️ 为什么需要 SourceMap？</h3>
+          <p>线上报警日志只会看到类似 <code>TypeError at index.a8f31c.js:1:42918</code>，人工几乎无法分辨是哪个组件出错。映射文件记录了压缩字符与源码行列号的对应表。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🔒 安全托管原则：禁止部署至公网静态目录</h3>
+          <p>若直接把 <code>.map</code> 文件留在 Nginx 静态目录下，任何人打开控制台都能一键还原出你的完整项目源码。正确做法是发布流水线里传到内网监控平台（如 Sentry），再从公网包中删除 <code>.map</code>。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二件排障大事是准确知道用户手机上到底在哪一行代码报的错。打包后的生产 JS 文件变量名全是单字母且挤在一行里，直接看堆栈根本找不到原文件。</p>
+      <p>构建时生成 SourceMap 就能反推出准确的源码行号，但千万记住一条安全底线：不要把 .map 文件一同部署到公网供访客下载，而是在 CI 打包步骤中单独上传给内部错误监控台后再删掉公网副本。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：XSS 攻击与框架自动转义防线 ==================== -->
+  <section class="slide" data-title="P12 · XSS 攻击原理与框架自动转义">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="current">03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">XSS 跨站脚本</span>
+          <span class="pill-academic">HTML 实体转义</span>
+          <span class="pill-academic">DOMPurify 消毒</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="12" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / XSS SECURITY · 阶段三：前端安全与容错</p>
+        <h2 class="h2">前端安全第一课：<em class="rust-em">XSS 评价脚本注入</em>与框架的自动防御</h2>
+        <p class="lede">如果恶意买家在星选商品评价框里输入了一段 <code>&lt;img onerror="偷Cookie脚本"&gt;</code> 提交，其他买家点开页面就会中招！</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">☠️ 危险：原生直接拼 innerHTML / v-html</h3>
+          <p>如果你在评价区写了：</p>
+          <ul>
+            <li>原生 <code>div.innerHTML = comment</code></li>
+            <li>React <code>dangerouslySetInnerHTML</code> 或 Vue <code>v-html</code></li>
+          </ul>
+          <p>浏览器会把评价当成真代码运行，直接窃取其他正常买家的登录身份！</p>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>🛡️ 安全：React <code>{}</code> 与 Vue <code>{{}}</code> 默认全部转义</h3>
+          <p>只要老实用正常的双大括号或花括号展示文本，框架会自动把 <code>&lt;</code> 变成纯文本字符 <code>&amp;lt;</code>，原封不动打印成一段死文字，绝不会当脚本执行。</p>
+          <div class="note-strip green">非要渲染富文本详情页时，必须先过 DOMPurify 清洗消毒！</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">提交一条伪装的恶意评价载荷，对比危险渲染（弹窗窃取 Cookie 演练）与框架自动转义防护</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_前端安全攻防演练_XSS评价注入与转义防护.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>网站快起来之后，紧接着守好安全大门。对于电商来说，用户输入最多的地方就是商品评价框和发票备注，这也是黑客最爱搞 XSS 脚本注入的入口。</p>
+      <p>恶意用户在评价里塞一段带报错偷取脚本的图片标签，若为实现图文混排而直接使用了 innerHTML、dangerouslySetInnerHTML 或 v-html，其他买家一滑到这条差评脚本就在他们浏览器里自动执行了！好在平时 React 单括号和 Vue 双括号天生都会把尖括号转义成纯死文本，极安全；万一真需要放富文本，务必先经 DOMPurify 过滤清洗。点实验三可演示攻防对比。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：CSRF、CORS 跨域与 Token 存放取舍 ==================== -->
+  <!-- ==================== P13：CORS 跨域与代理方案 ==================== -->
+  <section class="slide" data-title="P13 · CORS 跨域机制解析与代理方案">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="current">03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CORS 跨域</span>
+          <span class="pill-academic">同源策略</span>
+          <span class="pill-academic">代理转发</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="13" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / CORS &amp; PROXY · 浏览器拦截跨域名请求的机制与处理</p>
+        <h2 class="h2">CORS 跨域机制：<em class="amber-em">同源保护</em>与代理转发配置</h2>
+        <p class="lede">控制台出现 <code>CORS policy</code> 提示并不是前端框架 Bug，而是浏览器为了防止恶意网站偷读其他站点接口而设的安全限制。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">1. 什么情况下会触发 CORS？</h3>
+          <p>只要网页地址与接口地址在<strong>协议、域名或端口</strong>中有一项不同（例如前端在 <code>localhost:5173</code> 访问后端 <code>api.starmall.com:8080</code>），浏览器默认拦截响应数据。</p>
+          <div class="note-strip">解法 A：后端响应头加 <code>Access-Control-Allow-Origin</code> 允许白名单域名</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>解法 B：用 Nginx / Vite 同域代理绕开跨域</span><span>NGINX PROXY</span></div>
+<pre><span class="cmt"># 前端照常请求同域 /api，由 Nginx 在服务端转给后端接口</span>
+location /api/ {
+  proxy_pass http://127.0.0.1:8080/;
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>控制台报错 CORS policy 是前后端联调最常见的问题之一。其实这并不是前端代码写错了，而是浏览器的同源安全策略在起作用：禁止第三方站点在未经授权的情况下跨域读取其他域名接口的敏感数据。</p>
+      <p>要解决它必须靠服务端或网关层，最标准的是后端在响应头中明确允许前端域名；或者在开发时用 Vite 代理、上线时用 Nginx 反向代理，把接口请求挂到同一个域名下方转发。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：CSRF 防护与 Token 存储策略 ==================== -->
+  <section class="slide" data-title="P14 · CSRF 防护与 Token 安全存放对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="current">03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CSRF 防护</span>
+          <span class="pill-academic">HttpOnly Cookie</span>
+          <span class="pill-academic">Token 存储</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="14" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / CSRF &amp; TOKEN STORAGE · 凭证存 Cookie 还是 localStorage？</p>
+        <h2 class="h2">CSRF 防护与 <em class="accent-em">Token 安全存放</em>对比</h2>
+        <p class="lede">选择登录令牌存放位置时，本质是在「防 XSS 窃取 JS 变量」与「防 CSRF 跨站借用 Cookie」之间做好配套防护。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🍪 HttpOnly Cookie + SameSite=Lax</h3>
+          <ul>
+            <li><strong>防 XSS 盗取</strong>：设置 <code>HttpOnly</code> 后，浏览器里的任何 JS 代码均无法通过 <code>document.cookie</code> 读取该凭证。</li>
+            <li><strong>防 CSRF 伪造</strong>：附加 <code>SameSite=Lax/Strict</code>，防止外部钓鱼网页借浏览器自动带 Cookie 提交敏感操作。</li>
+          </ul>
+          <div class="note-strip green">推荐：Next.js 同域全栈与高安全金融/支付站首选</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🔑 localStorage + Authorization Header</h3>
+          <ul>
+            <li><strong>天生不受 CSRF 影响</strong>：因为黑客网页无法自动替你拼上自定义的 <code>Authorization: Bearer ...</code> 头。</li>
+            <li><strong>防 XSS 要求</strong>：由于 JS 可读写 <code>localStorage</code>，必须严格遵守第 12 页转义规范防注入，并设置短有效期及 Refresh Token 轮换。</li>
+          </ul>
+          <div class="note-strip">常见：前后端分离跨多端共享的 SPA 工程</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>接下来理清 CSRF 防护与登录令牌 Token 存放在哪里更稳妥。使用传统 Cookie 时，浏览器访问接口会自动携带它，所以容易被外部钓鱼链接冒充请求，必须同时配置 HttpOnly 和 SameSite 属性，既不让页面脚本直接读取，也不让跨站请求随意借用。</p>
+      <p>如果采用前后端分离并把 Token 放进 localStorage，通过 Axios 请求拦截器放进 Authorization 请求头中，它天生免疫了 CSRF 跨站伪造，但必须守好前面讲的防 XSS 注入底线，并配合短有效期与刷新令牌机制。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：防抖节流与交易防重复扣款 ==================== -->
+  <section class="slide" data-title="P15 · 防抖节流与交易防重复下单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="current">03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">防抖 Debounce</span>
+          <span class="pill-academic">节流 Throttle</span>
+          <span class="pill-academic">防重复提交</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="15" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / DEBOUNCE, THROTTLE &amp; IDEMPOTENCY · 保护后端不被手速快的买家打爆</p>
+        <h2 class="h2">交互稳态三项基础机制：<em class="accent-em">防抖搜索</em>、<em class="amber-em">节流滚动</em>与<em class="rust-em">防重复下单</em></h2>
+        <p class="lede">买家在搜索框打「蓝牙耳机」四个字，或者网慢连点五下「立即支付」，前端必须做好流控护栏。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>⏳ 1. 防抖（Debounce）</h3>
+          <p><strong>最后停手后等 300ms 再发请求</strong>。搜索框打字连敲 10 个字母，只在停顿后发最后那 1 次联想搜索请求，极省后端流量。</p>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🌊 2. 节流（Throttle）</h3>
+          <p><strong>每隔固定 200ms 最多触发 1 次</strong>。监听商品详情页滚动到底部自动加载下一页、或抢购秒杀按钮连点限制频率。</p>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">🔒 3. 提交订单防连点扣两笔</h3>
+          <p>点击下单瞬间立刻将按钮置为 <code>isSubmitting = true</code> 禁用并显示「提交中...」，直到后端返回结果才恢复；后端同时配合幂等单号校验！</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>最后来看交易环节三个最实用的高频防护手段。第一个防抖：用户在顶部搜商品每打一个拼音字母触发一次 input，用防抖设置停敲三百毫秒才发请求，直接帮搜索服务器省下八成无效流量。第二个节流：页面滚动到底部懒加载更多商品，用节流保证每两百毫秒最多判断一次位置。第三个生死攸关：提交下单按钮点下去那一毫秒，立刻把按钮锁死显示提交中直到接口回来，绝对不让网慢急脾气的买家连点三下生成三笔一模一样的扣款订单！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：上线前 10 项自检清单 ==================== -->
+  <section class="slide" data-title="P16 · 上线前 10 项验收自检清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="current">03 前端安全与容错</li>
+          <li>04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="16" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / PRE-FLIGHT CHECKLIST · 点击发布按钮前花 2 分钟核对</p>
+        <h2 class="h2">StarMall 上线前 <em class="accent-em">10 项必查验收清单</em></h2>
+        <p class="lede">照着这张上线检查单过一遍，能把绝大部分低级发布事故拦截在上线前。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🏗️ 构建、路由与环境（1～5 项）</h3>
+          <ul>
+            <li>1. <code>npm run build</code> 与 <code>tsc --noEmit</code> 均零报错通过</li>
+            <li>2. 已验证 Nginx <code>try_files</code> 或 SSR 配置，刷新二级网址不 404</li>
+            <li>3. 线上接口地址已切到 HTTPS 正式环境，未留 <code>localhost</code></li>
+            <li>4. 私密密码未写进 <code>VITE_ / NEXT_PUBLIC_</code>，<code>.map</code> 未公开公网</li>
+            <li>5. <code>index.html</code> 设 <code>no-cache</code>，带哈希 JS/CSS 走长期强缓存</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🛡️ 性能、安全与交易体验（6～10 项）</h3>
+          <ul>
+            <li>6. 已开图片宽高比占位与懒加载，手机窄屏排版无横向溢出</li>
+            <li>7. 搜索带防抖、提交下单按钮点击瞬间锁死防重扣</li>
+            <li>8. 全站评价/备注未直接拼危险 <code>innerHTML</code>，已防 XSS</li>
+            <li>9. 接口异常时有 ErrorBoundary 与「重试」提示，不整页白屏</li>
+            <li>10. 关键主流程（登录 → 加购 → 算价 → 提交）已在真机走通一遍</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在实际项目发布上线的晚上，再资深的主程也靠清单办事，绝不靠脑子硬背。这里我整理了 StarMall 上线前最后两分钟必查的十项体检单：左边五项查打包、Nginx 兜底防 404、正式域名、绝不泄密与缓存头设置；右边五项查手机屏防溢出、下单锁死防重复扣款、防 XSS 注入、断网安全兜底，以及最后亲手拿手机真机走完登录加购下单一遍。养成了核对清单的习惯，发版基本就能睡个安稳觉。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：技术选型决策矩阵 ==================== -->
+  <section class="slide" data-title="P17 · React / Vue / Next / Nuxt 选型矩阵">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="done">03 前端安全与容错</li>
+          <li class="current">04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SPA vs SSR/ISR</span>
+          <span class="pill-academic">React vs Vue</span>
+          <span class="pill-academic">技术选型矩阵</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="17" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / TECH STACK SELECTION · 阶段四：技术选型决策树</p>
+        <h2 class="h2">立足场景选型：一张矩阵看懂 <em class="accent-em">项目到底该选谁</em></h2>
+        <p class="lede">公司开新项目时不再盲目跟风追新词，按照团队习惯、SEO 诉求与交互复杂度做客观选型。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>CASE 01</small>简单静态展示站</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>原生 HTML + CSS + 少量 JS</strong><span>活动单页、企业介绍名片，无需上重框架与构建</span></div>
+            <div class="arch-cell hl"><strong>或 Astro / Vite 静态直出</strong><span>加载飞快、零运行时开销、托管零成本</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>CASE 02</small>商家后台 / OA 工具</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>React + Vite + Zustand + AntD</strong><span>生态极丰富、TS 支持顶尖、大厂通用首选</span></div>
+            <div class="arch-cell hl"><strong>Vue 3 + Vite + Pinia + Element</strong><span>上手飞快、中文资料全、国内团队交付效率极高</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>CASE 03</small>C 端商用官方商城</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Next.js + Tailwind + TS</strong><span>ISR 商品详情秒开 + 完美 SEO + 全栈 BFF 完整流程</span></div>
+            <div class="arch-cell"><strong>Nuxt（Vue 生态团队首选）</strong><span>如果团队主力写 Vue，用 Nuxt 享受同等 SSR/ISR 能力</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">勾选你新项目的需求（是否需要 SEO、团队熟悉 React 还是 Vue、开发周期），自动生成推荐方案与理由</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_前端技术选型决策器_按真实项目需求推荐方案.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>前七篇的核心工程技术已经全部铺开了，今后新接项目别人问你「这个项目我们用原生、React、Vue 还是 Next.js」，不应仅凭个人偏好作答，而须基于业务场景、团队背景与性能要求给出客观方案。</p>
+      <p>纯静态企业介绍单页？原生三件套或者最轻静态打包直接完事；登录后使用的企业内部后台和商家系统，不需要搜索引擎收录，React 加 AntD 或者 Vue 3 加 Element Plus 用纯单页最快捷；面向公网靠搜商品名赚钱的 C 端商用官方商城，果断上 Next.js 或 Nuxt 做混合渲染。打开实验四试着选几项需求生成选型建议吧！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：4 类典型业务参考技术搭配 ==================== -->
+  <section class="slide" data-title="P18 · 4 类典型业务参考技术搭配">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="done">03 前端安全与容错</li>
+          <li class="current">04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Vite + AntD/Element</span>
+          <span class="pill-academic">Next.js / Nuxt 3</span>
+          <span class="pill-academic">B 端与 C 端技术栈</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="18" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / STACK RECIPES · 照着抄不会出错的 4 套工业级标准技术组合</p>
+        <h2 class="h2">4 类真实业务场景的<em class="accent-em">标准技术选型方案</em></h2>
+        <p class="lede">选框架时顺带把状态仓、样式方案、请求库一起成套定下来，团队一上来就能直接写业务。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛍️ 方案 1：C 端商业电商官网（星选门户）</h3>
+          <p><code>Next.js (App Router)</code> + <code>TypeScript</code> + <code>Tailwind CSS</code> + <code>shadcn/ui</code> + <code>Zustand</code></p>
+          <div class="note-strip green">SEO 满分、ISR 抗大促高并发、视觉自由度极高</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🏢 方案 2：商家后台 / 数据管理中台（React 组）</h3>
+          <p><code>React 18</code> + <code>Vite</code> + <code>TypeScript</code> + <code>Ant Design</code> + <code>Zustand</code> + <code>TanStack Query</code></p>
+          <div class="note-strip">开发复杂表单与数据表格极其迅速，中后台开发主流成熟组合</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🚀 方案 3：敏捷创业后台 / 全栈中台（Vue 组）</h3>
+          <p><code>Vue 3</code> + <code>Vite</code> + <code>TypeScript</code> + <code>Element Plus</code> + <code>Pinia</code> + <code>Axios</code></p>
+          <div class="note-strip green">学习与维护负担更轻、国内交付节奏极快、招人容易</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">📱 方案 4：微信内嵌 H5 轻量商城页</h3>
+          <p><code>Vue 3</code> + <code>Vite</code> + <code>Vant</code> + <code>Pinia</code> + <code>Nginx 静态托管</code></p>
+          <div class="note-strip rust">专治移动端规格弹层、触底分页加载与包体积压缩</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>知道了大方向，建项目那一刻往往还要纠结选什么状态库、什么表格库、什么样式工具。以下整理了四类主流业务场景中经过验证的技术栈组合，可作为新项目初始化的标准选型参考，降低选型试错成本。</p>
+      <p>做要 SEO 引流的品牌主商城，Next.js 配 Tailwind 和 shadcn/ui 加上 Zustand；写 React 商家后台直接套 AntD 和 TanStack Query；写 Vue 后台或微信商城则分别是 Element Plus 和 Vant 搭配 Pinia。每套工具彼此磨合得都很顺。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：通往第八篇大作业的能力组装地图 ==================== -->
+  <section class="slide" data-title="P19 · 通往第八篇大作业：前七篇能力组装地图">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="done">03 前端安全与容错</li>
+          <li class="current">04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="19" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / CAPSTONE BLUEPRINT · 前七篇技术积木如何组装成完整双端电商系统</p>
+        <h2 class="h2">通往第八篇大作业：<em class="accent-em">前七篇技术积木</em>组装地图</h2>
+        <p class="lede">进入第八篇独立开发前，先对照核验前七篇积累的能力如何一一映射到双端大作业的各个业务模块。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>🛍️ C 端选购与账户流（第 1–4 篇）</h3>
+          <p>负责买家端页面呈现与核心状态流：基于 Flex/Grid 响应式货架与动态路由 <code>/item/:id</code> 展示多规格 SKU，用不可变更新实现默认地址排他切换，并用派生算价与 <code>priceCent</code> 整数分保证金额准确。</p>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🏢 B 端后台与双层鉴权（第 5 篇）</h3>
+          <p>负责管理员工作台与工程底座：用全局 Store 管理登录角色与购物车，以 <code>Table/Switch/Modal</code> 实现商品发布软下架与录单发货，以 5 状态 <code>OrderStatus</code> 约束模型，并用 <code>401/403</code> 守卫保护 <code>/admin</code>。</p>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">🛡️ 订单事务与上线安全（第 6–7 篇）</h3>
+          <p>负责交易稳健与工程交付：下单校验扣库存与取消回滚、固定订单价格与地址快照、按钮锁防重复提交、评价自动转义防 XSS，以及 Nginx <code>try_files</code> 兜底与静态缓存配置。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学完前面七篇，很多同学在准备动手做大型实战项目时容易迷茫，不知道之前分散学习的知识点怎样拼到一起。这一页为大家画好了一张直观的能力组装映射表。</p>
+      <p>第一块来自一到四篇：布局、SPA 路由、受控注册登录、默认地址排他更新与整数分算价，直接构成 C 端买家商城的主体页面。第二块来自第五篇：全局状态仓、后台管理表格与弹窗、SPU/SKU 与订单五状态 TS 类型，以及 401/403 双层权限守卫，共同撑起 B 端管理员后台和工程底座。第三块来自六七篇：下单库存事务、交易快照、防重复点击、XSS 防护与部署规范。带着这张地图进入第八篇，你就能有条不紊地完成从零到一的总装。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：StarMall 全 8 篇架构演进大串联 ==================== -->
+  <section class="slide" data-title="P20 · StarMall 全 8 篇架构演进大串联">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="done">03 前端安全与容错</li>
+          <li class="current">04 技术选型决策树</li>
+          <li>05 选型总结与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="20" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / 8-MODULE JOURNEY · 从单页三件套到 0–1 双端商业系统交付</p>
+        <h2 class="h2">回头看整条路：<em class="accent-em">StarMall 全 8 篇</em> 为什么一环扣一环？</h2>
+        <p class="lede">每一篇引入的新工具均是为了解决上一阶段电商业务扩展时暴露出的具体工程瓶颈，最终汇入第八篇总装。</p>
+      </div>
+
+      <div class="wire-panel" style="gap:8px;padding:16px 20px">
+        <div class="wire-row" style="padding:8px 14px">
+          <span><span class="comp-tag">第 1 篇 · 基础篇</span> 渲染管线、布局与 DOM 基础；分析原生手改漏同步、拼串难复用与全量重绘失焦局限</span>
+        </div>
+        <div class="wire-row" style="padding:8px 14px">
+          <span><span class="comp-tag">第 2 篇 · 思想与工程</span> 提出 <code>UI = f(State)</code> 与整数分派生算价，用 Vite 与嵌套路由支持 C/B 双端无刷新切换</span>
+        </div>
+        <div class="wire-row" style="padding:8px 14px">
+          <span><span class="comp-tag amber">第 3～4 篇 · React &amp; Vue 3</span> 同题跑通注册登录校验、地址排他更新与多规格算价，对比不可变引用 vs Proxy</span>
+        </div>
+        <div class="wire-row" style="padding:8px 14px">
+          <span><span class="comp-tag amber">第 5 篇 · 生态与双端 TS</span> 破除五层透传，补齐 B 端表格弹窗、5 状态与 SPU/SKU 类型、<code>401/403</code> 守卫</span>
+        </div>
+        <div class="wire-row" style="padding:8px 14px">
+          <span><span class="comp-tag rust">第 6～7 篇 · 全栈与上线</span> ISR 清缓存、服务端重算价与订单快照，落实防超卖防重扣、XSS 防护与 Nginx 部署</span>
+        </div>
+        <div class="wire-row" style="padding:8px 14px;border-left:4px solid var(--accent)">
+          <span><span class="comp-tag">第 8 篇 · 双端实战大作业</span> 整合 PRD 权限矩阵、5 表快照模型、双端 11 页面、订单 5 状态机与 16 项终验交付</span>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05 · 全系列总结全景沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">逐阶段拨动 1～8 篇时间轴，看同一座「星选优品 StarMall」如何一步步进化为完整双端系统</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_StarMall全链路架构演进互动全景图.html" target="_blank">打开实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>走到这一页，把整套八篇课程串成一条因果线再回头看，你会发现前七篇与第八篇大作业之间环环相扣。</p>
+      <p>第一篇我们打牢浏览器与原生基础并看清三大工程局限；第二篇立下声明式规则、整数分算价和双端嵌套路由骨架；第三四篇用 React 和 Vue 跑通注册登录、地址簿与算价组件；第五篇扩展到 B 端表格发货、SPU/SKU 与 5 状态建模以及 401/403 双层守卫；第六七篇补充服务端快照事务、缓存协同、XSS 安全与 Nginx 部署，最后统一汇入第八篇双端大作业从零到一总装交付。点击实验五可以拨动八节点全景轴回顾全程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：第七篇 6 个配套实验导览 ==================== -->
+  <section class="slide" data-title="P21 · 第七篇 6 个配套实验导览">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="done">03 前端安全与容错</li>
+          <li class="done">04 技术选型决策树</li>
+          <li class="current">05 选型总结与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="21" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / LABS OVERVIEW · 阶段五：选型总结与验收</p>
+        <h2 class="h2">第七篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">把线上 Nginx 404 排障、体检刷分、XSS 安全攻防以及项目技术选型都做成即时互动的浏览器实验。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P04</span></div>
+          <h4>Nginx 与环境排错台</h4>
+          <p class="lab-card-desc">复现 SPA 刷新 404 并体验 try_files 兜底，检查密钥暴露风险。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P08</span></div>
+          <h4>前端性能体检实验室</h4>
+          <p class="lab-card-desc">开关路由懒加载、WebP 与固定宽高比占位，消除 CLS 抖动。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P12</span></div>
+          <h4>XSS 评价攻防演练</h4>
+          <p class="lab-card-desc">提交脚本载荷评价，对比危险渲染与框架自动转义保护。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P17</span></div>
+          <h4>技术选型决策器</h4>
+          <p class="lab-card-desc">输入团队背景、SEO 需求与系统类型，自动推荐架构方案。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P20</span></div>
+          <h4>8 篇演进互动全景图</h4>
+          <p class="lab-card-desc">拨动 1～8 篇时间轴，纵览从 Web 基础到双端电商大作业的完整演进。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P23</span></div>
+          <h4>10 题综合自测</h4>
+          <p class="lab-card-desc">涵盖部署优化、安全防御与技术选型重难点的实战验收测验。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第七篇互动实验大厅，跑通线上部署排障、性能提速、安全演练与综合自测</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第七篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>下面来看第七篇配套的六个互动实验。</p>
+      <p>实验一模拟线上 Nginx 刷新 404 修复与环境变量防泄密；实验二体验用固定宽高比解决图片顶跳按钮的 CLS 抖动；实验三直观测试评价框里的恶意脚本如何在框架转义下失效；实验四则是以后接手新项目也能用得上的选型计算器；实验五帮大家重温前六篇演进；实验六检验全篇上线与选型知识点。点击下方入口就可以逐一打开练手。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：全套课程 6 条通用工程总原则 ==================== -->
+  <section class="slide" data-title="P22 · 跨框架通用的 6 条前端工程核心原则">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="done">03 前端安全与容错</li>
+          <li class="done">04 技术选型决策树</li>
+          <li class="current">05 选型总结与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="22" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / ENGINEERING PRINCIPLES · 无论以后框架怎么更新换代都不会过时</p>
+        <h2 class="h2">跨框架通用的 <em class="accent-em">6 条前端工程核心原则</em></h2>
+        <p class="lede">几年后 React 或 Vue 可能会推出新版本，但下面这 6 条写好现代商业项目的原则长期有效。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📐 数据设计与组件边界（1～3）</h3>
+          <ul>
+            <li><strong>1. 最小原始状态</strong>：能由已有状态算出来的金额或总数，现场派生不单存。</li>
+            <li><strong>2. 单向清晰流转</strong>：数据往下流、事件往上喊，跨多页共享走独立 Store。</li>
+            <li><strong>3. 稳定唯一身份</strong>：列表必用真实业务唯一 ID 作 <code>key</code>，绝不图省事填下标。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🛡️ 工程安全与上线体验（4～6）</h3>
+          <ul>
+            <li><strong>4. 副作用做好善后</strong>：定时器和异步请求写好清理，防止内存泄漏与旧响应串台。</li>
+            <li><strong>5. 类型与安全守边界</strong>：接口/Props 严守 TS 类型；永不信任前端传价与未转义输入。</li>
+            <li><strong>6. 按业务选渲染与缓存</strong>：公开详情走 ISR 秒开防过期，<code>index.html</code> 不死缓存。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>技术圈每隔几年就会冒出新工具、新语法，但我们不能学一个新词就重学一遍编程。这一页把前面七篇课程提炼成六条不随框架版本过时的工程准绳。</p>
+      <p>设计数据只存最小源头；组件通信数据往下、事件往上、太深进 Store；列表永远绑定稳定唯一 ID；开了定时器或发了异步请求记住做好清理；对接口边界加好类型护栏且绝不在客户端暴露密钥与未转义脚本；上线按页面诉求混用渲染模式并配好缓存头。守好这六条，接下来做第八篇实战大作业就会非常稳健。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：第七篇随堂检验与第八篇大作业预告 ==================== -->
+  <section class="slide" data-title="P23 · 第七篇随堂检验与第八篇大作业预告">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">部署上线与选型指南</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 打包发布与部署</li>
+          <li class="done">02 性能监控与提速</li>
+          <li class="done">03 前端安全与容错</li>
+          <li class="done">04 技术选型决策树</li>
+          <li class="current">05 选型总结与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07</span><span class="slide-number" data-current="23" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / CHECKPOINT &amp; NEXT · 上线选型检验与实战起跑线</p>
+        <h2 class="h2">第七篇随堂检验与<em class="accent-em">第八篇大作业预告</em></h2>
+        <p class="lede">答出下面 4 个上线与架构问题，就可以正式进入第八篇，独立从 0 到 1 设计并实现双端电商系统。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>SPA 线上点 /item/8848 正常，为什么按 F5 刷新就 404，怎么修？</b>
+            <p>→ 硬盘无真实路径文件；在 Nginx 加 try_files $uri $uri/ /index.html 兜底</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>为什么线上 index.html 不能设为 1 年强缓存，而 JS/CSS 却可以？</b>
+            <p>→ JS/CSS 文件名带内容哈希改版即变，index.html 名字固定必须每次协商核对</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>买家评论框防 XSS 注入攻击，最底线的安全原则是什么？</b>
+            <p>→ 默认使用框架文本插值自动转义，严禁直接对用户输入使用 innerHTML / v-html</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>新建面向百度引流的 C 端官网商城与仅内部登录用的后台，分别首选谁？</b>
+            <p>→ C 端商城首选 Next.js/Nuxt 混合渲染；内部后台首选 Vite + React/Vue 纯单页</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 大作业拼图进度（7 / 7）：前置技术积木全部集齐</div>
+          <div><b>✓ 部署与缓存：</b>Nginx <code>try_files</code> 兜底、密钥隔离与 HTML/哈希静态分层缓存。</div>
+          <div><b>✓ 性能与安全：</b>分包占位稳 CLS、防重提交防重复下单、默认转义防 XSS 注入。</div>
+          <div><b>→ 第八篇总装：</b>前置拼图全部集齐，进入第八篇从 0 到 1 设计并交付双端电商系统。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第八篇实战大作业：从 0 到 1 交付双端电商系统</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">完整拆解需求、三层架构、5 表模型、双角色鉴权、商品发布与订单履约</div>
+          <div class="bm-sub">含 32 页详细技术设计课件与 6 个专项设计台/参考系统。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../前端框架课程_第八篇_从0到1双端电商实战大作业/slides/index.html" target="_blank">🏗️ 进入第八篇大作业课件 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第七篇结业综合闯关自测_上线优化与全课10题.html" target="_blank">🏆 开始第七篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里，第七篇部署上线与架构选型的二十三页内容全部讲完，最后过一遍上面四道检验题：单页刷新 404 加 try_files 兜底；静态文件名带哈希可设强缓存，入口 HTML 每次协商校验；防 XSS 坚持默认文本转义；公开官网选混合渲染，内部后台选纯单页。</p>
+      <p>完成实验六自测后，接下来就正式进入第八篇——独立完整的从零到一实战大作业章节。我们会用三十二页把用户注册登录、管理员商品发布上下架、买家购物下单到后台发货收货的全部需求、架构和详细技术设计拆透，点击右下角就可以进入第八篇！</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

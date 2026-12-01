@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：前端安全攻防演练（XSS 评价注入与转义防护）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .inp { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; margin-bottom: 10px; }
+    .btn { padding: 9px 15px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin-right: 8px; }
+    .btn-g { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-g:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .comment-box { padding: 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); min-height: 90px; margin: 10px 0; font-size: 14px; }
+    .alert-sim { padding: 12px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· XSS 商品评价攻防演练</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_前端性能体检实验室_分包懒加载与防CLS布局抖动.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/12">返回 PPT 第 12 页</a>
+      <a class="nav-btn" href="04_前端技术选型决策器_按真实项目需求推荐方案.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>商品评价 XSS 脚本注入对比：危险 <code>innerHTML/v-html</code> vs 安全文本插值</h1>
+    <p class="sub">下面输入框预设了一段黑客买家常填的恶意 HTML 载荷（注：本沙盒安全模拟触发拦截效果，不会真跑恶意脚本）。</p>
+
+    <div class="panel">
+      <label style="font-size:13.5px;font-weight:700;display:block;margin-bottom:6px">📝 买家提交的原始评价内容：</label>
+      <input id="payloadInp" class="inp" />
+      <button id="submitReview" class="btn btn-g">🚀 提交这条评价到星选详情页</button>
+      <button id="normalReview" class="btn">填一条正常评价试试</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel" style="border-top:5px solid var(--red)">
+        <h3 style="margin:0 0 6px;color:var(--red)">❌ 危险渲染（innerHTML / dangerouslySetInnerHTML / v-html）</h3>
+        <div id="badRender" class="comment-box"></div>
+        <div id="badAlert" class="alert-sim" style="background:var(--red-soft);color:var(--red)"></div>
+      </div>
+
+      <div class="panel" style="border-top:5px solid var(--accent)">
+        <h3 style="margin:0 0 6px;color:var(--accent)">✅ 框架默认文本插值（React <code>{text}</code> / Vue <code>{{text}}</code>）</h3>
+        <div id="goodRender" class="comment-box"></div>
+        <div id="goodAlert" class="alert-sim" style="background:var(--accent-soft);color:var(--accent)"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--ink-soft)">📄 对比代码：禁止直接插入未消毒 HTML，默认插值或先经 DOMPurify 清洗</div>
+      <pre style="margin:0;background:var(--walnut);color:#f4f1e8;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">// ❌ 危险：直接渲染不可信的用户输入
+&lt;div dangerouslySetInnerHTML={{ __html: userComment }} /&gt;
+
+// ✅ 安全：默认文本插值自动转义，或使用 DOMPurify 净化富文本后再渲染
+&lt;p&gt;{userComment}&lt;/p&gt;
+&lt;div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(richText) }} /&gt;</pre>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_PAYLOAD = '耳机音质不错！<img src="x" onerror="stealCookie(document.cookie)">';
+    document.getElementById('payloadInp').value = DEFAULT_PAYLOAD;
+    function runTest() {
+      const val = document.getElementById('payloadInp').value;
+      const hasXss = /<\s*(script|img|svg|iframe)|on\w+\s*=/i.test(val);
+
+      // 安全沙盒展示（不真正执行任意脚本，但忠实模拟危险模式下的解析后果）
+      const badBox = document.getElementById('badRender');
+      const badAlert = document.getElementById('badAlert');
+      if (hasXss) {
+        const safeText = val.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const simTip = '<div style="margin-top:8px;padding:8px;border:1px dashed var(--red);'
+          + 'color:var(--red);font-size:12.5px">🖼️ [模拟浏览器把里面标签当真 HTML 解析，触发 onerror 脚本执行！]</div>';
+        badBox.innerHTML = `${safeText} ${simTip}`;
+        badAlert.textContent = '🚨 中招警告：onerror 事件已在其他买家的浏览器里运行！攻击者可窃取非 HttpOnly Cookie 或冒充下单！';
+      } else {
+        badBox.textContent = val;
+        badAlert.textContent = '当前为普通纯文本评价，暂无注入载荷。';
+      }
+
+      // 安全的 textContent（等价于 React {} 与 Vue {{}} 自动转义）
+      const goodBox = document.getElementById('goodRender');
+      goodBox.textContent = val;
+      document.getElementById('goodAlert').textContent = hasXss
+        ? '🛡️ 防护成功！所有 "<" 与 ">" 已被自动转义成 &lt; / &gt; 死文字打印在屏幕上，半行脚本都不会执行！'
+        : '✅ 正常显示纯文本评价内容。';
+    }
+
+    document.getElementById('submitReview').addEventListener('click', runTest);
+    document.getElementById('normalReview').addEventListener('click', () => {
+      document.getElementById('payloadInp').value = '物流很快，戴着降噪效果特别好，推荐！';
+      runTest();
+    });
+    runTest();
+  </script>
+</body>
+</html>

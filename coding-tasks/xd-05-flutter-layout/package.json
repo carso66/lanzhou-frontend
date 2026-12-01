@@ -1,0 +1,10 @@
+{
+  "name": "starmall-xd-05-flutter-layout",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 跨端第五篇配套动手任务：Flutter 约束布局与 RenderObject 模拟",
+  "scripts": {
+    "test": "node --test"
+  }
+}

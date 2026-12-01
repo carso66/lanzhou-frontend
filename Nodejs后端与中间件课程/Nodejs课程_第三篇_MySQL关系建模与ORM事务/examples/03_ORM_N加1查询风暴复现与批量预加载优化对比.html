@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：ORM N+1 查询风暴复现与批量预加载优化对比</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .slider-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+    .slider-item { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .metric .num { font-size: 22px; font-weight: 800; }
+    .metric .lbl { font-size: 12px; color: var(--muted); }
+    .log-box { max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg); font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+    .log-line { padding: 4px 0; border-bottom: 1px dashed var(--border); }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· N+1 查询风暴与批量预加载对比</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_MySQL联合索引最左前缀与EXPLAIN命中模拟器.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/20">返回 PPT 第 20 页</a>
+      <a class="nav-btn" href="04_Prisma对比TypeORM双栈同题CRUD与关联查询对照台.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>StarMall 订单列表页：<code>N+1</code> 循环单查 vs <code>IN (...)</code> 批量预加载</h1>
+    <p class="sub">拖动本页订单数量 N 与单次网络 RTT 延迟，量化对比数据库请求次数、总耗时与实际发出的 SQL 流水。</p>
+
+    <div class="panel">
+      <div class="slider-row">
+        <div class="slider-item">
+          <label for="nRange">每页订单数 N：<span id="nVal" style="color:var(--accent)">50</span> 笔</label>
+          <input id="nRange" type="range" min="10" max="100" step="10" value="50" />
+        </div>
+        <div class="slider-item">
+          <label for="rttRange">单次 DB 网络 RTT：<span id="rttVal" style="color:var(--gold)">3.5</span> ms</label>
+          <input id="rttRange" type="range" min="1" max="10" step="0.5" value="3.5" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0;color:var(--red)">❌ 反例：for 循环逐笔查订单明细（N+1 风暴）</h3>
+        <div id="badMetrics" class="metrics"></div>
+        <div id="badLogs" class="log-box"></div>
+        <pre class="code">// 问题代码：每循环一笔订单都等一次网络往返
+const orders = await prisma.order.findMany({ take: N });
+for (const o of orders) {
+  o.items = await prisma.orderItem.findMany({
+    where: { orderId: o.id }
+  });
+}</pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0;color:var(--accent)">✅ 正解：include / WHERE order_id IN (...) 批量预加载</h3>
+        <div id="goodMetrics" class="metrics"></div>
+        <div id="goodLogs" class="log-box"></div>
+        <pre class="code">// 优化方案：仅 2 条 SQL，随后在 Node 内存用 Map 按 orderId 归组
+const orders = await prisma.order.findMany({
+  take: N,
+  include: { items: true } // 底层自动转为 WHERE order_id IN (...)
+});</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function update() {
+      const n = parseInt(document.getElementById('nRange').value, 10);
+      const rtt = parseFloat(document.getElementById('rttRange').value);
+      document.getElementById('nVal').textContent = String(n);
+      document.getElementById('rttVal').textContent = rtt.toFixed(1);
+
+      const badQueries = n + 1;
+      const badMs = +(badQueries * (rtt + 0.6)).toFixed(1);
+      const goodQueries = 2;
+      const goodMs = +(2 * rtt + 1.4 + n * 0.04).toFixed(1);
+      const speedup = (badMs / goodMs).toFixed(1);
+
+      document.getElementById('badMetrics').innerHTML = [
+        `<div class="metric"><div class="num" style="color:var(--red)">${badQueries} 次</div><div class="lbl">SQL 执行总数</div></div>`,
+        `<div class="metric"><div class="num" style="color:var(--red)">${badMs} ms</div><div class="lbl">接口 DB 耗时</div></div>`,
+        `<div class="metric"><div class="num" style="color:var(--red)">${n} 次</div><div class="lbl">多余 RTT 往返</div></div>`
+      ].join('');
+
+      document.getElementById('goodMetrics').innerHTML = [
+        `<div class="metric"><div class="num" style="color:var(--accent)">${goodQueries} 次</div><div class="lbl">SQL 执行总数</div></div>`,
+        `<div class="metric"><div class="num" style="color:var(--accent)">${goodMs} ms</div><div class="lbl">接口 DB 耗时</div></div>`,
+        `<div class="metric"><div class="num" style="color:var(--accent)">${speedup}x</div><div class="lbl">响应提速倍数</div></div>`
+      ].join('');
+
+      const badLines = [`#1 SELECT id, order_no, total_cent FROM orders LIMIT ${n};`];
+      for (let i = 1; i <= Math.min(n, 8); i++) {
+        badLines.push(`#${i + 1} SELECT * FROM order_items WHERE order_id = ${1000 + i};`);
+      }
+      if (n > 8) {
+        badLines.push(`... 省略中间 ${n - 9} 条重复单查 ...`);
+        badLines.push(`#${n + 1} SELECT * FROM order_items WHERE order_id = ${1000 + n};`);
+      }
+      document.getElementById('badLogs').innerHTML = badLines
+        .map((l) => `<div class="log-line">${esc(l)}</div>`).join('');
+
+      const idSample = `1001, 1002, 1003, ..., ${1000 + n}`;
+      const goodLines = [
+        `#1 SELECT id, order_no, total_cent FROM orders LIMIT ${n};`,
+        `#2 SELECT * FROM order_items WHERE order_id IN (${idSample});`,
+        `#3 [Node.js 内存] 按 order_id 建立 Map 在 0.4ms 内完成一对多组装`
+      ];
+      document.getElementById('goodLogs').innerHTML = goodLines
+        .map((l) => `<div class="log-line">${esc(l)}</div>`).join('');
+    }
+
+    document.getElementById('nRange').addEventListener('input', update);
+    document.getElementById('rttRange').addEventListener('input', update);
+    update();
+  </script>
+</body>
+</html>

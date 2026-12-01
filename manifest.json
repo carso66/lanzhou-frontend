@@ -1,0 +1,917 @@
+{
+  "name": "StarMall 前端培训课程包",
+  "version": "1.3.0",
+  "updatedAt": "2026-11-29",
+  "case": {
+    "name": "StarMall 星选优品",
+    "desc": "买家交易、商家履约、权限、订单状态机、库存与 GMV，22 篇共用同一条业务主线。"
+  },
+  "delivery": {
+    "format": "单文件夹、离线 HTML、零第三方依赖",
+    "entry": "index.html",
+    "note": "每个篇目文件夹可单独分发；断网可打开，无外部请求。"
+  },
+  "counts": {
+    "courses": 3,
+    "modules": 22,
+    "pages": 561,
+    "examples": 133,
+    "quiz": 200,
+    "contactHours": 44.5,
+    "projectHours": 24,
+    "totalHours": 68.5
+  },
+  "courses": [
+    {
+      "id": "fe",
+      "name": "前端框架课程",
+      "role": "Web 前端主线（必学）",
+      "audience": "1–3 年前端开发",
+      "catalog": "前端框架课程/课程总目录_StarMall全8篇导航.html",
+      "contactHours": 16.5,
+      "projectHours": 8,
+      "projectLabel": "毕业大作业",
+      "modules": [
+        {
+          "id": "fe-01",
+          "order": 1,
+          "title": "Web 运行机制与前端开发基础",
+          "dir": "前端框架课程/前端框架课程_第一篇_基础篇",
+          "slides": "前端框架课程/前端框架课程_第一篇_基础篇/slides/index.html",
+          "examples": "前端框架课程/前端框架课程_第一篇_基础篇/examples/index.html",
+          "pages": 28,
+          "examplesCount": 7,
+          "quiz": 10,
+          "hours": 2.5,
+          "projectHours": 0,
+          "prereq": [],
+          "role": "打地基：从输入 URL 到像素、事件循环与渲染、CSS 布局、模块化，后面所有篇目的共同语言。",
+          "focus": [
+            "浏览器渲染",
+            "事件循环",
+            "CSS 布局",
+            "模块化"
+          ],
+          "codingTask": "coding-tasks/fe-01-render-pipeline",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "fe-02",
+          "order": 2,
+          "title": "框架核心思想与工程化",
+          "dir": "前端框架课程/前端框架课程_第二篇_框架思想与工程化",
+          "slides": "前端框架课程/前端框架课程_第二篇_框架思想与工程化/slides/index.html",
+          "examples": "前端框架课程/前端框架课程_第二篇_框架思想与工程化/examples/index.html",
+          "pages": 25,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "fe-01"
+          ],
+          "role": "只讲框架「为什么这么设计」：声明式 UI、响应式、虚拟 DOM、编译期与运行时。与第五篇分工：这里讲原理，第五篇讲落地。",
+          "focus": [
+            "声明式 UI",
+            "响应式原理",
+            "虚拟 DOM",
+            "构建工具"
+          ],
+          "codingTask": "coding-tasks/fe-02-reactivity-engine",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "fe-03",
+          "order": 3,
+          "title": "React 核心原理与电商实战",
+          "dir": "前端框架课程/前端框架课程_第三篇_React核心实战",
+          "slides": "前端框架课程/前端框架课程_第三篇_React核心实战/slides/index.html",
+          "examples": "前端框架课程/前端框架课程_第三篇_React核心实战/examples/index.html",
+          "pages": 27,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "fe-02"
+          ],
+          "role": "React 主线起点：JSX、useState 不可变更新、列表 Key、受控表单、useEffect 防竞态，落到 StarMall 交易台。",
+          "focus": [
+            "JSX",
+            "useState",
+            "列表 Key",
+            "useEffect"
+          ],
+          "codingTask": "coding-tasks/fe-03-react-cart",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "fe-04",
+          "order": 4,
+          "title": "Vue 3 响应式核心与同题实战",
+          "dir": "前端框架课程/前端框架课程_第四篇_Vue3响应式实战",
+          "slides": "前端框架课程/前端框架课程_第四篇_Vue3响应式实战/slides/index.html",
+          "examples": "前端框架课程/前端框架课程_第四篇_Vue3响应式实战/examples/index.html",
+          "pages": 29,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "fe-02"
+          ],
+          "role": "与第三篇同题异构：reactive/ref、模板编译、组合式 API、computed/watch，和 React 逐页对照。",
+          "focus": [
+            "reactive/ref",
+            "组合式 API",
+            "模板编译",
+            "computed"
+          ],
+          "codingTask": "coding-tasks/fe-04-vue-cart",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "fe-05",
+          "order": 5,
+          "title": "中大型工程生态与 TypeScript",
+          "dir": "前端框架课程/前端框架课程_第五篇_工程生态与TypeScript",
+          "slides": "前端框架课程/前端框架课程_第五篇_工程生态与TypeScript/slides/index.html",
+          "examples": "前端框架课程/前端框架课程_第五篇_工程生态与TypeScript/examples/index.html",
+          "pages": 28,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "fe-02"
+          ],
+          "role": "承接第二篇的工程部分、不重复原理：包管理、TypeScript、Lint/测试、Monorepo 与团队协作。",
+          "focus": [
+            "TypeScript",
+            "包管理",
+            "Lint/测试",
+            "Monorepo"
+          ],
+          "codingTask": "coding-tasks/fe-05-ts-utils",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "fe-06",
+          "order": 6,
+          "title": "Next.js 全栈与混合渲染",
+          "dir": "前端框架课程/前端框架课程_第六篇_Nextjs全栈与渲染",
+          "slides": "前端框架课程/前端框架课程_第六篇_Nextjs全栈与渲染/slides/index.html",
+          "examples": "前端框架课程/前端框架课程_第六篇_Nextjs全栈与渲染/examples/index.html",
+          "pages": 26,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "fe-03",
+            "fe-05"
+          ],
+          "role": "渲染模式的落点：App Router、SSR/SSG/RSC、数据获取与缓存，把前端推到全栈边界。",
+          "focus": [
+            "App Router",
+            "SSR/SSG",
+            "RSC",
+            "数据缓存"
+          ],
+          "codingTask": "coding-tasks/fe-06-next-data-cache",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "fe-07",
+          "order": 7,
+          "title": "上线部署、性能优化与选型",
+          "dir": "前端框架课程/前端框架课程_第七篇_上线优化与选型指南",
+          "slides": "前端框架课程/前端框架课程_第七篇_上线优化与选型指南/slides/index.html",
+          "examples": "前端框架课程/前端框架课程_第七篇_上线优化与选型指南/examples/index.html",
+          "pages": 23,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "fe-03",
+            "fe-06"
+          ],
+          "role": "上线视角：部署与 CI、Core Web Vitals、安全基线、框架选型。内容偏综合，建议拆成「部署与性能」「安全与选型」两次讲。",
+          "focus": [
+            "部署/CI",
+            "Core Web Vitals",
+            "安全基线",
+            "选型"
+          ],
+          "codingTask": "coding-tasks/fe-07-web-vitals",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "fe-08",
+          "order": 8,
+          "title": "从 0 到 1 双端电商实战大作业",
+          "dir": "前端框架课程/前端框架课程_第八篇_从0到1双端电商实战大作业",
+          "slides": "前端框架课程/前端框架课程_第八篇_从0到1双端电商实战大作业/slides/index.html",
+          "examples": "前端框架课程/前端框架课程_第八篇_从0到1双端电商实战大作业/examples/index.html",
+          "pages": 32,
+          "examplesCount": 6,
+          "quiz": 0,
+          "hours": 2.0,
+          "projectHours": 8,
+          "prereq": [
+            "fe-06",
+            "nd-06"
+          ],
+          "role": "毕业大作业：需求拆解、领域模型、16 项端到端验收。接口契约与 Node 第八篇共用，配套 rubric 评分。",
+          "focus": [
+            "需求拆解",
+            "领域建模",
+            "端到端验收",
+            "双端联调"
+          ],
+          "codingTask": null,
+          "codingTaskStatus": "project"
+        }
+      ]
+    },
+    {
+      "id": "nd",
+      "name": "Nodejs后端与中间件课程",
+      "role": "服务端主线（全栈方向必学，纯前端选学 1–4、6 篇）",
+      "audience": "1–3 年前端 / 全栈",
+      "catalog": "Nodejs后端与中间件课程/课程总目录_StarMall_Nodejs后端全8篇导航.html",
+      "contactHours": 16.0,
+      "projectHours": 8,
+      "projectLabel": "毕业大作业",
+      "modules": [
+        {
+          "id": "nd-01",
+          "order": 1,
+          "title": "运行时基础与原生 HTTP",
+          "dir": "Nodejs后端与中间件课程/Nodejs课程_第一篇_运行时基础与原生HTTP",
+          "slides": "Nodejs后端与中间件课程/Nodejs课程_第一篇_运行时基础与原生HTTP/slides/index.html",
+          "examples": "Nodejs后端与中间件课程/Nodejs课程_第一篇_运行时基础与原生HTTP/examples/index.html",
+          "pages": 24,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [],
+          "role": "服务端地基：事件循环六阶段、Buffer/Stream、原生 http，先把「Node 到底怎么跑」讲透。",
+          "focus": [
+            "事件循环",
+            "Stream",
+            "原生 HTTP",
+            "进程模型"
+          ],
+          "codingTask": "coding-tasks/nd-01-event-loop",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "nd-02",
+          "order": 2,
+          "title": "Express 与 Koa 中间件演进",
+          "dir": "Nodejs后端与中间件课程/Nodejs课程_第二篇_Express与Koa中间件演进",
+          "slides": "Nodejs后端与中间件课程/Nodejs课程_第二篇_Express与Koa中间件演进/slides/index.html",
+          "examples": "Nodejs后端与中间件课程/Nodejs课程_第二篇_Express与Koa中间件演进/examples/index.html",
+          "pages": 25,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "nd-01"
+          ],
+          "role": "中间件演进：Express 4 → 5 与 Koa 洋葱模型对比，重点是错误处理与异步链路。主示例应迁到 Express 5，Koa 留作对比。",
+          "focus": [
+            "Express 5",
+            "Koa 洋葱模型",
+            "错误处理",
+            "中间件顺序"
+          ],
+          "codingTask": "coding-tasks/nd-02-middleware-chain",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "nd-03",
+          "order": 3,
+          "title": "MySQL 关系建模与 ORM 事务",
+          "dir": "Nodejs后端与中间件课程/Nodejs课程_第三篇_MySQL关系建模与ORM事务",
+          "slides": "Nodejs后端与中间件课程/Nodejs课程_第三篇_MySQL关系建模与ORM事务/slides/index.html",
+          "examples": "Nodejs后端与中间件课程/Nodejs课程_第三篇_MySQL关系建模与ORM事务/examples/index.html",
+          "pages": 26,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "nd-02"
+          ],
+          "role": "数据层核心：关系建模、索引、ORM、事务与隔离级别，StarMall 订单与库存落库。",
+          "focus": [
+            "关系建模",
+            "索引",
+            "事务",
+            "隔离级别"
+          ],
+          "codingTask": "coding-tasks/nd-03-mysql-tx",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "nd-04",
+          "order": 4,
+          "title": "Redis 高性能缓存与 MongoDB",
+          "dir": "Nodejs后端与中间件课程/Nodejs课程_第四篇_Redis高性能中间件与MongoDB",
+          "slides": "Nodejs后端与中间件课程/Nodejs课程_第四篇_Redis高性能中间件与MongoDB/slides/index.html",
+          "examples": "Nodejs后端与中间件课程/Nodejs课程_第四篇_Redis高性能中间件与MongoDB/examples/index.html",
+          "pages": 26,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "nd-03"
+          ],
+          "role": "缓存与文档库：Redis 数据结构、缓存穿透/击穿/雪崩、MongoDB 建模取舍，解决热点与幂等。",
+          "focus": [
+            "Redis 数据结构",
+            "缓存三兄弟",
+            "MongoDB 建模",
+            "分布式锁"
+          ],
+          "codingTask": "coding-tasks/nd-04-cache-invalidation",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "nd-05",
+          "order": 5,
+          "title": "NestJS 企业级架构与五层切面",
+          "dir": "Nodejs后端与中间件课程/Nodejs课程_第五篇_NestJS企业级架构与五层切面",
+          "slides": "Nodejs后端与中间件课程/Nodejs课程_第五篇_NestJS企业级架构与五层切面/slides/index.html",
+          "examples": "Nodejs后端与中间件课程/Nodejs课程_第五篇_NestJS企业级架构与五层切面/examples/index.html",
+          "pages": 28,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "nd-02",
+            "nd-03"
+          ],
+          "role": "企业级架构：NestJS 模块/DI、五层切面、DTO 校验、拦截器与异常过滤器。",
+          "focus": [
+            "模块/DI",
+            "五层切面",
+            "DTO 校验",
+            "拦截器"
+          ],
+          "codingTask": "coding-tasks/nd-05-nest-di",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "nd-06",
+          "order": 6,
+          "title": "JWT 双令牌安全与消息队列",
+          "dir": "Nodejs后端与中间件课程/Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件",
+          "slides": "Nodejs后端与中间件课程/Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件/slides/index.html",
+          "examples": "Nodejs后端与中间件课程/Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件/examples/index.html",
+          "pages": 26,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "nd-05"
+          ],
+          "role": "安全与异步：JWT 双令牌轮换、越权防护、消息队列削峰与最终一致。",
+          "focus": [
+            "JWT 双令牌",
+            "刷新与吊销",
+            "消息队列",
+            "最终一致"
+          ],
+          "codingTask": "coding-tasks/nd-06-jwt-rotation",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "nd-07",
+          "order": 7,
+          "title": "可观测运维、Docker 编排与架构选型",
+          "dir": "Nodejs后端与中间件课程/Nodejs课程_第七篇_Docker容器编排与高可用运维",
+          "slides": "Nodejs后端与中间件课程/Nodejs课程_第七篇_Docker容器编排与高可用运维/slides/index.html",
+          "examples": "Nodejs后端与中间件课程/Nodejs课程_第七篇_Docker容器编排与高可用运维/examples/index.html",
+          "pages": 24,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "nd-05",
+            "nd-06"
+          ],
+          "role": "上线运维综合篇：可观测、日志、安全、Docker 编排、测试与架构选型。内容过载，建议拆成「可观测与 Docker」「安全与选型」两次。",
+          "focus": [
+            "可观测",
+            "Docker Compose",
+            "高可用",
+            "测试"
+          ],
+          "codingTask": "coding-tasks/nd-07-compose",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "nd-08",
+          "order": 8,
+          "title": "从 0 到 1 高并发电商后端实战大作业",
+          "dir": "Nodejs后端与中间件课程/Nodejs课程_第八篇_从0到1高并发电商后端实战大作业",
+          "slides": "Nodejs后端与中间件课程/Nodejs课程_第八篇_从0到1高并发电商后端实战大作业/slides/index.html",
+          "examples": "Nodejs后端与中间件课程/Nodejs课程_第八篇_从0到1高并发电商后端实战大作业/examples/index.html",
+          "pages": 30,
+          "examplesCount": 6,
+          "quiz": 0,
+          "hours": 2.0,
+          "projectHours": 8,
+          "prereq": [
+            "nd-07"
+          ],
+          "role": "毕业大作业：需求、容量估算、限流降级与压测验收。与前端第八篇共用 OpenAPI/ERD，联调才是真联调。",
+          "focus": [
+            "容量估算",
+            "限流降级",
+            "压测",
+            "一致性"
+          ],
+          "codingTask": null,
+          "codingTaskStatus": "project"
+        }
+      ]
+    },
+    {
+      "id": "xd",
+      "name": "跨端与大前端课程",
+      "role": "终端扩展（选学，建议在 React/TS 之后）",
+      "audience": "有 Web 基础、需要选型或跨端协作",
+      "catalog": "跨端与大前端课程/课程总目录_StarMall跨端与大前端全6篇导航.html",
+      "contactHours": 12.0,
+      "projectHours": 8,
+      "projectLabel": "综合项目",
+      "modules": [
+        {
+          "id": "xd-01",
+          "order": 1,
+          "title": "大前端全景与混合容器",
+          "dir": "跨端与大前端课程/大前端课程_第一篇_大前端全景与混合容器",
+          "slides": "跨端与大前端课程/大前端课程_第一篇_大前端全景与混合容器/slides/index.html",
+          "examples": "跨端与大前端课程/大前端课程_第一篇_大前端全景与混合容器/examples/index.html",
+          "pages": 23,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [],
+          "role": "全景与选型：WebView/混合容器、JSBridge、多端协同。学完能做技术选型、能协作，不承诺原生从零开发。",
+          "focus": [
+            "混合容器",
+            "JSBridge",
+            "多端协同",
+            "选型"
+          ],
+          "codingTask": "coding-tasks/xd-01-safe-area",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "xd-02",
+          "order": 2,
+          "title": "Android 原生与 Jetpack Compose",
+          "dir": "跨端与大前端课程/大前端课程_第二篇_Android原生与Compose实战",
+          "slides": "跨端与大前端课程/大前端课程_第二篇_Android原生与Compose实战/slides/index.html",
+          "examples": "跨端与大前端课程/大前端课程_第二篇_Android原生与Compose实战/examples/index.html",
+          "pages": 22,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "xd-01"
+          ],
+          "role": "Android 原生入门：Compose 声明式 UI、状态与重组、Navigation。22 页只够建立心智模型，实战以改为主。",
+          "focus": [
+            "Compose",
+            "重组",
+            "状态提升",
+            "Navigation"
+          ],
+          "codingTask": "coding-tasks/xd-02-recomposition",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "xd-03",
+          "order": 3,
+          "title": "iOS 原生与 SwiftUI",
+          "dir": "跨端与大前端课程/大前端课程_第三篇_iOS原生与SwiftUI实战",
+          "slides": "跨端与大前端课程/大前端课程_第三篇_iOS原生与SwiftUI实战/slides/index.html",
+          "examples": "跨端与大前端课程/大前端课程_第三篇_iOS原生与SwiftUI实战/examples/index.html",
+          "pages": 22,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "xd-01"
+          ],
+          "role": "iOS 原生入门：SwiftUI 声明式视图、@State/@Binding、布局与导航，与 Compose 逐点对照。",
+          "focus": [
+            "SwiftUI",
+            "@State/@Binding",
+            "布局",
+            "导航"
+          ],
+          "codingTask": "coding-tasks/xd-03-swiftui-binding",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "xd-04",
+          "order": 4,
+          "title": "React Native 新架构与跨端实战",
+          "dir": "跨端与大前端课程/大前端课程_第四篇_ReactNative跨端实战",
+          "slides": "跨端与大前端课程/大前端课程_第四篇_ReactNative跨端实战/slides/index.html",
+          "examples": "跨端与大前端课程/大前端课程_第四篇_ReactNative跨端实战/examples/index.html",
+          "pages": 23,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "fe-03",
+            "xd-01"
+          ],
+          "role": "RN 新架构：Fabric/TurboModules、Expo 工具链、真机调试与打包。默认学员已具备 React 基础。",
+          "focus": [
+            "Fabric",
+            "TurboModules",
+            "Expo",
+            "真机调试"
+          ],
+          "codingTask": "coding-tasks/xd-04-rn-cart",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "xd-05",
+          "order": 5,
+          "title": "Flutter 自绘引擎与 Dart",
+          "dir": "跨端与大前端课程/大前端课程_第五篇_Flutter自绘引擎与Dart实战",
+          "slides": "跨端与大前端课程/大前端课程_第五篇_Flutter自绘引擎与Dart实战/slides/index.html",
+          "examples": "跨端与大前端课程/大前端课程_第五篇_Flutter自绘引擎与Dart实战/examples/index.html",
+          "pages": 22,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 0,
+          "prereq": [
+            "xd-01"
+          ],
+          "role": "Flutter 对比线：自绘引擎、Widget 树、状态管理与性能边界。定位是「看得懂、能评估」，不承诺从零实战。",
+          "focus": [
+            "Widget 树",
+            "自绘引擎",
+            "状态管理",
+            "性能"
+          ],
+          "codingTask": "coding-tasks/xd-05-flutter-layout",
+          "codingTaskStatus": "ready"
+        },
+        {
+          "id": "xd-06",
+          "order": 6,
+          "title": "桌面跨端与多端架构",
+          "dir": "跨端与大前端课程/大前端课程_第六篇_桌面跨端与多端架构实战",
+          "slides": "跨端与大前端课程/大前端课程_第六篇_桌面跨端与多端架构实战/slides/index.html",
+          "examples": "跨端与大前端课程/大前端课程_第六篇_桌面跨端与多端架构实战/examples/index.html",
+          "pages": 22,
+          "examplesCount": 6,
+          "quiz": 10,
+          "hours": 2.0,
+          "projectHours": 8,
+          "prereq": [
+            "xd-01"
+          ],
+          "role": "桌面与多端架构：Electron/Tauri 取舍、进程模型、多端代码复用与发布，含综合项目收尾。",
+          "focus": [
+            "Electron",
+            "Tauri",
+            "进程模型",
+            "多端复用"
+          ],
+          "codingTask": "coding-tasks/xd-06-desktop-ipc",
+          "codingTaskStatus": "ready"
+        }
+      ]
+    }
+  ],
+  "learningPaths": [
+    {
+      "id": "frontend",
+      "name": "纯前端方向",
+      "modules": [
+        "fe-01",
+        "fe-02",
+        "fe-03",
+        "fe-04",
+        "fe-05",
+        "fe-06",
+        "fe-07",
+        "fe-08",
+        "nd-01",
+        "nd-05",
+        "nd-06"
+      ],
+      "note": "Node 只选学运行机制、NestJS 架构与安全三篇，够看懂接口即可。"
+    },
+    {
+      "id": "fullstack",
+      "name": "全栈方向",
+      "modules": [
+        "fe-01",
+        "fe-02",
+        "fe-03",
+        "nd-01",
+        "nd-02",
+        "nd-03",
+        "fe-05",
+        "nd-05",
+        "nd-06",
+        "fe-06",
+        "fe-07",
+        "nd-07",
+        "fe-08",
+        "nd-08"
+      ],
+      "note": "前后端大作业共用同一份 OpenAPI/ERD，按阶段交替推进。"
+    },
+    {
+      "id": "architect",
+      "name": "技术负责人 / 架构方向",
+      "modules": [
+        "fe-01",
+        "fe-02",
+        "fe-03",
+        "fe-04",
+        "nd-03",
+        "nd-04",
+        "nd-05",
+        "nd-07",
+        "fe-07",
+        "xd-01",
+        "xd-06"
+      ],
+      "note": "不做全量大作业，以选型、评审与架构设计为验收。"
+    },
+    {
+      "id": "crossend",
+      "name": "跨端 / 终端方向",
+      "modules": [
+        "fe-01",
+        "fe-03",
+        "fe-05",
+        "xd-01",
+        "xd-04",
+        "xd-02",
+        "xd-03",
+        "xd-05",
+        "xd-06"
+      ],
+      "note": "RN 为主线做深，Compose/SwiftUI 只到能读能改。"
+    }
+  ],
+  "schedules": [
+    {
+      "id": "bootcamp-10d",
+      "name": "10 天集训（7 学时/天）",
+      "totalDays": 10,
+      "totalHours": 70,
+      "plan": [
+        {
+          "day": 1,
+          "modules": [
+            "fe-01",
+            "fe-02"
+          ]
+        },
+        {
+          "day": 2,
+          "modules": [
+            "fe-03",
+            "fe-04"
+          ]
+        },
+        {
+          "day": 3,
+          "modules": [
+            "fe-05",
+            "fe-06"
+          ]
+        },
+        {
+          "day": 4,
+          "modules": [
+            "fe-07",
+            "nd-01"
+          ]
+        },
+        {
+          "day": 5,
+          "modules": [
+            "nd-02",
+            "nd-03"
+          ]
+        },
+        {
+          "day": 6,
+          "modules": [
+            "nd-04",
+            "nd-05"
+          ]
+        },
+        {
+          "day": 7,
+          "modules": [
+            "nd-06",
+            "nd-07"
+          ]
+        },
+        {
+          "day": 8,
+          "modules": [
+            "fe-08"
+          ],
+          "note": "大作业启动 + 中期评审"
+        },
+        {
+          "day": 9,
+          "modules": [
+            "nd-08"
+          ],
+          "note": "双端联调"
+        },
+        {
+          "day": 10,
+          "modules": [
+            "fe-08",
+            "nd-08"
+          ],
+          "note": "答辩与结业"
+        }
+      ]
+    },
+    {
+      "id": "semester-16w",
+      "name": "16 周学期（每周 4 学时）",
+      "totalWeeks": 16,
+      "totalHours": 64,
+      "plan": [
+        {
+          "week": 1,
+          "modules": [
+            "fe-01"
+          ]
+        },
+        {
+          "week": 2,
+          "modules": [
+            "fe-02"
+          ]
+        },
+        {
+          "week": 3,
+          "modules": [
+            "fe-03"
+          ]
+        },
+        {
+          "week": 4,
+          "modules": [
+            "fe-04"
+          ]
+        },
+        {
+          "week": 5,
+          "modules": [
+            "fe-05"
+          ],
+          "note": "阶段里程碑 1：前端基础与框架"
+        },
+        {
+          "week": 6,
+          "modules": [
+            "fe-06"
+          ]
+        },
+        {
+          "week": 7,
+          "modules": [
+            "fe-07"
+          ]
+        },
+        {
+          "week": 8,
+          "modules": [
+            "nd-01",
+            "nd-02"
+          ],
+          "note": "大作业开题"
+        },
+        {
+          "week": 9,
+          "modules": [
+            "nd-03"
+          ]
+        },
+        {
+          "week": 10,
+          "modules": [
+            "nd-04"
+          ]
+        },
+        {
+          "week": 11,
+          "modules": [
+            "nd-05"
+          ],
+          "note": "阶段里程碑 2：服务端核心"
+        },
+        {
+          "week": 12,
+          "modules": [
+            "nd-06"
+          ]
+        },
+        {
+          "week": 13,
+          "modules": [
+            "nd-07"
+          ]
+        },
+        {
+          "week": 14,
+          "modules": [
+            "fe-08",
+            "nd-08"
+          ],
+          "note": "双端联调周"
+        },
+        {
+          "week": 15,
+          "modules": [
+            "xd-01",
+            "xd-04"
+          ],
+          "note": "选修周"
+        },
+        {
+          "week": 16,
+          "modules": [
+            "fe-08",
+            "nd-08"
+          ],
+          "note": "答辩、结业与补考"
+        }
+      ]
+    }
+  ],
+  "exam": {
+    "date": "2026-12-27",
+    "status": "待定",
+    "mode": "按学员路径分别考核",
+    "schedule": "考核倒排期.md",
+    "cards": "答辩抽题卡/index.html",
+    "note": "4 周冲刺：W1 立基线→W2 任务+开题→W3 主链路+中期→W4 终评+彩排；T-7 冻结正文、T-3 冻结题库。"
+  },
+  "baseline": {
+    "note": "课程代码以该基线为准；React / Vue / Express / 跨端两篇已在篇末附技术基线页（截至 2026-11 核对），其余篇目沿用正文表述。每期开课前复核一次；本期考核前 T-7 冻结正文、T-3 冻结题库。",
+    "node": "22 LTS+",
+    "react": "19",
+    "next": "15+",
+    "vue": "3.5+",
+    "nestjs": "11+",
+    "express": "5.x",
+    "typescript": "5.x",
+    "vite": "6+",
+    "flutter": "3.29+",
+    "reactNative": "0.8x + Expo",
+    "android": "Compose BOM 2025+",
+    "ios": "SwiftUI (iOS 17+)",
+    "harmony": "ArkTS / ArkUI（跨端两篇已补基线页）"
+  },
+  "documents": {
+    "readme": "README.md",
+    "map": "index.html",
+    "assessment": "考核方案.md",
+    "schedule": "考核倒排期.md",
+    "defenseCards": "答辩抽题卡/index.html",
+    "rubrics": "考核方案.md#附录-a-大作业评分表rubric",
+    "contracts": "contracts/README.md",
+    "analysis": "课程优化分析报告.md",
+    "codingTasks": "coding-tasks/README.md"
+  }
+}

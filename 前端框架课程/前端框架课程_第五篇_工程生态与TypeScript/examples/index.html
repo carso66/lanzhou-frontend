@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第五篇工程生态与 TypeScript 实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(216,138,58,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 76ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #9c5b17; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第五篇实验大厅 <small>中大型工程生态与 TypeScript</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第五篇 PPT 课件（28 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 05 LABS · 全局状态、样式隔离与 TypeScript</div>
+      <h1>围绕「星选优品 StarMall」的商业工程生态 6 个互动实验</h1>
+      <p>直接在浏览器里对比 Store 按需订阅、Tailwind 原子类主题换肤、TypeScript 静态排雷、Axios Token 拦截以及完整登录鉴权全流程。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 全局 Store</b>告别五层 Props 透传</div>
+        <div class="pipe-step"><b>② 原子换肤</b>Tailwind 与主题 Token</div>
+        <div class="pipe-step"><b>③ TS 排雷室</b>拼错字段与联合类型</div>
+        <div class="pipe-step"><b>④ 请求拦截</b>Bearer Token 与 401</div>
+        <div class="pipe-step"><b>⑤ 商业工程沙盒</b>登录鉴权购物车联动</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P02–P06</span></div>
+          <span class="module-pill">电商模块：多层嵌套组件树</span>
+          <h2>全局状态仓模拟器</h2>
+          <p>对比 Props 五层逐级透传导致无关中间外框跟着重绘，与 Zustand/Pinia 按需订阅只刷目标按钮。</p>
+          <div class="watch-box"><strong>观察要点：</strong>看中间三层 Layout/Category/List 在 Store 直连模式下重绘次数始终为 0。</div>
+        </div>
+        <a class="btn btn-outline" href="01_全局状态仓模拟器_告别Props五层透传.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P07–P11</span></div>
+          <span class="module-pill">电商模块：商品卡视觉换肤</span>
+          <h2>原子样式与主题换肤实验室</h2>
+          <p>勾选 Tailwind 原子类组合商品卡片，切换星选松绿 / 周年琥珀主题 Token 一键换主色与圆角。</p>
+          <div class="watch-box"><strong>观察要点：</strong>不修改组件内部 CSS 文件，仅靠原子类与 ConfigProvider Token 切换样式风格。</div>
+        </div>
+        <a class="btn btn-outline" href="02_原子样式与主题换肤_StarMall商品卡皮肤实验室.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P12–P17</span></div>
+          <span class="module-pill">工程质量：TypeScript</span>
+          <h2>TS 静态排雷体检室</h2>
+          <p>模拟编辑器静态诊断：一眼揪出 <code>pirce</code> 拼错算成 <code>NaN</code>、5 状态枚举错误与可选链漏判空。</p>
+          <div class="watch-box"><strong>观察要点：</strong>修复全部 4 处红色波浪线报错，看 TS 如何把线上事故拦在提交之前。</div>
+        </div>
+        <a class="btn btn-outline" href="03_TypeScript静态排雷室_电商接口与价格字段体检.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P18–P21</span></div>
+          <span class="module-pill">网络层：Axios 拦截器与 RBAC</span>
+          <h2>请求拦截与 401/403 鉴权演练</h2>
+          <p>切换有效 Token、过期 Token（401 跳登）与买家越权调后台接口（403 拦截），实时抓包看请求头与响应拦截。</p>
+          <div class="watch-box"><strong>观察要点：</strong>401 清空令牌跳登录，403 拦截越权请求但保留正常买家登录态。</div>
+        </div>
+        <a class="btn btn-outline" href="04_Axios请求拦截器模拟器_Token鉴权与401自动跳登.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P25</span></div>
+          <span class="module-pill">全链路工程协同</span>
+          <h2>中大型工程全景沙盒</h2>
+          <p>串联「登录拿 Token → 请求头自动带令牌 → 全局 Store 跨页加购 → Token 过期重定向重新登录」全流程。</p>
+          <div class="watch-box"><strong>观察要点：</strong>体会 TS 类型护栏 + 全局状态仓 + Axios 拦截器三方协同开发手顺度。</div>
+        </div>
+        <a class="btn btn-outline" href="05_中大型工程全景沙盒_登录Token与全局购物车联动.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P28</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第五篇 10 题闯关自测</h2>
+          <p>10 道涵盖 Store 选型、Tailwind、TS 泛型 ApiResponse、拦截器与 ESLint 规范的实战单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时判分与详尽解析，支持一键跳转到对应 PPT 页和实验室复现。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第五篇随堂闯关自测_工程生态与TS10题.html">开始 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

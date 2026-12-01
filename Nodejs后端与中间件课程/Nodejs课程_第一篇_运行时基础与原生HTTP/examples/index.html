@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第一篇运行时基础与原生 HTTP 实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: #a45b16; background: var(--gold-soft); border: 1px solid rgba(164,91,22,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 78ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: #1f5c50; }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #a45b16; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid #a45b16; border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: #1f5c50; justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第一篇实验大厅 <small>运行时基础与原生 HTTP 实战</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第一篇 PPT 课件（24 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 01 LABS · 事件循环、流背压、报文分片、线程分流与原生接口</div>
+      <h1>围绕「星选优品 StarMall API」的运行时与原生 HTTP 6 个互动实验</h1>
+      <p>在浏览器本地单步推演 Event Loop 六阶段与微任务插队、对比全量读盘溢出与 Stream 背压自动控速、实测 TCP 中文分包组装与正则路由、验证 worker_threads 解除主线程阻塞，并排障原生版 StarMall 商品下单服务。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 调度步进</b>nextTick 与 6 阶段队列</div>
+        <div class="pipe-step"><b>② 背压控速</b>pause / drain 平稳内存</div>
+        <div class="pipe-step"><b>③ 分片组装</b>Buffer.concat 与路由匹配</div>
+        <div class="pipe-step"><b>④ 线程分流</b>worker_threads 消除阻塞</div>
+        <div class="pipe-step"><b>⑤ 接口排障</b>priceCent 与静态流安全</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P09</span></div>
+          <span class="module-pill">调度核心：事件循环</span>
+          <h2>事件循环 6 阶段与微任务步进模拟器</h2>
+          <p>选择顶层定时、I/O 回调嵌套与微任务递归等场景，单步推进 timers、poll、check 与微任务清空过程。</p>
+          <div class="watch-box"><strong>观察要点：</strong>每个阶段切换前必定先排空 <code>nextTick</code> 队列，再排空 <code>Promise</code> 微任务。</div>
+        </div>
+        <a class="btn btn-outline" href="01_事件循环6阶段与微任务步进模拟器.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P15</span></div>
+          <span class="module-pill">文件传输：流与背压</span>
+          <h2>全量读文件 vs Stream 流式背压对比台</h2>
+          <p>调节 B 端导出账单大小与买家下载网速，对比 <code>fs.readFile</code> 全量内存飙升与 <code>Stream</code> 背压控速曲线。</p>
+          <div class="watch-box"><strong>观察要点：</strong>当写缓冲超过 64KB 高水位时返回 <code>false</code>，上游 <code>pause()</code> 等待 <code>drain</code>。</div>
+        </div>
+        <a class="btn btn-outline" href="02_全量读文件爆内存vs_Stream流式背压对比台.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P18</span></div>
+          <span class="module-pill">原生协议：报文与路由</span>
+          <h2>原生 HTTP 报文分片组装与路由匹配沙盒</h2>
+          <p>发送含中文汉字的 POST 下单请求，观察多片 TCP chunk 切分重组、大小限流保护与正则动态路由分发。</p>
+          <div class="watch-box"><strong>观察要点：</strong>半截 UTF-8 中文直接转字符串会乱码，需用 <code>Buffer.concat</code> 或 <code>StringDecoder</code>。</div>
+        </div>
+        <a class="btn btn-outline" href="03_原生HTTP报文分片组装与路由匹配沙盒.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P10</span></div>
+          <span class="module-pill">并发治理：线程分流</span>
+          <h2>CPU 密集阻塞主线程与 worker_threads 分流</h2>
+          <p>触发 B 端十万条报表汇总重计算，观察同期 C 端健康检查与商品查询延迟在单线程阻塞与 Worker 分流下的对比。</p>
+          <div class="watch-box"><strong>观察要点：</strong>主线程只保留轻量路由分发，耗时计算迁往独立 V8 实例工作线程。</div>
+        </div>
+        <a class="btn btn-outline" href="04_CPU密集阻塞主线程与worker_threads分流演练.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P20</span></div>
+          <span class="module-pill">接口实战：排障定位</span>
+          <h2>原生版 StarMall 商品与下单接口排障台</h2>
+          <p>针对商品下单、静态海报托管与异常路径，复现漏写 <code>return</code>、未调用 <code>res.end</code> 与路径穿越漏洞并一键修复。</p>
+          <div class="watch-box"><strong>观察要点：</strong>任何分支都须确保只结束一次响应，且静态路径需校验根目录前缀。</div>
+        </div>
+        <a class="btn btn-outline" href="05_原生版StarMall商品与下单接口排障台.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:#2d7d6e;color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P24</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第一篇随堂 10 题自测</h2>
+          <p>涵盖 V8 内存堆栈、libuv 线程池、Event Loop 时序、Buffer 编码、Stream 背压与原生 HTTP 排障的 10 道单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时判分与详尽解析，支持一键跳回对应实验或 PPT 复习。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第一篇随堂闯关自测_运行时与原生HTTP10题.html">开始本篇 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

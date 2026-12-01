@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第三篇随堂闯关自测（MySQL 与 ORM 事务 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --red: #8f3520; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: #2a2418; font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: #c4593f; background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: #ffffff; color: #2a2418; cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第三篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_并发下单超卖现场vs数据库事务与乐观锁排错沙盒.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/26">返回 PPT 第 26 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">Node.js 服务端框架与数据库中间件全栈课程 · 第三篇 MySQL 与 ORM 事务自测</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · InnoDB 与电商建模',
+        q: '在 StarMall 订单明细表 order_items 中，已经有 sku_id 关联 skus 表，为什么仍必须冗余存储 unit_price_cent 和 sku_title_snap？',
+        opts: [
+          'A. 为了让数据库磁盘体积翻倍',
+          'B. 固化下单瞬间的价格与标题快照，防止商家日后调价或改名篡改用户历史账单',
+          'C. 因为 MySQL 不支持外键整数类型',
+          'D. 只有这样才能使用 LIKE 模糊查询'
+        ],
+        ans: 1,
+        why: '订单快照属于典型的反范式设计，确保历史交易金额与收货信息不受后续商品调价或地址删除影响。',
+        lab: '../slides/index.html#/6'
+      },
+      {
+        tag: 'Q02 · 连接池参数与复用',
+        q: '使用 mysql2/promise 的 createPool 创建数据库连接池时，以下哪项实践最合理？',
+        opts: [
+          'A. 在每个 HTTP 请求处理函数里每次新建一个 createPool 并在返回前销毁',
+          'B. 全局创建单例连接池并设置合理的 connectionLimit，使用 pool.execute() 自动借还长连接',
+          'C. 把 connectionLimit 设成 50000 越大越好',
+          'D. 从事务开始获取的 conn 连接无需调用 release()'
+        ],
+        ans: 1,
+        why: '连接池应全局单例复用 TCP 与鉴权连接；单池连接数需结合实例数与数据库总连接上限综合设定。',
+        lab: '../slides/index.html#/4'
+      },
+      {
+        tag: 'Q03 · 预编译防 SQL 注入',
+        q: '为什么 pool.execute("SELECT * FROM users WHERE email = ?", [email]) 能彻底防御单引号 SQL 注入？',
+        opts: [
+          'A. 它会自动把数据库表名加密',
+          'B. 预编译阶段先定型 SQL 语法树，随后传入的 ? 参数只作为纯文本字面量比对，无法改变语法结构',
+          'C. 它会自动拦截所有包含 @ 符号的邮箱',
+          'D. 它只在本地开发环境生效'
+        ],
+        ans: 1,
+        why: '参数化预编译把“指令编译”与“数据绑定”分成两个独立阶段，严格隔离数据与 SQL 关键字。',
+        lab: '01_SQL注入攻击复现与预编译参数化防御台.html'
+      },
+      {
+        tag: 'Q04 · 动态排序字段安全',
+        q: '前端商品列表传回排序参数 sort，由于 ORDER BY 字段名不能用 ? 占位，后端应该怎么处理？',
+        opts: [
+          'A. 直接用模板字符串 ORDER BY ${req.query.sort} 拼接',
+          'B. 仅替换掉空格字符',
+          'C. 在服务端用枚举字典做白名单映射（如 ALLOWED_SORT[sort] || "id"）后再拼入列名',
+          'D. 允许前端直接传完整 SQL 语句'
+        ],
+        ans: 2,
+        why: '列名、表名和 ASC/DESC 无法使用 ? 参数绑定，必须通过服务端严格枚举白名单映射后才可进入 SQL。',
+        lab: '01_SQL注入攻击复现与预编译参数化防御台.html'
+      },
+      {
+        tag: 'Q05 · 联合索引最左前缀',
+        q: '在 products 表建有联合索引 idx_cat_status_price (category_id, status, price_cent)，下列哪条查询会因破坏最左前缀而无法二分定位？',
+        opts: [
+          'A. WHERE category_id = 3 AND status = "ACTIVE"',
+          'B. WHERE category_id = 3 AND price_cent > 9900',
+          'C. WHERE status = "ACTIVE" AND price_cent = 19900',
+          'D. WHERE category_id = 3 AND status = "ACTIVE" AND price_cent = 19900'
+        ],
+        ans: 2,
+        why: '选项 C 缺少联合索引的最左前导列 category_id，无法在 B+ 树快速定位起点，EXPLAIN type 会退化。',
+        lab: '02_MySQL联合索引最左前缀与EXPLAIN命中模拟器.html'
+      },
+      {
+        tag: 'Q06 · EXPLAIN 覆盖索引与回表',
+        q: '执行 EXPLAIN 后看到 Extra 列显示 Using index，且 type 为 ref，这说明了什么优化效果？',
+        opts: [
+          'A. 发生全表扫描需要立即加索引',
+          'B. 触发了覆盖索引，所需字段均在二级索引树内，无需回表读取聚簇索引整行数据',
+          'C. SQL 正在磁盘上创建临时排序表',
+          'D. 数据库未找到可用索引'
+        ],
+        ans: 1,
+        why: 'Using index 表示覆盖索引命中，避免了根据主键 id 二次回表查整行数据的额外随机 I/O。',
+        lab: '02_MySQL联合索引最左前缀与EXPLAIN命中模拟器.html'
+      },
+      {
+        tag: 'Q07 · ORM 与生产表迁移',
+        q: '关于 TypeORM 与 Prisma 在生产环境管理数据库表结构变更的做法，哪项正确？',
+        opts: [
+          'A. 线上开启 TypeORM synchronize: true，改了实体类自动删改生产列',
+          'B. 关闭自动同步，通过 prisma migrate dev 或 migration:generate 生成 SQL 迁移脚本纳入 Git，上线运行 deploy/run',
+          'C. 每次发版前人工登进线上库删除重建所有表',
+          'D. 在接口请求里直接执行 ALTER TABLE'
+        ],
+        ans: 1,
+        why: '生产开启 synchronize: true 在重命名字段时极易触发删列丢数据事故，必须通过版本化 Migration 幂等发布。',
+        lab: '04_Prisma对比TypeORM双栈同题CRUD与关联查询对照台.html'
+      },
+      {
+        tag: 'Q08 · 深分页与游标分页',
+        q: '面对 StarMall 百万级商品瀑布流，为什么翻到第 5000 页时 LIMIT 20 OFFSET 100000 会变慢，推荐改用什么？',
+        opts: [
+          'A. OFFSET 仍需扫描并丢弃前十万条记录；推荐改用基于上一页末条 id 的游标分页 WHERE id < ? LIMIT 20',
+          'B. 把每次 LIMIT 改成 100000 一次性全拉回来',
+          'C. 关闭所有主键索引以减少内存占用',
+          'D. 在 Node.js 里用 sleep 等待一秒再查'
+        ],
+        ans: 0,
+        why: '游标分页利用 B+ 树索引直接定位到游标位置后顺序取 20 行，翻页耗时始终保持常数级稳定。',
+        lab: '../slides/index.html#/18'
+      },
+      {
+        tag: 'Q09 · 消除 N+1 查询风暴',
+        q: '分页查出 50 笔订单后，在 for 循环里逐笔调用 findMany 查询 order_items 会引发什么问题？如何消解？',
+        opts: [
+          'A. 只发 1 条 SQL，性能极好',
+          'B. 触发 51 次 SQL 的 N+1 查询风暴，应改用 include / leftJoinAndSelect 或 WHERE order_id IN (...) 合并为 2 次查询',
+          'C. 会导致订单金额从整数分变成小数',
+          'D. 把循环改成 while 循环即可消除请求次数'
+        ],
+        ans: 1,
+        why: '批量预加载将 N+1 次数据库网络 RTT 压缩至 2 次，再用内存 Map 按 order_id 归组即可。',
+        lab: '03_ORM_N加1查询风暴复现与批量预加载优化对比.html'
+      },
+      {
+        tag: 'Q10 · 高并发防超卖锁控',
+        q: '商品库存仅剩 1 件时遇到两个并发下单请求，以下哪种写法能彻底杜绝库存扣成负数（stock < 0）？',
+        opts: [
+          'A. 先普通 SELECT stock 判断 >= 1，随后在另一条语句 UPDATE skus SET stock = stock - 1 WHERE id = ?',
+          'B. 把先普通 SELECT 再无条件 UPDATE 放进普通事务里就足够了',
+          'C. 在事务内执行带条件原子扣减 UPDATE skus SET stock = stock - ? WHERE id = ? AND stock >= ? 并校验 affectedRows === 1',
+          'D. 在前端浏览器加一个 disabled 按钮，后端不做校验'
+        ],
+        ans: 2,
+        why: '普通 SELECT 走 MVCC 快照读不加锁；条件原子扣减（或事务内 FOR UPDATE）由存储引擎层行锁序列化判定成败，防止超卖。',
+        lab: '05_并发下单超卖现场vs数据库事务与乐观锁排错沙盒.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return [
+          '<div class="q-card">',
+          `<div class="q-meta">${esc(item.tag)}</div>`,
+          `<h3 class="q-title">${esc(item.q)}</h3>`,
+          '<div class="opts">',
+          item.opts.map((opt, oi) => {
+            let cls = 'opt-btn';
+            if (answered) {
+              if (oi === item.ans) cls += ' correct';
+              else if (oi === p) cls += ' wrong';
+            }
+            const dis = answered ? 'disabled' : '';
+            return `<button class="${cls}" ${dis} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+          }).join(''),
+          '</div>',
+          `<div class="explain ${answered ? 'show' : ''}">`,
+          `<strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>`,
+          esc(item.why),
+          `<a href="${item.lab}">去复习对应页 / 实验 →</a>`,
+          '</div>',
+          '</div>'
+        ].join('');
+      }).join('');
+
+      document.getElementById('doneNum').textContent = String(Object.keys(state.picked).length);
+      const okCount = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('okNum').textContent = String(okCount);
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：5 表 ER 数据模型与 REST 接口契约调试台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 54px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16.5px; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      font-weight: 700; font-size: 12.5px; cursor: pointer; color: var(--ink);
+    }
+    .btn.on, .btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); font-weight: 800; color: var(--ink-soft); }
+    pre.code {
+      margin: 10px 0 0; background: var(--walnut); color: #f4f1e8; padding: 14px; border-radius: 10px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap;
+    }
+    .sel { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); font-size: 13px; }
+    .status-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 大作业实验 02 <span>· 5 表 ER 模型与 REST 接口契约调试台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_需求规格与双端交互原型沙盒_PRD功能与角色权限矩阵.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="03_双角色RBAC鉴权与路由守卫演练_Token拦截与越权防护.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>查阅 5 张核心领域表字典，并实测双端 RESTful API 契约响应</h1>
+    <p class="sub">左边切换浏览 ER 数据表结构；右边任选一个接口与请求身份 Token，发送模拟请求查看 HTTP 状态码与标准返回体。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>🗄️ 1. 领域数据表字典与关键设计说明</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="tblBtns">
+          <button class="btn on" data-tbl="users">users</button>
+          <button class="btn" data-tbl="addresses">addresses</button>
+          <button class="btn" data-tbl="products">products (SPU)</button>
+          <button class="btn" data-tbl="skus">product_skus</button>
+          <button class="btn" data-tbl="orders">orders &amp; items</button>
+        </div>
+        <table>
+          <thead><tr><th>字段名</th><th>类型</th><th>说明与约束</th></tr></thead>
+          <tbody id="tblBody"></tbody>
+        </table>
+        <div id="tblNote" style="margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);font-size:13px;color:var(--accent);font-weight:600"></div>
+      </div>
+
+      <div class="panel">
+        <h3>📡 2. REST 接口契约模拟请求器</h3>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:10px">
+          <select id="selApi" class="sel"></select>
+          <select id="selToken" class="sel">
+            <option value="guest">无 Token（未登录访客）</option>
+            <option value="buyer">买家 Token（role: buyer）</option>
+            <option value="admin">管理员 Token（role: admin）</option>
+          </select>
+        </div>
+        <button id="btnSend" class="btn on" style="width:100%;padding:10px">🚀 发送模拟 HTTP 请求</button>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:13px">响应状态：<span id="resStatus" class="status-pill" style="background:var(--surface)">等待请求</span></strong>
+        </div>
+        <pre id="reqBox" class="code"></pre>
+        <pre id="resBox" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const TABLES = {
+      users: {
+        note: '设计要点：密码字段绝不随 UserPublic 返回给前端；status=disabled 时禁止登录并拦截旧 Token。',
+        cols: [
+          ['id', 'string', '主键（如 u_1001）'],
+          ['username', 'string', '唯一账号名（全站索引唯一）'],
+          ['passwordHash', 'string', '仅后端保存哈希值，接口层自动剔除'],
+          ['role', "'buyer' | 'admin'", '决定是否允许访问 /api/admin/*'],
+          ['isVip', 'boolean', '是否享全站 9 折优惠'],
+          ['status', "'active' | 'disabled'", '管理员可控制封禁状态']
+        ]
+      },
+      addresses: {
+        note: '设计要点：同一 userId 下切换 isDefault=true 时，先将该用户其余地址 isDefault 置为 false。',
+        cols: [
+          ['id', 'string', '地址主键（如 addr_01）'],
+          ['userId', 'string', '外键关联 users.id'],
+          ['receiver', 'string', '收货人姓名'],
+          ['phone', 'string', '11 位联系手机号'],
+          ['detail', 'string', '完整省市区街道门牌地址'],
+          ['isDefault', 'boolean', '是否设为下单默认填充地址']
+        ]
+      },
+      products: {
+        note: '设计要点：SPU 表保存通用图文与上下架状态；一旦产生过订单禁止物理 DELETE，仅置 off_shelf。',
+        cols: [
+          ['id', 'number', 'SPU 主键（如 8848）'],
+          ['title', 'string', '商品主标题'],
+          ['category', 'string', '类目（音频数码/外设办公/生活好物）'],
+          ['status', "'on_sale' | 'off_shelf'", '仅 on_sale 允许买家检索和结算'],
+          ['salesCount', 'number', '累计销量（完成下单后累加）']
+        ]
+      },
+      skus: {
+        note: '设计要点：价格统一存为整数分（如 59900 代表 ¥599.00），避免 JS 浮点数 0.1+0.2 误差。',
+        cols: [
+          ['skuId', 'number', '规格主键（下单与购物车唯一标识）'],
+          ['productId', 'number', '外键关联 products.id'],
+          ['specLabel', 'string', '规格组合（如 曜石黑 / 旗舰版）'],
+          ['priceCent', 'number', '整数分单价（防浮点误差）'],
+          ['stock', 'number', '实时可售库存（>= 0）']
+        ]
+      },
+      orders: {
+        note: '设计要点：OrderItem 必须拷贝下单瞬间的 titleSnapshot 与 priceCentSnapshot，防止后期改价篡改历史账单。',
+        cols: [
+          ['id', 'string', '订单号（如 SM20261128001）'],
+          ['userId', 'string', '买家 userId'],
+          ['status', 'OrderStatus', 'pending_pay|pending_ship|shipped|completed|cancelled'],
+          ['payCent', 'number', '服务端重算后的实付整数分'],
+          ['addressSnap', 'AddressSnapshot', '收货人/手机/地址值拷贝快照'],
+          ['items', 'OrderItem[]', '含 skuId、specSnap、priceCentSnapshot、qty']
+        ]
+      }
+    };
+
+    const APIS = [
+      {
+        label: 'GET /api/products?kw=耳机&onSale=true（买家检索货架）',
+        need: 'any',
+        req: 'GET /api/products?kw=耳机&onSale=true\nHeaders: { Authorization: optional }',
+        ok: { code: 0, data: { total: 1, list: [{ id: 8848, title: '星选降噪耳机 Pro', minPriceCent: 59900 }] } }
+      },
+      {
+        label: 'POST /api/orders（买家下单锁定多规格库存）',
+        need: 'buyer_or_admin',
+        req: 'POST /api/orders\nBody: { items: [{ skuId: 884801, qty: 1 }], useCoupon: true, addressId: "addr_01" }',
+        ok: { code: 0, data: { orderId: 'SM20261009', status: 'pending_pay', payCent: 48910, message: '库存已锁定' } }
+      },
+      {
+        label: 'POST /api/admin/products（管理员发布多规格新品）',
+        need: 'admin',
+        req: 'POST /api/admin/products\nBody: { title: "无线充底座", category: "外设办公", skus: [{ specLabel: "15W", priceCent: 19900, stock: 20 }] }',
+        ok: { code: 0, data: { productId: 9031, status: 'on_sale', skuCount: 1 } }
+      },
+      {
+        label: 'PATCH /api/admin/orders/SM20261009/ship（管理员发货）',
+        need: 'admin',
+        req: 'PATCH /api/admin/orders/SM20261009/ship\nBody: { carrier: "顺丰速运", trackingNo: "SF10098877" }',
+        ok: { code: 0, data: { orderId: 'SM20261009', status: 'shipped', trackingNo: 'SF10098877' } }
+      }
+    ];
+
+    let curTbl = 'users';
+    function renderTbl() {
+      document.querySelectorAll('#tblBtns .btn').forEach(b => b.classList.toggle('on', b.dataset.tbl === curTbl));
+      const t = TABLES[curTbl];
+      document.getElementById('tblBody').innerHTML = t.cols.map(c => `
+        <tr><td><code>${esc(c[0])}</code></td><td><code>${esc(c[1])}</code></td><td>${esc(c[2])}</td></tr>
+      `).join('');
+      document.getElementById('tblNote').textContent = t.note;
+    }
+    document.querySelectorAll('#tblBtns .btn').forEach(b => {
+      b.addEventListener('click', () => { curTbl = b.dataset.tbl; renderTbl(); });
+    });
+
+    const selApi = document.getElementById('selApi');
+    APIS.forEach((a, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = a.label;
+      selApi.appendChild(opt);
+    });
+
+    function runApi() {
+      const api = APIS[Number(selApi.value) || 0];
+      const tk = document.getElementById('selToken').value;
+      document.getElementById('reqBox').textContent = `// 实际发出请求：\n${api.req}\nToken身份: ${tk}`;
+      const pill = document.getElementById('resStatus');
+
+      let http = 200;
+      let body = api.ok;
+      if (api.need === 'buyer_or_admin' && tk === 'guest') {
+        http = 401;
+        body = { code: 40101, message: 'Unauthorized: 拦截未登录访客，请先登录获取凭证' };
+      } else if (api.need === 'admin' && tk === 'guest') {
+        http = 401;
+        body = { code: 40101, message: 'Unauthorized: 管理员接口拒绝无凭证访问' };
+      } else if (api.need === 'admin' && tk !== 'admin') {
+        http = 403;
+        body = { code: 40301, message: 'Forbidden: 当前 Token 角色为 buyer，接口层拒绝越权访问管理台！' };
+      }
+
+      pill.textContent = http === 200 ? '200 OK' : (http === 401 ? '401 未认证' : '403 越权拒绝');
+      pill.style.background = http === 200 ? 'var(--accent-soft)' : 'var(--red-soft)';
+      pill.style.color = http === 200 ? 'var(--accent)' : 'var(--red)';
+      document.getElementById('resBox').textContent = JSON.stringify(body, null, 2);
+    }
+
+    document.getElementById('btnSend').addEventListener('click', runApi);
+    selApi.addEventListener('change', runApi);
+    document.getElementById('selToken').addEventListener('change', runApi);
+    renderTbl();
+    runApi();
+  </script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验 04 · 整页刷新 vs Fetch 异步更新：订单物流与评价</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: #f3f6fb;
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .lab-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      flex-wrap: wrap;
+    }
+    .lab-nav a {
+      color: #2563eb;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 24px; }
+    /* 顶部状态探针：倒计时 + 评价草稿 */
+    .probe-bar {
+      background: #ffffff;
+      border: 1.5px solid rgba(37, 99, 235, 0.25);
+      border-radius: 16px;
+      padding: 18px 22px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 22px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    @media (max-width: 860px) { .probe-bar { grid-template-columns: 1fr; } }
+    .live-timer {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .live-timer small { display: block; color: #b45309; font-weight: 700; font-size: 12px; }
+    .live-timer strong { font-family: ui-monospace, Menlo, monospace; font-size: 26px; color: #0f172a; }
+    .draft-box label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .draft-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 14px;
+      outline: none;
+    }
+    .draft-input:focus { border-color: #2563eb; background: #ffffff; }
+    .vs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    @media (max-width: 900px) { .vs-grid { grid-template-columns: 1fr; } }
+    .col-card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      border-radius: 16px;
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .col-card.bad { border-top: 5px solid #dc2626; }
+    .col-card.good { border-top: 5px solid #059669; }
+    .col-card h3 { margin: 0 0 8px 0; font-size: 19px; color: #0f172a; }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      margin: 10px 0 16px;
+    }
+    .btn-bad { background: #dc2626; color: #ffffff; }
+    .btn-bad:hover:not(:disabled) { background: #b91c1c; color: #ffffff; }
+    .btn-good { background: #047857; color: #ffffff; }
+    .btn-good:hover:not(:disabled) { background: #065f46; color: #ffffff; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .timeline li {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #334155;
+    }
+    .timeline li.is-new {
+      border-color: #059669;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+    .json-box {
+      margin-top: 16px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      color: #7dd3fc;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+    .white-flash {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      color: #0f172a;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      z-index: 999;
+    }
+    .white-flash.show { display: flex; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <div id="white-flash" class="white-flash">⏳ 模拟传统整页白屏重加载中…（销毁旧页面并重新下载整份 HTML）</div>
+
+  <nav class="lab-nav">
+    <div style="display:flex;align-items:center;gap:12px">
+      <strong style="font-size:15px">🚚 实验 04 · 整页刷新 vs Fetch 异步：星选优品订单物流与评价</strong>
+      <span style="font-size:12px;color:#64748b">对应 PPT P17</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="03_DOM树与事件委托_电商用户中心.html">← 上一实验 03</a>
+      <a href="index.html">🏠 实验大厅</a>
+      <a href="../slides/index.html#/17">返回 PPT 第 17 页</a>
+      <a href="05_原生开发三大局限复现_电商交易结算台.html">下一实验：原生三大局限 →</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section class="probe-bar">
+      <div class="live-timer">
+        <small>🔴 星选直播间 · 限时秒杀倒计时（存活探针）</small>
+        <strong id="countdown-text">00:15:00</strong>
+      </div>
+      <div class="draft-box">
+        <label for="review-draft">✍️ 我的商品收货评价草稿（先在这里随便打几个字再分别点击下面左右两个按钮）：</label>
+        <input id="review-draft" class="draft-input" type="text" value="耳机降噪效果超棒，顺丰快递第二天就到了，准备写一条详细好评……">
+      </div>
+    </section>
+
+    <div class="vs-grid">
+      <!-- 左侧：传统整页刷新 -->
+      <section class="col-card bad">
+        <h3>📉 早期做法：点查询就「整页刷新」</h3>
+        <p style="font-size:13px;color:#475569;margin:0">每次刷新订单物流，浏览器都会把当前页全部销毁，重新请求一张完整的 HTML 网页。</p>
+        <button id="btn-reload" class="btn btn-bad" type="button">🔄 传统方式：刷新查看最新物流</button>
+        <ul id="list-legacy" class="timeline">
+          <li><strong>10:15</strong> · 【北京分拨中心】包裹已发出</li>
+          <li><strong>08:02</strong> · 商家「星选优品旗舰店」已揽收发货</li>
+        </ul>
+        <div id="legacy-warn" style="margin-top:14px;font-size:13px;color:#dc2626"></div>
+      </section>
+
+      <!-- 右侧：Fetch 异步请求 JSON -->
+      <section class="col-card good">
+        <h3>📈 现代做法：用 Fetch 后台静默拉取 JSON</h3>
+        <p style="font-size:13px;color:#475569;margin:0">页面留在原地不刷新，JS 悄悄发异步请求只拿轻量的纯数据 JSON，再往 DOM 里局部插 1 条新物流。</p>
+        <button id="btn-fetch" class="btn btn-good" type="button">⚡ Fetch 异步拉取最新物流进度</button>
+        <ul id="list-fetch" class="timeline">
+          <li><strong>10:15</strong> · 【北京分拨中心】包裹已发出</li>
+          <li><strong>08:02</strong> · 商家「星选优品旗舰店」已揽收发货</li>
+        </ul>
+        <pre class="json-box" id="json-box">// 点击上方按钮，模拟 fetch('/api/orders/8848/logistics') 返回的 JSON 数据包：
+// 尚未发起请求</pre>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const countdownText = document.getElementById('countdown-text');
+    const reviewDraft = document.getElementById('review-draft');
+    const whiteFlash = document.getElementById('white-flash');
+    const listLegacy = document.getElementById('list-legacy');
+    const legacyWarn = document.getElementById('legacy-warn');
+    const listFetch = document.getElementById('list-fetch');
+    const jsonBox = document.getElementById('json-box');
+    const btnFetch = document.getElementById('btn-fetch');
+
+    let remainSec = 15 * 60;
+    function formatSec(s) {
+      const m = String(Math.floor(s / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return '00:' + m + ':' + sec;
+    }
+    setInterval(() => {
+      remainSec = remainSec > 0 ? remainSec - 1 : 15 * 60;
+      countdownText.textContent = formatSec(remainSec);
+    }, 1000);
+
+    const mockSteps = [
+      { time: '14:22', node: '北京市朝阳区望京站点', status: '快递员张师傅正在派送中（139****1234）' },
+      { time: '15:08', node: '星选大厦快递柜', status: '已签收，感谢购买星选优品！' }
+    ];
+    let fetchStepIdx = 0;
+
+    document.getElementById('btn-reload').addEventListener('click', () => {
+      whiteFlash.classList.add('show');
+      setTimeout(() => {
+        whiteFlash.classList.remove('show');
+        // 模拟整页重新加载导致所有页面状态重置
+        remainSec = 15 * 60;
+        countdownText.textContent = formatSec(remainSec);
+        reviewDraft.value = '';
+        listLegacy.innerHTML = `
+          <li class="is-new"><strong>14:22</strong> · 【北京市朝阳区望京站点】快递员张师傅正在派送中</li>
+          <li><strong>10:15</strong> · 【北京分拨中心】包裹已发出</li>
+          <li><strong>08:02</strong> · 商家「星选优品旗舰店」已揽收发货</li>
+        `;
+        legacyWarn.innerHTML = '💥 <strong>代价惨重：</strong>虽然看到了最新物流，但顶部的秒杀倒计时被强制重置回 15:00，你写了一半的商品评价草稿也被整页刷新彻底清空了！';
+      }, 700);
+    });
+
+    btnFetch.addEventListener('click', () => {
+      btnFetch.disabled = true;
+      btnFetch.textContent = '⏳ 后台 fetch() 请求中…（注意看：页面没白屏、草稿没丢）';
+      jsonBox.textContent = '// GET /api/orders/ORD20261128/logistics\n// 状态: 200 OK (Waiting for server JSON...)';
+
+      setTimeout(() => {
+        const step = mockSteps[fetchStepIdx % mockSteps.length];
+        fetchStepIdx++;
+        const payload = {
+          orderId: 'ORD20261128',
+          latestTrack: step,
+          serverTime: new Date().toLocaleTimeString('zh-CN', { hour12: false })
+        };
+        jsonBox.textContent = '// 服务器仅返回 118 字节纯 JSON 数据（无需整页 HTML）：\n' + JSON.stringify(payload, null, 2);
+
+        const li = document.createElement('li');
+        li.className = 'is-new';
+        li.innerHTML = `<strong>${step.time}</strong> · 【${step.node}】${step.status}`;
+        listFetch.prepend(li);
+
+        btnFetch.disabled = false;
+        btnFetch.textContent = '⚡ Fetch 异步拉取下一条物流轨迹';
+      }, 500);
+    });
+  </script>
+</body>
+</html>

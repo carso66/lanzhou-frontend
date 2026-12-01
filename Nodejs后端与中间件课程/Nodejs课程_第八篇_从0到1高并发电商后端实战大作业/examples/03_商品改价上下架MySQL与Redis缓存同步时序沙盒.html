@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设计台 03 · 商品改价上下架 MySQL 与 Redis 缓存同步时序沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none;
+      border: 1px solid var(--border); color: #2a2418; background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1340px; margin: 0 auto; padding: 18px 20px 48px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 960px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px; }
+    .panel h3 { margin: 0 0 10px; font-size: 15.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      color: #2a2418; font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    .btn:hover { background: #eff7f5; color: #1f5c50; border-color: var(--accent); }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #ffffff; }
+    .btn.red { background: #fdf3f1; border-color: rgba(143,53,32,0.4); color: #8f3520; }
+    .btn.red:hover { background: #b5472f; border-color: #b5472f; color: #ffffff; }
+    input.inp, select.sel {
+      padding: 7px 10px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 13px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); color: var(--ink-soft); font-weight: 800; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .b-on { background: var(--accent-soft); color: #1f5c50; }
+    .b-off { background: var(--red-soft); color: #8f3520; }
+    .b-warn { background: var(--gold-soft); color: #8e4c10; }
+    .log-box, pre.code {
+      background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow: auto; margin: 0; line-height: 1.55; height: 220px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 设计台 03 <span>· 商品改价上下架 MySQL 与 Redis 缓存同步时序沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_NestJS双端REST接口与DTO模拟联调请求器.html">← 上一设计台 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="04_高并发秒杀下单事务锁与幂等防重压测模拟器.html">下一设计台 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="grid2">
+      <div class="panel">
+        <h3><span>🛠️ B 端商家写操作（改价 / 软下架 / 策略切换）</span></h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <select id="selProd" class="sel"></select>
+          <input id="inpPrice" class="inp" type="number" value="49900" style="width:120px" />
+          <button class="btn primary" id="btnUpdatePrice">改价 (分)</button>
+          <button class="btn amber" id="btnToggleStatus">切换上架/下架</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btnRaceBad">⚠️ 演练错误顺序：先删缓存再改库引发并发脏读</button>
+          <button class="btn red" id="btnReset">↺ 重置沙盒</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><span>🛍️ C 端买家读操作（详情命中 / 穿透 / 击穿防护）</span></h3>
+        <div class="btn-row" style="margin-bottom:10px">
+          <button class="btn primary" id="btnRead8848">读商品 #8848 详情</button>
+          <button class="btn" id="btnRead9021">读商品 #9021 详情</button>
+          <button class="btn amber" id="btnPenetration">恶意查 #99999 (测空值防穿透)</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btnBreakdown">模拟 #8848 过期瞬间 50 并发（互斥锁防击穿）</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="panel">
+        <h3><span>🗄️ MySQL（products + skus）</span></h3>
+        <table><thead><tr><th>SPU</th><th>状态</th><th>priceCent</th></tr></thead><tbody id="mysqlTbl"></tbody></table>
+      </div>
+      <div class="panel">
+        <h3><span>⚡ Redis String（详情缓存与空值）</span></h3>
+        <table><thead><tr><th>Key</th><th>缓存值</th><th>TTL</th></tr></thead><tbody id="redisStrTbl"></tbody></table>
+      </div>
+      <div class="panel">
+        <h3><span>🔥 Redis ZSet 热榜 &amp; MongoDB 审计</span></h3>
+        <table><thead><tr><th>热榜 Member</th><th>Score</th><th>说明</th></tr></thead><tbody id="redisZsetTbl"></tbody></table>
+        <div id="mongoStream" style="margin-top:8px;font-size:12px;color:var(--ink-soft)"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3><span>🔬 缓存同步与防护时序日志</span></h3>
+        <div id="logBox" class="log-box"></div>
+      </div>
+      <div class="panel">
+        <h3><span>📄 Cache-Aside、空值防穿透与互斥防击穿核心源码</span></h3>
+        <pre class="code">async getDetail(prodId: number) {
+  const key = `starmall:prod:detail:${prodId}`;
+  const cached = await this.redis.get(key);
+  if (cached === 'NULL') return null; // 防穿透
+  if (cached) return JSON.parse(cached);
+  // 互斥锁防击穿：仅放行单线程回源 MySQL
+  const lockOk = await this.redis.set(`starmall:lock:cache:${prodId}`, '1', 'PX', 3000, 'NX');
+  if (!lockOk) return this.waitAndRetry(key);
+  const row = await this.prisma.product.findFirst({ where: { id: prodId, status: 'ON_SALE' } });
+  const val = row ? JSON.stringify(row) : 'NULL';
+  const ttl = row ? 300 + Math.floor(Math.random() * 60) : 60;
+  await this.redis.set(key, val, 'EX', ttl);
+  await this.redis.del(`starmall:lock:cache:${prodId}`);
+  return row;
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function initData() {
+      return {
+        mysql: [
+          { id: 8848, title: '星选降噪蓝牙耳机 Pro', status: 'ON_SALE', priceCent: 59900, score: 1280 },
+          { id: 9021, title: '星选矮轴机械键盘', status: 'ON_SALE', priceCent: 42900, score: 940 },
+          { id: 9055, title: '星选磁吸无线充底座', status: 'ON_SALE', priceCent: 19900, score: 610 }
+        ],
+        redisStr: {
+          'starmall:prod:detail:8848': { val: 'priceCent=59900 (ON_SALE)', ttl: 324, stale: false },
+          'starmall:prod:detail:9021': { val: 'priceCent=42900 (ON_SALE)', ttl: 341, stale: false }
+        },
+        zset: { 8848: 1280, 9021: 940, 9055: 610 },
+        audits: [],
+        logs: ['沙盒就绪：商品 #8848 当前 MySQL=59900 分，Redis 缓存与 ZSet 热榜均同步。']
+      };
+    }
+
+    let state = initData();
+
+    function addLog(msg) {
+      state.logs.unshift(`[${new Date().toTimeString().slice(0, 8)}] ${msg}`);
+      if (state.logs.length > 35) state.logs.length = 35;
+    }
+
+    function render() {
+      const sel = document.getElementById('selProd');
+      const curVal = sel.value || '8848';
+      sel.innerHTML = state.mysql.map(p => `<option value="${p.id}">#${p.id} ${esc(p.title)}</option>`).join('');
+      sel.value = curVal;
+
+      document.getElementById('mysqlTbl').innerHTML = state.mysql.map(p =>
+        `<tr><td>#${p.id} ${esc(p.title.slice(0, 10))}</td>` +
+        `<td><span class="badge ${p.status === 'ON_SALE' ? 'b-on' : 'b-off'}">${esc(p.status)}</span></td>` +
+        `<td><strong>${p.priceCent}</strong></td></tr>`
+      ).join('');
+
+      const keys = Object.keys(state.redisStr);
+      document.getElementById('redisStrTbl').innerHTML = keys.length ? keys.map(k => {
+        const it = state.redisStr[k];
+        const cls = it.stale ? 'b-off' : (it.val === 'NULL' ? 'b-warn' : 'b-on');
+        return `<tr><td><code>${esc(k.replace('starmall:prod:', ''))}</code></td>` +
+          `<td><span class="badge ${cls}">${esc(it.val)}</span></td><td>${it.ttl}s</td></tr>`;
+      }).join('') : '<tr><td colspan="3">暂无详情缓存 Key</td></tr>';
+
+      const zArr = Object.entries(state.zset).sort((a, b) => b[1] - a[1]);
+      document.getElementById('redisZsetTbl').innerHTML = zArr.length ? zArr.map(([id, sc]) =>
+        `<tr><td><code>prod:${esc(id)}</code></td><td>${sc}</td><td>在榜热销</td></tr>`
+      ).join('') : '<tr><td colspan="3">热榜为空</td></tr>';
+
+      document.getElementById('mongoStream').innerHTML = state.audits.length
+        ? '<strong>最新 MongoDB 审计：</strong>' + esc(state.audits[0])
+        : '<strong>MongoDB audit_logs：</strong>等待 B 端操作写入';
+
+      document.getElementById('logBox').innerHTML = state.logs.map(l => `<div>${esc(l)}</div>`).join('');
+    }
+
+    function readDetail(id) {
+      const key = `starmall:prod:detail:${id}`;
+      const hit = state.redisStr[key];
+      if (hit) {
+        if (hit.val === 'NULL') {
+          addLog(`[READ #${id}] 命中 Redis 空值占位 "NULL"，拦截缓存穿透，未查 MySQL！`);
+        } else {
+          addLog(`[READ #${id}] 命中 Redis 详情缓存：${hit.val} (TTL ${hit.ttl}s)`);
+        }
+        render();
+        return;
+      }
+      const row = state.mysql.find(p => p.id === id && p.status === 'ON_SALE');
+      if (!row) {
+        state.redisStr[key] = { val: 'NULL', ttl: 60, stale: false };
+        addLog(`[READ #${id}] 未命中缓存 → 回源 MySQL 无在售记录 → 写入空值 "NULL" (TTL 60s) 防穿透`);
+      } else {
+        const ttl = 300 + Math.floor(Math.random() * 60);
+        state.redisStr[key] = { val: `priceCent=${row.priceCent} (ON_SALE)`, ttl, stale: false };
+        addLog(`[READ #${id}] 缓存未命中 → 回源 MySQL → 重建缓存 TTL=${ttl}s (含随机抖动)`);
+      }
+      render();
+    }
+
+    document.getElementById('btnUpdatePrice').onclick = () => {
+      const id = Number(document.getElementById('selProd').value);
+      const np = Number(document.getElementById('inpPrice').value);
+      if (!Number.isInteger(np) || np <= 0) return;
+      const row = state.mysql.find(p => p.id === id);
+      const oldP = row.priceCent;
+      row.priceCent = np;
+      delete state.redisStr[`starmall:prod:detail:${id}`];
+      const auditTxt = `SKU_PRICE_UPDATE #${id}: ${oldP} → ${np}`;
+      state.audits.unshift(auditTxt);
+      addLog(`[WRITE] 1.MySQL 改价 #${id}: ${oldP}→${np} → 2.DEL Redis 详情缓存 → 3.写 MongoDB 审计`);
+      render();
+    };
+
+    document.getElementById('btnToggleStatus').onclick = () => {
+      const id = Number(document.getElementById('selProd').value);
+      const row = state.mysql.find(p => p.id === id);
+      const oldSt = row.status;
+      row.status = oldSt === 'ON_SALE' ? 'OFF_SHELF' : 'ON_SALE';
+      delete state.redisStr[`starmall:prod:detail:${id}`];
+      if (row.status === 'OFF_SHELF') {
+        delete state.zset[id];
+        addLog(`[OFF_SHELF] 1.MySQL 软下架 #${id} → 2.DEL 缓存 → 3.ZREM 热榜移除 → 4.MongoDB 审计`);
+      } else {
+        state.zset[id] = row.score;
+        addLog(`[ON_SALE] 1.MySQL 上架 #${id} → 2.DEL 缓存 → 3.ZADD 恢复热榜 → 4.MongoDB 审计`);
+      }
+      state.audits.unshift(`PROD_STATUS #${id}: ${oldSt} → ${row.status}`);
+      render();
+    };
+
+    document.getElementById('btnRaceBad').onclick = () => {
+      const row = state.mysql.find(p => p.id === 8848);
+      const oldP = row.priceCent;
+      const newP = oldP === 59900 ? 45900 : 59900;
+      delete state.redisStr['starmall:prod:detail:8848'];
+      state.redisStr['starmall:prod:detail:8848'] = {
+        val: `脏缓存 priceCent=${oldP} (实际库=${newP})`, ttl: 330, stale: true
+      };
+      row.priceCent = newP;
+      addLog(`[错误顺序复现] 先删缓存 → 并发读回源旧值 ${oldP} 写入 Redis → 写线程后落库 ${newP}，导致长期脏缓存！`);
+      render();
+    };
+
+    document.getElementById('btnRead8848').onclick = () => readDetail(8848);
+    document.getElementById('btnRead9021').onclick = () => readDetail(9021);
+    document.getElementById('btnPenetration').onclick = () => readDetail(99999);
+
+    document.getElementById('btnBreakdown').onclick = () => {
+      delete state.redisStr['starmall:prod:detail:8848'];
+      const row = state.mysql.find(p => p.id === 8848);
+      const ttl = 300 + Math.floor(Math.random() * 60);
+      state.redisStr['starmall:prod:detail:8848'] = { val: `priceCent=${row.priceCent} (ON_SALE)`, ttl, stale: false };
+      addLog('[防击穿演练] 50 并发瞬间过期：仅 1 个请求抢到 SET NX 互斥锁回源 MySQL，其余 49 请求等待后直接读重建缓存！');
+      render();
+    };
+
+    document.getElementById('btnReset').onclick = () => { state = initData(); render(); };
+    render();
+  </script>
+</body>
+</html>

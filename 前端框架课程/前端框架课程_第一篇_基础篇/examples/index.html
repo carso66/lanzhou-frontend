@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>星选优品 StarMall · 第一篇电商一体化互动实验大厅</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-2: #ebf1fa;
+      --border: rgba(15, 23, 42, 0.11);
+      --text-1: #0f172a;
+      --text-2: #334155;
+      --text-3: #64748b;
+      --accent: #2563eb;
+      --accent-2: #0891b2;
+      --good: #059669;
+      --warn: #d97706;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .brand-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+    }
+    .btn.btn-primary:hover, .btn-primary:hover {
+      filter: brightness(0.92);
+      color: #ffffff;
+    }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+    .btn.btn-ghost:hover, .btn-ghost:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 36px 24px 64px;
+    }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 28px;
+    }
+    .hero-tag {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .hero h1 {
+      margin: 0 0 12px 0;
+      font-size: 32px;
+      line-height: 1.25;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--text-2);
+      max-width: 78ch;
+    }
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .pipe-step {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .pipeline { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+    .card.highlight { border: 2px solid var(--accent); }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .lab-id {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .ppt-ref {
+      font-size: 12px;
+      color: var(--text-3);
+      font-weight: 600;
+    }
+    .module-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin: 10px 0 8px;
+    }
+    .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 20px;
+      line-height: 1.3;
+    }
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-2);
+    }
+    .watch-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .watch-box strong { color: var(--good); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🛒 星选优品 StarMall</span>
+        <span class="brand-badge">第一篇 · 基础篇实验大厅</span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第一篇 PPT 课件（28 页）</a>
+        <a class="btn btn-ghost" href="07_第一篇随堂闯关自测_Web基础与原生排障10题.html">🎯 直接去随堂自测</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 01 LABS · Web 运行机制、基础三件套与原生开发局限</div>
+      <h1>围绕「星选优品 StarMall」电商全链路的 7 个互动实验</h1>
+      <p>按前端基础与电商业务链路从 01 到 07 顺序实操：涵盖登录三件套、盒模型与 Flex/Grid 布局、DOM 事件委托、Fetch 异步、原生三大工程局限复现与声明式状态驱动。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 三件套 &amp; 布局</b>登录拆解 + Flex/Grid</div>
+        <div class="pipe-step"><b>② DOM 与事件委托</b>用户中心活体 DOM 树</div>
+        <div class="pipe-step"><b>③ Fetch 异步物流</b>保留草稿与局部插节点</div>
+        <div class="pipe-step"><b>④ 原生三大工程局限</b>同步遗漏 &amp; 重绘失焦</div>
+        <div class="pipe-step"><b>⑤ 声明式状态台</b>唯一 State 映射全链路</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top">
+            <span class="lab-id">LAB 01</span>
+            <span class="ppt-ref">对应 PPT P07</span>
+          </div>
+          <span class="module-pill">模块：登录认证与三件套</span>
+          <h2>三件套拆解：电商登录框</h2>
+          <p>包含手机号输入、60 秒验证码倒计时、协议校验与登录后切换用户身份卡片。</p>
+          <div class="watch-box"><strong>观察要点：</strong>拨动顶部【CSS 皮肤】和【JS 大脑】开关，直观看到失去样式与失去交互的区别。</div>
+        </div>
+        <a class="btn btn-ghost" href="01_三件套拆解_电商登录与用户认证.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top">
+            <span class="lab-id">LAB 02</span>
+            <span class="ppt-ref">对应 PPT P09–P11</span>
+          </div>
+          <span class="module-pill">模块：盒模型与现代响应式布局</span>
+          <h2>CSS 盒模型与 Flex / Grid 布局</h2>
+          <p>对比 content-box 与 border-box 双卡并排差异，调节 Flexbox 顶栏对齐与 Grid 商品墙视口宽度。</p>
+          <div class="watch-box"><strong>观察要点：</strong>切换 content-box 与加宽 padding 时，50% 双卡溢出行宽被迫折行的现象。</div>
+        </div>
+        <a class="btn btn-ghost" href="02_CSS盒模型与Flex_Grid布局_商城导航与商品网格.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top">
+            <span class="lab-id">LAB 03</span>
+            <span class="ppt-ref">对应 PPT P12–P15</span>
+          </div>
+          <span class="module-pill">模块：用户中心与 DOM 事件委托</span>
+          <h2>DOM 树可视化：电商用户中心</h2>
+          <p>操作用户昵称、升级黑卡 VIP、余额充值与增删收货地址，透视内存 DOM 树实时变化。</p>
+          <div class="watch-box"><strong>观察要点：</strong>左侧点击按钮时，右侧 DOM 树节点同步闪亮或增删，底部打印执行的原生 DOM 语句。</div>
+        </div>
+        <a class="btn btn-ghost" href="03_DOM树与事件委托_电商用户中心.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top">
+            <span class="lab-id">LAB 04</span>
+            <span class="ppt-ref">对应 PPT P17</span>
+          </div>
+          <span class="module-pill">模块：订单物流追踪与收货评价</span>
+          <h2>整页刷新 vs Fetch 异步更新</h2>
+          <p>顶部带着持续走秒的“直播秒杀倒计时”与“商品评价草稿框”，对比两种查物流方式。</p>
+          <div class="watch-box"><strong>观察要点：</strong>左边整页重刷直接清空倒计时与草稿；右边 Fetch 实时抓包 JSON 并局部追加物流轨迹。</div>
+        </div>
+        <a class="btn btn-ghost" href="04_整页刷新vsFetch异步_订单物流与评价.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card" style="border-color: rgba(251, 113, 133, 0.45)">
+        <div>
+          <div class="card-top">
+            <span class="lab-id" style="color:var(--bad);background:rgba(251,113,133,0.16)">LAB 05</span>
+            <span class="ppt-ref">对应 PPT P20–P24</span>
+          </div>
+          <span class="module-pill" style="background:#fee2e2;color:#b91c1c">模块：一体化交易台（反面教材）</span>
+          <h2>原生开发三大工程局限复现</h2>
+          <p>集合登录态、VIP 折扣、商品加减、优惠券、发票备注与结算提交的完整交易台。</p>
+          <div class="watch-box"><strong>观察要点：</strong>体验 ① 清空/用券漏改 DOM 引发数字冲突；② 后台库存刷新全量重绘导致发票输入框丢失焦点。</div>
+        </div>
+        <a class="btn btn-ghost" href="05_原生开发三大局限复现_电商交易结算台.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border-color: rgba(52, 211, 153, 0.45)">
+        <div>
+          <div class="card-top">
+            <span class="lab-id" style="color:var(--good);background:rgba(52,211,153,0.16)">LAB 06</span>
+            <span class="ppt-ref">对应 PPT P25–P26</span>
+          </div>
+          <span class="module-pill" style="background:#dcfce7;color:#15803d">模块：一体化交易台（声明式重构）</span>
+          <h2>声明式状态驱动预览版</h2>
+          <p>同款电商交易台改用唯一 <code>state</code> 驱动，支持提交生成真实订单流水，附 JSON 实时透视窗。</p>
+          <div class="watch-box"><strong>观察要点：</strong>无论切登录、改 VIP、用券或下单，6 处 UI 永远同步，且开库存刷新时发票框打字不断。</div>
+        </div>
+        <a class="btn btn-ghost" href="06_声明式状态驱动预览_星选电商交易台.html">启动实验 06 →</a>
+      </article>
+
+      <article class="card highlight">
+        <div>
+          <div class="card-top">
+            <span class="lab-id">LAB 07</span>
+            <span class="ppt-ref">对应 PPT P28</span>
+          </div>
+          <span class="module-pill">模块：基础与排障验收</span>
+          <h2>第一篇 10 题 Web 基础闯关</h2>
+          <p>10 道涵盖渲染管线、布局盒模型、DOM 委托、异步存储与原生排障的单选题，检验基础掌握度。</p>
+          <div class="watch-box"><strong>观察要点：</strong>作答即判对错并附深度原理解析，答错可直接点击链接回到对应实验复现验证。</div>
+        </div>
+        <a class="btn btn-primary" href="07_第一篇随堂闯关自测_Web基础与原生排障10题.html">开始 10 题闯关自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

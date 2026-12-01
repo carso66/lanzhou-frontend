@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Node.js 服务端框架与数据库中间件全栈课程 · 第七篇：可观测运维、Docker 编排与全景架构选型</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · 容器编排与高可用运维实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">NODE.JS &amp; MIDDLEWARE MODULE 07 · 星选优品 STARMALL 生产运维</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          可观测运维、Docker 编排<br>
+          <em class="accent-em">与全景架构选型</em>
+        </h1>
+        <p class="lede">功能开发完成只是半程，星选优品 StarMall 商业后端上线前还须通过工程保障关卡：启动期环境强校验、全链路 traceId 日志追踪、安全与脱敏防护、多核优雅停机、Docker Compose 多容器编排以及技术选型决策矩阵。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个运维与选型互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall API</span>
+          <span class="pill-academic">共 24 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">配置校验与链路日志（P02–P06）</strong><div class="bm-sub">Joi/Zod 启动强校验、Pino JSON 日志、AsyncLocalStorage traceId 与健康探针</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">生产安全与脱敏防线（P07–P10）</strong><div class="bm-sub">Helmet 安全头、严格白名单 CORS、载荷限流与 @Exclude() 响应字段脱敏</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">集群扩展与优雅停机（P11–P14）</strong><div class="bm-sub">PM2 Cluster 多核端口共享、强杀丢单隐患与 SIGTERM 排空连接状态机</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">Docker 多容器编排（P15–P18）</strong><div class="bm-sub">Multi-stage 镜像瘦身、非 root 运行与 Compose service_healthy 依赖编排</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">自动化测试与架构选型（P19–P24）</strong><div class="bm-sub">Jest 单测与 Supertest 冒烟、Web 框架与存储队列选型矩阵及 6 个实验验收</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Node.js 服务端框架与数据库中间件全栈课程 · 第七篇：可观测运维、Docker 编排与全景架构选型 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="24"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎进入第七篇课程：可观测运维、Docker 编排与全景架构选型。在完成接口逻辑、数据库建模和消息队列后，本篇专门解决星选优品 StarMall 后端真正交付到线上服务器时最关键的工程保障问题。</p>
+      <p>全篇共二十四页，分为五大阶段：先用配置校验、Pino 与 AsyncLocalStorage 解决线上排障难的问题；再建立 Helmet、限流与响应脱敏防线；随后深入 PM2 多核扩展与优雅停机；接着用 Docker 多阶段构建和 Compose 编排全栈容器；最后梳理测试策略与全景选型矩阵。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：环境变量强校验防静默失败 ==================== -->
+  <section class="slide" data-title="P02 · 环境变量强校验防静默失败">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 配置校验与链路日志</li>
+          <li>02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@nestjs/config</span>
+          <span class="pill-academic">Joi / Zod</span>
+          <span class="pill-academic">Fail-Fast</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 01</span><span class="slide-number" data-current="2" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / CONFIG VALIDATION · 阶段一：配置校验与链路日志</p>
+        <h2 class="h2">启动期 <em class="accent-em">环境变量强校验</em> 防静默失败</h2>
+        <p class="lede">直接读 <code>process.env</code> 易因缺漏密钥导致线上延迟报错，启动期强校验是工程第一道闸门。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="stack">
+          <div class="map-bad">
+            <strong>❌ 无校验读取 process.env：</strong>
+            <div style="margin-top:6px">漏配 <code>JWT_SECRET</code> 或端口误填字符时进程仍可启动，直到夜间支付验签才报 <code>undefined</code>。</div>
+          </div>
+          <div class="map-good">
+            <strong>✅ @nestjs/config + Joi 强校验：</strong>
+            <div style="margin-top:6px">Bootstrap 阶段校验必填变量、端口与密钥长度，缺失立即报错退出，阻断带病上线。</div>
+          </div>
+          <div class="callout amber" style="margin:0">
+            <b>StarMall 原则：</b> 密钥走运行时注入，仓库仅保留不含真实密码的 <code>.env.example</code>。
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>config/env.validation.ts（启动校验 Schema）</span><span>TypeScript</span></div>
+          <pre><span class="kw">import</span> * <span class="kw">as</span> Joi <span class="kw">from</span> <span class="str">'joi'</span>;
+
+<span class="kw">export const</span> envSchema = Joi.<span class="fn">object</span>({
+  NODE_ENV: Joi.<span class="fn">string</span>().<span class="fn">valid</span>(<span class="str">'development'</span>, <span class="str">'production'</span>).<span class="fn">required</span>(),
+  PORT: Joi.<span class="fn">number</span>().<span class="fn">port</span>().<span class="fn">default</span>(3000),
+  DATABASE_URL: Joi.<span class="fn">string</span>().<span class="fn">uri</span>().<span class="fn">required</span>(),
+  REDIS_URL: Joi.<span class="fn">string</span>().<span class="fn">uri</span>().<span class="fn">required</span>(),
+  RABBITMQ_URL: Joi.<span class="fn">string</span>().<span class="fn">uri</span>().<span class="fn">required</span>(),
+  JWT_SECRET: Joi.<span class="fn">string</span>().<span class="fn">min</span>(32).<span class="fn">required</span>(),
+});</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>上线前最常见的一类事故并非代码逻辑出错，而是环境变量漏配或格式填错。如果代码里直接读取 process.env.JWT_SECRET 而没有任何检查，进程往往能够正常启动，等到深夜第一笔支付回调或签发令牌时才出现未定义异常。</p>
+      <p>使用 @nestjs/config 配合 Joi 或 Zod 编写校验规则后，NestJS 在初始化模块阶段就会执行强校验。只要端口不合法、数据库连接串缺失或者密钥不足三十二位，进程立刻打印报错并主动退出，配合编排平台拦截带病发布。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：Pino 结构化 JSON 日志 vs console.log ==================== -->
+  <section class="slide" data-title="P03 · Pino 结构化 JSON 日志 vs console.log">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 配置校验与链路日志</li>
+          <li>02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Pino Logger</span>
+          <span class="pill-academic">JSON 日志</span>
+          <span class="pill-academic">redact 脱敏</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 01</span><span class="slide-number" data-current="3" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / STRUCTURED LOGGING · 为什么生产环境禁用 console.log</p>
+        <h2 class="h2">Pino <em class="accent-em">结构化 JSON 日志</em> vs console.log</h2>
+        <p class="lede"><code>console.log</code> 仅适合本地调试；高并发容器环境需要低开销、可按字段索引检索且自动隐藏敏感键值的结构化日志。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">⚠️ console.log 的三大工程局限</h3>
+          <ul>
+            <li><strong>同步 I/O 阻塞：</strong>大量输出向标准输出同步写入时，会直接挤占主线程事件循环耗时。</li>
+            <li><strong>缺乏结构字段：</strong>纯拼接文本无法按 <code>orderId</code>、<code>statusCode</code> 或耗时的阈值做机器筛选。</li>
+            <li><strong>无日志分级与脱敏：</strong>调试日志与严重告警混杂，且易把请求头 <code>Authorization</code> 原样印出。</li>
+          </ul>
+          <div class="note-strip green" style="margin-top:auto">Pino 优势：基于异步流写入单行 JSON，吞吐量高于传统文本日志数倍，并内置 <code>redact</code> 路径遮罩。</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>Pino 标准输出 JSON 日志与脱敏示例</span><span>JSON</span></div>
+          <pre>{
+  <span class="str">"level"</span>: 30,
+  <span class="str">"time"</span>: 1732872015420,
+  <span class="str">"traceId"</span>: <span class="str">"tr-9f3a8c12"</span>,
+  <span class="str">"req"</span>: { <span class="str">"method"</span>: <span class="str">"POST"</span>, <span class="str">"url"</span>: <span class="str">"/api/orders"</span> },
+  <span class="str">"headers"</span>: { <span class="str">"authorization"</span>: <span class="str">"[Redacted]"</span> },
+  <span class="str">"orderId"</span>: <span class="str">"SM20261129001"</span>,
+  <span class="str">"costMs"</span>: 18,
+  <span class="str">"msg"</span>: <span class="str">"Order created and locked stock"</span>
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>本地写代码时大家习惯顺手写一行 console.log 打印变量，但把这种习惯带到高并发生产环境会带来三重隐患：第一，控制台同步写入在高压下会拖慢事件循环；第二，非结构化的纯文本日志进入采集系统后无法按字段精确过滤；第三，没有分级和字段遮罩能力。</p>
+      <p>StarMall 选用 Pino 作为生产日志组件，它把每条日志输出为紧凑的单行 JSON，带上毫秒时间戳、级别码、请求路径与耗时，同时通过 redact 配置自动将请求头里的令牌和手机号替换成遮罩标记。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：AsyncLocalStorage 全链路 traceId 透传原理 ==================== -->
+  <section class="slide" data-title="P04 · AsyncLocalStorage 全链路 traceId 透传原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 配置校验与链路日志</li>
+          <li>02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">AsyncLocalStorage</span>
+          <span class="pill-academic">traceId</span>
+          <span class="pill-academic">异步上下文</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 01</span><span class="slide-number" data-current="4" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / TRACE CONTEXT · 并发请求的日志为什么会混在一起？</p>
+        <h2 class="h2"><em class="accent-em">AsyncLocalStorage</em> 全链路 traceId 透传</h2>
+        <p class="lede">同一秒内数百名买家并发下单，跨异步微任务不传参就能自动绑定各自请求专属的 <code>traceId</code>。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>中间件入口</h4><p>读取或生成唯一 <code>traceId</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>als.run()</h4><p>包裹后续链路并注入 Store</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>Service / ORM</h4><p>历经多个 <code>await</code> 自动延续</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>MQ 投递</h4><p>将 <code>traceId</code> 写入消息头</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 05</span><h4>日志自动携带</h4><p>Logger 统一 <code>getStore()</code></p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🧵 无需污染方法签名的跨层隔离</h3>
+          <p>若手动在每个 <code>Controller → Service → Repository → RedisHelper</code> 参数末尾加传 <code>traceId</code>，代码入侵极强。<code>AsyncLocalStorage</code> 为每次异步调用链分配独立存储槽，并发请求之间互不覆盖。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🔀 跨服务与消息队列接力</h3>
+          <p>入口优先读取网关透传的 <code>x-trace-id</code> 请求头；投递 RabbitMQ 或调用第三方支付时把当前 <code>traceId</code> 写入 Header，实现同步接口到异步消费者的完整串联。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>当线上每秒同时处理上百个下单请求时，控制台或文件里的日志行会交错输出，单看某一条库存不足报错根本分不清是哪个用户的哪次请求触发的。如果为了打日志而在每个 Service 和数据访问函数里手动加一个 traceId 参数，整套业务签名都会变得臃肿。</p>
+      <p>Node.js 原生 async_hooks 模块提供的 AsyncLocalStorage 正好解决这一难题。我们在入口中间件生成 traceId 后，调用 als.run 包裹 next 后续流程，此后无论中间经过多少层 Promise、定时器或 Prisma 查询，日志器只要读取 getStore 就能精准拿回属于本次请求的上下文。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：全链路日志追踪排障实战（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P05 · 全链路 traceId 日志追踪排障">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 配置校验与链路日志</li>
+          <li>02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">als.getStore()</span>
+          <span class="pill-academic">x-trace-id</span>
+          <span class="pill-academic">排障定位</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 01</span><span class="slide-number" data-current="5" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / TRACE IMPLEMENTATION · 中间件注入与异步排查演练</p>
+        <h2 class="h2">用 <em class="accent-em">traceId</em> 串联多并发交错日志</h2>
+        <p class="lede">将 <code>traceId</code> 同时写入日志对象与 HTTP 响应头 <code>x-trace-id</code>，前端报错截图携带该编号即可秒级检索后台整条链路。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>common/trace.middleware.ts（上下文绑定）</span><span>TypeScript</span></div>
+          <pre><span class="kw">export const</span> traceAls = <span class="kw">new</span> <span class="fn">AsyncLocalStorage</span>&lt;{ traceId: <span class="kw">string</span> }&gt;();
+
+<span class="kw">export function</span> <span class="fn">traceMiddleware</span>(req, res, next) {
+  <span class="kw">const</span> traceId = req.headers[<span class="str">'x-trace-id'</span>] || <span class="fn">randomUUID</span>();
+  res.<span class="fn">setHeader</span>(<span class="str">'x-trace-id'</span>, traceId);
+  traceAls.<span class="fn">run</span>({ traceId }, () =&gt; <span class="fn">next</span>());
+}
+
+<span class="kw">export const</span> <span class="fn">getTraceId</span> = () =&gt; traceAls.<span class="fn">getStore</span>()?.traceId ?? <span class="str">'sys'</span>;</pre>
+        </div>
+
+        <div class="wire-panel">
+          <div style="font-size:19px;font-weight:800;color:var(--accent)">🔍 线上 3 步快速排障定位流程</div>
+          <div class="wire-row"><span><span class="pin">1</span> 前端提示支付失败并展示响应头 <code>x-trace-id</code></span><span class="comp-tag">前端反馈</span></div>
+          <div class="wire-row"><span><span class="pin">2</span> 日志平台输入该 ID 过滤掉其余 99% 并发杂音</span><span class="comp-tag amber">精准聚合</span></div>
+          <div class="wire-row"><span><span class="pin rust">3</span> 从 Guard → Service → MySQL 逐行定位超时点</span><span class="comp-tag rust">根因精准排查</span></div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 01 · AsyncLocalStorage 全链路 traceId 日志追踪排障模拟器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">并发发起多笔下单与支付请求，对比无 traceId 混杂日志与按 traceId 过滤定位报错源头</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_AsyncLocalStorage全链路traceId日志追踪排障模拟器.html" target="_blank">启动实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看左边的代码实现，其实只需要不到十行就能搭起全链路追踪骨架。入口中间件优先接收上游网关传来的 x-trace-id，如果没有则生成一个新的随机 UUID，并同时写入 HTTP 响应头方便客户端联调或报错弹窗展示，随后用 traceAls.run 包住 next。</p>
+      <p>在任意深度的数据库或缓存报错处，日志插件自动调用 getTraceId 填充到 JSON 字段里。现在请打开实验一模拟器，并发发出多组干扰请求，亲自体验如何在杂乱日志流中凭一个 traceId 迅速定位失败的 SQL 或 Redis 超时。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：@nestjs/terminus 健康与就绪探针 ==================== -->
+  <section class="slide" data-title="P06 · @nestjs/terminus 健康与就绪探针">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 配置校验与链路日志</li>
+          <li>02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@nestjs/terminus</span>
+          <span class="pill-academic">/health 存活</span>
+          <span class="pill-academic">/ready 就绪</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 01</span><span class="slide-number" data-current="6" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / HEALTH PROBES · 别让负载均衡把流量打给未连上数据库的实例</p>
+        <h2 class="h2"><em class="accent-em">@nestjs/terminus</em> 存活与就绪双探针</h2>
+        <p class="lede">进程端口已监听不代表服务可提供交易能力，需明确区分「进程是否活着」与「中间件依赖是否就绪」。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>💓 GET /health（Liveness 存活探针）</h3>
+            <p>仅检测 Node 事件循环与 HTTP 服务是否仍响应（返回 <code>200 OK</code>），<strong>不探测外部数据库</strong>。防止 MySQL 短暂抖动导致编排平台误判重启全部应用容器。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🔌 GET /ready（Readiness 就绪探针）</h3>
+            <p>探测 <strong>MySQL（Prisma）、Redis、RabbitMQ</strong> 连通性与内存水位。若任一核心依赖断开或停机排空中，立即返回 <code>503</code>，通知 Nginx/K8s 摘除该节点流量。</p>
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>health/health.controller.ts（双探针实现）</span><span>TypeScript</span></div>
+          <pre>@<span class="fn">Controller</span>()
+<span class="kw">export class</span> HealthController {
+  <span class="kw">constructor</span>(<span class="kw">private</span> hc: HealthCheckService, <span class="kw">private</span> db: PrismaHealthIndicator) {}
+
+  @<span class="fn">Get</span>(<span class="str">'health'</span>)
+  <span class="fn">liveness</span>() { <span class="kw">return</span> { status: <span class="str">'ok'</span>, uptime: process.<span class="fn">uptime</span>() }; }
+
+  @<span class="fn">Get</span>(<span class="str">'ready'</span>) @<span class="fn">HealthCheck</span>()
+  <span class="fn">readiness</span>() {
+    <span class="kw">return this</span>.hc.<span class="fn">check</span>([() =&gt; <span class="kw">this</span>.db.<span class="fn">pingCheck</span>(<span class="str">'mysql'</span>, <span class="kw">this</span>.prisma)]);
+  }
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第一阶段的最后一页来看服务健康探测。很多开发者习惯只写一个返回 ok 的接口充当全部探针，这在生产环境容易引发连锁误杀。因此我们需要拆成存活和就绪两个接口。</p>
+      <p>/health 作为存活探针只检查应用自身进程是否卡死；而 /ready 作为就绪探针借助 @nestjs/terminus 去探活 MySQL、Redis 和消息队列连接。一旦数据库重启或者本实例准备停机，/ready 立刻返回 503，让网关停止分配新流量过来，避免请求大批报错。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：Helmet 安全响应头与严格白名单 CORS ==================== -->
+  <section class="slide" data-title="P07 · Helmet 安全响应头与严格白名单 CORS">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="current">02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Helmet</span>
+          <span class="pill-academic">CORS 白名单</span>
+          <span class="pill-academic">HTTP 安全头</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 02</span><span class="slide-number" data-current="7" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / HTTP HEADERS &amp; CORS · 阶段二：生产安全与脱敏防线</p>
+        <h2 class="h2"><em class="accent-em">Helmet 安全头</em>与严格白名单 CORS</h2>
+        <p class="lede">默认启动的 Express/NestJS 会暴露框架指纹且缺少浏览器防劫持响应头；跨域配置切忌为了图方便使用通配符 <code>*</code>。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛡️ Helmet 注入的核心 HTTP 防护头</h3>
+          <ul>
+            <li><strong>隐藏指纹：</strong>移除 <code>X-Powered-By: Express</code>，不向扫描器暴露后端栈。</li>
+            <li><strong>防类型嗅探：</strong><code>X-Content-Type-Options: nosniff</code> 阻止浏览器把文本当脚本执行。</li>
+            <li><strong>防点击劫持：</strong><code>X-Frame-Options: SAMEORIGIN</code> 禁止恶意网站用 iframe 嵌套收银台。</li>
+            <li><strong>强制 HTTPS：</strong><code>Strict-Transport-Security</code> 告知客户端仅走 TLS 加密通道。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>main.ts（安全头与严格白名单跨域）</span><span>TypeScript</span></div>
+          <pre><span class="kw">import</span> helmet <span class="kw">from</span> <span class="str">'helmet'</span>;
+
+app.<span class="fn">use</span>(<span class="fn">helmet</span>());
+
+<span class="kw">const</span> allowOrigins = [<span class="str">'https://mall.starmall.com'</span>, <span class="str">'https://admin.starmall.com'</span>];
+app.<span class="fn">enableCors</span>({
+  origin: (origin, cb) =&gt; {
+    <span class="kw">if</span> (!origin || allowOrigins.<span class="fn">includes</span>(origin)) <span class="kw">return</span> <span class="fn">cb</span>(<span class="kw">null</span>, <span class="kw">true</span>);
+    <span class="kw">return</span> <span class="fn">cb</span>(<span class="kw">new</span> Error(<span class="str">'Blocked by StarMall CORS policy'</span>), <span class="kw">false</span>);
+  },
+  credentials: <span class="kw">true</span>,
+});</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第二阶段：生产安全与脱敏防线。线上接口暴露在公网，首先要在 HTTP 协议层做好防护。引入 helmet 中间件后，应用会自动移除暴露框架名称的 X-Powered-By 头，并加上防内容类型嗅探、防 iframe 点击劫持和 HSTS 强制加密响应头。</p>
+      <p>其次是跨域策略，StarMall 同时服务买家商城和商家管理后台，如果随手放开 origin 为星号，或者动态反射任意请求的 Origin 并开启 credentials，恶意第三方页面就能借用户的 Cookie 发起越权下单。因此必须使用精确域名白名单校验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：请求载荷上限与全局限流防资源耗尽 ==================== -->
+  <section class="slide" data-title="P08 · 请求载荷上限与全局限流防资源耗尽">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="current">02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Body Limit</span>
+          <span class="pill-academic">ThrottlerGuard</span>
+          <span class="pill-academic">429 限流</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 02</span><span class="slide-number" data-current="8" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / PAYLOAD &amp; RATE LIMIT · 保护事件循环与数据库不被恶意流量冲垮</p>
+        <h2 class="h2">请求 <em class="accent-em">载荷上限</em> 与 <em class="amber-em">全局限流</em> 防资源耗尽</h2>
+        <p class="lede">既要防止超大 JSON 报文撑爆 V8 堆内存，也要按路由敏感度限制高频暴力请求返回 <code>429</code>。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="stack">
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">📦 1. 截断超大 Body（413 Payload Too Large）</h3>
+            <p>恶意构造几十 MB 嵌套 JSON 会让 <code>JSON.parse</code> 卡死主线程。常规接口统一限制 <code>limit: '1mb'</code>，文件上传改走专用对象存储直传或流式校验。</p>
+          </div>
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🚦 2. 分级限流（@nestjs/throttler）</h3>
+            <p>全局默认每分钟 100 次；登录、短信验证码与秒杀下单接口覆盖更严格配额（如 5 次/分钟），集群部署下绑定 Redis 存储计数器。</p>
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>载荷上限与接口级 @Throttle() 覆盖</span><span>TypeScript</span></div>
+          <pre><span class="cmt">// main.ts：限制 JSON 与 URL-encoded 解析体积</span>
+app.<span class="fn">use</span>(json({ limit: <span class="str">'1mb'</span> }));
+app.<span class="fn">use</span>(urlencoded({ extended: <span class="kw">true</span>, limit: <span class="str">'1mb'</span> }));
+
+<span class="cmt">// auth.controller.ts：登录接口收紧至每 60 秒 5 次</span>
+@<span class="fn">Throttle</span>({ default: { limit: 5, ttl: 60000 } })
+@<span class="fn">Post</span>(<span class="str">'login'</span>)
+<span class="fn">login</span>(@<span class="fn">Body</span>() dto: LoginDto) {
+  <span class="kw">return this</span>.authService.<span class="fn">login</span>(dto);
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>服务跑在公网上，除了防盗链，还要防止恶意请求把 Node 内存或数据库连接池打满。第一道防线是请求体体积上限，因为 JSON.parse 是同步执行的，几十兆的畸形报文可以直接让单核事件循环停顿数百毫秒，因此全站 JSON 必须收紧到 1MB 以内。</p>
+      <p>第二道防线是分级限流。利用 @nestjs/throttler 在全局设定常规浏览阈值，而在登录撞库高风险接口与秒杀提交接口上单独标注更严的每秒或每分钟配额，超出配额直接拦截并返回 429 状态码，在最外层保护核心数据库。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：响应序列化拦截器与 @Exclude() 防泄漏 ==================== -->
+  <section class="slide" data-title="P09 · 响应序列化拦截器与 @Exclude() 防泄漏">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="current">02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ClassSerializer</span>
+          <span class="pill-academic">@Exclude()</span>
+          <span class="pill-academic">响应脱敏</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 02</span><span class="slide-number" data-current="9" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / RESPONSE SERIALIZATION · 出口拦截器比手写 delete 更可靠</p>
+        <h2 class="h2">序列化拦截器与 <em class="accent-em">@Exclude()</em> 严防字段泄漏</h2>
+        <p class="lede">ORM 查询结果常直接附带 <code>passwordHash</code>、<code>mfaSecret</code> 等敏感列，仅靠每处接口手写 <code>delete</code> 极易漏网。</p>
+      </div>
+
+      <div class="stack">
+        <div class="map-row">
+          <div class="map-bad"><strong>❌ 直接返回 ORM 原始记录</strong><br>联表查询订单顺带返回 <code>user</code> 时，<code>passwordHash</code> 与内部风控分暴露在浏览器 Network 中。</div>
+          <div style="text-align:center;font-weight:800;font-size:24px;color:var(--accent)">→</div>
+          <div class="map-good"><strong>✅ 全局 ClassSerializerInterceptor</strong><br>控制器返回映射后的 Entity / VO 实例，导出前自动依据 <code>@Exclude()</code> 剔除机密字段。</div>
+        </div>
+
+        <div class="grid g2" style="align-items:stretch">
+          <div class="code-card dense">
+            <div class="code-head"><span>dto/user-response.entity.ts（脱敏声明）</span><span>TypeScript</span></div>
+            <pre><span class="kw">import</span> { Exclude, Expose } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+
+<span class="kw">export class</span> UserEntity {
+  id: <span class="kw">number</span>;
+  phone: <span class="kw">string</span>;
+  @<span class="fn">Exclude</span>() passwordHash: <span class="kw">string</span>;
+  @<span class="fn">Exclude</span>() twoFactorSecret?: <span class="kw">string</span>;
+  <span class="kw">constructor</span>(partial: Partial&lt;UserEntity&gt;) {
+    Object.<span class="fn">assign</span>(<span class="kw">this</span>, partial);
+  }
+}</pre>
+          </div>
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🔐 双重防线配合 Prisma Select</h3>
+            <ul>
+              <li><strong>查询层最小化：</strong>Prisma 查询优先声明 <code>select</code> 或 <code>omit</code>，不把密钥查出内存。</li>
+              <li><strong>响应层统一过滤：</strong>全局注册 <code>ClassSerializerInterceptor</code>，并将报错栈在生产环境屏蔽为统一错误码，防止泄漏源码路径与表结构。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>再看最常见的数据泄漏风险：很多开发者写接口时直接把 Prisma 查出来的用户对象或订单联表对象原封不动 return 给前端，结果在浏览器网络面板里能看到 passwordHash、甚至用户的身份证密文和密钥。靠人工在几十个接口里手动 delete 字段迟早会漏掉一处。</p>
+      <p>规范的做法是两层配合：查询层尽量显式 select 需要的字段，同时在出口处全局启用 ClassSerializerInterceptor，在响应类上用 @Exclude() 标记敏感属性，确保无论何处返回该模型实例，序列化前都会自动把敏感键抹除。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：后端 8 项生产安全基线清单（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P10 · 后端 8 项生产安全体检清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="current">02 生产安全与脱敏防线</li>
+          <li>03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">安全体检</span>
+          <span class="pill-academic">堆栈屏蔽</span>
+          <span class="pill-academic">npm audit</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 02</span><span class="slide-number" data-current="10" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / SECURITY BASELINE · 商业上线前的系统安全体检表</p>
+        <h2 class="h2">StarMall 后端 <em class="rust-em">8 项安全防线</em> 全景核查</h2>
+        <p class="lede">将协议防护、资源限流、输入验证与出口脱敏组合成标准化发布前清单，逐项验证后方可对外放量。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="wire-panel">
+          <div class="wire-row"><span><span class="pin">1</span> 启动强校验（无硬编码密钥）</span><span class="comp-tag">配置安全</span></div>
+          <div class="wire-row"><span><span class="pin">2</span> Helmet 头注入（隐藏框架指纹）</span><span class="comp-tag">协议防护</span></div>
+          <div class="wire-row"><span><span class="pin">3</span> 严格 CORS 域名白名单（拒绝通配符）</span><span class="comp-tag">跨域边界</span></div>
+          <div class="wire-row"><span><span class="pin">4</span> 全局 DTO ValidationPipe 白名单过滤</span><span class="comp-tag">输入安检</span></div>
+        </div>
+        <div class="wire-panel">
+          <div class="wire-row"><span><span class="pin">5</span> 请求 Body 体积上限 + 路由限流</span><span class="comp-tag amber">抗冲击</span></div>
+          <div class="wire-row"><span><span class="pin">6</span> ClassSerializer @Exclude 出口脱敏</span><span class="comp-tag amber">数据保密</span></div>
+          <div class="wire-row"><span><span class="pin rust">7</span> 生产 ExceptionFilter 隐藏 Stack 堆栈</span><span class="comp-tag rust">防信息暴露</span></div>
+          <div class="wire-row"><span><span class="pin rust">8</span> <code>npm audit</code> 扫描高危第三方依赖</span><span class="comp-tag rust">供应链</span></div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 04 · 敏感字段脱敏与后端 8 项安全漏洞体检室</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换缺陷配置与安全加固开关，实时检查响应报文是否泄漏 passwordHash、CORS 头及错误堆栈</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_敏感字段脱敏与后端8项安全漏洞体检室.html" target="_blank">启动实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页把生产上线前必须逐条确认的八项安全防线汇成总表：前四项守住配置、协议头、跨域边界和入参过滤；五到六项限制请求体积、抵御高频恶意调用并对出参做脱敏处理；七到八项则确保报错时不向外部客户端吐出源码堆栈和 SQL 结构，并定期运行依赖漏洞审计。</p>
+      <p>现在大家可以打开实验四「敏感字段脱敏与后端 8 项安全漏洞体检室」，亲自开关各项防护策略，观察真实接口响应报文是如何从高危裸露状态一步步加固到满分的。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：PM2 Cluster 多核扩展原理 ==================== -->
+  <section class="slide" data-title="P11 · PM2 Cluster 多核扩展与共享端口">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="current">03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">PM2 Cluster</span>
+          <span class="pill-academic">共享端口</span>
+          <span class="pill-academic">零停机重载</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 03</span><span class="slide-number" data-current="11" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / CLUSTER SCALING · 阶段三：集群扩展与优雅停机</p>
+        <h2 class="h2">PM2 Cluster 模式：<em class="accent-em">跨多核扩展</em> 与端口共享</h2>
+        <p class="lede">单个 Node 进程只占用 1 个 CPU 核心；Cluster 模式让多个 Worker 共享同一外部端口并把算力铺满全部核心。</p>
+      </div>
+
+      <div class="stack">
+        <div class="arch-tier">
+          <div class="arch-label"><small>MASTER</small>主进程调度</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>统一监听 3000 端口</strong><span>由 Master 接管 TCP 建连，按轮询策略（Round-Robin）将连接句柄分发给空闲 Worker</span></div>
+            <div class="arch-cell"><strong>守护重启与平滑重载</strong><span>某 Worker 意外退出自动拉起新进程；<code>pm2 reload</code> 逐个替换实例实现不断服升级</span></div>
+          </div>
+        </div>
+
+        <div class="grid g2" style="align-items:stretch">
+          <div class="code-card dense">
+            <div class="code-head"><span>ecosystem.config.js（PM2 集群配置）</span><span>JavaScript</span></div>
+            <pre>module.exports = {
+  apps: [{
+    name: <span class="str">'starmall-api'</span>,
+    script: <span class="str">'dist/main.js'</span>,
+    instances: <span class="str">'max'</span>,
+    exec_mode: <span class="str">'cluster'</span>,
+    kill_timeout: 10000,
+    listen_timeout: 8000,
+  }]
+};</pre>
+          </div>
+
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">⚠️ 多实例状态无状态化要求</h3>
+            <p>开启多进程后，<strong>内存变量不再全局共享</strong>！用户的登录黑名单、分布式锁、限流计数与定时任务锁必须全部外置到 <code>Redis</code>，切勿再存进程本地 <code>Map</code>。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第三阶段：集群扩展与优雅停机。Node.js 业务主线程是单线程的，如果在一台八核云服务器上只跑一个 node dist/main.js，其余七个核心都会长期闲置。通过 PM2 的 Cluster 模式配置 instances 为 max，Master 进程会统一监听 3000 端口并把进来的连接均匀轮询分发给八个独立的 Worker 子进程。</p>
+      <p>但需要注意多进程架构的边界：进程之间的堆内存互相隔离，所以绝对不能把限流计数器或登录会话状态放在本地 Map 里，所有共享状态必须统一存进 Redis 中。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：滚动发版时暴力强杀的丢单隐患 ==================== -->
+  <section class="slide" data-title="P12 · 滚动发版暴力强杀丢单隐患">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="current">03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SIGKILL</span>
+          <span class="pill-academic">在途事务截断</span>
+          <span class="pill-academic">滚动发版</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 03</span><span class="slide-number" data-current="12" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / ABRUPT SHUTDOWN · 为什么中午发版后总出现莫名其妙的 502 与半截数据？</p>
+        <h2 class="h2">滚动发版时 <em class="rust-em">暴力强杀进程</em> 的丢单隐患</h2>
+        <p class="lede">在用户下单高峰执行上线重启时，如果旧容器不等待在途事务结束就被直接终止，正在进行的写库与消息投递会被半路腰斩。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">T=0ms</span><h4>收到下单请求</h4><p>进入扣库存事务</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">T=40ms</span><h4>已扣 Redis 锁</h4><p>准备提交 MySQL 订单</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step" style="border-color:var(--accent-3);background:#fdf3f1"><span class="step-no" style="color:var(--accent-3)">T=55ms</span><h4>触发 kill -9</h4><p>容器直接强杀退出</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step" style="border-color:var(--accent-3);background:#fdf3f1"><span class="step-no" style="color:var(--accent-3)">结果</span><h4>连接断开 502</h4><p>状态半截错乱坏账</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">💥 强杀截断的三重业务灾难后果</h3>
+          <ul>
+            <li><strong>客户端 502 Bad Gateway：</strong>Nginx 收到上游直接断开的 TCP RST 包，买家看到结算报错却不知是否扣款成功。</li>
+            <li><strong>跨系统数据半截不一致：</strong>若本地事务刚提交完却还没来得及向 RabbitMQ 发出延迟关单消息，订单便成了无人处理的僵尸单。</li>
+          </ul>
+        </div>
+        <div class="callout danger" style="margin:0;display:flex;flex-direction:column;justify-content:center">
+          <b>信号机制关键差异：</b>
+          <div style="margin-top:8px"><code>SIGKILL (kill -9)</code> 由操作系统内核直接剥夺进程生存权，Node.js <strong>无法捕获也无法做任何收尾</strong>；只有监听 <code>SIGTERM</code> 才能执行安全排空流程。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多团队在上线发版时遇到过这样的怪象：明明代码没 bug，但每次发布新版本的几秒钟内，监控面板就会冒出一批 502 报错，甚至出现订单和库存对不上的坏账。</p>
+      <p>根本原因在于旧进程退得太粗暴。一个下单请求耗时大约八十毫秒，在第五十五毫秒时它可能刚完成外部扣款或者局部状态更新，此时若直接下发 kill -9 强杀，进程瞬间消失，Socket 直接断开返回 502，后续通知消息队列的逻辑根本没来得及发出。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：SIGTERM 优雅停机四步状态机 ==================== -->
+  <section class="slide" data-title="P13 · SIGTERM 优雅停机四步状态机">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="current">03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SIGTERM</span>
+          <span class="pill-academic">ShutdownHooks</span>
+          <span class="pill-academic">连接排空</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 03</span><span class="slide-number" data-current="13" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / GRACEFUL SHUTDOWN · 零丢单发版背后的四步停机秩序</p>
+        <h2 class="h2">监听 <em class="accent-em">SIGTERM</em> 实现优雅停机状态机</h2>
+        <p class="lede">收到 Docker / K8s / PM2 发出的 <code>SIGTERM</code> 信号后，按严格顺序完成摘流量、排空、断连与安全退出。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>停止接新请求</h4><p>关闭 HTTP 监听并让 <code>/ready</code> 返回 503</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>排空在途事务</h4><p>等待已接入的下单请求处理完返回</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>顺序释放连接</h4><p>先停 MQ 消费，再断 Prisma 与 Redis</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>超时兜底退出</h4><p>正常 <code>exit(0)</code>；若超 10s 强制结束</p></div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>main.ts &amp; Prisma 停机钩子</span><span>TypeScript</span></div>
+          <pre><span class="cmt">// main.ts：开启 NestJS 内置生命周期停机钩子</span>
+app.<span class="fn">enableShutdownHooks</span>();
+
+<span class="cmt">// prisma.service.ts：等待框架信号后有序断开连接池</span>
+<span class="kw">export class</span> PrismaService <span class="kw">extends</span> PrismaClient <span class="kw">implements</span> OnModuleDestroy {
+  <span class="kw">async</span> <span class="fn">onModuleDestroy</span>() {
+    <span class="kw">await this</span>.<span class="fn">$disconnect</span>();
+  }
+}</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">⚠️ 连接释放顺序切勿颠倒</h3>
+          <p>若一收到 <code>SIGTERM</code> 就立刻断开 MySQL 与 Redis 连接，仍在半途跑着的在途 HTTP 请求写库时就会直接抛错。必须等 <code>server.close()</code> 的回调（所有连接处理完毕）之后，再依次执行 <code>mq.close()</code> → <code>prisma.$disconnect()</code> → <code>redis.quit()</code>。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>要消除发版丢单，就必须利用 SIGTERM 实现标准的四步优雅停机。第一步停止接收新连接并让就绪探针返回 503，通知网关把后续流量转给已经启动好的新版本容器；第二步保持已有连接继续跑完在途事务；第三步在确认所有请求处理完毕后，按顺序关闭消息队列消费者、Prisma 数据库连接池和 Redis 客户端；第四步调用 exit(0) 正常退出。</p>
+      <p>在 NestJS 中，开启 app.enableShutdownHooks 就能把 SIGTERM 自动转发给各个模块的 onModuleDestroy 钩子，同时务必加上十秒左右的兜底超时防止某个慢连接导致容器永远退不掉。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：暴力强杀 vs 优雅停机对比实战（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P14 · 暴力强杀 vs SIGTERM 优雅停机对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="current">03 集群扩展与优雅停机</li>
+          <li>04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">发版零丢单</span>
+          <span class="pill-academic">stop_grace_period</span>
+          <span class="pill-academic">连接排空</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 03</span><span class="slide-number" data-current="14" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / ZERO-DOWNTIME DEPLOY · 生产压测下的发版切换实测对比</p>
+        <h2 class="h2">暴力强杀丢单 vs <em class="accent-em">SIGTERM 优雅排空</em></h2>
+        <p class="lede">在并发下单流量压力下执行实例替换，两种退出策略在数据一致性与用户成功率上拉开本质差距。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">❌ 无钩子直接强杀（kill -9 / 默认短超时）</h3>
+          <ul>
+            <li><strong>在途请求结果：</strong>立即断连报 502，部分订单状态未回写。</li>
+            <li><strong>队列消费者：</strong>消息尚未发出 <code>ack</code> 就退出，消息重投或状态错乱。</li>
+            <li><strong>数据库池：</strong>服务端强行重置连接，MySQL 记录大量异常断开告警。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✅ SIGTERM 优雅排空（配合 15s 宽限期）</h3>
+          <ul>
+            <li><strong>在途请求结果：</strong>全部完整执行并安全提交事务后返回 201，零丢单。</li>
+            <li><strong>新请求路由：</strong><code>/ready</code> 提前摘流，新流量无缝落入新副本。</li>
+            <li><strong>Docker 配置：</strong>Compose 中显式配置 <code>stop_grace_period: 15s</code> 匹配超时。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 02 · 暴力强杀丢单坏账 vs SIGTERM 优雅停机排空连接对比台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在持续下单流量下触发滚动发版，实时观测在途事务排空进度、连接关闭顺序与坏账率对比</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_暴力强杀丢单坏账vs_SIGTERM优雅停机排空连接对比台.html" target="_blank">启动实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>配合容器发版时还有一个容易遗漏的细节：Docker 默认给容器留出的优雅等待时间只有十秒，如果业务里有比较长的导出或复杂结算事务，必须在 Compose 文件中将 stop_grace_period 适当放宽，否则等待超时后宿主引擎依然会补上一记 SIGKILL 强制销毁容器。</p>
+      <p>大家现在可以启动实验二「暴力强杀丢单坏账 vs SIGTERM 优雅停机排空连接对比台」，在模拟并发下单流水线中切换两种停机模式，直观对比在途请求被腰斩和有序排空的结果差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：Multi-stage Build 多阶段构建与非 root 运行 ==================== -->
+  <section class="slide" data-title="P15 · 多阶段构建瘦身与非 root 运行">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="current">04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Multi-stage</span>
+          <span class="pill-academic">Alpine 瘦身</span>
+          <span class="pill-academic">USER node</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 04</span><span class="slide-number" data-current="15" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / DOCKERFILE OPTIMIZATION · 阶段四：Docker 多容器编排</p>
+        <h2 class="h2"><em class="accent-em">多阶段构建</em> 瘦身镜像与非 root 运行</h2>
+        <p class="lede">将镜像从 1GB 压缩到 ~150MB 不仅加速 CI/CD 拉取部署，还能移除编译器与源码，收敛容器逃逸攻击面。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="stack">
+          <div class="map-bad">
+            <strong>❌ 单阶段完整 node 镜像（~1.1 GB）：</strong>
+            <div style="margin-top:4px">包含 TypeScript 编译器、测试框架等 <code>devDependencies</code> 与全套 <code>src/</code> 源码，且默认以特权 <code>root</code> 用户运行。</div>
+          </div>
+          <div class="map-good">
+            <strong>✅ 两阶段 Alpine 镜像（~150 MB）：</strong>
+            <div style="margin-top:4px">Stage 1 负责安装全部依赖并编译生成 <code>dist/</code>；Stage 2 仅拷贝运行产物与生产依赖，并以最小权限 <code>USER node</code> 启动。</div>
+          </div>
+          <div class="callout green" style="margin:0">
+            <b>缓存加速技巧：</b> 先 <code>COPY package*.json</code> 执行 <code>npm ci</code>，再拷贝源码，确保业务代码变动不触发依赖重新下载。
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>Dockerfile（两阶段构建示例）</span><span>Docker</span></div>
+          <pre><span class="kw">FROM</span> node:20-alpine <span class="kw">AS</span> builder
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> package*.json ./
+<span class="kw">RUN</span> npm ci &amp;&amp; npx prisma generate
+<span class="kw">COPY</span> . .
+<span class="kw">RUN</span> npm run build
+
+<span class="kw">FROM</span> node:20-alpine <span class="kw">AS</span> runner
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> --from=builder /app/dist ./dist
+<span class="kw">COPY</span> --from=builder /app/node_modules ./node_modules
+<span class="kw">USER</span> node
+<span class="kw">CMD</span> [<span class="str">"node"</span>, <span class="str">"dist/main.js"</span>]</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第四阶段：Docker 多容器编排。很多同学写第一个 Dockerfile 时习惯用完整版 node 基础镜像，把源代码和所有开发测试依赖全塞进镜像里，导致产物动辄超过 1GB，而且进程默认用 root 权限跑在容器内部。</p>
+      <p>采用 Multi-stage 多阶段构建后，我们在第一阶段完成 npm ci、Prisma 客户端生成和 TypeScript 编译，第二阶段只把打包好的 dist 目录和生产运行依赖拷贝到轻量的 Alpine 镜像，并切换为非特权的 USER node 启动。这样体积降到一百五十兆左右，既节省带宽又更安全。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：StarMall 多容器网络拓扑全景 ==================== -->
+  <section class="slide" data-title="P16 · StarMall 多容器网络拓扑全景">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="current">04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Bridge 网络</span>
+          <span class="pill-academic">服务名 DNS</span>
+          <span class="pill-academic">端口隔离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 04</span><span class="slide-number" data-current="16" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / CONTAINER TOPOLOGY · 从单机进程升级为标准集群网络</p>
+        <h2 class="h2">StarMall <em class="accent-em">多容器协同网络</em> 与边界隔离</h2>
+        <p class="lede">只对公网暴露反向代理入口端口，应用与四大基础设施全部收拢在独立 Docker Bridge 内网通过服务名互访。</p>
+      </div>
+
+      <div class="stack">
+        <div class="arch-tier">
+          <div class="arch-label"><small>TIER 01</small>公网网关层</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Nginx 反向代理（:80 / :443）</strong><span>唯一对外暴露端口的容器，负责 HTTPS 卸载、静态资源分发与负载均衡</span></div>
+            <div class="arch-cell"><strong>内网 DNS 自动发现</strong><span>在统一 <code>starmall-net</code> 网桥中，Nginx 直接转发给服务名 <code>http://api:3000</code></span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>TIER 02</small>无状态应用层</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>NestJS API 服务（仅 expose 3000）</strong><span>支持横向扩容多副本，启动后暴露 <code>/health</code> 与 <code>/ready</code></span></div>
+            <div class="arch-cell"><strong>Worker 独立消费者（可选拆分）</strong><span>专注处理 RabbitMQ 死信关单与对账邮件，不阻塞接口线程池</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>TIER 03</small>有状态存储层</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell"><strong>MySQL 8.0 (:3306)</strong><span>绑定具名数据卷 <code>mysql_data</code></span></div>
+            <div class="arch-cell"><strong>Redis 7 (:6379)</strong><span>缓存热点商品、锁与限流</span></div>
+            <div class="arch-cell"><strong>MongoDB &amp; RabbitMQ</strong><span>行为日志归档与异步延迟队列</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>把应用装进容器后，真实生产系统是由六个角色协作运转的。最外层只有 Nginx 反向代理暴露 80 和 443 端口供用户访问，负责 SSL 证书卸载和负载均衡；中间层是我们刚刚构建出来的 NestJS API 容器。</p>
+      <p>底层则是 MySQL、Redis、MongoDB 和 RabbitMQ 四个基础设施容器。它们和 API 共同接入同一个自定义 Docker Bridge 网络，容器间直接使用服务名作为域名通信，数据库不需要也不应该把端口映射到宿主机公网上。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：docker-compose.yml 编排与 healthcheck 启动秩序 ==================== -->
+  <section class="slide" data-title="P17 · docker-compose.yml 与 healthcheck 依赖编排">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="current">04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">docker-compose</span>
+          <span class="pill-academic">service_healthy</span>
+          <span class="pill-academic">Volume 持久化</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 04</span><span class="slide-number" data-current="17" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / COMPOSE ORCHESTRATION · depends_on 默认不等数据库真正就绪</p>
+        <h2 class="h2"><em class="accent-em">docker-compose</em> 编排与健康依赖秩序</h2>
+        <p class="lede">仅写 <code>depends_on: [mysql]</code> 只保证容器已创建，MySQL 首次初始化往往还需数秒，须配合 <code>service_healthy</code> 才稳妥。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>docker-compose.yml（健康检查依赖片段）</span><span>YAML</span></div>
+          <pre>services:
+  mysql:
+    image: mysql:8.0
+    healthcheck:
+      test: [<span class="str">"CMD"</span>, <span class="str">"mysqladmin"</span>, <span class="str">"ping"</span>, <span class="str">"-h"</span>, <span class="str">"localhost"</span>]
+      interval: 5s
+      retries: 10
+  api:
+    build: .
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📋 编排文件 3 项关键配置</h3>
+          <ul>
+            <li><strong>具名数据卷（Named Volumes）：</strong>MySQL 与 MongoDB 数据目录必须挂载外部卷，重建容器时商品和订单记录不丢失。</li>
+            <li><strong>重启策略（restart）：</strong>配置 <code>unless-stopped</code>，确保服务器意外重启后集群自动恢复。</li>
+            <li><strong>停机宽限（stop_grace_period）：</strong>给足 <code>15s</code> 配合优雅停机钩子排空请求。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>使用 Docker Compose 一键拉起整套集群时，一个非常经典的问题是：明明在 api 服务里写了 depends_on mysql，可启动瞬间 api 还是报错 ECONNREFUSED 连不上数据库。原因在于默认的 depends_on 只等待容器进程启动，而 MySQL 初始化数据表需要十来秒才能接受连接。</p>
+      <p>解决办法是给 MySQL、Redis、RabbitMQ 各自配置 healthcheck 探活命令，并让 api 服务声明 condition 为 service_healthy。这样只有底层存储全部通过健康检查之后，NestJS 才会开始启动监听。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：多容器启动编排与网络故障演练（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P18 · 多容器启动编排与故障隔离演练">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="current">04 Docker 多容器编排</li>
+          <li>05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">启动秩序</span>
+          <span class="pill-academic">健康检查</span>
+          <span class="pill-academic">容器排障</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 04</span><span class="slide-number" data-current="18" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / CLUSTER SIMULATION · 从无序抢跑报错到有序拉起集群</p>
+        <h2 class="h2">多容器 <em class="accent-em">编排时序</em> 与 <em class="rust-em">故障隔离</em> 演练</h2>
+        <p class="lede">验证启动顺序依赖、跨容器域名解析常见误区（勿在容器内写 <code>localhost</code> 连其他容器）以及依赖断连时的探针响应。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">⚠️ 容器联调 3 类常见失误</h3>
+          <ul>
+            <li><strong>误填 localhost：</strong>在 API 容器环境变量写 <code>redis://127.0.0.1:6379</code> 会指向容器自身环回地址，必须改为服务名 <code>redis://redis:6379</code>。</li>
+            <li><strong>无序竞态启动：</strong>RabbitMQ 尚未开放 AMQP 端口，API 消费者初始化直接报错退出。</li>
+            <li><strong>未挂持久化卷：</strong><code>docker compose down</code> 误带 <code>-v</code> 导致测试数据全清空。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✅ 标准编排检查链路</h3>
+          <ul>
+            <li><strong>Layer 1：</strong>MySQL / Redis / MongoDB / RabbitMQ 并行拉起并各自执行 Healthcheck。</li>
+            <li><strong>Layer 2：</strong>四项均转绿后启动 NestJS API 并执行数据库迁移与 <code>/ready</code> 自检。</li>
+            <li><strong>Layer 3：</strong>Nginx 检查上游 <code>api:3000</code> 健康后开放对外路由。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 03 · DockerCompose 多容器网络拓扑与 healthcheck 编排沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换有序 healthcheck 与无序抢跑启动，模拟容器内填错 localhost 或中间件故障时集群表现</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_DockerCompose多容器网络拓扑与healthcheck编排沙盒.html" target="_blank">启动实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>容器初学者联调时常犯一个错误：在宿主机开发时连接串写的是 localhost:3306，打包放进 Docker 后忘记改，结果在 API 容器里访问 localhost 访问的是 API 容器自己，当然连不上隔壁的 MySQL 容器。正确写法是在同网桥内填写服务名称，比如 mysql:3306 和 redis:6379。</p>
+      <p>大家可以打开实验三「DockerCompose 多容器网络拓扑与 healthcheck 编排沙盒」，动手演练六大容器的启动依赖秩序、切换误填 localhost 的故障注入并观察实时网络状态图。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：Jest 单元测试（Mock Prisma/Redis） ==================== -->
+  <section class="slide" data-title="P19 · Jest 单元测试与 Mock 依赖">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="done">04 Docker 多容器编排</li>
+          <li class="current">05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Jest</span>
+          <span class="pill-academic">TestingModule</span>
+          <span class="pill-academic">Mock 依赖</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 05</span><span class="slide-number" data-current="19" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / UNIT TESTING · 阶段五：自动化测试与架构选型</p>
+        <h2 class="h2"><em class="accent-em">Jest</em> 业务单测（Mock Prisma / Redis）</h2>
+        <p class="lede">依托 NestJS 依赖注入容器，在毫秒级不连真实数据库的前提下验证优惠计算、库存不足拦截等核心逻辑。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🧪 单元测试该重点测什么？</h3>
+          <ul>
+            <li><strong>金额整数运算：</strong>满减券、折扣率与运费汇总后 <code>priceCent</code> 是否严禁出现小数或负值。</li>
+            <li><strong>异常边界分支：</strong>库存为 0、优惠券过期、重复幂等键请求是否准确抛出预期异常。</li>
+            <li><strong>依赖调用断言：</strong>验证下单成功后是否正确触发了一次删缓存或发消息调用。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>order.service.spec.ts（IoC 替换 Mock 示例）</span><span>TypeScript</span></div>
+          <pre><span class="kw">const</span> mockPrisma = { sku: { updateMany: jest.<span class="fn">fn</span>().<span class="fn">mockResolvedValue</span>({ count: 0 }) } };
+<span class="kw">const</span> module = <span class="kw">await</span> Test.<span class="fn">createTestingModule</span>({
+  providers: [
+    OrderService,
+    { provide: PrismaService, useValue: mockPrisma },
+  ],
+}).<span class="fn">compile</span>();
+<span class="kw">const</span> svc = module.<span class="fn">get</span>(OrderService);
+<span class="kw">await</span> <span class="fn">expect</span>(svc.<span class="fn">createOrder</span>(1, dto)).<span class="fn">rejects</span>.<span class="fn">toThrow</span>(<span class="str">'库存不足'</span>);</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第五阶段：自动化测试与架构选型。上线前如果全靠手工点前端页面回归，既慢又容易漏掉并发与异常分支。自动化测试分成两层，第一层是 Jest 单元测试。</p>
+      <p>得益于 NestJS 的依赖注入机制，我们在测试文件里用 Test.createTestingModule 把真实数据库替换成 mockPrisma。例如模拟乐观锁更新返回 count 等于 0，只需几毫秒就能验证 OrderService 是否准确回滚并抛出库存不足异常，完全不需要启动重型数据库容器。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：Supertest 接口端到端冒烟测试 ==================== -->
+  <section class="slide" data-title="P20 · Supertest 接口端到端冒烟测试">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="done">04 Docker 多容器编排</li>
+          <li class="current">05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Supertest</span>
+          <span class="pill-academic">E2E 冒烟</span>
+          <span class="pill-academic">契约校验</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 05</span><span class="slide-number" data-current="20" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / E2E SMOKE TEST · 单测通过不代表整条 HTTP 切面链路正确</p>
+        <h2 class="h2"><em class="accent-em">Supertest</em> 端到端接口冒烟测试</h2>
+        <p class="lede">拉起完整 NestJS 实例与五层请求切面，发起真实 HTTP 请求验证鉴权守卫、DTO 管道与响应脱敏是否联动正常。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>test/order.e2e-spec.ts（端到端断言）</span><span>TypeScript</span></div>
+          <pre><span class="fn">it</span>(<span class="str">'未登录拦截 401，非法参数拦截 400，且响应不含密码字段'</span>, <span class="kw">async</span> () =&gt; {
+  <span class="kw">await</span> <span class="fn">request</span>(app.<span class="fn">getHttpServer</span>()).<span class="fn">post</span>(<span class="str">'/api/orders'</span>).<span class="fn">expect</span>(401);
+
+  <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">request</span>(app.<span class="fn">getHttpServer</span>())
+    .<span class="fn">get</span>(<span class="str">'/api/users/me'</span>)
+    .<span class="fn">set</span>(<span class="str">'Authorization'</span>, <span class="str">`Bearer ${token}`</span>)
+    .<span class="fn">expect</span>(200);
+  <span class="fn">expect</span>(res.body.data).<span class="fn">not</span>.<span class="fn">toHaveProperty</span>(<span class="str">'passwordHash'</span>);
+});</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📐 测试金字塔合理比例</h3>
+          <ul>
+            <li><strong>大量 Jest 单测（底座）：</strong>覆盖核心定价、状态机与工具函数，跑完仅需数秒。</li>
+            <li><strong>核心 Supertest E2E（冒烟）：</strong>聚焦「注册登录 → 逛商品 → 加购下单 → 回调核销」主链路及 401/403/400 权限与参数契约，每次合并代码前在 CI 自动运行。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>单元测试验证了函数内部逻辑，但它测不到路由路径有没有拼错、AuthGuard 有没有漏挂、DTO 的 ValidationPipe 有没有生效，也测不到响应序列化脱敏。这就需要第二层 Supertest 端到端冒烟测试补齐。</p>
+      <p>在 e2e 测试里我们直接把整个 NestApplication 初始化出来，向 HttpServer 发送真实 HTTP 请求，一次串联检查未携带令牌是否精准拦下返回 401、非法字段是否返回 400、以及个人信息接口有没有泄漏敏感的 passwordHash。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：Node.js Web 框架全景选型矩阵 ==================== -->
+  <section class="slide" data-title="P21 · Node.js Web 框架全景选型矩阵">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="done">04 Docker 多容器编排</li>
+          <li class="current">05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Express / Koa</span>
+          <span class="pill-academic">Fastify</span>
+          <span class="pill-academic">NestJS</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 05</span><span class="slide-number" data-current="21" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / FRAMEWORK MATRIX · 根据团队规模与性能目标做技术决策</p>
+        <h2 class="h2">Node.js <em class="accent-em">Web 框架</em> 全景选型矩阵</h2>
+        <p class="lede">没有绝对最优的框架，只有匹配业务复杂度、团队协作规范与并发吞吐目标的合理选择。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🚂 Express</h3>
+          <p><strong>特点：</strong>历史最久、生态包最全，线性 <code>next</code> 管道上手门槛最低（4.x 需手动包异步异常，5.x 已原生捕获）。</p>
+          <p><strong>适用：</strong>快速活动原型、小型内部工具后台、老系统维护。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🧅 Koa</h3>
+          <p><strong>特点：</strong>核心极简（仅约千行），原生支持 <code>async/await</code> 洋葱模型，无内置路由与校验，自由度极高。</p>
+          <p><strong>适用：</strong>前端转全栈的轻量 BFF 聚合层、高度定制化网关。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">⚡ Fastify</h3>
+          <p><strong>特点：</strong>基于 JSON Schema 预编译校验与极速序列化，吞吐量可达 Express 2 倍以上，插件隔离严格。</p>
+          <p><strong>适用：</strong>高并发纯 JSON API 网关、对延迟极敏感的实时计算接口。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🏛️ NestJS（可配 Fastify 适配器）</h3>
+          <p><strong>特点：</strong>强约定模块化、IoC 依赖注入、五层请求切面与完整 TS 生态，多人协作结构不易走样。</p>
+          <p><strong>适用：</strong>StarMall 等中大型商业后端、微服务集群与长期演进项目。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在实际架构评审中，经常要回答为什么选这个框架不选那个。这一页把 Node.js 四大主流 Web 框架摆在同一张矩阵里对比：Express 胜在历史积累和低门槛；Koa 胜在极简内核和优雅的异步洋葱模型，很适合做轻量 BFF 层。</p>
+      <p>如果追求极致单机 HTTP 吞吐量，Fastify 凭借 Schema 预编译和快速序列化表现突出；而面对星选优品 StarMall 这种多模块、多人长期协作的商业全栈后端，NestJS 的模块化与依赖注入规范是保持工程可维护性的首选，而且底层还支持无缝切换为 Fastify 适配器兼顾性能。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：数据库与队列中间件选型矩阵（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P22 · 存储与队列中间件选型矩阵">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="done">04 Docker 多容器编排</li>
+          <li class="current">05 自动化测试与架构选型</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">MySQL / PG</span>
+          <span class="pill-academic">Redis / Mongo</span>
+          <span class="pill-academic">BullMQ / RMQ</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 05</span><span class="slide-number" data-current="22" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / STORAGE &amp; MQ MATRIX · 让每一种数据结构待在最合适的引擎里</p>
+        <h2 class="h2">存储与消息队列 <em class="accent-em">中间件选型矩阵</em></h2>
+        <p class="lede">拒绝单一数据库承载所有流量，按一致性要求、读写比例与结构化程度做组合选型。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🗄️ 三大数据库分工边界</h3>
+          <ul>
+            <li><strong>MySQL / PostgreSQL：</strong>订单、支付、账户与库存等强 ACID 事务与复杂关联查询核心账本。</li>
+            <li><strong>Redis：</strong>高频热点商品缓存、分布式锁、ZSet 热榜、接口限流器与令牌黑名单。</li>
+            <li><strong>MongoDB：</strong>多品类动态规格属性、商品评价图文、用户操作审计与非结构化长日志。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📮 两大队列与 ORM 工具定位</h3>
+          <ul>
+            <li><strong>BullMQ（基于 Redis）：</strong>纯 Node 团队轻量异步邮件、缩略图处理与秒级延迟重试首选，部署零额外组件。</li>
+            <li><strong>RabbitMQ（AMQP）：</strong>跨语言微服务解耦、严格死信交换机延迟关单与持久化确认的企业级标准。</li>
+            <li><strong>ORM 对比：</strong>追求 TS 类型推导与流畅开发选 <strong>Prisma</strong>；偏重多库方言或精细 SQL 控制可配原生查询。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 05 · Node.js 框架与数据库中间件组合选型决策器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">输入业务场景、并发量级与团队特征，实时生成推荐技术栈组合方案与 Docker 架构清单</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_Nodejs框架与数据库中间件组合选型决策器.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>同样地，数据库和消息队列也没有一家独大的万能方案。订单和库存这类必须遵守 ACID 事务的账本数据留在 MySQL 或 PostgreSQL；高频读取的商品缓存、滑动窗口限流和分布式锁交给内存级 Redis；形态多变的商品动态参数和埋点日志则放到文档型的 MongoDB。</p>
+      <p>在异步队列方面，如果团队全栈都是 Node.js 且已有 Redis，用 BullMQ 几乎零维护成本；如果需要跨语言对接和严谨的死信路由持久化保障，则上 RabbitMQ。请打开实验五决策器，测试不同业务约束下的架构推荐组合。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：第七篇 6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P23 · 第七篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="done">04 Docker 多容器编排</li>
+          <li class="current">05 自动化测试与架构选型</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 05</span><span class="slide-number" data-current="23" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / LABS OVERVIEW · 阶段五：自动化测试与架构选型</p>
+        <h2 class="h2">第七篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">将链路日志追踪、优雅停机排空、多容器编排依赖、安全漏洞体检与技术栈选型全部做成浏览器本地可操作实验室。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P05</span></div>
+          <h4>traceId 链路排障模拟器</h4>
+          <p class="lab-card-desc">并发触发多组下单请求，用 AsyncLocalStorage 的 traceId 从混杂日志中精准溯源。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 02</span><span class="pill-academic">对应 P14</span></div>
+          <h4>优雅停机排空对比台</h4>
+          <p class="lab-card-desc">在压测期间触发滚动更新，对比暴力强杀丢单与 SIGTERM 有序排空释放连接。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 03</span><span class="pill-academic">对应 P18</span></div>
+          <h4>Compose 编排拓扑沙盒</h4>
+          <p class="lab-card-desc">演练 6 容器内网 DNS 解析、healthcheck 顺序依赖及中间件故障隔离恢复。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P10</span></div>
+          <h4>8 项安全漏洞体检室</h4>
+          <p class="lab-card-desc">实时开关脱敏拦截器、CORS 白名单与限流器，排查响应头与密码泄漏隐患。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 05</span><span class="pill-academic">对应 P22</span></div>
+          <h4>全景架构选型决策器</h4>
+          <p class="lab-card-desc">按场景并发与团队规模匹配 Express/Koa/Fastify/NestJS 与四库一队列组合。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P24</span></div>
+          <h4>第七篇 10 题随堂自测</h4>
+          <p class="lab-card-desc">覆盖配置校验、链路追踪、安全脱敏、优雅停机、Docker 与选型矩阵的 10 题闯关。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第七篇互动实验大厅，依次完成生产运维排障与技术选型全部 6 项演练</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第七篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页梳理了第七篇全部六个配套互动实验，覆盖从排障到选型的完整运维周期。实验一追踪并发请求日志，实验二验证发版不停服排空，实验三模拟六容器编排启动与故障切换。</p>
+      <p>实验四专门检测生产接口的八项安全漏洞和字段脱敏，实验五帮助把不同业务特征映射到最佳框架与存储组合，实验六则是本篇十道巩固验收题。建议同学们按顺序全部实操一遍。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P24：第七篇随堂检验与第八篇衔接 ==================== -->
+  <section class="slide" data-title="P24 · 第七篇随堂检验与实战大作业衔接">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第七篇</div>
+        <div class="sub-brand">容器编排与高可用运维</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 配置校验与链路日志</li>
+          <li class="done">02 生产安全与脱敏防线</li>
+          <li class="done">03 集群扩展与优雅停机</li>
+          <li class="done">04 Docker 多容器编排</li>
+          <li class="current">05 自动化测试与架构选型</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 07 · Stage 05</span><span class="slide-number" data-current="24" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / CHECKPOINT &amp; NEXT · 生产运维保障验收与全栈实战总汇合</p>
+        <h2 class="h2">第七篇随堂检验与<em class="accent-em">实战大作业衔接</em></h2>
+        <p class="lede">独立答出下面 4 个高可用运维与选型问题，即可迈入第八篇全栈综合实战大作业。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>不层层传参如何把 traceId 写进深层库日志？</b>
+            <p>→ 用 AsyncLocalStorage 在入口 run() 绑定上下文隔离</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>怎样防止接口误把 passwordHash 传给前端？</b>
+            <p>→ 全局 ClassSerializerInterceptor 配 @Exclude()</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>收到 SIGTERM 为何不立即断 Prisma 和 Redis？</b>
+            <p>→ 先摘流等在途事务完成，再由队列到库序释放连接</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>Compose 仅写 depends_on 仍连不上 MySQL 怎么修？</b>
+            <p>→ 配 healthcheck 并声明 condition: service_healthy</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 后端工程拼图进度（7 / 8）：容器运维保障与全景选型矩阵就绪</div>
+          <div><b>✓ 可观测与安全：</b>掌握环境强校验、<code>traceId</code> 链路日志、双探针、Helmet 与脱敏防线。</div>
+          <div><b>✓ 高可用与编排：</b>掌握 PM2 多核扩展、<code>SIGTERM</code> 优雅停机、镜像瘦身与 Compose 编排。</div>
+          <div><b>→ 下篇全栈汇合：</b>从 0 到 1 交付高并发 StarMall 电商后端双端 API 与四库一队列系统。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第八篇：从 0 到 1 高并发电商后端实战大作业</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">串联 NestJS + MySQL + Redis + MongoDB + RabbitMQ 打造完整高并发商城服务端</div>
+          <div class="bm-sub">建议先完成本篇 10 题自测验收运维基础，再开启第八篇综合大作业实战。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../Nodejs课程_第八篇_从0到1高并发电商后端实战大作业/slides/index.html" target="_blank">🚀 进入第八篇：高并发电商实战 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第七篇随堂闯关自测_容器运维与架构选型10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里第七篇二十四页内容全部结束。回看四道验收问题：AsyncLocalStorage 实现无侵入异步上下文透传；ClassSerializerInterceptor 与 @Exclude 守住响应出口脱敏；SIGTERM 停机必须先摘流排空在途事务再释放中间件连接；Compose 用 service_healthy 确保底层依赖真正准备妥当。</p>
+      <p>大家已经集齐七块完整的后端工程拼图。完成实验六随堂自测之后，就可以点进第八篇高并发电商后端实战大作业，把全套架构真正在综合项目中落地。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

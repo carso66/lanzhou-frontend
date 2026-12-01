@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：Kotlin 空安全与协程线程调度台（Main 主线程防 ANR 演练）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.55;
+    }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 12px 24px;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      text-decoration: none; border: 1px solid var(--border);
+      color: var(--ink-soft); background: var(--bg); transition: all 0.15s;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      font-weight: 700; font-size: 13px; margin: 4px 6px 4px 0; transition: all 0.15s;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+    }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    .lane {
+      padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); margin-top: 10px;
+    }
+    .bar-track {
+      height: 14px; border-radius: 999px; background: var(--surface);
+      overflow: hidden; border: 1px solid var(--border); margin-top: 6px;
+    }
+    .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s linear; }
+    .status-pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700; margin-top: 8px;
+    }
+    .pulse-box {
+      display: flex; align-items: center; gap: 12px; padding: 12px;
+      border-radius: 10px; background: var(--surface); margin-top: 10px;
+    }
+    .dot {
+      width: 18px; height: 18px; border-radius: 50%; background: var(--accent);
+      transition: transform 0.1s;
+    }
+    pre.code {
+      margin: 10px 0 0; padding: 13px; border-radius: 10px;
+      background: var(--walnut); color: #f4f1e8;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+      line-height: 1.5; overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· Kotlin 空安全与协程调度台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_Activity生命周期状态机模拟器_前后台切换与旋转重建追踪.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/9">返回 PPT 第 09 页</a>
+      <a class="nav-btn" href="03_JetpackCompose重组与Modifier实验室_顺序差异与局部刷新透视.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>协程调度防主线程 ANR &amp; Kotlin 空安全操作符演练</h1>
+    <p class="sub">左面板测试接口请求在 Main 线程与 Dispatchers.IO 下的动画流畅度对比；右面板测试可空字段的安全调用。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🧵 1. Main 线程 vs Dispatchers.IO 调度对比</h3>
+        <div>
+          <button id="modeBad" class="btn on-r">❌ 主线程同步阻塞拉接口（模拟 2.5s 卡顿）</button>
+          <button id="modeGood" class="btn">✅ viewModelScope + Dispatchers.IO 协程</button>
+        </div>
+        <div style="margin-top:8px">
+          <button id="fetchBtn" class="btn on-g">🚀 发起商品详情请求</button>
+          <span id="fpsBadge" class="status-pill" style="background:var(--accent-soft);color:var(--accent)">UI 帧率：60 fps 流畅</span>
+        </div>
+
+        <div class="pulse-box">
+          <div id="pulseDot" class="dot"></div>
+          <div style="font-size:13.5px"><strong>UI 主线程渲染心跳（每 16.6ms 一帧）：</strong><span id="pulseTxt">顺畅跳动中</span></div>
+        </div>
+
+        <div class="lane">
+          <div style="font-size:13px;font-weight:700">Main UI 线程进度</div>
+          <div class="bar-track"><div id="mainBar" class="bar-fill"></div></div>
+        </div>
+        <div class="lane">
+          <div style="font-size:13px;font-weight:700">IO 线程池后台进度</div>
+          <div class="bar-track"><div id="ioBar" class="bar-fill"></div></div>
+        </div>
+        <div id="reqRes" style="margin-top:10px;font-size:13.5px;font-weight:700;color:var(--ink-soft)">等待发起请求...</div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🛡️ 2. Kotlin 空安全操作符演练（promoTag: String?）</h3>
+        <div id="nullBtns"></div>
+        <div id="nullOut" style="margin-top:10px;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:13.5px"></div>
+
+        <pre class="code">// 1. 协程切换 IO 拉接口再回 Main 更新
+viewModelScope.launch {
+  val sku = withContext(Dispatchers.IO) { api.fetchSku("8848") }
+  _uiState.value = UiState.Success(sku)
+}
+// 2. 空安全读取可选角标并配合整数分格式化
+val badge = sku.promoTag?.trim() ?: "热销现货"
+val priceText = "¥${sku.priceCent / 100}.${(sku.priceCent % 100).toString().padStart(2, '0')}"</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let mode = 'bad';
+    let running = false;
+    let frozen = false;
+    let tick = 0;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    setInterval(() => {
+      if (frozen) return;
+      tick = (tick + 1) % 20;
+      const sc = 0.8 + 0.45 * Math.sin(tick * 0.35);
+      document.getElementById('pulseDot').style.transform = `scale(${sc.toFixed(2)})`;
+    }, 60);
+
+    function setMode(m) {
+      if (running) return;
+      mode = m;
+      document.getElementById('modeBad').className = 'btn' + (m === 'bad' ? ' on-r' : '');
+      document.getElementById('modeGood').className = 'btn' + (m === 'good' ? ' on-g' : '');
+    }
+
+    function startReq() {
+      if (running) return;
+      running = true;
+      const mb = document.getElementById('mainBar');
+      const ib = document.getElementById('ioBar');
+      const badge = document.getElementById('fpsBadge');
+      const res = document.getElementById('reqRes');
+      const ptxt = document.getElementById('pulseTxt');
+      mb.style.width = '0%';
+      ib.style.width = '0%';
+
+      if (mode === 'bad') {
+        frozen = true;
+        mb.style.background = 'var(--red)';
+        mb.style.width = '100%';
+        badge.style.background = 'var(--red-soft)';
+        badge.style.color = 'var(--red)';
+        badge.textContent = 'UI 帧率：0 fps（主线程阻塞！若超 5s 将触发 ANR）';
+        ptxt.textContent = '心跳冻结！手指点击与列表滑动完全无响应';
+        res.textContent = '⏳ Main 线程同步卡住等待后端响应...';
+        setTimeout(() => {
+          frozen = false;
+          running = false;
+          badge.style.background = 'var(--accent-soft)';
+          badge.style.color = 'var(--accent)';
+          badge.textContent = 'UI 帧率：60 fps（已恢复，但刚才丢帧严重）';
+          ptxt.textContent = '顺畅跳动中';
+          res.textContent = '⚠️ 请求虽返回，但主线程已被阻塞 2.5 秒，属于严重体验故障。';
+        }, 2500);
+      } else {
+        mb.style.background = 'var(--accent)';
+        mb.style.width = '25%';
+        badge.style.background = 'var(--accent-soft)';
+        badge.style.color = 'var(--accent)';
+        badge.textContent = 'UI 帧率：60 fps（主线程零阻塞）';
+        ptxt.textContent = 'IO 线程后台拉取中，主线程渲染心跳依然流畅';
+        res.textContent = '🔄 已通过 withContext(Dispatchers.IO) 挂起切至 IO 线程池...';
+        let pct = 0;
+        const timer = setInterval(() => {
+          pct += 10;
+          ib.style.width = `${pct}%`;
+          if (pct >= 100) {
+            clearInterval(timer);
+            mb.style.width = '100%';
+            running = false;
+            res.textContent = '✅ 切回 Main 线程更新 UI：星选降噪耳机 ¥299.00（全程零掉帧）';
+          }
+        }, 160);
+      }
+    }
+
+    const NULL_CASES = [
+      { id: 'val', label: 'promoTag = "限时立减50"', val: ' 限时立减50 ' },
+      { id: 'null', label: 'promoTag = null（后端缺省）', val: null }
+    ];
+    let curNull = 'val';
+
+    function pickNull(id) { curNull = id; renderNull(); }
+
+    function renderNull() {
+      document.getElementById('nullBtns').innerHTML = NULL_CASES.map(c => {
+        const cls = 'btn' + (c.id === curNull ? ' on-g' : '');
+        return `<button class="${cls}" onclick="pickNull('${c.id}')">${esc(c.label)}</button>`;
+      }).join('');
+      const item = NULL_CASES.find(c => c.id === curNull);
+      const safeRes = item.val ? item.val.trim() : null;
+      const elvisRes = safeRes ?? '热销现货';
+      const crashRisk = item.val === null ? '💥 抛出 NullPointerException 闪退！' : `"${item.val.trim()}"`;
+      document.getElementById('nullOut').innerHTML = [
+        `<div><strong>1. 安全调用 <code>promoTag?.trim()</code>：</strong>${esc(String(safeRes))}</div>`,
+        `<div style="margin-top:6px"><strong>2. Elvis 兜底 <code>?: "热销现货"</code>：</strong>` +
+          `<span style="color:var(--accent);font-weight:700">${esc(elvisRes)}</span></div>`,
+        `<div style="margin-top:6px"><strong>3. 强制非空断言 <code>promoTag!!.trim()</code>：</strong>` +
+          `<span style="color:${item.val === null ? 'var(--red)' : 'var(--ink)'}">${esc(crashRisk)}</span></div>`
+      ].join('');
+    }
+
+    document.getElementById('modeBad').addEventListener('click', () => setMode('bad'));
+    document.getElementById('modeGood').addEventListener('click', () => setMode('good'));
+    document.getElementById('fetchBtn').addEventListener('click', startReq);
+    window.pickNull = pickNull;
+    renderNull();
+  </script>
+</body>
+</html>

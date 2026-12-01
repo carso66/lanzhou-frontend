@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：需求规格与双端交互原型沙盒（PRD 与角色权限矩阵）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 52px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .role-bar {
+      display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 18px; background: var(--card);
+      border: 1.5px solid var(--border); border-radius: 14px; margin-bottom: 18px; align-items: center;
+    }
+    .btn {
+      padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--surface);
+      font-weight: 700; font-size: 13.5px; cursor: pointer; color: var(--ink);
+    }
+    .btn.on, .btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16.5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); font-weight: 800; color: var(--ink-soft); }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 800; }
+    .t-ok { background: var(--accent-soft); color: var(--accent); }
+    .t-warn { background: var(--gold-soft); color: #9c5b17; }
+    .t-no { background: var(--red-soft); color: var(--red); }
+    .route-card {
+      padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
+      margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    pre.code {
+      margin: 16px 0 0; background: #282219; color: #f4f1e8; padding: 14px 16px; border-radius: 12px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 大作业实验 01 <span>· PRD 需求规格与角色权限矩阵</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/7">返回 PPT 第 07 页</a>
+      <a class="nav-btn" href="02_数据模型与接口契约调试台_5表ER与REST模拟请求器.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>切换 4 种系统身份，核对大作业全部页面路由与读写权限边界</h1>
+    <p class="sub">编码实现前先在需求规格层明确各角色的页面访问范围与数据操作边界，避免越权访问或功能遗漏。</p>
+
+    <div class="role-bar">
+      <strong style="font-size:14px">当前模拟身份：</strong>
+      <button class="btn on" data-role="guest">🕵️ 未登录访客 (Guest)</button>
+      <button class="btn" data-role="buyer">👤 普通买家 (Buyer)</button>
+      <button class="btn" data-role="vip">👑 VIP 会员买家</button>
+      <button class="btn" data-role="admin">🛠️ 系统管理员 (Admin)</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>📋 功能模块权限矩阵（实时高亮当前身份权限）</h3>
+        <table>
+          <thead><tr><th>业务域</th><th>具体操作功能</th><th>当前角色权限判定</th></tr></thead>
+          <tbody id="permBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>🧭 11 个页面路由可访问状态预览</h3>
+        <div id="routeList"></div>
+      </div>
+    </div>
+
+    <pre class="code">// PRD 核心权限边界声明（作为前后端联合开发与测试用例基准）
+const ROLE_POLICY = {
+  guest: ['查看上架货架', '搜索筛选商品', '查看商品详情与规格库存', '本地临时加购'],
+  buyer: ['拥有 guest 全部能力', '管理个人收货地址', '结算下单锁库存', '支付与待发货取消回滚', '确认收货'],
+  vip:   ['拥有 buyer 全部能力', '全站商品自动享 VIP 9 折衍生算价'],
+  admin: ['进入 /admin 后台', '发布/编辑多规格 SKU', '商品上下架与补库存', '全站订单发货', '管理用户 VIP/启停']
+};</pre>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const PERMS = [
+      { d: '用户认证', f: '新用户注册（默认 buyer）', guest: 'ok:允许', buyer: 'warn:已登录', vip: 'warn:已登录', admin: 'warn:已登录' },
+      { d: '商品浏览', f: '检索上架商品与规格库存', guest: 'ok:只读可见', buyer: 'ok:只读可见', vip: 'ok:显示9折价', admin: 'ok:全量可见' },
+      { d: '购物车', f: '加购商品与结算下单扣库存', guest: 'no:跳登录拦截', buyer: 'ok:允许下单', vip: 'ok:含VIP优惠', admin: 'warn:需切买家或同享' },
+      { d: '买家订单', f: '待发货取消订单并回滚库存', guest: 'no:需先登录', buyer: 'ok:仅限本人订单', vip: 'ok:仅限本人订单', admin: 'warn:见后台履约' },
+      { d: '买家订单', f: '已发货确认收货', guest: 'no:需先登录', buyer: 'ok:推进完成', vip: 'ok:推进完成', admin: 'no:须由买家触发' },
+      { d: '后台发品', f: '发布多规格新品 / 改价 / 补货', guest: 'no:403 拦截', buyer: 'no:403 拦截', vip: 'no:403 拦截', admin: 'ok:完全控制' },
+      { d: '后台履约', f: '查看全站订单并录入单号发货', guest: 'no:403 拦截', buyer: 'no:403 拦截', vip: 'no:403 拦截', admin: 'ok:完全控制' },
+      { d: '用户管理', f: '调整注册用户 VIP 资格与启停', guest: 'no:403 拦截', buyer: 'no:403 拦截', vip: 'no:403 拦截', admin: 'ok:完全控制' }
+    ];
+
+    const ROUTES = [
+      { path: '/shop', name: 'C 端商城首页与筛选货架', allow: ['guest', 'buyer', 'vip', 'admin'] },
+      { path: '/item/:id', name: '商品详情与多规格 SKU 切换页', allow: ['guest', 'buyer', 'vip', 'admin'] },
+      { path: '/auth', name: '登录与新用户注册页（已登录回跳）', allow: ['guest'] },
+      { path: '/cart', name: '购物车与分步算价引擎页', allow: ['guest', 'buyer', 'vip', 'admin'] },
+      { path: '/checkout', name: '确认收货地址与提交订单结算页', allow: ['buyer', 'vip', 'admin'] },
+      { path: '/orders', name: '我的订单列表与物流状态追踪页', allow: ['buyer', 'vip', 'admin'] },
+      { path: '/admin/dashboard', name: '管理员经营看板（GMV / 待发货预警）', allow: ['admin'] },
+      { path: '/admin/products', name: '管理员多规格发品与上下架管理台', allow: ['admin'] },
+      { path: '/admin/orders', name: '管理员审单与录入快递单号发货台', allow: ['admin'] },
+      { path: '/admin/users', name: '管理员注册用户与 VIP 权限管理台', allow: ['admin'] }
+    ];
+
+    let curRole = 'guest';
+    function render() {
+      document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === curRole));
+
+      document.getElementById('permBody').innerHTML = PERMS.map(p => {
+        const [kind, label] = p[curRole].split(':');
+        return `
+          <tr>
+            <td><strong>${esc(p.d)}</strong></td>
+            <td>${esc(p.f)}</td>
+            <td><span class="tag t-${kind}">${esc(label)}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('routeList').innerHTML = ROUTES.map(r => {
+        const can = r.allow.includes(curRole);
+        let badge = '';
+        if (can) {
+          badge = '<span class="tag t-ok">✅ 放行渲染</span>';
+        } else if (r.path === '/auth') {
+          badge = '<span class="tag t-warn">↪ GuestOnly 重定向首页</span>';
+        } else if (curRole === 'guest') {
+          badge = '<span class="tag t-no">🔒 跳 /auth?redirect=...</span>';
+        } else {
+          badge = '<span class="tag t-no">🚫 403 无权拦截</span>';
+        }
+        return `
+          <div class="route-card">
+            <div><code style="font-weight:800;color:var(--accent)">${esc(r.path)}</code><div style="font-size:12.5px;color:var(--ink-soft)">${esc(r.name)}</div></div>
+            <div>${badge}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('[data-role]').forEach(b => {
+      b.addEventListener('click', () => { curRole = b.dataset.role; render(); });
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第六篇 Next.js 与混合渲染实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(216,138,58,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 76ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #9c5b17; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第六篇实验大厅 <small>Next.js 全栈与混合渲染</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第六篇 PPT 课件（26 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 06 LABS · Next.js 渲染模式与缓存机制</div>
+      <h1>围绕「星选优品 StarMall」的 Next.js 全栈混合渲染 6 个互动实验</h1>
+      <p>直接在本地模拟体验四大渲染模式的搜索引擎爬虫对比、App Router 目录映射、服务端/客户端边界拆解、ISR 按需清缓存改价以及完整的混合渲染全栈体验。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 四模式对比</b>首屏时间与爬虫视角</div>
+        <div class="pipe-step"><b>② 目录即路由</b>App Router 套娃外框</div>
+        <div class="pipe-step"><b>③ RSC 边界</b>下沉客户端减包体积</div>
+        <div class="pipe-step"><b>④ ISR 再生</b>改价后按标签精准清缓</div>
+        <div class="pipe-step"><b>⑤ 混合全栈流</b>SEO 直出到网关拦截</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P02–P06</span></div>
+          <span class="module-pill">渲染机制：CSR/SSR/SSG/ISR</span>
+          <h2>四大渲染模式对比台</h2>
+          <p>切换模式并对比「真实用户首屏呈现过程」与「百度爬虫抓取到的原始 HTML」，看清各自优劣。</p>
+          <div class="watch-box"><strong>观察要点：</strong>CSR 下爬虫拿到的是一张只有 root 盒子的白纸，SSR/ISR 抓到完整商品详情。</div>
+        </div>
+        <a class="btn btn-outline" href="01_四大渲染模式对比台_CSR_SSR_SSG_ISR首屏与SEO模拟.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P08–P12</span></div>
+          <span class="module-pill">App Router 路由规则</span>
+          <h2>目录映射与骨架屏模拟器</h2>
+          <p>点击 <code>src/app/</code> 下的文件夹（含 <code>[id]</code> 动态目录），观察如何生成网址并触发 <code>loading/error.tsx</code>。</p>
+          <div class="watch-box"><strong>观察要点：</strong>切换个人中心订单与地址时，外层 AccountSidebar 保持原地不重绘。</div>
+        </div>
+        <a class="btn btn-outline" href="02_AppRouter目录映射模拟器_文件夹自动生成商城路由.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P13–P16</span></div>
+          <span class="module-pill">RSC 服务端组件</span>
+          <h2>RSC 边界划分实验室</h2>
+          <p>对比整页写 <code>'use client'</code> 与把加购按钮下沉成最小客户端叶节点时，前端 JS 下载体积变化。</p>
+          <div class="watch-box"><strong>观察要点：</strong>边界下沉后，详情长图文和数据库查价逻辑全部留在服务端零下发！</div>
+        </div>
+        <a class="btn btn-outline" href="03_RSC边界划分实验室_服务端与客户端组件拆解.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P17–P22</span></div>
+          <span class="module-pill">ISR 与按需失效</span>
+          <h2>全栈改价与 ISR 秒级再生</h2>
+          <p>在运营后台给 8848 耳机降价并调 <code>revalidateTag('sku-8848')</code>，观察仅 8848 缓存再生更新。</p>
+          <div class="watch-box"><strong>观察要点：</strong>其他未改价商品的缓存命中不受影响，兼顾极速访问与实时价格。</div>
+        </div>
+        <a class="btn btn-outline" href="04_全栈下单与ISR缓存模拟器_改价秒级再生演示.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P23</span></div>
+          <span class="module-pill">全栈架构合体</span>
+          <h2>StarMall 混合渲染全栈模拟器</h2>
+          <p>完整串联「SEO 详情直出 → 购物车客户端算价 → middleware 网关拦截未登录 → Server Action 入库」。</p>
+          <div class="watch-box"><strong>观察要点：</strong>未登录访问结算台被网关秒转登录，不再先闪一次页面骨架。</div>
+        </div>
+        <a class="btn btn-outline" href="05_StarMall混合渲染全栈模拟器_从SEO直出到登录下单.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P26</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第六篇 10 题闯关自测</h2>
+          <p>10 道涵盖四大渲染模式、Hydration 水合、RSC 边界、ISR 缓存与全栈常见故障排查的实战单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时判分与详尽解析，支持一键跳转回对应 PPT 页或实验室。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第六篇随堂闯关自测_Nextjs与混合渲染10题.html">开始 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

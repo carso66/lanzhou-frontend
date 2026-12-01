@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：React 思路完整实战（StarMall 一体化交易台）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 20px 44px; }
+
+    .layout { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+
+    .app-shell { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .header-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding: 12px 14px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border);
+    }
+    .inp { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fff; }
+    .btn {
+      padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: #fff;
+      cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink);
+    }
+    .btn-del { background: #fdf3f1; border-color: rgba(166,61,36,0.45); color: #a63d24; }
+    .btn-del:hover { background: #fbe5e0; border-color: #a63d24; color: #8e311b; }
+    .btn-green { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-gold { background: var(--gold-soft); border-color: #b4651e; color: #7a430d; }
+    .btn-gold:hover:not(:disabled) { background: #f6e6cc; border-color: #9a5416; color: #633408; }
+    .btn-gold.on, .btn-gold.on:hover { background: #b4651e; border-color: #b4651e; color: #fff; }
+
+    .sku-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 720px) { .sku-grid { grid-template-columns: 1fr; } }
+    .sku-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+
+    .checkout-box { background: var(--bg); border: 1.5px solid var(--accent); border-radius: 12px; padding: 14px; }
+    .cart-line {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px;
+      background: #fff; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; font-size: 13.5px;
+    }
+    .order-item {
+      padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); border: 1px solid rgba(45,125,110,0.25);
+      font-size: 13px; margin-top: 6px;
+    }
+
+    .inspector { background: var(--walnut); color: #f4f1e8; border-radius: 16px; padding: 16px; position: sticky; top: 72px; }
+    .inspector h3 { margin: 0 0 10px; font-size: 15px; color: #f4c078; }
+    .json-box {
+      background: rgba(255,255,255,0.06); border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.55; white-space: pre-wrap; margin-bottom: 12px;
+    }
+    .log-box { max-height: 190px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 12px; display: flex; flex-direction: column; gap: 5px; }
+    .log-line { background: rgba(255,255,255,0.07); padding: 5px 8px; border-radius: 6px; border-left: 3px solid #6bd4be; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· React 思路完整实战：星选一体化交易台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_useEffect生命周期与清理_秒杀倒计时与拉取防串台.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/23">返回 PPT 第 23 页</a>
+      <a class="nav-btn" href="06_第三篇随堂闯关自测_React核心实战10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="layout">
+      <div class="app-shell">
+        <!-- 1. 顶栏 -->
+        <div class="header-bar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong style="color:var(--accent)">&lt;TopHeader /&gt;</strong>
+            <input id="searchInp" class="inp" type="text" placeholder="受控搜索商品..." />
+            <button id="clearSearch" class="btn">清空</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button id="vipBtn" class="btn btn-gold">访客模式（点击切换 VIP 9 折）</button>
+            <span id="badgeTop" style="font-weight:800;color:var(--accent);font-size:13.5px">购物车 1 件</span>
+          </div>
+        </div>
+
+        <!-- 2. 商品货架 -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <strong>&lt;SkuShelf /&gt; 星选优品货架</strong>
+            <span style="font-size:13px;color:var(--red);font-weight:700">⚡ useEffect 秒杀库存实时刷新中（每 2 秒跳动）· 当前库存：<span id="liveStock">18</span> 件</span>
+          </div>
+          <div id="skuGrid" class="sku-grid"></div>
+        </div>
+
+        <!-- 3. 结算交易台（局部更新保焦点） -->
+        <div class="checkout-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+            <strong>&lt;CartSection /&gt; 不可变购物车与实时派生结算</strong>
+            <select id="couponSel" class="inp">
+              <option value="0">不使用满减券</option>
+              <option value="40">🎟️ 满 300 减 40 元券</option>
+              <option value="80">🎟️ 满 500 减 80 元券</option>
+            </select>
+          </div>
+          <div id="cartLines"></div>
+
+          <div style="display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap">
+            <label style="font-size:13px;font-weight:700">受控发票备注框（库存跳动时试着连续打字）：</label>
+            <input id="invoiceInp" class="inp" style="flex:1;min-width:220px" type="text" placeholder="输入公司抬头或税号，测试光标永不丢失..." />
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px dashed var(--border)">
+            <div id="priceSummary" style="font-size:14px"></div>
+            <button id="submitBtn" class="btn btn-green">提交订单生成流水 →</button>
+          </div>
+        </div>
+
+        <!-- 4. 历史订单流水 -->
+        <div>
+          <strong>&lt;OrderList /&gt; 已提交订单流水（共 <span id="orderCount">0</span> 笔）</strong>
+          <div id="orderWrap"></div>
+        </div>
+      </div>
+
+      <!-- 右侧 State 实时透视 -->
+      <aside class="inspector">
+        <h3>⚛️ React State 与派生数据透视面板</h3>
+        <pre id="stateJson" class="json-box" style="margin:0 0 12px"></pre>
+        <h3>📜 不可变更新与局部补丁日志</h3>
+        <div id="logBox" class="log-box"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const CATALOG = [
+      { skuId: 8848, name: '🎧 星选降噪耳机 Pro', price: 599 },
+      { skuId: 9021, name: '⌨️ 星选矮轴机械键盘', price: 429 },
+      { skuId: 3305, name: '🔊 星选桌面蓝牙音箱', price: 299 }
+    ];
+
+    // 全部最小原始 State
+    let state = {
+      isVip: false,
+      keyword: '',
+      couponNeed: 0,
+      invoiceNote: '',
+      liveStock: 18,
+      cart: [{ skuId: 8848, name: '🎧 星选降噪耳机 Pro', price: 599, qty: 1 }],
+      orders: []
+    };
+
+    function addLog(msg) {
+      const el = document.createElement('div');
+      el.className = 'log-line';
+      el.textContent = `[${new Date().toTimeString().slice(0,8)}] ${msg}`;
+      document.getElementById('logBox').prepend(el);
+      if (document.getElementById('logBox').children.length > 10) {
+        document.getElementById('logBox').lastChild.remove();
+      }
+    }
+
+    // 局部更新文本而不重建发票 input，保证打字永不丢焦
+    function renderAll() {
+      const totalCount = state.cart.reduce((s, i) => s + i.qty, 0);
+      const rawSubtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const afterVip = state.isVip ? Math.round(rawSubtotal * 0.9) : rawSubtotal;
+      const couponCut = (state.couponNeed === 40 && afterVip >= 300) ? 40 : (state.couponNeed === 80 && afterVip >= 500) ? 80 : 0;
+      const finalPay = Math.max(0, afterVip - couponCut);
+
+      // 顶栏局部更新
+      const vipBtn = document.getElementById('vipBtn');
+      vipBtn.textContent = state.isVip ? '👑 星选 VIP（已享 9 折）' : '访客模式（点击切换 VIP 9 折）';
+      vipBtn.className = 'btn btn-gold' + (state.isVip ? ' on' : '');
+      document.getElementById('badgeTop').textContent = `购物车 ${totalCount} 件`;
+      document.getElementById('liveStock').textContent = state.liveStock;
+
+      // 商品货架
+      const filtered = CATALOG.filter(s => s.name.includes(state.keyword.trim()));
+      document.getElementById('skuGrid').innerHTML = filtered.map(s => `
+        <div class="sku-card">
+          <div>
+            <div style="font-weight:700;font-size:14px">${s.name}</div>
+            <div style="font-size:13px;color:var(--ink-soft)">¥${s.price}</div>
+          </div>
+          <button class="btn btn-green" onclick="addCart(${s.skuId})">+ 加入购物车</button>
+        </div>
+      `).join('') || '<div style="grid-column:1/-1;color:var(--muted)">没有找到相关商品</div>';
+
+      // 购物车列表
+      document.getElementById('cartLines').innerHTML = state.cart.length
+        ? state.cart.map(i => `
+          <div class="cart-line">
+            <span><strong>${i.name}</strong> · ¥${i.price}</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button class="btn" onclick="changeQty(${i.skuId}, -1)">-</button>
+              <b>${i.qty}</b>
+              <button class="btn" onclick="changeQty(${i.skuId}, 1)">+</button>
+              <button class="btn btn-del" onclick="removeCart(${i.skuId})">删</button>
+            </div>
+          </div>
+        `).join('')
+        : '<div style="color:var(--muted);font-size:13.5px;padding:8px">购物车暂无商品，请从上方添加</div>';
+
+      // 派生价格摘要（只换文字不重绘 invoiceInp）
+      document.getElementById('priceSummary').innerHTML = `
+        原价 ¥${rawSubtotal} · VIP折后 ¥${afterVip} · 满减 -¥${couponCut} ·
+        <strong style="font-size:18px;color:var(--red)">实付 ¥${finalPay}</strong>
+      `;
+      document.getElementById('submitBtn').disabled = state.cart.length === 0;
+
+      // 订单流水
+      document.getElementById('orderCount').textContent = state.orders.length;
+      document.getElementById('orderWrap').innerHTML = state.orders.map(o => `
+        <div class="order-item">
+          <strong>订单 #${o.id}</strong> · ${o.count} 件商品 · 实付 <b>¥${o.pay}</b> · 发票备注：${o.note || '无'}
+        </div>
+      `).join('');
+
+      // 右侧 JSON
+      document.getElementById('stateJson').textContent =
+`// 原始 State（6 项）
+isVip: ${state.isVip}
+keyword: "${state.keyword}"
+coupon: ${state.couponNeed}
+liveStock: ${state.liveStock}
+cart: ${JSON.stringify(state.cart.map(c => ({ id: c.skuId, qty: c.qty })))}
+invoiceNote: "${state.invoiceNote}"
+
+// 现场派生结果（不存进 State）
+totalCount = ${totalCount}
+finalPay   = ¥${finalPay}`;
+    }
+
+    window.addCart = (skuId) => {
+      const target = CATALOG.find(s => s.skuId === skuId);
+      const exists = state.cart.some(i => i.skuId === skuId);
+      const nextCart = exists
+        ? state.cart.map(i => i.skuId === skuId ? { ...i, qty: i.qty + 1 } : i)
+        : [...state.cart, { ...target, qty: 1 }];
+      state = { ...state, cart: nextCart };
+      addLog(`不可变加购：${target.name}`);
+      renderAll();
+    };
+
+    window.changeQty = (skuId, delta) => {
+      const nextCart = state.cart
+        .map(i => i.skuId === skuId ? { ...i, qty: i.qty + delta } : i)
+        .filter(i => i.qty > 0);
+      state = { ...state, cart: nextCart };
+      addLog(`调整数量：skuId=${skuId} (${delta > 0 ? '+1' : '-1'})`);
+      renderAll();
+    };
+
+    window.removeCart = (skuId) => {
+      state = { ...state, cart: state.cart.filter(i => i.skuId !== skuId) };
+      addLog(`filter 移除商品：skuId=${skuId}`);
+      renderAll();
+    };
+
+    document.getElementById('vipBtn').addEventListener('click', () => {
+      state = { ...state, isVip: !state.isVip };
+      addLog(`切换 VIP = ${state.isVip} → 派生价即时联动重算`);
+      renderAll();
+    });
+
+    document.getElementById('searchInp').addEventListener('input', (e) => {
+      state = { ...state, keyword: e.target.value };
+      renderAll();
+    });
+
+    document.getElementById('clearSearch').addEventListener('click', () => {
+      document.getElementById('searchInp').value = '';
+      state = { ...state, keyword: '' };
+      addLog('受控清空搜索词');
+      renderAll();
+    });
+
+    document.getElementById('couponSel').addEventListener('change', (e) => {
+      state = { ...state, couponNeed: Number(e.target.value) };
+      addLog(`选用优惠券：满减 ${state.couponNeed} 元`);
+      renderAll();
+    });
+
+    document.getElementById('invoiceInp').addEventListener('input', (e) => {
+      state = { ...state, invoiceNote: e.target.value };
+      const preEl = document.getElementById('stateJson');
+      preEl.textContent = preEl.textContent.replace(/invoiceNote: ".*"/, `invoiceNote: "${state.invoiceNote}"`);
+    });
+
+    document.getElementById('submitBtn').addEventListener('click', () => {
+      if (!state.cart.length) return;
+      const totalCount = state.cart.reduce((s, i) => s + i.qty, 0);
+      const rawSubtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const afterVip = state.isVip ? Math.round(rawSubtotal * 0.9) : rawSubtotal;
+      const couponCut = (state.couponNeed === 40 && afterVip >= 300) ? 40 : (state.couponNeed === 80 && afterVip >= 500) ? 80 : 0;
+      const finalPay = Math.max(0, afterVip - couponCut);
+
+      const newOrder = { id: 'SM' + (1001 + state.orders.length), count: totalCount, pay: finalPay, note: state.invoiceNote };
+      state = { ...state, orders: [newOrder, ...state.orders], cart: [], invoiceNote: '' };
+      document.getElementById('invoiceInp').value = '';
+      addLog(`提交生成订单 #${newOrder.id}（实付 ¥${finalPay}）`);
+      renderAll();
+    });
+
+    // 模拟 useEffect 每 2 秒更新秒杀库存，只打局部节点补丁不重建发票框
+    setInterval(() => {
+      state = { ...state, liveStock: state.liveStock > 3 ? state.liveStock - 1 : 18 };
+      document.getElementById('liveStock').textContent = state.liveStock;
+    }, 2000);
+
+    addLog('交易台就绪：试着在发票备注连续打字的同时观察库存跳动');
+    renderAll();
+  </script>
+</body>
+</html>

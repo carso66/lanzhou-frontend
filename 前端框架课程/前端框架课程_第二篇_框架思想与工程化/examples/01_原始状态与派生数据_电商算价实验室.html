@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验 01 · 原始状态 vs 派生数据：星选优品算价实验室</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+      background: #fbfaf6;
+      color: #2a2418;
+      min-height: 100vh;
+    }
+    .lab-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(60, 45, 20, 0.12);
+      flex-wrap: wrap;
+    }
+    .lab-nav a {
+      color: #2d7d6e;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 7px;
+      background: #eff7f5;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 48px; }
+    .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+    @media (max-width: 920px) { .vs-grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: #ffffff;
+      border: 1px solid rgba(60, 45, 20, 0.14);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(60, 45, 20, 0.05);
+    }
+    .panel.bad { border-top: 5px solid #c4593f; }
+    .panel.good { border-top: 5px solid #2d7d6e; }
+    .panel h2 { margin: 0 0 8px 0; font-size: 20px; }
+    .sku-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #f6f3ea;
+      margin: 12px 0;
+    }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(60, 45, 20, 0.22);
+      background: #ffffff;
+      color: #2a2418;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.on, .btn.on:hover { background: #2d7d6e; color: #ffffff; border-color: #2d7d6e; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+    .summary-box {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: #fbfaf6;
+      border: 1px solid rgba(60, 45, 20, 0.14);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 14px;
+    }
+    .alert-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #fdf3f1;
+      border-left: 4px solid #c4593f;
+      color: #8f3520;
+      font-size: 13px;
+      display: none;
+    }
+    .alert-box.show { display: block; }
+    .ok-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #eff7f5;
+      border-left: 4px solid #2d7d6e;
+      color: #1f5c50;
+      font-size: 13px;
+    }
+    .json-pre {
+      margin: 14px 0 0;
+      background: #282219;
+      color: #f4f1e8;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div style="display:flex;align-items:center;gap:12px">
+      <strong style="font-size:15px">🧮 实验 01 · 原始状态 vs 派生数据：星选优品算价实验室</strong>
+      <span style="font-size:12.5px;color:#8a7f68">对应 PPT P04</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="index.html">🏠 实验大厅</a>
+      <a href="../slides/index.html#/4">📽️ 回到 PPT P04</a>
+      <a href="02_组件树与Props_State拆解_星选商品墙.html">下一实验：Props vs State →</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <div class="vs-grid">
+      <!-- 左边：反面教材（把算出来的值也存成 State） -->
+      <section class="panel bad">
+        <h2>❌ 反面写法：存了 5 份冗余状态</h2>
+        <p style="font-size:14px;color:#5a5140;margin:0">同时把“总件数”和“实付金额”也放进 state 保管。加减耳机看似没问题，<strong>试试点一下【切换黑卡 VIP】或【使用 ¥50 券】！</strong></p>
+
+        <div class="sku-row">
+          <div><strong>🎧 降噪耳机 Pro</strong> <span style="color:#8a7f68">¥799</span></div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button id="b-sub" class="btn" type="button">-</button>
+            <strong id="b-qty-text">1</strong>
+            <button id="b-add" class="btn" type="button">+</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="b-vip" class="btn on" type="button">👑 黑卡 VIP 9折：开</button>
+          <button id="b-coupon" class="btn" type="button">🎟️ 满500减50券：关</button>
+          <button id="b-reset" class="btn" type="button">↺ 重置</button>
+        </div>
+
+        <div class="summary-box">
+          <div>展示总件数：<strong id="b-show-qty">1</strong> 件</div>
+          <div>展示实付额：<strong id="b-show-pay" style="color:#c4593f">¥719.1</strong></div>
+          <div>当前 VIP：<strong id="b-show-vip">9 折</strong></div>
+          <div>真实应付款：<strong id="b-real-pay">¥719.1</strong></div>
+        </div>
+
+        <div id="b-alert" class="alert-box"></div>
+        <pre id="b-json" class="json-pre"></pre>
+      </section>
+
+      <!-- 右边：正确写法（最小原始状态 + 实时派生） -->
+      <section class="panel good">
+        <h2>✅ 正确写法：只存 3 份最小原始状态</h2>
+        <p style="font-size:14px;color:#5a5140;margin:0">state 里<strong>不存</strong>总件数和实付额，只存 <code>qty</code>、<code>isVip</code>、<code>useCoupon</code>；其余全部在渲染时现算。</p>
+
+        <div class="sku-row">
+          <div><strong>🎧 降噪耳机 Pro</strong> <span style="color:#8a7f68">¥799</span></div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button id="g-sub" class="btn" type="button">-</button>
+            <strong id="g-qty-text">1</strong>
+            <button id="g-add" class="btn" type="button">+</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="g-vip" class="btn on" type="button">👑 黑卡 VIP 9折：开</button>
+          <button id="g-coupon" class="btn" type="button">🎟️ 满500减50券：关</button>
+          <button id="g-reset" class="btn" type="button">↺ 重置</button>
+        </div>
+
+        <div class="summary-box">
+          <div>派生总件数：<strong id="g-show-qty">1</strong> 件</div>
+          <div>派生实付额：<strong id="g-show-pay" style="color:#2d7d6e">¥719.1</strong></div>
+          <div>VIP 折扣：<strong><span id="g-show-vip">9 折</span></strong></div>
+          <div>包邮状态：<strong id="g-show-ship">已满 ¥299 包邮</strong></div>
+        </div>
+
+        <div class="ok-box">✅ <strong>零冗余保证：</strong>无论按什么顺序点加减、切 VIP 还是用券，派生出的总价和包邮状态永远一致！</div>
+        <pre id="g-json" class="json-pre"></pre>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const PRICE = 799;
+
+    // 左侧：存了冗余状态（在部分操作时忘了重算冗余字段，模拟真实开发中极易出现的 bug）
+    const badState = { qty: 1, isVip: true, useCoupon: false, storedTotalQty: 1, storedPayTotal: 719.1 };
+    function calcReal(qty, isVip, useCoupon) {
+      const raw = qty * PRICE;
+      const afterVip = isVip ? raw * 0.9 : raw;
+      const disc = (useCoupon && raw >= 500) ? 50 : 0;
+      return Math.max(0, Number((afterVip - disc).toFixed(1)));
+    }
+    function renderBad() {
+      const realPay = calcReal(badState.qty, badState.isVip, badState.useCoupon);
+      document.getElementById('b-qty-text').textContent = badState.qty;
+      document.getElementById('b-show-qty').textContent = badState.storedTotalQty;
+      document.getElementById('b-show-pay').textContent = '¥' + badState.storedPayTotal;
+      document.getElementById('b-show-vip').textContent = badState.isVip ? '9 折' : '无折扣';
+      document.getElementById('b-real-pay').textContent = '¥' + realPay;
+
+      const vipBtn = document.getElementById('b-vip');
+      vipBtn.classList.toggle('on', badState.isVip);
+      vipBtn.textContent = '👑 黑卡 VIP 9折：' + (badState.isVip ? '开' : '关');
+
+      const cpBtn = document.getElementById('b-coupon');
+      cpBtn.classList.toggle('on', badState.useCoupon);
+      cpBtn.textContent = '🎟️ 满500减50券：' + (badState.useCoupon ? '开' : '关');
+
+      const alertEl = document.getElementById('b-alert');
+      if (badState.storedPayTotal !== realPay || badState.storedTotalQty !== badState.qty) {
+        alertEl.innerHTML = [
+          '💥 <strong>账目对不上了！</strong>',
+          `界面展示实付 <b>¥${badState.storedPayTotal}</b>，`,
+          `但按当前条件实际应付 <b>¥${realPay}</b> —— `,
+          '因为切换 VIP 或优惠券时忘了顺便更新冗余字段 <code>storedPayTotal</code>！'
+        ].join('');
+        alertEl.classList.add('show');
+      } else {
+        alertEl.classList.remove('show');
+      }
+      document.getElementById('b-json').textContent = '// 左侧存了冗余计算结果的 state：\n' + JSON.stringify(badState, null, 2);
+    }
+
+    document.getElementById('b-add').addEventListener('click', () => {
+      badState.qty++;
+      badState.storedTotalQty = badState.qty;
+      badState.storedPayTotal = calcReal(badState.qty, badState.isVip, badState.useCoupon);
+      renderBad();
+    });
+    document.getElementById('b-sub').addEventListener('click', () => {
+      badState.qty = Math.max(0, badState.qty - 1);
+      badState.storedTotalQty = badState.qty;
+      badState.storedPayTotal = calcReal(badState.qty, badState.isVip, badState.useCoupon);
+      renderBad();
+    });
+    document.getElementById('b-vip').addEventListener('click', () => {
+      badState.isVip = !badState.isVip;
+      // 模拟常见漏改：只改了 isVip，忘了同步更新冗余字段 storedPayTotal
+      renderBad();
+    });
+    document.getElementById('b-coupon').addEventListener('click', () => {
+      badState.useCoupon = !badState.useCoupon;
+      // 模拟常见漏改：只改了 useCoupon，忘了同步更新冗余字段 storedPayTotal
+      renderBad();
+    });
+    document.getElementById('b-reset').addEventListener('click', () => {
+      Object.assign(badState, { qty: 1, isVip: true, useCoupon: false, storedTotalQty: 1, storedPayTotal: 719.1 });
+      renderBad();
+    });
+
+    // 右侧：最小原始状态 + 派生计算
+    const goodState = { qty: 1, isVip: true, useCoupon: false };
+    function renderGood() {
+      const derivedTotalQty = goodState.qty;
+      const derivedPayTotal = calcReal(goodState.qty, goodState.isVip, goodState.useCoupon);
+      const derivedShipText = derivedPayTotal >= 299 ? '已满 ¥299 包邮' : (derivedTotalQty === 0 ? '未选购商品' : `还差 ¥${(299 - derivedPayTotal).toFixed(1)} 包邮`);
+
+      document.getElementById('g-qty-text').textContent = goodState.qty;
+      document.getElementById('g-show-qty').textContent = derivedTotalQty;
+      document.getElementById('g-show-pay').textContent = '¥' + derivedPayTotal;
+      document.getElementById('g-show-vip').textContent = goodState.isVip ? '9 折' : '无折扣';
+      document.getElementById('g-show-ship').textContent = derivedShipText;
+
+      const vipBtn = document.getElementById('g-vip');
+      vipBtn.classList.toggle('on', goodState.isVip);
+      vipBtn.textContent = '👑 黑卡 VIP 9折：' + (goodState.isVip ? '开' : '关');
+
+      const cpBtn = document.getElementById('g-coupon');
+      cpBtn.classList.toggle('on', goodState.useCoupon);
+      cpBtn.textContent = '🎟️ 满500减50券：' + (goodState.useCoupon ? '开' : '关');
+
+      const snapshot = {
+        rawState_只存3个: goodState,
+        derived_渲染时现算: { derivedTotalQty, derivedPayTotal, derivedShipText }
+      };
+      document.getElementById('g-json').textContent = '// 右侧只存 3 份原始状态，其余全部实时算出：\n' + JSON.stringify(snapshot, null, 2);
+    }
+
+    document.getElementById('g-add').addEventListener('click', () => { goodState.qty++; renderGood(); });
+    document.getElementById('g-sub').addEventListener('click', () => { goodState.qty = Math.max(0, goodState.qty - 1); renderGood(); });
+    document.getElementById('g-vip').addEventListener('click', () => { goodState.isVip = !goodState.isVip; renderGood(); });
+    document.getElementById('g-coupon').addEventListener('click', () => { goodState.useCoupon = !goodState.useCoupon; renderGood(); });
+    document.getElementById('g-reset').addEventListener('click', () => {
+      Object.assign(goodState, { qty: 1, isVip: true, useCoupon: false });
+      renderGood();
+    });
+
+    renderBad();
+    renderGood();
+  </script>
+</body>
+</html>

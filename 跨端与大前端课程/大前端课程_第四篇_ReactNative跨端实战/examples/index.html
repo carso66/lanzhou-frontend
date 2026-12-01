@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第四篇 React Native 跨端实战实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(216,138,58,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 76ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #9c5b17; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第四篇实验大厅 <small>React Native 新架构与跨端实战</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第四篇 PPT 课件（22 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 04 LABS · Yoga 布局、JSI 新架构与跨端商城</div>
+      <h1>围绕「星选优品 StarMall」的 React Native 6 个互动实验</h1>
+      <p>在纯本地浏览器沙盒中排查 Yoga 默认纵向 Flex 与文字包裹异常、比对旧版异步 Bridge 与 JSI C++ 同步直调耗时、验证 Stack 压栈保活与 UI 线程手势流畅度、判断 OTA 热更新审核红线，并实操 StarMall 移动端商城沙盒。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① Yoga 排雷</b>Flex 纵向与 Text 包裹</div>
+        <div class="pipe-step"><b>② JSI 演进</b>跳过 JSON 异步排队</div>
+        <div class="pipe-step"><b>③ 栈与动画</b>压栈保活与 Worklet</div>
+        <div class="pipe-step"><b>④ 热更红线</b>JS 补丁 vs 原生重审</div>
+        <div class="pipe-step"><b>⑤ 商城实战</b>瀑布流与底部 SKU</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P04</span></div>
+          <span class="module-pill">布局引擎：Yoga Flexbox</span>
+          <h2>RN 布局与样式排雷室</h2>
+          <p>一键复现文字未包进 Text 的红屏报错、默认 <code>column</code> 竖排错位与无样式继承问题，并在商品横卡中逐项修复。</p>
+          <div class="watch-box"><strong>观察要点：</strong>RN 里容器默认主轴是纵向，且文字颜色必须写在 <code>&lt;Text&gt;</code> 上。</div>
+        </div>
+        <a class="btn btn-outline" href="01_RN布局与样式排雷室_Yoga默认纵向Flex与Text包裹体检.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P08</span></div>
+          <span class="module-pill">新架构内核：Bridge vs JSI</span>
+          <h2>RN 架构演进模拟器</h2>
+          <p>并发发射列表测量、MMKV 读取与手势坐标事件，对比旧版异步 JSON Bridge 队列阻塞与 JSI C++ 内存直调耗时。</p>
+          <div class="watch-box"><strong>观察要点：</strong>JSI 消除了序列化文本与异步等待，实现微秒级同步取值。</div>
+        </div>
+        <a class="btn btn-outline" href="02_RN架构演进模拟器_异步JSON_Bridge排队vs_JSI_C++同步直调.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P14</span></div>
+          <span class="module-pill">路由与动效：Stack &amp; Worklet</span>
+          <h2>页面栈导航与 UI 线程动画沙盒</h2>
+          <p>在手机模拟器测试 <code>Stack</code> 压栈保活滚屏位置，并在 JS 线程卡顿时对比普通动画与 Reanimated Worklet 流畅度。</p>
+          <div class="watch-box"><strong>观察要点：</strong>Worklet 通过 JSI 驻留原生 UI 线程，不被后台计算拖卡。</div>
+        </div>
+        <a class="btn btn-outline" href="03_移动端页面栈导航与UI线程动画沙盒_Stack压栈保活与Worklet流畅度.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P18</span></div>
+          <span class="module-pill">工程发布：EAS Update</span>
+          <h2>OTA 热更新边界判定器</h2>
+          <p>逐条研判 8 项真实版本需求，区分纯 JS 补丁秒级下发与必须变更 <code>runtimeVersion</code> 重新提交商店审核的改动。</p>
+          <div class="watch-box"><strong>观察要点：</strong>只要修改了原生二进制代码或系统权限声明，绝不能走热更新。</div>
+        </div>
+        <a class="btn btn-outline" href="04_OTA热更新边界判定器_纯JS补丁下发vs原生改动重审决策演练.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P19</span></div>
+          <span class="module-pill">商城实战：StarMall RN</span>
+          <h2>React Native 商城实战沙盒</h2>
+          <p>体验双列商品瀑布流触底加载、底部多规格 SKU 抽屉手势弹出、库存校验及基于整数分 <code>priceCent</code> 的 MMKV 持久化。</p>
+          <div class="watch-box"><strong>观察要点：</strong>加购数量与总价在 Zustand + MMKV 同步落盘并实时联动。</div>
+        </div>
+        <a class="btn btn-outline" href="05_ReactNative商城实战沙盒_StarMall移动商品流与底部SKU抽屉.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P22</span></div>
+          <span class="module-pill">本篇验收测验</span>
+          <h2>第四篇随堂闯关 10 题自测</h2>
+          <p>覆盖 RN 基础原语、Yoga 布局规则、JSI 与 Fabric 新架构、Worklet 手势与 OTA 边界的 10 道综合单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时打分与详尽解析，支持一键跳转到对应课件页复习。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第四篇随堂闯关自测_ReactNative核心与新架构10题.html">开始本篇 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

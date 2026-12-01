@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设计台 02 · NestJS 双端 REST 接口与 DTO 模拟联调请求器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none;
+      border: 1px solid var(--border); color: #2a2418; background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1340px; margin: 0 auto; padding: 18px 20px 48px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 14px; }
+    .panel h3 { margin: 0 0 10px; font-size: 15.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .shell { display: grid; grid-template-columns: 310px 1fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 1080px) { .shell { grid-template-columns: 1fr; } }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      color: #2a2418; font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    .btn:hover { background: #eff7f5; color: #1f5c50; border-color: var(--accent); }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #ffffff; }
+    .btn.red { background: #fdf3f1; border-color: rgba(143,53,32,0.4); color: #8f3520; }
+    .btn.red:hover { background: #b5472f; border-color: #b5472f; color: #ffffff; }
+    .ep-btn {
+      width: 100%; text-align: left; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); color: #2a2418; font-size: 12.5px; font-weight: 700; cursor: pointer; margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .ep-btn:hover { background: #eff7f5; color: #1f5c50; border-color: var(--accent); }
+    .ep-btn.active { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .ep-tag { font-size: 12px; padding: 2px 6px; border-radius: 5px; background: var(--surface); color: #1f5c50; }
+    .ep-btn.active .ep-tag { background: rgba(255,255,255,0.2); color: #ffffff; }
+    textarea, input.inp {
+      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--bg); color: var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+    }
+    textarea { min-height: 155px; resize: vertical; line-height: 1.5; }
+    .pipe-step {
+      display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+      border-radius: 8px; margin-bottom: 6px; font-size: 12.5px; border: 1px solid var(--border); background: var(--bg);
+    }
+    .pipe-step.ok { background: var(--accent-soft); border-color: rgba(45,125,110,0.35); color: #1f5c50; font-weight: 700; }
+    .pipe-step.fail { background: var(--red-soft); border-color: rgba(143,53,32,0.4); color: #8f3520; font-weight: 700; }
+    .pipe-step.skip { opacity: 0.65; }
+    pre.code {
+      background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow: auto; margin: 0; line-height: 1.5; max-height: 250px;
+    }
+    .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .st-200 { background: var(--accent-soft); color: #1f5c50; }
+    .st-err { background: var(--red-soft); color: #8f3520; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 设计台 02 <span>· NestJS 双端 REST 接口与 DTO 模拟联调请求器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_多数据库与中间件职责拓扑及Key_表契约速查台.html">← 上一设计台 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/17">返回 PPT 第 17 页</a>
+      <a class="nav-btn" href="03_商品改价上下架MySQL与Redis缓存同步时序沙盒.html">下一设计台 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="panel">
+      <h3><span>🪪 第一步：切换请求身份（模拟 JWT Payload 与 Redis 会话态）</span><span id="idBadge" style="font-size:13px;color:var(--ink-soft)"></span></h3>
+      <div class="btn-row" id="roleBtns"></div>
+    </div>
+
+    <div class="shell">
+      <div class="panel">
+        <h3><span>📡 双端接口目录（C 端 / B 端）</span></h3>
+        <div style="font-size:12px;font-weight:800;color:var(--accent);margin-bottom:6px">C 端买家接口</div>
+        <div id="epBuyer"></div>
+        <div style="font-size:12px;font-weight:800;color:var(--gold);margin:10px 0 6px">B 端商家接口</div>
+        <div id="epMerchant"></div>
+      </div>
+
+      <div class="panel">
+        <h3><span id="reqHead">📝 请求参数与 DTO 报文编辑</span></h3>
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:4px">Header: Idempotency-Key / Authorization</div>
+        <input id="inpHeader" class="inp" style="margin-bottom:10px" />
+        <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:4px">Body JSON（可手改测试 DTO 拦截）</div>
+        <textarea id="inpBody"></textarea>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn primary" id="btnSend">🚀 发送请求至 NestJS 管线</button>
+          <button class="btn" id="btnPresetOk">填入合法请求</button>
+          <button class="btn red" id="btnPresetBad">注入脏字段 / 非法值</button>
+        </div>
+        <h3 style="margin-top:16px"><span>📜 Controller 与 DTO 源码对照</span></h3>
+        <pre class="code" id="srcCode"></pre>
+      </div>
+
+      <div class="panel">
+        <h3><span>🔍 五层切面执行轨迹</span><span id="resStatus" class="status-pill st-200">等待请求</span></h3>
+        <div id="pipeTrace"></div>
+        <h3 style="margin-top:12px"><span>📦 统一 JSON 响应信封</span></h3>
+        <pre class="code" id="resJson"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const IDENTITIES = [
+      { id: 'guest', label: 'Guest 未登录访客', uid: null, role: 'GUEST', token: '无 Authorization' },
+      { id: 'buyer', label: 'Buyer 买家 (uid=201)', uid: 201, role: 'BUYER', token: 'Bearer eyJ...buyer201' },
+      { id: 'other', label: 'Buyer 另一买家 (uid=202)', uid: 202, role: 'BUYER', token: 'Bearer eyJ...buyer202' },
+      { id: 'merchant', label: 'Merchant 商家 (uid=1001)', uid: 1001, role: 'MERCHANT', token: 'Bearer eyJ...merch1001' }
+    ];
+
+    const ENDPOINTS = [
+      {
+        id: 'login', side: 'buyer', method: 'POST', path: '/api/v1/auth/login',
+        auth: 'PUBLIC', audit: false,
+        okBody: { email: 'linyue@starmall.dev', password: 'Password123' },
+        badBody: { email: 'not-email', password: '123', role: 'MERCHANT' },
+        allowedKeys: ['email', 'password'],
+        validate: (b) => {
+          if (!String(b.email || '').includes('@')) return 'email 格式不合法';
+          if (String(b.password || '').length < 6) return 'password 长度不能小于 6 位';
+          return null;
+        },
+        src: [
+          "@Post('login')",
+          'async login(@Body() dto: LoginDto) {',
+          '  // ValidationPipe whitelist 剔除非法 role 字段',
+          '  return this.authService.login(dto);',
+          '}'
+        ].join('\n')
+      },
+      {
+        id: 'cart', side: 'buyer', method: 'PUT', path: '/api/v1/cart/items',
+        auth: 'BUYER_OR_MERCHANT', audit: false,
+        okBody: { skuId: 884801, qty: 2 },
+        badBody: { skuId: 884801, qty: 0, priceCent: 1 },
+        allowedKeys: ['skuId', 'qty'],
+        validate: (b) => {
+          if (!Number.isInteger(b.skuId) || b.skuId <= 0) return 'skuId 必须为正整数';
+          if (!Number.isInteger(b.qty) || b.qty < 1 || b.qty > 99) return 'qty 须为 1~99 整数';
+          return null;
+        },
+        src: [
+          'export class UpsertCartDto {',
+          '  @IsInt() @Min(1) skuId: number;',
+          '  @IsInt() @Min(1) @Max(99) qty: number;',
+          '}'
+        ].join('\n')
+      },
+      {
+        id: 'order_create', side: 'buyer', method: 'POST', path: '/api/v1/orders',
+        auth: 'BUYER_OR_MERCHANT', audit: false, needIdem: true,
+        okBody: { items: [{ skuId: 884801, qty: 1 }], addressId: 12 },
+        badBody: { items: [{ skuId: 884801, qty: 1 }], addressId: 12, payCent: 100 },
+        allowedKeys: ['items', 'addressId'],
+        validate: (b) => {
+          if (!Array.isArray(b.items) || b.items.length === 0) return 'items 不能为空数组';
+          if (!Number.isInteger(b.addressId)) return 'addressId 必须为整数';
+          return null;
+        },
+        src: [
+          '@UseGuards(JwtAuthGuard)',
+          '@Post()',
+          "create(@Req() req, @Headers('idempotency-key') key: string,",
+          '  @Body() dto: CreateOrderDto) {',
+          '  // 严禁收 payCent，金额由服务端按整数分重算',
+          '  return this.orderService.create(req.user.sub, key, dto);',
+          '}'
+        ].join('\n')
+      },
+      {
+        id: 'order_detail', side: 'buyer', method: 'GET', path: '/api/v1/orders/SM20262001',
+        auth: 'BUYER_OR_MERCHANT', audit: false, idorOwner: 201,
+        okBody: {},
+        badBody: { forceBypassOwner: true },
+        allowedKeys: [],
+        validate: () => null,
+        src: [
+          '// 订单 SM20262001 归属 userId = 201',
+          'const order = await this.prisma.order.findFirst({',
+          '  where: { orderNo, userId: req.user.sub }',
+          '});',
+          "if (!order) throw new ForbiddenException('订单不存在或无权访问');"
+        ].join('\n')
+      },
+      {
+        id: 'merch_price', side: 'merchant', method: 'PATCH', path: '/api/v1/merchant/skus/884801/price',
+        auth: 'MERCHANT', audit: true,
+        okBody: { priceCent: 49900 },
+        badBody: { priceCent: 499.5 },
+        allowedKeys: ['priceCent'],
+        validate: (b) => {
+          if (!Number.isInteger(b.priceCent) || b.priceCent <= 0) return 'priceCent 必须为正整数分';
+          return null;
+        },
+        src: [
+          "@Roles('MERCHANT')",
+          "@Audit('SKU_PRICE_UPDATE')",
+          "@Patch('skus/:id/price')",
+          "updatePrice(@Param('id') id: number, @Body() dto: UpdatePriceDto) {",
+          '  return this.productService.updateSkuPrice(id, dto.priceCent);',
+          '}'
+        ].join('\n')
+      },
+      {
+        id: 'merch_ship', side: 'merchant', method: 'POST', path: '/api/v1/merchant/orders/SM20262001/ship',
+        auth: 'MERCHANT', audit: true,
+        okBody: { carrier: '顺丰速运', trackingNo: 'SF10982231' },
+        badBody: { carrier: '', trackingNo: 'SF10982231' },
+        allowedKeys: ['carrier', 'trackingNo'],
+        validate: (b) => {
+          if (!String(b.carrier || '').trim() || !String(b.trackingNo || '').trim()) {
+            return 'carrier 与 trackingNo 均为必填非空字符串';
+          }
+          return null;
+        },
+        src: [
+          "@Roles('MERCHANT')",
+          "@Audit('ORDER_SHIP')",
+          "@Post('orders/:orderNo/ship')",
+          "ship(@Param('orderNo') no: string, @Body() dto: ShipDto) {",
+          '  return this.orderService.ship(no, dto);',
+          '}'
+        ].join('\n')
+      }
+    ];
+
+    let curRole = 'buyer';
+    let curEpId = 'order_create';
+
+    function renderLeft() {
+      const idObj = IDENTITIES.find(i => i.id === curRole);
+      document.getElementById('idBadge').textContent = `role=${idObj.role} | uid=${idObj.uid || 'null'}`;
+      document.getElementById('roleBtns').innerHTML = IDENTITIES.map(i =>
+        `<button class="btn ${i.id === curRole ? 'primary' : ''}" onclick="pickRole('${i.id}')">${esc(i.label)}</button>`
+      ).join('');
+
+      document.getElementById('epBuyer').innerHTML = ENDPOINTS.filter(e => e.side === 'buyer').map(e =>
+        `<button class="ep-btn ${e.id === curEpId ? 'active' : ''}" onclick="pickEp('${e.id}')">` +
+        `<span>${esc(e.path)}</span><span class="ep-tag">${esc(e.method)}</span></button>`
+      ).join('');
+      document.getElementById('epMerchant').innerHTML = ENDPOINTS.filter(e => e.side === 'merchant').map(e =>
+        `<button class="ep-btn ${e.id === curEpId ? 'active' : ''}" onclick="pickEp('${e.id}')">` +
+        `<span>${esc(e.path)}</span><span class="ep-tag">${esc(e.method)}</span></button>`
+      ).join('');
+    }
+
+    function loadEndpoint(useBad) {
+      const ep = ENDPOINTS.find(e => e.id === curEpId);
+      const idObj = IDENTITIES.find(i => i.id === curRole);
+      const idem = ep.needIdem ? ' | Idempotency-Key: idem-req-001' : '';
+      document.getElementById('reqHead').textContent = `📝 ${ep.method} ${ep.path}`;
+      document.getElementById('inpHeader').value = `Authorization: ${idObj.token}${idem}`;
+      document.getElementById('inpBody').value = JSON.stringify(useBad ? ep.badBody : ep.okBody, null, 2);
+      document.getElementById('srcCode').textContent = ep.src;
+    }
+
+    function runRequest() {
+      const ep = ENDPOINTS.find(e => e.id === curEpId);
+      const idObj = IDENTITIES.find(i => i.id === curRole);
+      const traceId = 'tr-' + Math.random().toString(16).slice(2, 10);
+      const steps = [];
+      let httpCode = 200;
+      let bizCode = 0;
+      let msg = 'ok';
+      let data = null;
+
+      steps.push(['ok', '1. Middleware (traceId)', `生成 ${traceId}`]);
+
+      let parsed = {};
+      try {
+        parsed = JSON.parse(document.getElementById('inpBody').value || '{}');
+      } catch (e) {
+        steps.push(['fail', '4. ValidationPipe', 'JSON 语法解析失败']);
+        showRes(400, 40001, 'Malformed JSON body', null, traceId, steps);
+        return;
+      }
+
+      if (ep.auth !== 'PUBLIC' && !idObj.uid) {
+        steps.push(['fail', '2. JwtAuthGuard', '401 未携带有效 AccessToken']);
+        steps.push(['skip', '3. RolesGuard', '已中断']);
+        steps.push(['skip', '4. ValidationPipe', '已中断']);
+        steps.push(['skip', '5. ExceptionFilter', '输出 40101 未登录']);
+        showRes(401, 40101, 'Unauthorized: 缺失或失效的令牌', null, traceId, steps);
+        return;
+      }
+      steps.push(['ok', '2. JwtAuthGuard', ep.auth === 'PUBLIC' ? '公开接口放行' : `验签通过 uid=${idObj.uid}`]);
+
+      if (ep.auth === 'MERCHANT' && idObj.role !== 'MERCHANT') {
+        steps.push(['fail', '3. RolesGuard', '403 买家角色禁止访问 B 端接口']);
+        steps.push(['skip', '4. ValidationPipe', '已中断']);
+        steps.push(['skip', '5. ExceptionFilter', '输出 40301 权限不足']);
+        showRes(403, 40301, 'Forbidden: 仅 MERCHANT 角色可调用', null, traceId, steps);
+        return;
+      }
+      steps.push(['ok', '3. RolesGuard', `角色 ${idObj.role} 校验通过`]);
+
+      const extraKeys = Object.keys(parsed).filter(k => !ep.allowedKeys.includes(k));
+      if (extraKeys.length > 0 && ep.method !== 'GET') {
+        steps.push(['fail', '4. ValidationPipe (whitelist)', `400 拒绝非白名单字段: ${extraKeys.join(',')}`]);
+        steps.push(['skip', '5. ExceptionFilter', '输出 40001 非法字段']);
+        showRes(400, 40001, `property ${extraKeys.join(',')} should not exist`, null, traceId, steps);
+        return;
+      }
+      const valErr = ep.method === 'GET' ? null : ep.validate(parsed);
+      if (valErr) {
+        steps.push(['fail', '4. ValidationPipe', `400 ${valErr}`]);
+        steps.push(['skip', '5. ExceptionFilter', '输出 40001 参数异常']);
+        showRes(400, 40001, valErr, null, traceId, steps);
+        return;
+      }
+      steps.push(['ok', '4. ValidationPipe', 'DTO 类型与白名单校验通过']);
+
+      if (ep.idorOwner && idObj.role !== 'MERCHANT' && idObj.uid !== ep.idorOwner) {
+        steps.push(['fail', '5. Service IDOR 归属校验', `订单归属 uid=${ep.idorOwner}，当前 uid=${idObj.uid}`]);
+        showRes(403, 40302, 'Forbidden: IDOR 拦截，非本人订单禁止访问', null, traceId, steps);
+        return;
+      }
+
+      if (ep.needIdem && !document.getElementById('inpHeader').value.includes('Idempotency-Key')) {
+        steps.push(['fail', '5. Service 幂等校验', '缺失 Idempotency-Key 请求头']);
+        showRes(400, 40002, 'Header Idempotency-Key is required', null, traceId, steps);
+        return;
+      }
+
+      const auditNote = ep.audit ? ' + AuditLogInterceptor 异步写入 MongoDB' : '';
+      steps.push(['ok', '5. Service + Interceptor', `执行成功${auditNote}`]);
+      data = {
+        endpoint: ep.path,
+        actor: { uid: idObj.uid, role: idObj.role },
+        payload: parsed,
+        note: ep.audit ? 'AuditLog 已投递至 MongoDB audit_logs' : '业务数据已返回'
+      };
+      showRes(httpCode, bizCode, msg, data, traceId, steps);
+    }
+
+    function showRes(http, code, msg, data, traceId, steps) {
+      const stEl = document.getElementById('resStatus');
+      stEl.className = 'status-pill ' + (http === 200 ? 'st-200' : 'st-err');
+      stEl.textContent = `HTTP ${http} | code=${code}`;
+      document.getElementById('pipeTrace').innerHTML = steps.map(s =>
+        `<div class="pipe-step ${s[0]}"><span>${esc(s[1])}</span><span>${esc(s[2])}</span></div>`
+      ).join('');
+      document.getElementById('resJson').textContent = JSON.stringify({ code, message: msg, data, traceId }, null, 2);
+    }
+
+    window.pickRole = function(id) { curRole = id; renderLeft(); loadEndpoint(false); runRequest(); };
+    window.pickEp = function(id) { curEpId = id; renderLeft(); loadEndpoint(false); runRequest(); };
+    document.getElementById('btnSend').onclick = runRequest;
+    document.getElementById('btnPresetOk').onclick = () => { loadEndpoint(false); runRequest(); };
+    document.getElementById('btnPresetBad').onclick = () => { loadEndpoint(true); runRequest(); };
+
+    renderLeft();
+    loadEndpoint(false);
+    runRequest();
+  </script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验 03 · DOM 树可视化与事件委托：电商用户中心</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: #f3f6fb;
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .lab-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      flex-wrap: wrap;
+    }
+    .lab-nav a {
+      color: #2563eb;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+    }
+    .wrap {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 270px 1.15fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1050px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .panel h3 {
+      margin: 0 0 14px 0;
+      font-size: 16px;
+      color: #2563eb;
+    }
+    /* 用户中心预览卡片 */
+    .user-card {
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid #cbd5e1;
+    }
+    .user-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .nick { font-size: 22px; font-weight: 800; margin: 0; }
+    .vip-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .vip-badge.vip-gold {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #fde047;
+    }
+    .wallet-box {
+      margin: 14px 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .wallet-num { font-size: 20px; font-weight: 800; color: #2563eb; }
+    .addr-title { font-size: 13px; font-weight: 700; color: #475569; margin: 12px 0 8px; }
+    .addr-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .addr-list li {
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+    /* 中间操作按钮 */
+    .btn-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .act-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .act-btn:hover { border-color: #2563eb; background: #eff6ff; }
+    .act-btn span { display: block; font-size: 12.5px; color: #64748b; margin-top: 3px; font-weight: 400; }
+    /* 右侧 DOM 树可视化 */
+    .tree-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 13px;
+    }
+    .t-node {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.25s ease;
+    }
+    .t-node.lv1 { margin-left: 18px; border-left: 4px solid #2563eb; }
+    .t-node.lv2 { margin-left: 36px; border-left: 4px solid #0891b2; }
+    .t-node.lv3 { margin-left: 54px; border-left: 4px solid #059669; }
+    .t-node.flash {
+      background: #dbeafe;
+      border-color: #2563eb;
+      transform: scale(1.02);
+    }
+    .t-tag { color: #1d4ed8; font-weight: 700; }
+    .t-val { color: #047857; font-size: 12px; font-weight: 600; }
+    .console-bar {
+      margin-top: 20px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .console-bar .evt { color: #fbbf24; font-weight: 700; }
+    .console-bar .code { color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div style="display:flex;align-items:center;gap:12px">
+      <strong style="font-size:15px">🌳 实验 03 · DOM 树可视化与事件委托：星选优品用户中心</strong>
+      <span style="font-size:12px;color:#64748b">对应 PPT P12–P15</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="02_CSS盒模型与Flex_Grid布局_商城导航与商品网格.html">← 上一实验 02</a>
+      <a href="index.html">🏠 实验大厅</a>
+      <a href="../slides/index.html#/12">返回 PPT 第 12 页</a>
+      <a href="04_整页刷新vsFetch异步_订单物流与评价.html">下一实验：Fetch 物流 →</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <div class="grid">
+      <!-- 左栏：真实的电商用户中心屏幕画面 -->
+      <section class="panel">
+        <h3>1. 屏幕呈现的「用户中心」</h3>
+        <div class="user-card">
+          <div class="user-top">
+            <h2 id="ui-nick" class="nick">陈默</h2>
+            <span id="ui-vip" class="vip-badge">普通注册会员</span>
+          </div>
+          <div class="wallet-box">
+            <span style="font-size:14px;color:#475569;font-weight:600">账户钱包余额</span>
+            <span id="ui-balance" class="wallet-num">¥120</span>
+          </div>
+          <div class="addr-title">收货地址簿（<span id="ui-addr-count">1</span> 条）</div>
+          <ul id="ui-addr-list" class="addr-list">
+            <li>🏠 北京市朝阳区星选大厦 A 座 1201</li>
+          </ul>
+        </div>
+        <p style="font-size:13px;color:#475569;margin:14px 0 0">💡 屏幕画面只是内存 DOM 树的投影；右边节点怎么变，左边立刻怎么变。</p>
+      </section>
+
+      <!-- 中栏：事件触发操作台 -->
+      <section class="panel">
+        <h3>2. 点击触发原生 JS 事件</h3>
+        <div class="btn-col">
+          <button class="act-btn" id="btn-rename" type="button">
+            ✏️ 切换用户昵称
+            <span>修改 h3#ui-nick 的 textContent</span>
+          </button>
+          <button class="act-btn" id="btn-vip" type="button">
+            👑 升级 / 取消黑卡 VIP
+            <span>同时改 textContent 与 classList</span>
+          </button>
+          <button class="act-btn" id="btn-charge" type="button">
+            💰 钱包充值 +¥100
+            <span>更新 span#ui-balance 文本值</span>
+          </button>
+          <button class="act-btn" id="btn-add-addr" type="button">
+            ➕ 新增公司收货地址
+            <span>createElement + appendChild 插节点</span>
+          </button>
+          <button class="act-btn" id="btn-del-addr" type="button">
+            🗑️ 删除最后一条地址
+            <span>lastElementChild.remove() 删节点</span>
+          </button>
+          <button class="act-btn" id="btn-reset" type="button" style="border-color:rgba(251,191,36,0.45)">
+            ↺ 恢复用户中心初始状态
+            <span>还原整棵 DOM 树节点</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 右栏：实时同步绘制的内存活体 DOM 树 -->
+      <section class="panel">
+        <h3>3. 浏览器内存里的「真实 DOM 树」</h3>
+        <div id="dom-tree-view" class="tree-box"></div>
+      </section>
+    </div>
+
+    <div class="console-bar" id="console-bar">
+      <div class="evt">▶ 等待操作：点击中间任意按钮，观察上方内存 DOM 树节点的实时闪烁与下方执行代码。</div>
+      <pre class="code" style="margin:6px 0 0;white-space:pre-wrap">// 事件委托提示：也可将点击监听统一绑定在父容器，利用 e.target.closest() 识别动态新增子节点
+// 原生 JavaScript 执行日志将显示在这里</pre>
+    </div>
+  </main>
+
+  <script>
+    const uiNick = document.getElementById('ui-nick');
+    const uiVip = document.getElementById('ui-vip');
+    const uiBalance = document.getElementById('ui-balance');
+    const uiAddrList = document.getElementById('ui-addr-list');
+    const uiAddrCount = document.getElementById('ui-addr-count');
+    const domTreeView = document.getElementById('dom-tree-view');
+    const consoleBar = document.getElementById('console-bar');
+
+    let isVip = false;
+    let balance = 120;
+    let nickIdx = 0;
+    const nicks = ['陈默', '陈默_数码达人', 'StarMall_007'];
+    const extraAddrs = [
+      '🏢 上海市浦东新区张江软件园 8 号楼',
+      '🏫 广州市天河区科技路 199 号驿站',
+      '📦 深圳市南山区高新科技园南区 3 栋'
+    ];
+
+    function renderDomTreeSnapshot(flashId) {
+      const addrItems = Array.from(uiAddrList.children);
+      let html = `
+        <div class="t-node"><span class="t-tag">document</span><span class="t-val">网页总对象</span></div>
+        <div class="t-node lv1"><span class="t-tag">div.user-card</span><span class="t-val">用户中心根容器</span></div>
+        <div class="t-node lv2 ${flashId === 'nick' ? 'flash' : ''}">
+          <span class="t-tag">h2#ui-nick</span><span class="t-val">"${uiNick.textContent}"</span>
+        </div>
+        <div class="t-node lv2 ${flashId === 'vip' ? 'flash' : ''}">
+          <span class="t-tag">span#ui-vip${isVip ? '.vip-gold' : ''}</span><span class="t-val">"${uiVip.textContent}"</span>
+        </div>
+        <div class="t-node lv2 ${flashId === 'balance' ? 'flash' : ''}">
+          <span class="t-tag">span#ui-balance</span><span class="t-val">"${uiBalance.textContent}"</span>
+        </div>
+        <div class="t-node lv2 ${flashId === 'addr' ? 'flash' : ''}">
+          <span class="t-tag">ul#ui-addr-list</span><span class="t-val">子地址节点数: ${addrItems.length}</span>
+        </div>
+      `;
+      addrItems.forEach((li, idx) => {
+        const isLastNew = flashId === 'addr-new' && idx === addrItems.length - 1;
+        html += `
+          <div class="t-node lv3 ${isLastNew ? 'flash' : ''}">
+            <span class="t-tag">li[${idx}]</span>
+            <span class="t-val">"${li.textContent.slice(0, 18)}…"</span>
+          </div>
+        `;
+      });
+      domTreeView.innerHTML = html;
+    }
+
+    function logAction(evtDesc, jsCode) {
+      consoleBar.innerHTML = `
+        <div class="evt">▶ 触发事件：${evtDesc}</div>
+        <pre class="code" style="margin:6px 0 0;white-space:pre-wrap">${jsCode}</pre>
+      `;
+    }
+
+    document.getElementById('btn-rename').addEventListener('click', () => {
+      nickIdx = (nickIdx + 1) % nicks.length;
+      uiNick.textContent = nicks[nickIdx];
+      renderDomTreeSnapshot('nick');
+      logAction(
+        'click #btn-rename → 修改用户昵称文本节点',
+        `document.querySelector('#ui-nick').textContent = '${nicks[nickIdx]}';`
+      );
+    });
+
+    document.getElementById('btn-vip').addEventListener('click', () => {
+      isVip = !isVip;
+      uiVip.textContent = isVip ? '👑 黑卡 VIP（享9折）' : '普通注册会员';
+      uiVip.classList.toggle('vip-gold', isVip);
+      renderDomTreeSnapshot('vip');
+      logAction(
+        'click #btn-vip → 同步改会员文字与 CSS 类名',
+        `const el = document.querySelector('#ui-vip'); el.textContent = '${uiVip.textContent}'; el.classList.toggle('vip-gold', ${isVip});`
+      );
+    });
+
+    document.getElementById('btn-charge').addEventListener('click', () => {
+      balance += 100;
+      uiBalance.textContent = '¥' + balance;
+      renderDomTreeSnapshot('balance');
+      logAction(
+        'click #btn-charge → 余额加 100 并手工更新节点文本',
+        `balance += 100; document.querySelector('#ui-balance').textContent = '¥${balance}';`
+      );
+    });
+
+    document.getElementById('btn-add-addr').addEventListener('click', () => {
+      const count = uiAddrList.children.length;
+      if (count >= 4) {
+        logAction('已达演示上限（最多 4 条地址）', '// 请先删除一条地址再测试新增节点');
+        return;
+      }
+      const li = document.createElement('li');
+      li.textContent = extraAddrs[(count - 1) % extraAddrs.length];
+      uiAddrList.appendChild(li);
+      uiAddrCount.textContent = uiAddrList.children.length;
+      renderDomTreeSnapshot('addr-new');
+      logAction(
+        'click #btn-add-addr → 向内存 DOM 树追加新 <li> 子节点',
+        `const li = document.createElement('li'); li.textContent = '...'; document.querySelector('#ui-addr-list').appendChild(li);`
+      );
+    });
+
+    document.getElementById('btn-del-addr').addEventListener('click', () => {
+      if (uiAddrList.children.length <= 1) {
+        logAction('至少保留 1 条默认收货地址', '// 无法继续删除默认地址');
+        return;
+      }
+      uiAddrList.lastElementChild.remove();
+      uiAddrCount.textContent = uiAddrList.children.length;
+      renderDomTreeSnapshot('addr');
+      logAction(
+        'click #btn-del-addr → 从内存 DOM 树移除最后一个 <li> 节点',
+        `document.querySelector('#ui-addr-list').lastElementChild.remove();`
+      );
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      isVip = false;
+      balance = 120;
+      nickIdx = 0;
+      uiNick.textContent = '陈默';
+      uiVip.textContent = '普通注册会员';
+      uiVip.classList.remove('vip-gold');
+      uiBalance.textContent = '¥120';
+      uiAddrList.innerHTML = '<li>🏠 北京市朝阳区星选大厦 A 座 1201</li>';
+      uiAddrCount.textContent = '1';
+      renderDomTreeSnapshot();
+      logAction('click #btn-reset → 已还原用户中心全部 DOM 节点', '// 初始 DOM 树已重新同步');
+    });
+
+    renderDomTreeSnapshot();
+  </script>
+</body>
+</html>

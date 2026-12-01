@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：双角色 RBAC 鉴权与三级路由守卫演练</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 24px 20px 54px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16.5px; }
+    .btn {
+      padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--surface);
+      font-weight: 700; font-size: 13px; cursor: pointer; color: var(--ink); margin: 0 6px 8px 0;
+    }
+    .btn.on, .btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .browser-bar {
+      padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      font-family: ui-monospace, Menlo, monospace; font-size: 13px; margin-bottom: 12px;
+    }
+    .screen {
+      min-height: 150px; border-radius: 12px; border: 1.5px solid var(--border); padding: 18px; background: var(--bg);
+    }
+    pre.code {
+      margin: 14px 0 0; background: var(--walnut); color: #f4f1e8; padding: 14px; border-radius: 10px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 大作业实验 03 <span>· 双角色 RBAC 鉴权与三级路由守卫</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_数据模型与接口契约调试台_5表ER与REST模拟请求器.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/20">返回 PPT 第 20 页</a>
+      <a class="nav-btn" href="04_多规格商品发布与购物车校验台_上下架同步与防超卖.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>演练三级路由守卫：未登录回跳 <code>redirect</code> 与 <code>403</code> 越权拦截</h1>
+    <p class="sub">先在左侧选定登录状态，再点击要访问的目标页面，体验 <code>GuestOnly</code>、<code>RequireAuth</code> 与 <code>RequireAdmin</code> 守卫的工作流程。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>1. 设置当前本地 AuthStore 凭证</h3>
+        <div id="roleBtns">
+          <button class="btn on" data-u="guest">未登录（token: null）</button>
+          <button class="btn" data-u="buyer">买家 linyue（role: buyer）</button>
+          <button class="btn" data-u="admin">管理员 admin（role: admin）</button>
+        </div>
+
+        <h3 style="margin-top:14px">2. 点击浏览器地址尝试跳转路由</h3>
+        <div id="pathBtns">
+          <button class="btn" data-p="/shop">公开：/shop（商城货架）</button>
+          <button class="btn" data-p="/auth">访客：/auth（登录注册页）</button>
+          <button class="btn" data-p="/checkout">登录：/checkout（结算页）</button>
+          <button class="btn" data-p="/orders">登录：/orders（我的订单）</button>
+          <button class="btn" data-p="/admin/products">管理：/admin/products（发品后台）</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>🌐 浏览器路由跳转与守卫判定结果</h3>
+        <div class="browser-bar">当前地址栏：<strong id="curUrl" style="color:var(--accent)">https://starmall.demo/shop</strong></div>
+        <div id="screenBox" class="screen"></div>
+      </div>
+    </div>
+
+    <pre class="code">// 三级前端路由守卫核心实现（React Router / Vue Router 思路完全相通）
+function RequireAdmin({ user }) {
+  const loc = useLocation();
+  if (!user) return &lt;Navigate to={`/auth?redirect=${encodeURIComponent(loc.pathname)}`} replace /&gt;;
+  if (user.role !== 'admin') return &lt;Forbidden403 msg="当前账号非管理员，禁止访问运营后台" /&gt;;
+  return &lt;Outlet /&gt;;
+}</pre>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    let user = 'guest';
+    let targetPath = '/shop';
+    let savedRedirect = '';
+
+    function evaluate() {
+      document.querySelectorAll('#roleBtns .btn').forEach(b => b.classList.toggle('on', b.dataset.u === user));
+      const urlEl = document.getElementById('curUrl');
+      const scr = document.getElementById('screenBox');
+
+      if (targetPath === '/shop') {
+        urlEl.textContent = 'https://starmall.demo/shop';
+        scr.innerHTML = [
+          '<strong style="color:var(--accent)">✅ 公开路由直接放行（无需守卫）</strong>',
+          '<p>展示 StarMall 在售商品货架、分类筛选与规格详情。</p>'
+        ].join('');
+        return;
+      }
+
+      if (targetPath === '/auth') {
+        if (user !== 'guest') {
+          const dest = savedRedirect || (user === 'admin' ? '/admin/products' : '/shop');
+          urlEl.textContent = `https://starmall.demo${dest}`;
+          scr.innerHTML = [
+            '<strong style="color:var(--gold)">↪ GuestOnly 守卫触发自动回跳！</strong>',
+            `<p>检测到已登录账号（${esc(user)}），禁止重复停留在登录页，已自动定向至 <code>${esc(dest)}</code>。</p>`
+          ].join('');
+          return;
+        }
+        urlEl.textContent = savedRedirect
+          ? `https://starmall.demo/auth?redirect=${encodeURIComponent(savedRedirect)}`
+          : 'https://starmall.demo/auth';
+        scr.innerHTML = [
+          '<strong>🔑 渲染登录与注册中心</strong>',
+          '<p>点击下方按钮模拟登录成功后，自动带着 <code>redirect</code> 参数精准返回原目标页：</p>',
+          '<button class="btn on" onclick="simLogin(\'buyer\')">登录为买家并回跳</button>',
+          '<button class="btn" onclick="simLogin(\'admin\')">登录为管理员并回跳</button>'
+        ].join('');
+        return;
+      }
+
+      if (targetPath === '/checkout' || targetPath === '/orders') {
+        if (user === 'guest') {
+          savedRedirect = targetPath;
+          urlEl.textContent = `https://starmall.demo/auth?redirect=${encodeURIComponent(targetPath)}`;
+          scr.innerHTML = [
+            `<strong style="color:var(--red)">🔒 RequireAuth 守卫拦截未登录访问 ${esc(targetPath)}！</strong>`,
+            `<p>已记住原始目标 <code>redirect=${esc(targetPath)}</code> 并跳至登录页，请点击下方快捷登录体验回跳：</p>`,
+            '<button class="btn on" onclick="simLogin(\'buyer\')">立即登录买家账号并自动回到结算/订单页</button>'
+          ].join('');
+          return;
+        }
+        urlEl.textContent = `https://starmall.demo${targetPath}`;
+        scr.innerHTML = [
+          `<strong style="color:var(--accent)">✅ RequireAuth 校验通过（${esc(user)}）</strong>`,
+          `<p>成功渲染受保护买家页面 <code>${esc(targetPath)}</code>。</p>`
+        ].join('');
+        return;
+      }
+
+      if (targetPath === '/admin/products') {
+        if (user === 'guest') {
+          savedRedirect = targetPath;
+          urlEl.textContent = 'https://starmall.demo/auth?redirect=%2Fadmin%2Fproducts';
+          scr.innerHTML = [
+            '<strong style="color:var(--red)">🔒 RequireAdmin 拦截未登录访客！</strong>',
+            '<p>先跳转到登录页完成身份认证。</p>',
+            '<button class="btn on" onclick="simLogin(\'admin\')">登录为管理员 admin</button>',
+            '<button class="btn" onclick="simLogin(\'buyer\')">登录为普通买家（测试越权 403）</button>'
+          ].join('');
+          return;
+        }
+        if (user !== 'admin') {
+          urlEl.textContent = 'https://starmall.demo/admin/products';
+          scr.innerHTML = [
+            '<strong style="color:var(--red)">🚫 403 Forbidden · RequireAdmin 拦截越权买家！</strong>',
+            '<p>当前账号 <code>linyue (role=buyer)</code> 已登录，但无管理员权限，禁止进入后台布局。</p>'
+          ].join('');
+          return;
+        }
+        urlEl.textContent = 'https://starmall.demo/admin/products';
+        scr.innerHTML = [
+          '<strong style="color:var(--accent)">🛠️ RequireAdmin 校验通过 · 渲染管理员商品后台</strong>',
+          '<p>可发布新品、管理 SKU 库存与操作上下架；同时每次接口提交均携带 admin Token 由服务端二次鉴权。</p>'
+        ].join('');
+      }
+    }
+
+    window.simLogin = (u) => {
+      user = u;
+      targetPath = savedRedirect || '/shop';
+      savedRedirect = '';
+      evaluate();
+    };
+
+    document.querySelectorAll('#roleBtns .btn').forEach(b => {
+      b.addEventListener('click', () => { user = b.dataset.u; evaluate(); });
+    });
+    document.querySelectorAll('#pathBtns .btn').forEach(b => {
+      b.addEventListener('click', () => { targetPath = b.dataset.p; evaluate(); });
+    });
+    evaluate();
+  </script>
+</body>
+</html>

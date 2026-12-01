@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：SQL 注入攻击复现与预编译参数化防御台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    input[type="text"] { flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 9px; border: 1.5px solid var(--border); font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: var(--bg); color: var(--ink); }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--border); background: #ffffff; color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #ffffff; }
+    .btn.danger { background: #fdf3f1; border-color: #c4593f; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #ffffff; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 13px; white-space: pre-wrap; word-break: break-word; line-height: 1.55; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 800; }
+    .badge.bad { background: var(--red-soft); color: var(--red); border: 1px solid rgba(196,89,63,0.3); }
+    .badge.good { background: var(--accent-soft); color: #1f5c50; border: 1px solid rgba(45,125,110,0.3); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13.5px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); color: var(--ink-soft); font-weight: 700; }
+    .ast-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; }
+    .ast-box.bad { background: var(--red-soft); border-left: 4px solid #c4593f; color: #6e2615; }
+    .ast-box.good { background: var(--accent-soft); border-left: 4px solid #2d7d6e; color: #195348; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· SQL 注入复现与预编译防御台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/8">返回 PPT 第 08 页</a>
+      <a class="nav-btn" href="02_MySQL联合索引最左前缀与EXPLAIN命中模拟器.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>SQL 注入攻防演练：手拼字符串 vs <code>?</code> 预编译参数化</h1>
+    <p class="sub">输入普通邮箱或点击下方注入载荷按钮，对比两种后端写法对 MySQL 语法树与 <code>users</code> 数据表返回的真实影响。</p>
+
+    <div class="panel">
+      <div class="controls">
+        <label for="emailInput" style="font-weight:700;font-size:14px">登录邮箱输入 (req.body.email)：</label>
+        <input id="emailInput" type="text" value="alice@starmall.com" />
+        <button id="runBtn" class="btn primary">▶ 执行双路线对比查询</button>
+      </div>
+      <div id="presetBtns" class="controls" style="margin-bottom:0"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">❌ 危险做法：模板字符串手拼 SQL</h3>
+          <span id="badStatus" class="badge bad">等待执行</span>
+        </div>
+        <pre id="badSql" class="code"></pre>
+        <div id="badAst" class="ast-box bad"></div>
+        <table>
+          <thead><tr><th>id</th><th>email</th><th>role</th><th>balance_cent</th></tr></thead>
+          <tbody id="badRows"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">✅ 安全防线：mysql2 <code>?</code> 预编译语句</h3>
+          <span id="goodStatus" class="badge good">等待执行</span>
+        </div>
+        <pre id="goodSql" class="code"></pre>
+        <div id="goodAst" class="ast-box good"></div>
+        <table>
+          <thead><tr><th>id</th><th>email</th><th>role</th><th>balance_cent</th></tr></thead>
+          <tbody id="goodRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const USERS = [
+      { id: 1, email: 'admin@starmall.com', role: 'SUPER_ADMIN', balanceCent: 998000 },
+      { id: 2, email: 'alice@starmall.com', role: 'VIP_MEMBER', balanceCent: 24500 },
+      { id: 3, email: 'bob@starmall.com', role: 'CUSTOMER', balanceCent: 8900 }
+    ];
+
+    const PRESETS = [
+      { label: '正常登录：alice@starmall.com', val: "alice@starmall.com", kind: 'normal' },
+      { label: "载荷 1：' OR '1'='1' -- ", val: "' OR '1'='1' -- ", kind: 'danger' },
+      {
+        label: "载荷 2：' UNION SELECT 9,'leak',role,balance_cent FROM users -- ",
+        val: "' UNION SELECT 9,'leak',role,balance_cent FROM users -- ",
+        kind: 'danger'
+      },
+      { label: "载荷 3：admin@starmall.com' #", val: "admin@starmall.com' #", kind: 'amber' }
+    ];
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderRows(tbodyId, rows) {
+      const tb = document.getElementById(tbodyId);
+      if (!rows.length) {
+        tb.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">0 行匹配记录（登录被安全拦截）</td></tr>';
+        return;
+      }
+      tb.innerHTML = rows.map((r) => [
+        '<tr>',
+        `<td>${esc(r.id)}</td>`,
+        `<td>${esc(r.email)}</td>`,
+        `<td>${esc(r.role)}</td>`,
+        `<td>${esc(r.balanceCent)}</td>`,
+        '</tr>'
+      ].join('')).join('');
+    }
+
+    function evaluate() {
+      const raw = document.getElementById('emailInput').value;
+      const badQuery = [
+        `// 手拼字符串：数据与 SQL 关键词混在同一个文本里`,
+        `const sql = "SELECT id, email, role, balance_cent FROM users"`,
+        `  + " WHERE email = '${raw}' AND pwd_hash = '...';";`,
+        `// 实际送入 MySQL 解析器的语句：`,
+        `SELECT id, email, role, balance_cent FROM users`,
+        `WHERE email = '${raw}' AND pwd_hash = '...';`
+      ].join('\n');
+      document.getElementById('badSql').textContent = badQuery;
+
+      const goodQuery = [
+        `// 预编译占位：阶段一先解析模板定型 AST，阶段二再绑定纯文本参数`,
+        `const sql = "SELECT id, email, role, balance_cent"`,
+        `  + " FROM users WHERE email = ? AND pwd_hash = ?";`,
+        `await pool.execute(sql, [${JSON.stringify(raw)}, hashedPwd]);`
+      ].join('\n');
+      document.getElementById('goodSql').textContent = goodQuery;
+
+      const hasOrBypass = /'\s*or\s*'1'\s*=\s*'1|'\s*or\s*1\s*=\s*1/i.test(raw);
+      const hasUnion = /'\s*union\s+select/i.test(raw);
+      const hasCommentAdmin = /^([^']+)'.*(?:--|#|\/\*)/.test(raw);
+
+      let badMatched = [];
+      let badExplain = '';
+      let badTag = '正常匹配';
+
+      if (hasUnion) {
+        badMatched = USERS.map((u, i) => ({
+          id: 9 + i, email: 'leak', role: u.role, balanceCent: u.balanceCent
+        }));
+        badTag = '🚨 UNION 越权拖库成功';
+        badExplain = '单引号提前闭合条件，UNION SELECT 将整张 users 表的角色与余额拼接回结果集！';
+      } else if (hasOrBypass) {
+        badMatched = USERS;
+        badTag = '🚨 认证绕过 · 全表泄露';
+        badExplain = "单引号逃逸后生成 OR '1'='1' 永真分支，并把密码校验注释掉，直接返回全部账号。";
+      } else if (hasCommentAdmin) {
+        const target = raw.split("'")[0];
+        badMatched = USERS.filter((u) => u.email === target);
+        badTag = badMatched.length ? '🚨 无密码直接登录' : '语法截断';
+        badExplain = '注释符 -- 或 # 截断了后面的 AND pwd_hash = ... 校验，免密登录目标账号！';
+      } else if (raw.includes("'")) {
+        badTag = '⚠️ SQL 语法报错 1064';
+        badExplain = '未闭合的单引号破坏了 SQL 语法树结构，抛出 MySQL 1064 语法异常暴露表结构。';
+      } else {
+        badMatched = USERS.filter((u) => u.email === raw);
+        badTag = badMatched.length ? '正常命中 1 行' : '未命中';
+        badExplain = '当前输入不含引号逃逸字符，语法树未被改写。';
+      }
+
+      document.getElementById('badStatus').textContent = badTag;
+      document.getElementById('badAst').textContent = '语法树分析：' + badExplain;
+      renderRows('badRows', badMatched);
+
+      const goodMatched = USERS.filter((u) => u.email === raw);
+      const isInjectedInput = /[';#]|--|\bunion\b/i.test(raw);
+      document.getElementById('goodStatus').textContent =
+        isInjectedInput ? '🛡️ 注入载荷已降维为普通文本' : (goodMatched.length ? '✅ 安全命中 1 行' : '✅ 安全空结果');
+      document.getElementById('goodAst').textContent = isInjectedInput
+        ? '语法树分析：AST 仅允许 email = [单值字面量]，引号与关键字全部作为字面字符串比对，零行命中。'
+        : '语法树分析：AST 结构固定，按绑定值安全检索唯一索引列 email。';
+      renderRows('goodRows', goodMatched);
+    }
+
+    function renderPresets() {
+      document.getElementById('presetBtns').innerHTML = PRESETS.map((p, idx) => {
+        const cls = p.kind === 'danger' ? 'btn danger' : (p.kind === 'amber' ? 'btn amber' : 'btn');
+        return `<button class="${cls}" onclick="pickPreset(${idx})">${esc(p.label)}</button>`;
+      }).join('');
+    }
+
+    window.pickPreset = (idx) => {
+      document.getElementById('emailInput').value = PRESETS[idx].val;
+      evaluate();
+    };
+
+    document.getElementById('runBtn').addEventListener('click', evaluate);
+    renderPresets();
+    evaluate();
+  </script>
+</body>
+</html>

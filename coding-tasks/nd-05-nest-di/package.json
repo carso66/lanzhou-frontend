@@ -1,0 +1,10 @@
+{
+  "name": "starmall-nd-05-nest-di",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall Node 第五篇配套动手任务：NestJS 模块依赖图、DI 容器解析顺序与五层切面链",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨端与大前端全景指南 · 全 6 篇课程总导航（StarMall 全终端）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1240px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .brand { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .sub-pill { font-size: 13px; color: var(--ink-soft); background: var(--surface); padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); font-weight: 600; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 6px solid var(--accent); border-radius: 18px; padding: 30px 34px; margin-bottom: 28px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero h1 { margin: 0 0 10px; font-size: 32px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 16px; max-width: 82ch; }
+    .stats { display: flex; gap: 14px; flex-wrap: wrap; }
+    .stat-pill { padding: 8px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 14px; font-weight: 700; color: var(--accent); }
+
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card.full-span { grid-column: 1 / -1; border-color: var(--accent); border-width: 2px; background: linear-gradient(135deg, #ffffff 60%, #eff7f5 100%); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mod-tag { font-size: 12.5px; font-weight: 800; padding: 4px 11px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .pages-tag { font-size: 12.5px; font-weight: 700; color: var(--gold); background: var(--gold-soft); padding: 4px 10px; border-radius: 999px; }
+    .card h2 { margin: 8px 0; font-size: 22px; }
+    .card p { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ 跨端与大前端全景指南 · 全 6 篇课程总导航</div>
+      <div class="sub-pill">贯穿项目：星选优品 StarMall 全终端（iOS / Android / 小程序 / 桌面收银）</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>从混合容器、移动双原生到 React Native、Flutter 与桌面端：完整 6 篇大前端课程</h1>
+      <p>独立成套的大前端与跨端课程体系，围绕全终端「星选优品 StarMall」电商业务（多规格选购、相机扫码、生物支付、桌面收银打印核销）循序渐进展开，每篇含配套 PPT 课件（按 <code>S</code> 键查看讲稿）与 6 个零依赖浏览器互动实验室。</p>
+      <div class="stats">
+        <span class="stat-pill">📚 共 6 大篇章（第一篇至第六篇）</span>
+        <span class="stat-pill">📽️ 合计 132 页课程 PPT</span>
+        <span class="stat-pill">🧪 合计 36 个互动实验与全终端协同实战系统</span>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 01 · 第一篇</span><span class="pages-tag">23 页 PPT · 6 个实验</span></div>
+          <h2>大前端全景与混合容器实战</h2>
+          <p>全终端诉求与 VSync 刷新机制、WebView 与本地离线包拦截、JSBridge 异步通信协议与白名单安全、小程序双线程与 setData 优化、Taro/uni-app 与刘海屏适配。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="大前端课程_第一篇_大前端全景与混合容器/slides/index.html" target="_blank">📽️ 打开第 1 篇 PPT</a>
+          <a class="btn" href="大前端课程_第一篇_大前端全景与混合容器/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 02 · 第二篇</span><span class="pages-tag">22 页 PPT · 6 个实验</span></div>
+          <h2>Android 原生与 Jetpack Compose 实战</h2>
+          <p>Android 五层架构与四大组件、Activity 生命周期、Kotlin 空安全与协程防 ANR、Compose 声明式重组与 Modifier 顺序、LazyColumn 回收、危险权限与 Keystore 安全。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="大前端课程_第二篇_Android原生与Compose实战/slides/index.html" target="_blank">📽️ 打开第 2 篇 PPT</a>
+          <a class="btn" href="大前端课程_第二篇_Android原生与Compose实战/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 03 · 第三篇</span><span class="pages-tag">22 页 PPT · 6 个实验</span></div>
+          <h2>iOS 原生与 SwiftUI 实战</h2>
+          <p>iOS 沙盒目录与 ARC 自动引用计数防泄漏、Swift 值类型与 Concurrency 结构并发、SwiftUI 状态流（@State/@Binding/@Observable）、Keychain 与 FaceID 核身、签名与上架合规。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="大前端课程_第三篇_iOS原生与SwiftUI实战/slides/index.html" target="_blank">📽️ 打开第 3 篇 PPT</a>
+          <a class="btn" href="大前端课程_第三篇_iOS原生与SwiftUI实战/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 04 · 第四篇</span><span class="pages-tag">23 页 PPT · 6 个实验</span></div>
+          <h2>React Native 新架构与跨端实战</h2>
+          <p>原生控件映射与 C++ Yoga 布局规范、异步 Bridge 到 JSI + Fabric + TurboModules + Hermes 架构升级、移动端栈导航与 UI 线程动画、Expo 生态与 OTA 热更合规边界。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="大前端课程_第四篇_ReactNative跨端实战/slides/index.html" target="_blank">📽️ 打开第 4 篇 PPT</a>
+          <a class="btn" href="大前端课程_第四篇_ReactNative跨端实战/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 05 · 第五篇</span><span class="pages-tag">22 页 PPT · 6 个实验</span></div>
+          <h2>Flutter 自绘引擎与 Dart 实战</h2>
+          <p>Impeller/Skia 自绘引擎双端一致机制、Dart JIT 热重载与 AOT 原生机器码、盒约束与防溢出、Widget/Element/RenderObject 三棵树复用原理及 Platform Channel 硬件桥接。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="大前端课程_第五篇_Flutter自绘引擎与Dart实战/slides/index.html" target="_blank">📽️ 打开第 5 篇 PPT</a>
+          <a class="btn" href="大前端课程_第五篇_Flutter自绘引擎与Dart实战/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card full-span">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 06 · 第六篇（全终端协同架构与选型实战）</span><span class="pages-tag">22 页 PPT · 6 个实验与全终端协同系统</span></div>
+          <h2>桌面跨端与多端架构实战（Electron / Tauri · 四端对照 · 选型与全端联调）</h2>
+          <p>Electron 双进程隔离与 Tauri + Rust 轻量桌面收银端、SwiftUI / Compose / RN / Flutter 四端同题对照与六维选型评估、Deep Link 统一路由、手机端扫码下单支付与桌面收银打印核销协同实战。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="大前端课程_第六篇_桌面跨端与多端架构实战/slides/index.html" target="_blank">📽️ 打开第 6 篇 PPT</a>
+          <a class="btn" href="大前端课程_第六篇_桌面跨端与多端架构实战/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+          <a class="btn" href="大前端课程_第六篇_桌面跨端与多端架构实战/examples/05_StarMall全终端协同实战系统_手机App扫码下单与桌面收银核销联动.html" target="_blank">🚀 直接启动全终端协同实战系统</a>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

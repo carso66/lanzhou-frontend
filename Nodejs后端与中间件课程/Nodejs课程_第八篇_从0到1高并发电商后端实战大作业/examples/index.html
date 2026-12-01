@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第八篇高并发电商后端大作业实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1220px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--ink-soft); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn-primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .btn-amber { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .btn-amber:hover { background: #8e4c10; border-color: #8e4c10; color: #ffffff; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #8e4c10; background: var(--gold-soft); border: 1px solid rgba(164,91,22,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 29px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 82ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card.capstone { border: 2px solid var(--accent); background: linear-gradient(155deg, #ffffff 65%, #eff7f5 100%); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: #1f5c50; }
+    .ppt-ref { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #8e4c10; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 19px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: #1f5c50; justify-content: center; }
+    .btn-outline:hover { background: var(--accent-soft); border-color: #1f5c50; color: #1f5c50; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第八篇后端大作业实验大厅 <small>NestJS + MySQL + Redis + MongoDB + RabbitMQ</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第八篇 PPT 课件（30 页）</a>
+        <a class="btn btn-amber" href="06_StarMall后端全栈架构交互式总控制台_含四库实时透视与验收清单.html">🚀 启动全栈总控制台</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 08 CAPSTONE · 四库建模 · 双端鉴权 · 缓存同步 · 并发锁单 · 竞态互斥</div>
+      <h1>StarMall 高并发电商双端后端：5 个专项架构设计台与 1 套全栈总控系统</h1>
+      <p>围绕星选优品 StarMall（C 端买家 + B 端商家，金额统一整数分 <code>priceCent</code>），逐模块实操四库一队列职责拓扑、双端 REST 与 DTO 拦截、商品改价删缓存与热榜同步、高并发锁库防超卖、支付回调与死信关单竞态 CAS 互斥，并在 06 号全栈总控制台中完成实时四库透视与 10 项验收。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 四库一队列拓扑</b>MySQL/Redis/Mongo/RMQ</div>
+        <div class="pipe-step"><b>② 双端 REST 与 DTO</b>五层切面与 IDOR 防护</div>
+        <div class="pipe-step"><b>③ 改价删缓存热榜</b>Cache-Aside 与防穿透</div>
+        <div class="pipe-step"><b>④ 秒杀事务与幂等</b>条件扣库存与防重放</div>
+        <div class="pipe-step"><b>⑤ 竞态互斥与总控</b>14m59s CAS 互斥与验收</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P12</span></div>
+          <span class="module-pill">四库建模：ER 与 Key 规范</span>
+          <h2>多数据库拓扑与 Key/表契约速查台</h2>
+          <p>按业务场景联动高亮四库一队列拓扑，核查 MySQL 5 表联合索引、Redis 5 类 Key TTL、MongoDB 文档与 RabbitMQ 死信结构。</p>
+          <div class="watch-box"><strong>观察要点：</strong>强一致交易表、高速缓存锁与异构审计文档在多存储架构中的准确落位。</div>
+        </div>
+        <a class="btn btn-outline" href="01_多数据库与中间件职责拓扑及Key_表契约速查台.html">打开设计台 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P17</span></div>
+          <span class="module-pill">API 联调：五层切面与 DTO</span>
+          <h2>NestJS 双端 REST 与 DTO 模拟请求器</h2>
+          <p>切换 Guest / Buyer / VIP / Merchant 四种令牌，测试双端接口、DTO 白名单脏字段过滤、403 越权拦截与 IDOR 归属校验。</p>
+          <div class="watch-box"><strong>观察要点：</strong>Middleware → Guard → Interceptor → ValidationPipe → Filter 的实时执行链路。</div>
+        </div>
+        <a class="btn btn-outline" href="02_NestJS双端REST接口与DTO模拟联调请求器.html">打开设计台 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P18</span></div>
+          <span class="module-pill">缓存同步：Cache-Aside 与热榜</span>
+          <h2>商品改价上下架与 Redis 缓存时序沙盒</h2>
+          <p>实操先写库再删缓存与先删后写并发脏读对比，联动 ZSet 热榜更新、MongoDB 审计流以及空值防穿透、互斥锁防击穿。</p>
+          <div class="watch-box"><strong>观察要点：</strong>商品软下架后同步执行 DEL 详情缓存与 ZREM 热榜移除，保障上下游一致。</div>
+        </div>
+        <a class="btn btn-outline" href="03_商品改价上下架MySQL与Redis缓存同步时序沙盒.html">打开设计台 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P22</span></div>
+          <span class="module-pill">并发交易：条件锁与幂等</span>
+          <h2>高并发秒杀事务锁与幂等防重压测台</h2>
+          <p>配置库存与 50 并发请求，对比无锁超卖与 MySQL 条件更新加 Redis 分布式锁，并测试同 Idempotency-Key 连点重放返回。</p>
+          <div class="watch-box"><strong>观察要点：</strong>事务内 <code>WHERE stock &gt;= qty</code> 守住零超卖底线，幂等键防单用户重复建单。</div>
+        </div>
+        <a class="btn btn-outline" href="04_高并发秒杀下单事务锁与幂等防重压测模拟器.html">打开设计台 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P24</span></div>
+          <span class="module-pill">状态机与竞态：CAS 互斥</span>
+          <h2>订单 5 状态机与支付死信竞态推演台</h2>
+          <p>推演 5 状态合法流转与非法拦截，并在毫秒级别对撞「14m59s 支付回调」与「15m 死信关单」，观察 CAS 互斥与退款补偿。</p>
+          <div class="watch-box"><strong>观察要点：</strong>数据库前置状态锁 <code>WHERE status='PENDING_PAYMENT'</code> 如何防止既收款又退库。</div>
+        </div>
+        <a class="btn btn-outline" href="05_订单五状态机与支付回调竞态死信关单互斥推演台.html">打开设计台 05 →</a>
+      </article>
+
+      <article class="card capstone">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:#2d7d6e;color:#fff">SYSTEM 06</span><span class="ppt-ref">对应 PPT P30</span></div>
+          <span class="module-pill">全栈总控：四库实时透视</span>
+          <h2>StarMall 后端全栈交互式总控制台</h2>
+          <p>集 C/B 双端 API 操作、并发秒杀压测、核心源码对照与「MySQL + Redis + MongoDB + RabbitMQ」四库实时透视于一体，含 10 项自动亮灯验收。</p>
+          <div class="watch-box"><strong>观察要点：</strong>每次发品、改价、下单、支付竞态与发货后，右侧四库一队列视图同步跳变。</div>
+        </div>
+        <a class="btn btn-primary" href="06_StarMall后端全栈架构交互式总控制台_含四库实时透视与验收清单.html">启动全栈总控制台 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：移动端页面栈导航与 UI 线程动画沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; color: var(--ink); }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .stack-item { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; }
+    .stack-item.top { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+    .track { position: relative; height: 42px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin: 10px 0; overflow: hidden; }
+    .puck { position: absolute; top: 5px; left: 6px; width: 54px; height: 30px; border-radius: 8px; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    pre.code { margin: 12px 0 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· 页面栈导航与 UI 线程动画沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_RN架构演进模拟器_异步JSON_Bridge排队vs_JSI_C++同步直调.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/14">返回 PPT 第 14 页</a>
+      <a class="nav-btn" href="04_OTA热更新边界判定器_纯JS补丁下发vs原生改动重审决策演练.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Stack 压栈保活验证 &amp; Reanimated Worklet UI 线程满帧沙盒</h1>
+    <p class="sub">左侧模拟移动页面栈压入与返回；右侧开启「JS 线程繁忙负载」后，观测普通 JS 动画与 UI 线程 Worklet 的流畅度对比。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">📚 1. Native Stack 页面栈压栈保活</h3>
+        <div>
+          <button class="btn" onclick="scrollHome(320)">① 首页下滚至 320px</button>
+          <button class="btn on-g" onclick="pushPage('ProductDetail · 降噪耳机')">② 压入详情页</button>
+          <button class="btn on-g" onclick="pushPage('OrderConfirm · 提交订单')">③ 压入结算页</button>
+          <button class="btn" onclick="popPage()">← Pop 返回上一页</button>
+        </div>
+        <div id="stackList" style="margin-top:8px"></div>
+        <div id="stackNote" style="margin-top:10px;padding:10px;border-radius:8px;background:var(--accent-soft);font-size:13px;color:var(--accent);font-weight:700"></div>
+        <pre class="code">// Native Stack 保留历史屏在内存中，不销毁列表滚动位置
+&lt;Stack&gt;
+  &lt;Stack.Screen name="(tabs)" options={{ headerShown: false }} /&gt;
+  &lt;Stack.Screen name="product/[spuId]" /&gt;
+  &lt;Stack.Screen name="order/confirm" /&gt;
+&lt;/Stack&gt;</pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🎞️ 2. JS 线程卡顿下的动画帧率对比</h3>
+        <div>
+          <button id="busyBtn" class="btn on-r" onclick="toggleBusy()">🔥 模拟 JS 线程卡顿（解析 5000 条商品 JSON）：已开启</button>
+        </div>
+        <div style="margin-top:12px;font-size:13.5px;font-weight:700">🐢 普通 JS 驱动动画（受 JS 线程阻塞影响）：<span id="jsFpsLabel">12 FPS</span></div>
+        <div class="track"><div id="jsPuck" class="puck" style="background:var(--red)">JS</div></div>
+
+        <div style="margin-top:12px;font-size:13.5px;font-weight:700">⚡ Reanimated Worklet（独立 UI 线程）：<span id="uiFpsLabel">60 FPS</span></div>
+        <div class="track"><div id="uiPuck" class="puck" style="background:var(--accent)">UI</div></div>
+
+        <pre class="code">// 'worklet' 标记将拖拽计算迁移至原生 UI 线程
+const pan = Gesture.Pan().onUpdate((e) =&gt; {
+  'worklet';
+  translateX.value = e.translationX; // 不经过 JS 主循环
+});</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const navStack = [{ name: 'MainTabs (首页货架)', scrollY: 0 }];
+    let jsBusy = true;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function scrollHome(y) {
+      navStack[0].scrollY = y;
+      renderStack('首页已在内存记录滚动位置 Y = ' + y + 'px');
+    }
+
+    function pushPage(name) {
+      if (navStack.length >= 4) return;
+      navStack.push({ name, scrollY: 0 });
+      renderStack('已压入 ' + name + '；底层页面依然保活在页面栈中。');
+    }
+
+    function popPage() {
+      if (navStack.length <= 1) {
+        renderStack('已在根页面 MainTabs，无法继续 Pop。');
+        return;
+      }
+      const popped = navStack.pop();
+      const top = navStack[navStack.length - 1];
+      renderStack('Pop 移除 ' + popped.name + '，回到 ' + top.name + '（滚动位置保留 ' + top.scrollY + 'px）！');
+    }
+
+    function renderStack(msg) {
+      const rev = navStack.slice().reverse();
+      document.getElementById('stackList').innerHTML = rev.map((pg, idx) => {
+        const isTop = idx === 0;
+        const badge = isTop ? '栈顶活跃' : '栈中保活 · Y=' + pg.scrollY + 'px';
+        return `<div class="stack-item ${isTop ? 'top' : ''}"><span>${esc(pg.name)}</span><span>${esc(badge)}</span></div>`;
+      }).join('');
+      document.getElementById('stackNote').textContent = msg;
+    }
+
+    function toggleBusy() {
+      jsBusy = !jsBusy;
+      const b = document.getElementById('busyBtn');
+      b.className = jsBusy ? 'btn on-r' : 'btn on-g';
+      b.textContent = jsBusy ? '🔥 模拟 JS 线程卡顿（解析 5000 条商品 JSON）：已开启' : '🟢 JS 线程空闲（轻负载）：点击开启卡顿测试';
+      document.getElementById('jsFpsLabel').textContent = jsBusy ? '12 FPS（明显跳帧卡顿）' : '60 FPS';
+    }
+
+    let t = 0;
+    let lastJsStep = 0;
+    let jsX = 6;
+    function tick(now) {
+      t += 0.04;
+      const maxX = 410;
+      const uiX = 6 + ((Math.sin(t) + 1) / 2) * maxX;
+      document.getElementById('uiPuck').style.transform = `translateX(${uiX.toFixed(1)}px)`;
+
+      const interval = jsBusy ? 180 : 16;
+      if (now - lastJsStep >= interval) {
+        lastJsStep = now;
+        jsX = 6 + ((Math.sin(t) + 1) / 2) * maxX;
+        document.getElementById('jsPuck').style.transform = `translateX(${jsX.toFixed(1)}px)`;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    window.scrollHome = scrollHome;
+    window.pushPage = pushPage;
+    window.popPage = popPage;
+    window.toggleBusy = toggleBusy;
+    renderStack('先点「① 首页下滚」，再压入详情页后 Pop 返回查看保活效果。');
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

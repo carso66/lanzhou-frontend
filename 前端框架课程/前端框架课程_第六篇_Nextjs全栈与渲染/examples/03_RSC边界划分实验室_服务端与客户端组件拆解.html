@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：RSC 边界划分实验室（服务端与客户端组件拆解）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .btn { padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); cursor: pointer; font-weight: 800; font-size: 13.5px; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .block { padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px; border: 1.5px solid; }
+    .blk-server { background: var(--accent-soft); border-color: var(--accent); }
+    .blk-client { background: var(--gold-soft); border-color: var(--gold); }
+    .blk-bad { background: var(--red-soft); border-color: var(--red); }
+    .bar-bg { height: 22px; background: var(--surface); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0; }
+    .bar-fill { height: 100%; transition: width 0.35s; display: flex; align-items: center; padding-left: 10px; color: #fff; font-size: 12px; font-weight: 800; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· RSC 边界划分与下沉实验室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_AppRouter目录映射模拟器_文件夹自动生成商城路由.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/15">返回 PPT 第 15 页</a>
+      <a class="nav-btn" href="04_全栈下单与ISR缓存模拟器_改价秒级再生演示.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1><code>'use client'</code> 放最外层 vs 边界下沉到按钮叶节点</h1>
+    <p class="sub">星选商品详情页包含「商品参数富文本解析库（180KB）」「直连数据库查价」「可点击加购按钮（12KB）」，切换写法观察差异！</p>
+
+    <div class="ctrl">
+      <button id="mBad" class="btn on-r">❌ 错误：整页顶部加 'use client'</button>
+      <button id="mGood" class="btn">✅ 推荐：边界下沉，仅按钮标 'use client'</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 12px">🧱 页面组件所属运行环境透视</h3>
+        <div id="compView"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">📊 发往用户浏览器的额外 JS 体积 &amp; 安全性体检</h3>
+        <div style="font-size:14px;margin-top:8px">需要下载到手机端运行的 JS 体积：<strong id="jsSize"></strong></div>
+        <div class="bar-bg"><div id="jsBar" class="bar-fill"></div></div>
+        <div id="secReport" style="padding:12px;border-radius:10px;margin-top:14px;font-size:13.5px;font-weight:700"></div>
+        <div style="margin-top:12px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink-soft)">📄 推荐写法：外层保留服务端 RSC，仅按钮叶节点下沉客户端</div>
+          <pre style="margin:0;background:#282219;color:#f4f1e8;padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">// 1. app/item/[id]/page.tsx（默认 RSC：服务端直连库，大依赖不发前端）
+export default async function ItemPage({ params }) {
+  const sku = await db.sku.findUnique({ where: { id: params.id } });
+  return &lt;article&gt;&lt;SkuSpecTable sku={sku} /&gt;&lt;AddToCartBtn id={sku.id} /&gt;&lt;/article&gt;;
+}
+// 2. components/AddToCartBtn.tsx（仅将交互按钮拆成 'use client'）
+'use client';
+export function AddToCartBtn({ id }) {
+  return &lt;button onClick={() =&gt; addCart(id)}&gt;加入购物车&lt;/button&gt;;
+}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setMode(m) {
+      const bad = m === 'bad';
+      document.getElementById('mBad').className = 'btn' + (bad ? ' on-r' : '');
+      document.getElementById('mGood').className = 'btn' + (!bad ? ' on-g' : '');
+
+      document.getElementById('compView').innerHTML = bad ? `
+        <div class="block blk-bad"><strong>ItemDetailPage.tsx ('use client')</strong>：连坐导致底下全变客户端！</div>
+        <div class="block blk-bad" style="margin-left:16px">① Markdown 参数渲染大库（180KB 被迫打进前端包！）</div>
+        <div class="block blk-bad" style="margin-left:16px">② ❌ 无法直接写 async await db.sku（必须退回多写个 API 接口）</div>
+        <div class="block blk-client" style="margin-left:16px">③ AddToCartBtn（12KB · 真正需要点击的地方）</div>
+      ` : `
+        <div class="block blk-server"><strong>ItemDetailPage.tsx (默认 RSC 服务端)</strong>：直连数据库、0 JS 下发！</div>
+        <div class="block blk-server" style="margin-left:16px">① Markdown 参数渲染大库（留在服务器跑，浏览器 0KB 下载！）</div>
+        <div class="block blk-server" style="margin-left:16px">② ✅ 直接 await db.sku.findUnique()，数据库密码完全安全</div>
+        <div class="block blk-client" style="margin-left:16px">③ AddToCartBtn ('use client' · 12KB · 边界精准下沉到叶节点)</div>
+      `;
+
+      document.getElementById('jsSize').textContent = bad ? '192 KB（臃肿且失去直连数据库能力）' : '12 KB（瘦身 94%！）';
+      const bar = document.getElementById('jsBar');
+      bar.style.width = bad ? '92%' : '12%';
+      bar.style.background = bad ? 'var(--red)' : 'var(--accent)';
+      bar.textContent = bad ? '192 KB' : '12 KB';
+
+      const sr = document.getElementById('secReport');
+      sr.style.background = bad ? 'var(--red-soft)' : 'var(--accent-soft)';
+      sr.style.color = bad ? 'var(--red)' : 'var(--accent)';
+      sr.textContent = bad
+        ? '🚨 问题：因为外层加了 use client，导致只读的图文详情和 180KB 解析库全被迫发给用户手机执行！'
+        : '✅ 完美分工：图文在服务器生成后直接发成品 HTML，手机只需下载 12KB 让加购按钮通电点击！';
+    }
+
+    document.getElementById('mBad').addEventListener('click', () => setMode('bad'));
+    document.getElementById('mGood').addEventListener('click', () => setMode('good'));
+    setMode('bad');
+  </script>
+</body>
+</html>

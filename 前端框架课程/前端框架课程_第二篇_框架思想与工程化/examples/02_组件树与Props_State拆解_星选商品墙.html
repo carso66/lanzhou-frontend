@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验 02 · 组件树与 Props / State 拆解：星选商品墙</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+      background: #fbfaf6;
+      color: #2a2418;
+      min-height: 100vh;
+    }
+    .lab-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(60, 45, 20, 0.12);
+      flex-wrap: wrap;
+    }
+    .lab-nav a {
+      color: #2d7d6e;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 7px;
+      background: #eff7f5;
+    }
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 24px 24px 48px; }
+    .layout { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 22px; align-items: start; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    .panel {
+      background: #ffffff;
+      border: 1px solid rgba(60, 45, 20, 0.14);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(60, 45, 20, 0.05);
+    }
+    .parent-ctrl {
+      background: #eff7f5;
+      border: 1.5px solid #2d7d6e;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(60, 45, 20, 0.22);
+      background: #ffffff;
+      color: #2a2418;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.active, .btn.active:hover { background: #2d7d6e; color: #ffffff; border-color: #2d7d6e; }
+    .sku-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 720px) { .sku-grid { grid-template-columns: 1fr; } }
+    .sku-card {
+      background: #fbfaf6;
+      border: 1px solid rgba(60, 45, 20, 0.16);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tag-props { font-size: 12px; font-weight: 800; color: #2d7d6e; background: #eff7f5; padding: 3px 8px; border-radius: 5px; display: inline-block; }
+    .tag-state { font-size: 12px; font-weight: 800; color: #b76818; background: #fff8ed; padding: 3px 8px; border-radius: 5px; display: inline-block; }
+    .price-now { font-size: 22px; font-weight: 800; color: #2d7d6e; }
+    .price-old { font-size: 13px; color: #8a7f68; text-decoration: line-through; margin-left: 6px; }
+    .spec-box {
+      font-size: 12.5px;
+      color: #5a5140;
+      background: #ffffff;
+      border: 1px dashed #d88a3a;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .json-pre {
+      background: #282219;
+      color: #f4f1e8;
+      padding: 14px;
+      border-radius: 10px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.58;
+      white-space: pre-wrap;
+      margin: 10px 0 0;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div style="display:flex;align-items:center;gap:12px">
+      <strong style="font-size:15px">🧱 实验 02 · 组件树与 Props / State 拆解：星选商品墙</strong>
+      <span style="font-size:12.5px;color:#8a7f68">对应 PPT P05–P06</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="01_原始状态与派生数据_电商算价实验室.html">← 上一实验</a>
+      <a href="index.html">🏠 实验大厅</a>
+      <a href="../slides/index.html#/6">📽️ 回到 PPT P06</a>
+      <a href="03_状态提升演示_登录态与搜索加购联动.html">下一实验：状态提升 →</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <div class="layout">
+      <section class="panel">
+        <div class="parent-ctrl">
+          <div>
+            <strong style="font-size:15px">👨 父组件 &lt;MallPage /&gt; 下发 Props 控制台：</strong>
+            <div style="font-size:13px;color:#5a5140">改一下这里，3 张子组件卡片会同时收到新的 Props</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="p-vip" class="btn" type="button">👑 传入 isVip: false（原价）</button>
+            <button id="p-currency" class="btn" type="button">💱 货币单位：¥ 人民币</button>
+          </div>
+        </div>
+
+        <div class="sku-grid" id="sku-grid"></div>
+      </section>
+
+      <aside class="panel">
+        <h3 style="margin:0 0 8px 0;color:#2d7d6e;font-size:17px">🔍 实时数据权限监视器</h3>
+        <p style="font-size:13px;color:#5a5140;margin:0">注意观察：父组件改 Props 会影响所有卡片的标价；但在单张卡片里点“❤️ 收藏”或“展开参数”，只改那张卡片自己的私有 State，绝不影响另外两张！</p>
+        <pre id="inspector-pre" class="json-pre"></pre>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    // 父组件统一传入给子组件的只读 Props 数据
+    const parentProps = {
+      isVip: true,
+      currency: '¥'
+    };
+
+    const skuCatalog = [
+      { id: 'ear', icon: '🎧', title: '降噪蓝牙耳机 Pro', basePrice: 799, spec: '主动降噪 48dB · 续航 36 小时 · 蓝牙 5.4' },
+      { id: 'kbd', icon: '⌨️', title: '客制化机械键盘', basePrice: 399, spec: '热插拔茶轴 · 三模无线 · PBT 双色键帽' },
+      { id: 'watch', icon: '⌚', title: '智能运动手表 S3', basePrice: 1299, spec: 'AMOLED 屏 · 14 天续航 · 5ATM 防水' }
+    ];
+
+    // 每张卡片各自独立保管的私有内部 State
+    const cardLocalStates = {
+      ear: { liked: false, expanded: false },
+      kbd: { liked: true, expanded: false },
+      watch: { liked: false, expanded: true }
+    };
+
+    function formatPrice(base) {
+      const val = parentProps.isVip ? Math.round(base * 0.9) : base;
+      if (parentProps.currency === '$') return '$' + Math.round(val / 7);
+      return '¥' + val;
+    }
+
+    function render() {
+      const vipBtn = document.getElementById('p-vip');
+      vipBtn.classList.toggle('active', parentProps.isVip);
+      vipBtn.textContent = parentProps.isVip ? '👑 传入 isVip: true（9折）' : '👑 传入 isVip: false（原价）';
+
+      const curBtn = document.getElementById('p-currency');
+      curBtn.textContent = parentProps.currency === '¥' ? '💱 货币单位：¥ 人民币' : '💱 货币单位：$ 美元';
+
+      const grid = document.getElementById('sku-grid');
+      grid.innerHTML = skuCatalog.map(item => {
+        const st = cardLocalStates[item.id];
+        return `
+          <article class="sku-card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:28px">${item.icon}</span>
+              <span class="tag-props">&lt;SkuCard /&gt;</span>
+            </div>
+            <div>
+              <span class="tag-props">Props 传入</span>
+              <h4 style="margin:6px 0 4px;font-size:16px">${item.title}</h4>
+              <div>
+                <span class="price-now">${formatPrice(item.basePrice)}</span>
+                ${parentProps.isVip ? `<span class="price-old">${parentProps.currency === '$' ? '$' + Math.round(item.basePrice / 7) : '¥' + item.basePrice}</span>` : ''}
+              </div>
+            </div>
+            <div style="border-top:1px dashed rgba(60,45,20,0.16);padding-top:10px">
+              <span class="tag-state">卡片内部 State</span>
+              <div style="display:flex;gap:6px;margin-top:8px">
+                <button class="btn ${st.liked ? 'active' : ''}" data-act="like" data-id="${item.id}" type="button">
+                  ${st.liked ? '❤️ 已收藏' : '🤍 收藏'}
+                </button>
+                <button class="btn" data-act="expand" data-id="${item.id}" type="button">
+                  ${st.expanded ? '▲ 收起参数' : '▼ 展开参数'}
+                </button>
+              </div>
+              ${st.expanded ? `<div class="spec-box" style="margin-top:8px">${item.spec}</div>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('button[data-act]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.id;
+          const act = btn.dataset.act;
+          if (act === 'like') cardLocalStates[id].liked = !cardLocalStates[id].liked;
+          if (act === 'expand') cardLocalStates[id].expanded = !cardLocalStates[id].expanded;
+          render();
+        });
+      });
+
+      document.getElementById('inspector-pre').textContent = JSON.stringify({
+        '1_父组件下发的Props(只读)': parentProps,
+        '2_三张卡片各自的State(互不干扰)': cardLocalStates
+      }, null, 2);
+    }
+
+    document.getElementById('p-vip').addEventListener('click', () => {
+      parentProps.isVip = !parentProps.isVip;
+      render();
+    });
+
+    document.getElementById('p-currency').addEventListener('click', () => {
+      parentProps.currency = parentProps.currency === '¥' ? '$' : '¥';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

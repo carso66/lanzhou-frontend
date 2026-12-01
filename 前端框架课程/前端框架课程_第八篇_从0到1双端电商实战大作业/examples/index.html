@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第八篇从 0 到 1 双端电商大作业实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(216,138,58,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 78ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #9c5b17; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第八篇大作业实验大厅 <small>从 0 到 1 双端电商系统详细设计与参考实现</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第八篇 PPT 课件（32 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 08 CAPSTONE · 需求拆解 · 架构契约 · 双端实战交付</div>
+      <h1>围绕「StarMall 从 0 到 1 电商毕业大作业」的 6 个专项设计台与完整参考系统</h1>
+      <p>逐模块拆解双视角权限、5 表数据模型与 REST 契约、三级路由守卫、多规格 SKU 发布与购物车失效校验、5 状态订单机以及含 10 项自动验收清单的双端全流程参考系统。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① PRD 与权限矩阵</b>访客/买家/管理员边界</div>
+        <div class="pipe-step"><b>② ER 模型与契约</b>5 表字段与 API 请求测试</div>
+        <div class="pipe-step"><b>③ RBAC 守卫</b>redirect 回跳与 403 拦截</div>
+        <div class="pipe-step"><b>④ 多规格发品与加购</b>上下架同步与防超卖</div>
+        <div class="pipe-step"><b>⑤ 订单状态机</b>锁库存、发货与取消回滚</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P07</span></div>
+          <span class="module-pill">需求规划：PRD 与权限</span>
+          <h2>双端交互原型与权限矩阵沙盒</h2>
+          <p>切换访客、普通买家、VIP 买家与管理员 4 种身份，即时观察页面路由开放状态与跨端操作能力差异。</p>
+          <div class="watch-box"><strong>观察要点：</strong>同一份电商系统在 C 端与 B 端的菜单、操作和数据隔离边界。</div>
+        </div>
+        <a class="btn btn-outline" href="01_需求规格与双端交互原型沙盒_PRD功能与角色权限矩阵.html">打开实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P18</span></div>
+          <span class="module-pill">数据与接口：5 表与 REST</span>
+          <h2>5 表 ER 模型与 REST 接口调试台</h2>
+          <p>查阅 User、Address、Product、SKU、Order 完整字段规范，并携带不同角色 Token 模拟发送双端接口请求。</p>
+          <div class="watch-box"><strong>观察要点：</strong>金额使用整数分存储防精度误差，订单子表必须固化价格标题快照。</div>
+        </div>
+        <a class="btn btn-outline" href="02_数据模型与接口契约调试台_5表ER与REST模拟请求器.html">打开实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P20</span></div>
+          <span class="module-pill">身份与守卫：RBAC</span>
+          <h2>双角色鉴权与三级路由守卫演练</h2>
+          <p>输入不同路由路径测试 GuestOnly、RequireAuth 与 RequireAdmin 守卫，体验 redirect 登录后回跳与 403 越权拦截。</p>
+          <div class="watch-box"><strong>观察要点：</strong>前端路由守卫管页面体验，后端/服务层二次验角色才是真防线。</div>
+        </div>
+        <a class="btn btn-outline" href="03_双角色RBAC鉴权与路由守卫演练_Token拦截与越权防护.html">打开实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P23</span></div>
+          <span class="module-pill">商品引擎：SKU 与购物车</span>
+          <h2>多规格发品与购物车校验台</h2>
+          <p>管理员动态增加多规格 SKU 或切换下架状态，右侧买家即刻体验售罄禁用、已下架购物车失效拦截与分步算价。</p>
+          <div class="watch-box"><strong>观察要点：</strong>已生成订单的商品禁止物理删除，只能置为 off_shelf 软下架。</div>
+        </div>
+        <a class="btn btn-outline" href="04_多规格商品发布与购物车校验台_上下架同步与防超卖.html">打开实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P26</span></div>
+          <span class="module-pill">交易事务：状态机</span>
+          <h2>订单 5 状态流转与库存回滚台</h2>
+          <p>逐阶段推演待支付、待发货、已发货、已完成与已取消 5 种状态跃迁，实测未发货取消退库存与非法跃迁拦截。</p>
+          <div class="watch-box"><strong>观察要点：</strong>任何状态操作都要检验前置状态与操作人身份（买家 vs 管理员）。</div>
+        </div>
+        <a class="btn btn-outline" href="05_订单状态机与库存事务模拟器_并发防超卖与取消回滚.html">打开实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent);background:var(--accent-soft)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06 · 旗舰参考系统</span><span class="ppt-ref">对应 PPT P32</span></div>
+          <span class="module-pill">0–1 完整交付参考实现</span>
+          <h2>StarMall 双端全流程系统（含验收自检清单）</h2>
+          <p>完整跑通注册/登录、地址簿、多规格发品上下架、加购算价、下单支付、后台发货、收货/取消回滚与 10 项自动验收打卡。</p>
+          <div class="watch-box" style="background:#fff"><strong>推荐用法：</strong>参照左侧验收清单逐一操作点亮 10 个绿灯，作为大作业交付对照标准。</div>
+        </div>
+        <a class="btn btn-primary" href="06_StarMall双端全流程完整参考系统_含验收自检清单.html">启动旗舰全流程参考系统 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

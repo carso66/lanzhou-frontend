@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：iOS 证书签名链与 FaceID 支付模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14.5px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 3px 4px 3px 0; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .row-lbl { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 10px 0 4px; }
+    .diag-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border-left: 4px solid var(--accent); }
+    .diag-box.err { background: var(--red-soft); color: var(--red); border-left-color: var(--red); }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· 证书签名链与 FaceID 支付模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_SwiftUI布局与状态流实验室_Modifier顺序与State_Binding联动.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/16">返回 PPT 第 16 页</a>
+      <a class="nav-btn" href="05_SwiftUI对比Compose双原生同题工作台_StarMall详情页实现对照.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Provisioning Profile 签名信任链核验 &amp; <code>Keychain + FaceID</code> 支付核身流</h1>
+    <p class="sub">左边排查证书、Bundle ID 与测试机 UDID 匹配关系；右边演练 Keychain 令牌读取与生物核身支付。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">1. iOS 描述文件（.mobileprovision）校验台</h3>
+        <div class="row-lbl">打包类型与证书配对：</div>
+        <div id="certBtns"></div>
+        <div class="row-lbl">工程 Bundle ID 校验：</div>
+        <div id="bundleBtns"></div>
+        <div class="row-lbl">目标 iPhone 测试机 UDID 状态：</div>
+        <div id="udidBtns"></div>
+        <div id="signResult" class="diag-box"></div>
+        <pre id="signCode" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">2. Keychain 凭证存储 &amp; FaceID 支付核身流</h3>
+        <div class="row-lbl">支付令牌存储位置：</div>
+        <div id="storeBtns"></div>
+        <div class="row-lbl">Info.plist NSFaceIDUsageDescription 配置：</div>
+        <div id="plistBtns"></div>
+        <div class="row-lbl">模拟用户支付核身动作：</div>
+        <div id="faceBtns"></div>
+        <div id="payResult" class="diag-box"></div>
+        <pre id="faceCode" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      cert: 'dev',
+      bundleOk: true,
+      udidOk: true,
+      storage: 'keychain',
+      hasPlist: true,
+      faceOutcome: 'pass'
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function setCert(v) { state.cert = v; render(); }
+    function setBundle(v) { state.bundleOk = v; render(); }
+    function setUdid(v) { state.udidOk = v; render(); }
+    function setStorage(v) { state.storage = v; render(); }
+    function setPlist(v) { state.hasPlist = v; render(); }
+    function setFace(v) { state.faceOutcome = v; render(); }
+
+    function render() {
+      document.getElementById('certBtns').innerHTML = [
+        `<button class="btn ${state.cert === 'dev' ? 'on-g' : ''}" onclick="setCert('dev')">`,
+        '🛠️ Development 证书 + 开发 Profile</button>',
+        `<button class="btn ${state.cert === 'dist' ? 'on-g' : ''}" onclick="setCert('dist')">`,
+        '🚀 Distribution 证书 + 上架 Profile</button>'
+      ].join('');
+
+      document.getElementById('bundleBtns').innerHTML = [
+        `<button class="btn ${state.bundleOk ? 'on-g' : ''}" onclick="setBundle(true)">`,
+        '✅ 一致 (com.starmall.ios)</button>',
+        `<button class="btn ${!state.bundleOk ? 'on-r' : ''}" onclick="setBundle(false)">`,
+        '❌ 不匹配 (com.starmall.dev)</button>'
+      ].join('');
+
+      document.getElementById('udidBtns').innerHTML = [
+        `<button class="btn ${state.udidOk ? 'on-g' : ''}" onclick="setUdid(true)">`,
+        '✅ 已登记至 Profile 设备列表</button>',
+        `<button class="btn ${!state.udidOk ? 'on-r' : ''}" onclick="setUdid(false)">`,
+        '❌ 未录入的新 iPhone UDID</button>'
+      ].join('');
+
+      const signEl = document.getElementById('signResult');
+      if (!state.bundleOk) {
+        signEl.className = 'diag-box err';
+        signEl.textContent = '🚨 安装失败：Xcode 工程 Bundle ID 与描述文件 App ID 不一致，拒绝打包签名！';
+      } else if (state.cert === 'dev' && !state.udidOk) {
+        signEl.className = 'diag-box err';
+        signEl.textContent = '🚨 真机拦截：当前设备 UDID 未包含在 Development Profile 中，无法装入测试机！';
+      } else if (state.cert === 'dist') {
+        signEl.className = 'diag-box';
+        signEl.textContent = '✅ Distribution 归档通过：已生成合规 .ipa，可上传 TestFlight 或 App Store 审核（不可直接连线断点调试）。';
+      } else {
+        signEl.className = 'diag-box';
+        signEl.textContent = '✅ Development 签名通过：证书私钥、App ID 与真机 UDID 全部对齐，可直连 Xcode 断点调试！';
+      }
+
+      document.getElementById('signCode').textContent = [
+        '# Provisioning Profile 核心校验字段摘要',
+        'AppIDName       : "StarMall iOS Client"',
+        'ApplicationId   : "TEAM8848.' + (state.bundleOk ? 'com.starmall.ios' : 'com.starmall.dev') + '"',
+        'ProvisionType   : "' + (state.cert === 'dev' ? 'Development (需匹配 UDID)' : 'AppStore Distribution') + '"',
+        'DeviceUDIDMatch : ' + (state.cert === 'dist' ? 'N/A (商店签名不限测试机)' : String(state.udidOk))
+      ].join('\n');
+
+      document.getElementById('storeBtns').innerHTML = [
+        `<button class="btn ${state.storage === 'keychain' ? 'on-g' : ''}" onclick="setStorage('keychain')">`,
+        '🔐 Keychain 安全隔区存储</button>',
+        `<button class="btn ${state.storage === 'defaults' ? 'on-r' : ''}" onclick="setStorage('defaults')">`,
+        '⚠️ UserDefaults 明文 plist</button>'
+      ].join('');
+
+      document.getElementById('plistBtns').innerHTML = [
+        `<button class="btn ${state.hasPlist ? 'on-g' : ''}" onclick="setPlist(true)">`,
+        '✅ 已声明用途说明</button>',
+        `<button class="btn ${!state.hasPlist ? 'on-r' : ''}" onclick="setPlist(false)">`,
+        '❌ 漏写权限键</button>'
+      ].join('');
+
+      document.getElementById('faceBtns').innerHTML = [
+        `<button class="btn ${state.faceOutcome === 'pass' ? 'on-g' : ''}" onclick="setFace('pass')">`,
+        '😊 FaceID 核身通过</button>',
+        `<button class="btn ${state.faceOutcome === 'fallback' ? 'on-g' : ''}" onclick="setFace('fallback')">`,
+        '🔢 面容失败→锁屏密码回退</button>',
+        `<button class="btn ${state.faceOutcome === 'fail' ? 'on-r' : ''}" onclick="setFace('fail')">`,
+        '✖ 用户取消核验</button>'
+      ].join('');
+
+      const payEl = document.getElementById('payResult');
+      if (!state.hasPlist) {
+        payEl.className = 'diag-box err';
+        payEl.textContent = '💥 真机 TCC 闪退：调用 FaceID 时未在 Info.plist 配置 NSFaceIDUsageDescription，系统直接终止进程！';
+      } else if (state.storage === 'defaults') {
+        payEl.className = 'diag-box err';
+        payEl.textContent = '🚨 安全隐患：支付令牌被明文写入 UserDefaults plist，备份导出即可直接窃取会话凭证！';
+      } else if (state.faceOutcome === 'fail') {
+        payEl.className = 'diag-box err';
+        payEl.textContent = '⛔ 核身已取消：LAContext 返回 LAError.userCancel，阻止解锁 Keychain 支付令牌。';
+      } else if (state.faceOutcome === 'fallback') {
+        payEl.className = 'diag-box';
+        payEl.textContent = '✅ 密码兜底通过：.deviceOwnerAuthentication 允许回退锁屏密码，安全放行 StarMall 订单支付！';
+      } else {
+        payEl.className = 'diag-box';
+        payEl.textContent = '✅ FaceID 核身通过：成功从硬件加密 Keychain 解锁支付签名令牌并完成扣款！';
+      }
+
+      document.getElementById('faceCode').textContent = [
+        'let context = LAContext()',
+        'let ok = try await context.evaluatePolicy(',
+        '  .deviceOwnerAuthentication, // 支持 FaceID 失败后回退锁屏密码',
+        '  localizedReason: "请验证面容以确认 StarMall 订单支付"',
+        ')',
+        'if ok { let token = KeychainHelper.read(key: "pay_session_token") }'
+      ].join('\n');
+    }
+
+    window.setCert = setCert;
+    window.setBundle = setBundle;
+    window.setUdid = setUdid;
+    window.setStorage = setStorage;
+    window.setPlist = setPlist;
+    window.setFace = setFace;
+    render();
+  </script>
+</body>
+</html>

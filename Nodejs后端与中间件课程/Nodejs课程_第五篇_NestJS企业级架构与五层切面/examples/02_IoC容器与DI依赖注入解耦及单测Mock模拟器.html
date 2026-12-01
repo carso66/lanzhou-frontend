@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：IoC 容器与 DI 依赖注入解耦及单测 Mock 模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: var(--red-soft); border-color: rgba(143,53,32,0.4); color: var(--red); }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1.05fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .dep-box { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .node { padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .node.ok { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .node.err { border-left: 4px solid var(--red); background: var(--red-soft); color: var(--red); }
+    .badge { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); white-space: nowrap; }
+    .log-box { margin-top: 14px; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; }
+    pre.code { margin: 12px 0 0; padding: 15px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .metric .num { font-size: 17px; font-weight: 800; color: var(--accent); }
+    .metric .lbl { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· IoC 容器与 DI 单测 Mock 模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_Express_Koa_NestJS同题商品模块工程结构对比台.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/12">返回 PPT 第 12 页</a>
+      <a class="nav-btn" href="03_NestJS请求五层切面执行顺序与异常中断追踪器.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>IoC 依赖解析与无库单测模拟：为什么构造函数注入让单元测试只需 12ms？</h1>
+    <p class="sub">切换紧耦合写法与 NestJS DI 注入，开关 ProductsModule 的 exports 导出权限并运行隔离单元测试。</p>
+
+    <div class="ctrl-bar">
+      <button id="modeCoupled" class="btn">1. 传统硬编码 import prisma</button>
+      <button id="modeDI" class="btn active">2. NestJS IoC 构造函数注入</button>
+      <button id="toggleExport" class="btn">exports: [ProductsService] ✅</button>
+      <button id="toggleEnv" class="btn amber">环境：CI 单元测试 (useValue Mock)</button>
+      <button id="runTestBtn" class="btn active">▶ 运行 OrdersService.placeOrder 测试</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 6px">🧩 IoC 容器拓扑解析与运行状态</h3>
+        <p id="statusDesc" style="margin:0;font-size:13.5px;color:var(--ink-soft)"></p>
+        <div id="depGraph" class="dep-box"></div>
+        <div id="metrics" class="metrics"></div>
+        <div id="logBox" class="log-box"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 对应容器装配与单元测试代码</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">观察 Test.createTestingModule 如何不修改业务源码就完成 Prisma 与 Redis 替换。</p>
+        <pre id="codeView" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      mode: 'di',
+      exported: true,
+      testEnv: true
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function runSimulation() {
+      const expBtn = document.getElementById('toggleExport');
+      const envBtn = document.getElementById('toggleEnv');
+      document.getElementById('modeCoupled').className = 'btn' + (state.mode === 'coupled' ? ' active' : '');
+      document.getElementById('modeDI').className = 'btn' + (state.mode === 'di' ? ' active' : '');
+      expBtn.style.display = state.mode === 'di' ? 'inline-block' : 'none';
+      envBtn.style.display = state.mode === 'di' ? 'inline-block' : 'none';
+
+      expBtn.className = 'btn' + (state.exported ? '' : ' danger');
+      expBtn.textContent = state.exported
+        ? 'exports: [ProductsService] ✅ 已导出'
+        : 'exports: [] ❌ 忘记导出';
+      envBtn.textContent = state.testEnv
+        ? '环境：CI 单元测试 (useValue Mock)'
+        : '环境：生产容器 (真实 MySQL + Redis)';
+
+      const nodes = [];
+      let logs = [];
+      let ms = '12 ms';
+      let dbNeed = '无需数据库';
+      let testRes = 'PASS';
+
+      if (state.mode === 'coupled') {
+        document.getElementById('statusDesc').textContent =
+          '紧耦合模式：OrdersService 顶部直接 import 全局 prisma 实例，测试强依赖真实网络与库表。';
+        nodes.push(['OrdersService', '直接 import ../db/prisma', 'err']);
+        nodes.push(['PrismaClient (TCP 3306)', '未连接本地 MySQL -> ECONNREFUSED', 'err']);
+        logs = [
+          '[TestRunner] 启动 OrdersService.spec.ts ...',
+          '[Import] 加载 ../infra/prisma.ts -> 尝试连接 127.0.0.1:3306',
+          '[FAIL] PrismaClientInitializationError: Can\'t reach database server',
+          '[结论] 未解耦外部 IO，无数据库时 CI 测试直接失败。'
+        ];
+        ms = '2140 ms';
+        dbNeed = '强依赖 MySQL';
+        testRes = 'FAIL';
+      } else if (!state.exported) {
+        document.getElementById('statusDesc').textContent = '模块边界校验失败：OrdersModule 导入了 ProductsModule，但对方未将 ProductsService 写入 exports。';
+        nodes.push(['ProductsModule', 'providers: [ProductsService]（默认私有）', 'err']);
+        nodes.push(['OrdersModule', 'imports: [ProductsModule] -> 无法解析依赖', 'err']);
+        logs = [
+          '[Nest] Starting Nest application...',
+          '[ExceptionHandler] UnknownDependenciesException:',
+          'Nest can\'t resolve dependencies of OrdersService (?).',
+          '请确认 ProductsModule 的 exports 数组已包含 ProductsService。'
+        ];
+        ms = '0 ms';
+        dbNeed = '启动阶段拦截';
+        testRes = 'BOOT ERR';
+      } else {
+        document.getElementById('statusDesc').textContent = state.testEnv
+          ? '单测 Mock 模式：TestingModule 通过 useValue 注入内存桩对象，精准验证下单扣库存逻辑。'
+          : '生产模式：IoC 容器按拓扑顺序先初始化 Prisma 与 Redis 连接，再装配单例注入业务服务。';
+        const dbLabel = state.testEnv ? 'useValue: mockPrisma (内存桩)' : 'useClass: PrismaService (真实连接池)';
+        const rdLabel = state.testEnv ? 'useValue: mockRedis (内存 Map)' : 'useFactory: RedisClient (真实连接)';
+        nodes.push(['PrismaModule (@Global)', dbLabel, 'ok']);
+        nodes.push(['ProductsModule (exports)', 'ProductsService 单例导出就绪', 'ok']);
+        nodes.push(['OrdersModule (imports)', 'OrdersService 自动装配全部构造参数', 'ok']);
+        if (state.testEnv) {
+          logs = [
+            '[TestingModule] 编译隔离容器，注入 mockPrisma & mockRedis',
+            '[Invoke] ordersService.placeOrder(1001, { skuId: "S1", qty: 2 })',
+            '[Assert] mockPrisma.product.updateMany 被精确调用 1 次',
+            '[PASS] 1 passed (12 ms) —— 全程零真实数据库 IO。'
+          ];
+          ms = '12 ms';
+          dbNeed = '零外部 IO';
+          testRes = 'PASS';
+        } else {
+          logs = [
+            '[InstanceLoader] PrismaModule dependencies initialized (+18ms)',
+            '[InstanceLoader] RedisModule dependencies initialized (+11ms)',
+            '[InstanceLoader] ProductsModule & OrdersModule initialized',
+            '[NestApplication] StarMall 容器启动成功，所有单例缓存就绪。'
+          ];
+          ms = '48 ms';
+          dbNeed = '已建池预热';
+          testRes = 'READY';
+        }
+      }
+
+      document.getElementById('depGraph').innerHTML = nodes.map(([t, s, c]) => {
+        const badge = c === 'ok' ? '已就绪' : '异常阻断';
+        return [
+          `<div class="node ${c}">`,
+          `<div><strong>${esc(t)}</strong><div style="font-size:12.5px">${esc(s)}</div></div>`,
+          `<span class="badge">${badge}</span></div>`
+        ].join('');
+      }).join('');
+
+      document.getElementById('metrics').innerHTML = [
+        [testRes, '执行结果'],
+        [ms, '容器/测试耗时'],
+        [dbNeed, '基础设施要求']
+      ].map(([n, l]) => `<div class="metric"><div class="num">${esc(n)}</div><div class="lbl">${esc(l)}</div></div>`).join('');
+
+      document.getElementById('logBox').textContent = logs.join('\n');
+      document.getElementById('codeView').textContent = buildCode();
+    }
+
+    function buildCode() {
+      if (state.mode === 'coupled') {
+        return [
+          "// ❌ 反模式：模块顶部直接强耦合全局数据库实例",
+          "import { prisma } from '../infra/prisma';",
+          "",
+          "export class OrdersService {",
+          "  async placeOrder(skuId: string, qty: number) {",
+          "    // 单测无法拦截此处写死的 prisma 实例",
+          "    return prisma.order.create({ data: { skuId, qty } });",
+          "  }",
+          "}"
+        ].join('\n');
+      }
+      if (!state.exported) {
+        return [
+          "// ❌ 缺少 exports 导致跨模块注入失败",
+          "@Module({",
+          "  providers: [ProductsService],",
+          "  exports: [], // 未导出，OrdersModule 不可见",
+          "})",
+          "export class ProductsModule {}"
+        ].join('\n');
+      }
+      if (state.testEnv) {
+        return [
+          "// ✅ DI + useValue 实现无数据库单元测试",
+          "const mockPrisma = { product: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) } };",
+          "const mod = await Test.createTestingModule({",
+          "  providers: [",
+          "    OrdersService,",
+          "    { provide: PrismaService, useValue: mockPrisma },",
+          "    { provide: ProductsService, useValue: { checkStock: jest.fn() } },",
+          "  ],",
+          "}).compile();",
+          "const svc = mod.get(OrdersService);"
+        ].join('\n');
+      }
+      return [
+        "// ✅ 生产模块标准边界与构造函数注入",
+        "@Module({",
+        "  providers: [ProductsService],",
+        "  exports: [ProductsService],",
+        "})",
+        "export class ProductsModule {}",
+        "",
+        "@Injectable()",
+        "export class OrdersService {",
+        "  constructor(",
+        "    private readonly prisma: PrismaService,",
+        "    private readonly products: ProductsService,",
+        "  ) {}",
+        "}"
+      ].join('\n');
+    }
+
+    document.getElementById('modeCoupled').onclick = () => { state.mode = 'coupled'; runSimulation(); };
+    document.getElementById('modeDI').onclick = () => { state.mode = 'di'; runSimulation(); };
+    document.getElementById('toggleExport').onclick = () => { state.exported = !state.exported; runSimulation(); };
+    document.getElementById('toggleEnv').onclick = () => { state.testEnv = !state.testEnv; runSimulation(); };
+    document.getElementById('runTestBtn').onclick = runSimulation;
+    runSimulation();
+  </script>
+</body>
+</html>

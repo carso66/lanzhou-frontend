@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第七篇可观测运维、Docker 编排与架构选型实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(164,91,22,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 78ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: #1f5c50; }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #8e4c10; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: #1f5c50; justify-content: center; background: var(--card); }
+    .btn.btn-outline:hover, .btn-outline:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第七篇实验大厅 <small>可观测运维、Docker 编排与架构选型</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第七篇 PPT 课件（24 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 07 LABS · 链路日志、生产安全、优雅停机、Compose 编排与技术选型</div>
+      <h1>围绕「星选优品 StarMall」的生产运维与架构决策 6 个互动实验</h1>
+      <p>在浏览器本地模拟并发请求的 AsyncLocalStorage traceId 溯源、演练 SIGTERM 优雅停机排空在途事务、验证 Docker Compose 多容器健康检查与网络隔离、排查 8 项安全脱敏缺陷，并使用架构决策器生成组合选型方案。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 链路排障</b>AsyncLocalStorage traceId</div>
+        <div class="pipe-step"><b>② 安全体检</b>@Exclude() 与 8 项核查</div>
+        <div class="pipe-step"><b>③ 平滑发版</b>SIGTERM 排空连接</div>
+        <div class="pipe-step"><b>④ 容器编排</b>service_healthy 拓扑</div>
+        <div class="pipe-step"><b>⑤ 架构选型</b>框架与多库组合矩阵</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P05</span></div>
+          <span class="module-pill">可观测性：AsyncLocalStorage</span>
+          <h2>全链路 traceId 日志追踪模拟器</h2>
+          <p>并发发起多笔下单与支付回调请求，观察交错日志输出并按 <code>traceId</code> 瞬间过滤定位 SQL 或缓存报错。</p>
+          <div class="watch-box"><strong>观察要点：</strong>不修改 Service 方法参数，跨越多个 <code>await</code> 自动保持上下文隔离。</div>
+        </div>
+        <a class="btn btn-outline" href="01_AsyncLocalStorage全链路traceId日志追踪排障模拟器.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P14</span></div>
+          <span class="module-pill">高可用发版：优雅停机</span>
+          <h2>暴力强杀 vs SIGTERM 排空对比台</h2>
+          <p>在持续下单流量下触发滚动更新，实时对比 <code>kill -9</code> 半截丢单与 <code>SIGTERM</code> 四步排空连接释放顺序。</p>
+          <div class="watch-box"><strong>观察要点：</strong>先将 <code>/ready</code> 置为 503 摘流，等在途事务结束后再关闭 Prisma 与 Redis。</div>
+        </div>
+        <a class="btn btn-outline" href="02_暴力强杀丢单坏账vs_SIGTERM优雅停机排空连接对比台.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P18</span></div>
+          <span class="module-pill">容器编排：Docker Compose</span>
+          <h2>多容器拓扑与 healthcheck 沙盒</h2>
+          <p>演练 Nginx、NestJS 与四库一队列的拉起时序，验证 <code>service_healthy</code> 依赖与容器内误填 <code>localhost</code> 报错。</p>
+          <div class="watch-box"><strong>观察要点：</strong>同网桥容器通信必须填写服务名 DNS，且数据库仅暴露给内网。</div>
+        </div>
+        <a class="btn btn-outline" href="03_DockerCompose多容器网络拓扑与healthcheck编排沙盒.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P10</span></div>
+          <span class="module-pill">生产防线：脱敏与安全</span>
+          <h2>敏感字段脱敏与 8 项安全体检室</h2>
+          <p>逐项开关 Helmet 安全头、CORS 白名单、限流器、堆栈隐藏与 <code>@Exclude()</code>，实时核查响应头与脱敏报文。</p>
+          <div class="watch-box"><strong>观察要点：</strong>前端 Network 面板严禁出现 <code>passwordHash</code>、<code>secret</code> 与源码路径堆栈。</div>
+        </div>
+        <a class="btn btn-outline" href="04_敏感字段脱敏与后端8项安全漏洞体检室.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P22</span></div>
+          <span class="module-pill">架构设计：全景矩阵</span>
+          <h2>框架与数据库中间件选型决策器</h2>
+          <p>根据业务并发量级、事务要求、团队语言与项目周期，推荐 Express/Koa/Fastify/NestJS 与存储队列组合。</p>
+          <div class="watch-box"><strong>观察要点：</strong>强事务账本归 MySQL/PG，缓存与锁归 Redis，跨语言解耦归 RabbitMQ。</div>
+        </div>
+        <a class="btn btn-outline" href="05_Nodejs框架与数据库中间件组合选型决策器.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:#2d7d6e;color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P24</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第七篇随堂 10 题自测</h2>
+          <p>覆盖环境强校验、Pino/AsyncLocalStorage、安全脱敏、SIGTERM 停机、Docker 编排与选型矩阵的 10 道单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>支持逐题即时判分与解析，可一键跳回对应实验或 PPT 页复习。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第七篇随堂闯关自测_容器运维与架构选型10题.html">开始本篇 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：Dart 空安全与 JIT / AOT 双编译模式模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-a { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.on-a:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    pre.code { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .box { border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; background: var(--bg); margin-top: 12px; }
+    .status { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
+    .phone { border: 2px solid var(--ink); border-radius: 18px; padding: 14px; background: #fff; margin-top: 12px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .metric { background: var(--surface); border-radius: 8px; padding: 8px 10px; text-align: center; font-size: 12.5px; }
+    .metric b { display: block; font-size: 16px; color: var(--accent); }
+    input[type="text"] { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 13.5px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· Dart 空安全与 JIT / AOT 双编译模拟</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/5">返回 PPT 第 05 页</a>
+      <a class="nav-btn" href="02_Flutter盒约束与黄黑条溢出排错台_Constraints向下传递与Expanded修复.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Dart 3 健全空安全检查 &amp; JIT 热重载 vs AOT 原生编译模拟</h1>
+    <p class="sub">左侧测试 Dart 3 编译期空安全校验与可空安全解包；右侧对比开发期 JIT 带状态热重载与发布期 AOT 原生性能差异。</p>
+
+    <div class="grid2">
+      <section class="panel">
+        <h3 style="margin:0 0 8px">🛡️ 1. Sound Null Safety 空安全编译器检查</h3>
+        <div id="nsBtns"></div>
+        <pre id="nsCode" class="code"></pre>
+        <div id="nsResult" class="status"></div>
+      </section>
+
+      <section class="panel">
+        <h3 style="margin:0 0 8px">⚡ 2. JIT 热重载保状态 vs AOT 原生机器码</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">
+          <button id="modeJit" class="btn on-a">🔧 开发期 JIT (Stateful Hot Reload)</button>
+          <button id="modeAot" class="btn">🚀 发布期 AOT (ARM64 机器码)</button>
+        </div>
+        <div class="phone" id="phoneFrame">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong id="skuTitle">StarMall 降噪耳机 Pro</strong>
+            <span id="themeBadge" class="badge" style="background:var(--accent-soft);color:var(--accent)">¥899.00</span>
+          </div>
+          <div style="margin-top:8px;font-size:13px;color:var(--ink-soft)">
+            已选购买数量：<strong id="qtyVal">2</strong> 件
+            <button id="incQty" class="btn" style="padding:3px 10px;margin-left:8px">+1 件</button>
+          </div>
+          <label style="display:block;font-size:12.5px;color:var(--ink-soft);margin-top:8px">
+            收货备注（模拟交互状态）：
+            <input id="noteInput" type="text" value="放门卫代收，周六送达" />
+          </label>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+            <button id="hotReloadBtn" class="btn on-g">🔥 改徽章配色并触发热重载</button>
+            <button id="coldRestartBtn" class="btn">🔄 模拟冷重启 / 重编安装</button>
+          </div>
+        </div>
+        <div class="metric-row" id="metrics"></div>
+        <pre id="compileCode" class="code"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const NS_CASES = [
+      {
+        id: 'err',
+        label: '❌ 强行给非空 String 赋 null',
+        ok: false,
+        code: [
+          'class ProductSku {',
+          '  final String title;',
+          '  final String? promoTag;',
+          '  const ProductSku(this.title, this.promoTag);',
+          '}',
+          'final bad = ProductSku(null, "新品"); // 报错！'
+        ].join('\n'),
+        msg: '编译拦截：The argument type "Null" cannot be assigned to parameter type "String".'
+      },
+      {
+        id: 'unsafe',
+        label: '⚠️ 直接访问可空字段属性',
+        ok: false,
+        code: [
+          'String? promoTag = sku.promoTag;',
+          '// 未判空直接调用 .length 触发编译错误：',
+          'print(promoTag.length);'
+        ].join('\n'),
+        msg: '编译拦截：The property "length" cannot be unconditionally accessed because receiver can be "null".'
+      },
+      {
+        id: 'safe',
+        label: '✅ 使用 ?? 兜底与安全判空调用',
+        ok: true,
+        code: [
+          'final String label = sku.promoTag ?? "热卖推荐";',
+          'final int tagLen = sku.promoTag?.length ?? 0;',
+          'return Badge(text: label, count: tagLen);'
+        ].join('\n'),
+        msg: '编译通过：Sound Null Safety 保障运行期零空指针异常，AOT 还可省去多余判空指令。'
+      }
+    ];
+
+    let curNs = 'err';
+    function renderNs() {
+      const wrap = document.getElementById('nsBtns');
+      wrap.innerHTML = NS_CASES.map((c) => {
+        const cls = curNs === c.id ? (c.ok ? 'btn on-g' : 'btn on-r') : 'btn';
+        return `<button class="${cls}" onclick="pickNs('${esc(c.id)}')">${esc(c.label)}</button>`;
+      }).join('');
+      const item = NS_CASES.find((c) => c.id === curNs);
+      document.getElementById('nsCode').textContent = item.code;
+      const res = document.getElementById('nsResult');
+      res.style.background = item.ok ? 'var(--accent-soft)' : 'var(--red-soft)';
+      res.style.color = item.ok ? 'var(--accent)' : 'var(--red)';
+      res.textContent = item.msg;
+    }
+    window.pickNs = (id) => { curNs = id; renderNs(); };
+
+    let compileMode = 'jit';
+    let qty = 2;
+    let colorIdx = 0;
+    const BADGE_THEMES = [
+      { bg: '#eff7f5', fg: '#2d7d6e', name: '青玉绿' },
+      { bg: '#fff8ed', fg: '#b5671a', name: '琥珀金' },
+      { bg: '#fdf3f1', fg: '#b5472f', name: '朱砂红' }
+    ];
+
+    function renderCompile() {
+      document.getElementById('modeJit').className = 'btn' + (compileMode === 'jit' ? ' on-a' : '');
+      document.getElementById('modeAot').className = 'btn' + (compileMode === 'aot' ? ' on-g' : '');
+      const t = BADGE_THEMES[colorIdx];
+      const badge = document.getElementById('themeBadge');
+      badge.style.background = t.bg;
+      badge.style.color = t.fg;
+      document.getElementById('qtyVal').textContent = String(qty);
+
+      const hrBtn = document.getElementById('hotReloadBtn');
+      hrBtn.disabled = compileMode === 'aot';
+      hrBtn.style.opacity = compileMode === 'aot' ? '0.5' : '1';
+      hrBtn.textContent = compileMode === 'jit'
+        ? `🔥 切换配色（${t.name}）并热重载`
+        : '🚫 Release AOT 不支持热重载';
+
+      const m = document.getElementById('metrics');
+      if (compileMode === 'jit') {
+        m.innerHTML = [
+          '<div class="metric"><b>380 ms</b>增量热重载耗时</div>',
+          '<div class="metric"><b>保留</b>State 与输入框现场</div>',
+          '<div class="metric"><b>JIT VM</b>带断言调试模式</div>'
+        ].join('');
+        document.getElementById('compileCode').textContent = [
+          '// flutter run (Debug JIT 模式)',
+          `badgeColor = ThemePalette.${t.name};`,
+          '// 注入新代码至 Dart VM，State 对象 _qty & _noteCtrl 保持原值！'
+        ].join('\n');
+      } else {
+        m.innerHTML = [
+          '<div class="metric"><b>140 ms</b>冷启动进入首帧</div>',
+          '<div class="metric"><b>ARM64</b>原生机器码直出</div>',
+          '<div class="metric"><b>Tree-Shake</b>裁剪调试虚拟机</div>'
+        ].join('');
+        document.getElementById('compileCode').textContent = [
+          '// flutter build apk --release (AOT 模式)',
+          '// 全部 Dart 源码提前编译为本机原生指令，无运行时 JIT 解析耗时',
+          '// 改代码需重新打包安装（冷启动重新初始化 State）'
+        ].join('\n');
+      }
+    }
+
+    document.getElementById('modeJit').addEventListener('click', () => {
+      compileMode = 'jit';
+      renderCompile();
+    });
+    document.getElementById('modeAot').addEventListener('click', () => {
+      compileMode = 'aot';
+      renderCompile();
+    });
+    document.getElementById('incQty').addEventListener('click', () => {
+      qty += 1;
+      renderCompile();
+    });
+    document.getElementById('hotReloadBtn').addEventListener('click', () => {
+      if (compileMode !== 'jit') return;
+      colorIdx = (colorIdx + 1) % BADGE_THEMES.length;
+      renderCompile();
+    });
+    document.getElementById('coldRestartBtn').addEventListener('click', () => {
+      qty = 1;
+      colorIdx = 0;
+      document.getElementById('noteInput').value = '';
+      renderCompile();
+    });
+
+    renderNs();
+    renderCompile();
+  </script>
+</body>
+</html>

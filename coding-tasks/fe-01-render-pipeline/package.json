@@ -1,0 +1,10 @@
+{
+  "name": "starmall-fe-01-render-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 前端第一篇配套动手任务：浏览器渲染流水线、强制同步布局与事件循环",
+  "scripts": {
+    "test": "node --test"
+  }
+}

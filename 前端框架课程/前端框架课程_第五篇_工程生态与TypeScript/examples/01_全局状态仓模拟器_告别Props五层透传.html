@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：全局状态仓模拟器（告别 Props 五层透传）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 18px; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink); }
+    .btn-green { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .tier { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; background: var(--bg); transition: all 0.25s; display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; }
+    .tier.hit { border-color: var(--red); background: var(--red-soft); }
+    .tier.store-hit { border-color: var(--accent); background: var(--accent-soft); }
+    .cnt { font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--border); }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· 全局状态仓模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/6">返回 PPT 第 06 页</a>
+      <a class="nav-btn" href="02_原子样式与主题换肤_StarMall商品卡皮肤实验室.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>对比：Props 五层透传重绘牵连 vs Store 直连精准订阅</h1>
+    <p class="sub">反复点击切换「VIP 会员状态」或「加购耳机」，观察左边 3 个中间外壳组件的无辜重绘次数，与右边 Store 精准直连的差别！</p>
+
+    <div class="ctrl-bar">
+      <button id="toggleVipBtn" class="btn btn-green">👑 切换全局 isVip（当前：普通）</button>
+      <button id="addBtn" class="btn btn-green">🛒 cartCount + 1（当前：1）</button>
+      <button id="resetBtn" class="btn" style="margin-left:auto">重置计数</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel" style="border-top:5px solid var(--red)">
+        <h3 style="margin:0 0 12px;color:var(--red)">❌ 传统方式：从 App 层层往下传 Props</h3>
+        <div id="p-app" class="tier"><span>1. &lt;App /&gt;（顶层数据源）</span><span class="cnt">重绘 <b id="pr-0">1</b> 次</span></div>
+        <div id="p-l1" class="tier" style="margin-left:14px"><span>2. &lt;MainLayout /&gt;（透传中间层外壳）</span><span class="cnt">重绘 <b id="pr-1">1</b> 次</span></div>
+        <div id="p-l2" class="tier" style="margin-left:28px"><span>3. &lt;CategoryPage /&gt;（透传中间层页面）</span><span class="cnt">重绘 <b id="pr-2">1</b> 次</span></div>
+        <div id="p-l3" class="tier" style="margin-left:42px"><span>4. &lt;SkuList /&gt;（透传中间层列表）</span><span class="cnt">重绘 <b id="pr-3">1</b> 次</span></div>
+        <div id="p-vip" class="tier" style="margin-left:56px"><span>5a. &lt;VipPriceBtn /&gt;（真正消费 isVip）</span><span class="cnt">重绘 <b id="pr-4">1</b> 次</span></div>
+        <div id="p-cart" class="tier" style="margin-left:56px"><span>5b. &lt;NavBadge /&gt;（只消费 cartCount）</span><span class="cnt">重绘 <b id="pr-5">1</b> 次</span></div>
+      </div>
+
+      <div class="panel" style="border-top:5px solid var(--accent)">
+        <h3 style="margin:0 0 12px;color:var(--accent)">✅ 现代状态仓：Zustand / Pinia 按需直连订阅</h3>
+        <div style="padding:10px 14px;border-radius:10px;background:var(--gold-soft);border:1px dashed var(--gold);margin-bottom:10px;font-size:13px">
+          🏦 <strong>外部公共 Store 广播站：</strong> <code>{ isVip: <span id="stVip">false</span>, cartCount: <span id="stCart">1</span> }</code>
+        </div>
+        <div class="tier"><span>1. &lt;App /&gt;（不持有 Props，不用重传）</span><span class="cnt">重绘 <b>1</b> 次</span></div>
+        <div class="tier" style="margin-left:14px"><span>2. &lt;MainLayout /&gt;（零传递！）</span><span class="cnt">重绘 <b>1</b> 次</span></div>
+        <div class="tier" style="margin-left:28px"><span>3. &lt;CategoryPage /&gt;（零传递！）</span><span class="cnt">重绘 <b>1</b> 次</span></div>
+        <div class="tier" style="margin-left:42px"><span>4. &lt;SkuList /&gt;（零传递！）</span><span class="cnt">重绘 <b>1</b> 次</span></div>
+        <div id="s-vip" class="tier" style="margin-left:56px"><span>5a. &lt;VipPriceBtn /&gt;（仅订阅 s.isVip）</span><span class="cnt">重绘 <b id="sr-vip">1</b> 次</span></div>
+        <div id="s-cart" class="tier" style="margin-left:56px"><span>5b. &lt;NavBadge /&gt;（仅订阅 s.cartCount）</span><span class="cnt">重绘 <b id="sr-cart">1</b> 次</span></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--ink-soft)">📄 对应 Zustand (React) / Pinia (Vue) 全局按需订阅源码对照</div>
+      <pre style="margin:0;background:#282219;color:#f4f1e8;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">// 1. Zustand 定义公共仓与切片订阅（React）
+const useAppStore = create((set) =&gt; ({ isVip: false, cartCount: 1 }));
+const isVip = useAppStore((s) =&gt; s.isVip); // 仅订阅 isVip，cartCount 变时不重绘此组件
+
+// 2. Pinia Setup Store（Vue 3）
+export const useAppStore = defineStore('app', () =&gt; {
+  const isVip = ref(false), cartCount = ref(1);
+  return { isVip, cartCount };
+});</pre>
+    </div>
+  </div>
+
+  <script>
+    let isVip = false, cartCount = 1;
+    let pCounts = [1, 1, 1, 1, 1, 1];
+    let sVipCount = 1, sCartCount = 1;
+
+    function flash(ids, cls) {
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), 450);
+      });
+    }
+
+    function syncView() {
+      document.getElementById('toggleVipBtn').textContent = `👑 切换全局 isVip（当前：${isVip ? 'VIP' : '普通'}）`;
+      document.getElementById('addBtn').textContent = `🛒 cartCount + 1（当前：${cartCount}）`;
+      document.getElementById('stVip').textContent = isVip;
+      document.getElementById('stCart').textContent = cartCount;
+      pCounts.forEach((c, i) => { document.getElementById(`pr-${i}`).textContent = c; });
+      document.getElementById('sr-vip').textContent = sVipCount;
+      document.getElementById('sr-cart').textContent = sCartCount;
+    }
+
+    document.getElementById('toggleVipBtn').addEventListener('click', () => {
+      isVip = !isVip;
+      pCounts = pCounts.map(c => c + 1);
+      sVipCount += 1;
+      flash(['p-app','p-l1','p-l2','p-l3','p-vip','p-cart'], 'hit');
+      flash(['s-vip'], 'store-hit');
+      syncView();
+    });
+
+    document.getElementById('addBtn').addEventListener('click', () => {
+      cartCount += 1;
+      pCounts = pCounts.map(c => c + 1);
+      sCartCount += 1;
+      flash(['p-app','p-l1','p-l2','p-l3','p-vip','p-cart'], 'hit');
+      flash(['s-cart'], 'store-hit');
+      syncView();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      isVip = false; cartCount = 1;
+      pCounts = [1, 1, 1, 1, 1, 1];
+      sVipCount = 1; sCartCount = 1;
+      syncView();
+    });
+
+    syncView();
+  </script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：DTO 装饰器 class-validator 入参安检排雷室</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.danger { background: var(--red-soft); border-color: rgba(143,53,32,0.4); color: var(--red); }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    textarea { width: 100%; min-height: 150px; padding: 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.5; resize: vertical; }
+    .status-banner { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
+    .status-banner.ok { background: var(--accent-soft); border-left: 4px solid var(--accent); color: #1f5c50; }
+    .status-banner.bad { background: var(--red-soft); border-left: 4px solid var(--red); color: var(--red); }
+    .status-banner.warn { background: var(--gold-soft); border-left: 4px solid var(--gold); color: var(--gold); }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· DTO 装饰器入参安检排雷室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_NestJS请求五层切面执行顺序与异常中断追踪器.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="05_NestJS模块依赖图与Swagger契约实时预览沙盒.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>ValidationPipe 安检实验室：如何拦截伪造角色与非法字段？</h1>
+    <p class="sub">选择预设攻击/异常报文或直接编辑 JSON，切换 Pipe 安全选项观察 DTO 清洗结果。</p>
+
+    <div id="presetBar" class="ctrl-bar"></div>
+    <div class="ctrl-bar">
+      <button id="swWhitelist" class="btn active">whitelist: true ✅</button>
+      <button id="swForbid" class="btn">forbidNonWhitelisted: false</button>
+      <button id="swTransform" class="btn active">transform: true ✅</button>
+      <button id="runPipeBtn" class="btn active">▶ 执行安检校验</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">📥 客户端发来的原始 JSON 请求体</h3>
+        <textarea id="jsonInput"></textarea>
+        <div id="banner" class="status-banner ok"></div>
+        <h4 style="margin:14px 0 6px">📤 最终传入 Controller 的清洗后对象 / 错误报文</h4>
+        <pre id="outJson" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">📄 CreateOrderDto 校验规则与当前 Pipe 配置</h3>
+        <pre id="dtoCode" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      valid: {
+        label: '1. 正常下单 JSON',
+        payload: { skuId: 'SKU-2048', qty: 2, couponCode: 'VIP20' }
+      },
+      hijack: {
+        label: '2. 越权注入 role / priceCent',
+        payload: { skuId: 'SKU-2048', qty: 1, role: 'admin', priceCent: 1 }
+      },
+      strQty: {
+        label: '3. 字符串数量 "3" (测试 transform)',
+        payload: { skuId: 'SKU-2048', qty: '3' }
+      },
+      invalid: {
+        label: '4. 缺失 skuId 且 qty 为 0',
+        payload: { skuId: '', qty: 0, note: 'urgent' }
+      }
+    };
+
+    const opt = { whitelist: true, forbid: false, transform: true };
+    let curPreset = 'hijack';
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function runCheck() {
+      document.getElementById('presetBar').innerHTML = Object.entries(PRESETS).map(([k, v]) => {
+        const cls = 'btn' + (k === curPreset ? ' active' : '');
+        return `<button class="${cls}" onclick="pickPreset('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      document.getElementById('swWhitelist').className = 'btn' + (opt.whitelist ? ' active' : ' danger');
+      document.getElementById('swWhitelist').textContent = 'whitelist: ' + (opt.whitelist ? 'true ✅' : 'false ❌');
+      document.getElementById('swForbid').className = 'btn' + (opt.forbid ? ' active' : '');
+      document.getElementById('swForbid').textContent = 'forbidNonWhitelisted: ' + (opt.forbid ? 'true ✅' : 'false');
+      document.getElementById('swTransform').className = 'btn' + (opt.transform ? ' active' : ' danger');
+      document.getElementById('swTransform').textContent = 'transform: ' + (opt.transform ? 'true ✅' : 'false ❌');
+
+      let raw;
+      try {
+        raw = JSON.parse(document.getElementById('jsonInput').value);
+      } catch (e) {
+        setResult('bad', '400 Bad Request：请求体不是合法 JSON 格式', { statusCode: 400, message: e.message });
+        renderDtoCode();
+        return;
+      }
+
+      const allowed = ['skuId', 'qty', 'couponCode'];
+      const unknownKeys = Object.keys(raw).filter((k) => !allowed.includes(k));
+      const errors = [];
+
+      if (opt.whitelist && opt.forbid && unknownKeys.length > 0) {
+        unknownKeys.forEach((k) => errors.push(`property ${k} should not exist`));
+      }
+
+      let qtyVal = raw.qty;
+      if (opt.transform && typeof qtyVal === 'string' && /^\d+$/.test(qtyVal)) {
+        qtyVal = Number(qtyVal);
+      }
+
+      if (typeof raw.skuId !== 'string' || raw.skuId.trim() === '') {
+        errors.push('skuId 不能为空字符串 (@IsString + @IsNotEmpty)');
+      }
+      if (typeof qtyVal !== 'number' || !Number.isInteger(qtyVal)) {
+        errors.push('qty 必须为整数 (@IsInt) —— 当前为 ' + typeof qtyVal);
+      } else if (qtyVal < 1) {
+        errors.push('qty 购买数量至少为 1 (@Min(1))');
+      }
+
+      if (errors.length > 0) {
+        setResult('bad', '❌ Pipe 拦截成功：返回 400 Bad Request', {
+          statusCode: 400,
+          error: 'Bad Request',
+          message: errors
+        });
+      } else {
+        const sanitized = {};
+        Object.keys(raw).forEach((k) => {
+          if (opt.whitelist && !allowed.includes(k)) return;
+          sanitized[k] = k === 'qty' ? qtyVal : raw[k];
+        });
+        if (!opt.whitelist && unknownKeys.length > 0) {
+          setResult('warn', '⚠️ 安全告警：未开 whitelist，越权字段直接透传进 Controller！', sanitized);
+        } else {
+          const msg = unknownKeys.length > 0
+            ? `✅ 安检通过：已剥离未声明字段 [${unknownKeys.join(', ')}]`
+            : '✅ 安检通过：所有字段类型与约束均符合 CreateOrderDto';
+          setResult('ok', msg, sanitized);
+        }
+      }
+      renderDtoCode();
+    }
+
+    function setResult(cls, msg, obj) {
+      const b = document.getElementById('banner');
+      b.className = 'status-banner ' + cls;
+      b.textContent = msg;
+      document.getElementById('outJson').textContent = JSON.stringify(obj, null, 2);
+    }
+
+    function renderDtoCode() {
+      document.getElementById('dtoCode').textContent = [
+        "// 1. main.ts 全局管道当前生效配置",
+        "app.useGlobalPipes(new ValidationPipe({",
+        `  whitelist: ${opt.whitelist},`,
+        `  forbidNonWhitelisted: ${opt.forbid},`,
+        `  transform: ${opt.transform},`,
+        "}));",
+        "",
+        "// 2. dto/create-order.dto.ts",
+        "export class CreateOrderDto {",
+        "  @IsString()",
+        "  @IsNotEmpty()",
+        "  skuId: string;",
+        "",
+        "  @Type(() => Number)",
+        "  @IsInt()",
+        "  @Min(1)",
+        "  qty: number;",
+        "",
+        "  @IsOptional()",
+        "  @IsString()",
+        "  couponCode?: string;",
+        "}"
+      ].join('\n');
+    }
+
+    window.pickPreset = (k) => {
+      curPreset = k;
+      document.getElementById('jsonInput').value = JSON.stringify(PRESETS[k].payload, null, 2);
+      runCheck();
+    };
+    document.getElementById('swWhitelist').onclick = () => { opt.whitelist = !opt.whitelist; runCheck(); };
+    document.getElementById('swForbid').onclick = () => { opt.forbid = !opt.forbid; runCheck(); };
+    document.getElementById('swTransform').onclick = () => { opt.transform = !opt.transform; runCheck(); };
+    document.getElementById('runPipeBtn').onclick = runCheck;
+
+    document.getElementById('jsonInput').value = JSON.stringify(PRESETS[curPreset].payload, null, 2);
+    runCheck();
+  </script>
+</body>
+</html>

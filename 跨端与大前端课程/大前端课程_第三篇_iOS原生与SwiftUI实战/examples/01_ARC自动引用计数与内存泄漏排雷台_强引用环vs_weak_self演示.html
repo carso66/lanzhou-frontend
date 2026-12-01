@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：ARC 自动引用计数与内存泄漏排雷台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14.5px; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 6px 4px 0; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat strong { font-size: 20px; color: var(--ink); }
+    .heap-list { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--bg); min-height: 170px; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+    .heap-row { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .heap-row.leaked { border-left: 4px solid var(--red); background: var(--red-soft); }
+    .heap-row.freed { border-left: 4px solid var(--accent); background: var(--accent-soft); color: #1d574c; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge.red { background: #f8d8d2; color: #8c3420; }
+    .badge.green { background: #d6ede8; color: #195348; }
+    .badge.amber { background: #fae8cf; color: #8f5414; }
+    .graph-box { border: 1.5px dashed var(--border); border-radius: 12px; padding: 14px; background: var(--surface); margin-bottom: 12px; font-size: 13.5px; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· ARC 自动引用计数与内存泄漏排雷台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/6">返回 PPT 第 06 页</a>
+      <a class="nav-btn" href="02_Swift可选绑定与枚举状态建模沙盒_guard_let与关联值订单流.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>ARC 引用计数观测台：强引用环内存滞留 vs <code>[weak self]</code> 即时释放</h1>
+    <p class="sub">模拟买家反复打开并退出「StarMall 订单详情页」，观察 <code>OrderViewModel</code> 与请求闭包的引用计数（retainCount）变化。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px">1. 选择闭包捕获模式并操作页面栈</h3>
+        <div>
+          <button id="modeLeak" class="btn on-r">❌ 强捕获闭包（产生引用环）</button>
+          <button id="modeWeak" class="btn">✅ [weak self] 弱引用修复</button>
+        </div>
+        <div id="actionBtns" style="margin-top:8px"></div>
+
+        <div class="stats">
+          <div class="stat"><small>当前栈顶页面</small><strong id="statPage">首页</strong></div>
+          <div class="stat"><small>滞留泄漏实例数</small><strong id="statLeak" style="color:var(--red)">0 个</strong></div>
+          <div class="stat"><small>已触发 deinit 释放</small><strong id="statFreed" style="color:var(--accent)">0 个</strong></div>
+        </div>
+
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink-soft)">堆内存对象与 ARC 引用计数实时快照：</div>
+        <div id="heapList" class="heap-list"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">2. 对象引用拓扑与 Swift 源码对照</h3>
+        <div id="graphBox" class="graph-box"></div>
+        <pre id="swiftCode" class="code"></pre>
+        <div id="logMsg" style="margin-top:12px;padding:11px 13px;border-radius:10px;font-size:13.5px;font-weight:700;background:var(--surface)"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      mode: 'leak',
+      inDetail: false,
+      seq: 0,
+      instances: [],
+      lastLog: '点击「进入订单详情页」创建 OrderViewModel 并绑定支付回调闭包。'
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function pushDetail() {
+      if (state.inDetail) return;
+      state.seq += 1;
+      state.inDetail = true;
+      const isLeak = state.mode === 'leak';
+      const vm = {
+        id: state.seq,
+        mode: state.mode,
+        navHold: true,
+        closureHoldSelf: isLeak,
+        bound: false,
+        freed: false
+      };
+      state.instances.unshift(vm);
+      state.lastLog = '已入栈：创建 OrderViewModel#' + vm.id + '（页面栈强引用 +1，当前 count = 1）。';
+      render();
+    }
+
+    function bindClosure() {
+      const cur = state.instances.find((x) => !x.freed && x.navHold);
+      if (!cur) return;
+      if (cur.bound) {
+        state.lastLog = 'OrderViewModel#' + cur.id + ' 已绑定过支付回调闭包，无需重复绑定。';
+        render();
+        return;
+      }
+      cur.bound = true;
+      if (cur.closureHoldSelf) {
+        state.lastLog = '⚠️ 已绑定强捕获闭包：VM 持有闭包，闭包强捕获 self，VM count 升至 2！';
+      } else {
+        state.lastLog = '✅ 已绑定 [weak self] 闭包：弱引用不增加计数，VM count 仍保持为 1。';
+      }
+      render();
+    }
+
+    function popDetail() {
+      const cur = state.instances.find((x) => !x.freed && x.navHold);
+      if (!cur) return;
+      cur.navHold = false;
+      state.inDetail = false;
+      if (!cur.bound || !cur.closureHoldSelf) {
+        cur.freed = true;
+        state.lastLog = '✅ 退出详情页：页面栈释放引用，VM#' + cur.id + ' 计数归 0，立刻触发 deinit！';
+      } else {
+        state.lastLog = '🚨 退出详情页后 VM#' + cur.id + ' 计数仍为 1（被闭包死锁），deinit 无法触发！';
+      }
+      render();
+    }
+
+    function resetAll() {
+      state.inDetail = false;
+      state.seq = 0;
+      state.instances = [];
+      state.lastLog = '内存监控台已重置。尝试切换捕获模式并连续进出详情页 3 次做对比。';
+      render();
+    }
+
+    function render() {
+      document.getElementById('modeLeak').className = 'btn' + (state.mode === 'leak' ? ' on-r' : '');
+      document.getElementById('modeWeak').className = 'btn' + (state.mode === 'weak' ? ' on-g' : '');
+
+      const actBtns = [
+        { fn: 'pushDetail()', label: '1️⃣ 进入订单详情页 (push)', dis: state.inDetail },
+        { fn: 'bindClosure()', label: '2️⃣ 绑定支付结果闭包', dis: !state.inDetail },
+        { fn: 'popDetail()', label: '3️⃣ 退出返回首页 (pop)', dis: !state.inDetail },
+        { fn: 'resetAll()', label: '🧹 重置实验室', dis: false }
+      ];
+      document.getElementById('actionBtns').innerHTML = actBtns.map((b) => {
+        const d = b.dis ? 'disabled' : '';
+        return `<button class="btn" ${d} onclick="${b.fn}">${esc(b.label)}</button>`;
+      }).join('');
+
+      const leaked = state.instances.filter((x) => !x.freed && !x.navHold).length;
+      const freed = state.instances.filter((x) => x.freed).length;
+      document.getElementById('statPage').textContent = state.inDetail ? '订单详情页' : '商城首页';
+      document.getElementById('statLeak').textContent = leaked + ' 个';
+      document.getElementById('statFreed').textContent = freed + ' 个';
+
+      const heapEl = document.getElementById('heapList');
+      if (state.instances.length === 0) {
+        heapEl.innerHTML = '<div style="color:var(--muted);font-size:13px">暂无堆内存实例，请点击上方「1️⃣ 进入订单详情页」。</div>';
+      } else {
+        heapEl.innerHTML = state.instances.map((x) => {
+          const cnt = x.freed ? 0 : (x.navHold ? 1 : 0) + (x.bound && x.closureHoldSelf ? 1 : 0);
+          let cls = 'heap-row';
+          let tag = '<span class="badge amber">运行中 count=' + cnt + '</span>';
+          if (x.freed) {
+            cls += ' freed';
+            tag = '<span class="badge green">已 deinit 释放 (count=0)</span>';
+          } else if (!x.navHold) {
+            cls += ' leaked';
+            tag = '<span class="badge red">已离页但滞留泄漏 (count=' + cnt + ')</span>';
+          }
+          const modeLabel = x.mode === 'leak' ? '强捕获' : '[weak self]';
+          return `<div class="${cls}"><span><strong>OrderVM#${x.id}</strong> · ${esc(modeLabel)}</span>${tag}</div>`;
+        }).join('');
+      }
+
+      document.getElementById('graphBox').innerHTML = state.mode === 'leak'
+        ? [
+            '<strong>引用拓扑（强引用环路）：</strong><br>',
+            '<code>OrderDetailVC</code> ──strong──▶ <code>OrderViewModel</code>',
+            ' ──strong──▶ <code>onPaid 闭包</code><br>',
+            '<span style="color:var(--red);font-weight:700">',
+            '▲ 闭包内部直接写 self.refreshOrder()，形成反向 strong 强引用环！</span>'
+          ].join('')
+        : [
+            '<strong>引用拓扑（安全单向树）：</strong><br>',
+            '<code>OrderDetailVC</code> ──strong──▶ <code>OrderViewModel</code>',
+            ' ──strong──▶ <code>onPaid 闭包</code><br>',
+            '<span style="color:var(--accent);font-weight:700">',
+            '▲ 闭包使用 [weak self] 弱引用观察，不增加 retainCount，退出即破除环路！</span>'
+          ].join('');
+
+      document.getElementById('swiftCode').textContent = state.mode === 'leak'
+        ? [
+            'final class OrderViewModel {',
+            '  var onPaid: (() -> Void)?',
+            '  func bindPayment() {',
+            '    // ❌ 强引用环：self 持有 onPaid，闭包强持有 self',
+            '    onPaid = {',
+            '      self.refreshOrderStatus()',
+            '    }',
+            '  }',
+            '  deinit { print("OrderViewModel 已释放") } // 永远不会被调用！',
+            '}'
+          ].join('\n')
+        : [
+            'final class OrderViewModel {',
+            '  var onPaid: (() -> Void)?',
+            '  func bindPayment() {',
+            '    // ✅ 捕获列表声明 weak self，解除反向强引用',
+            '    onPaid = { [weak self] in',
+            '      guard let self else { return }',
+            '      self.refreshOrderStatus()',
+            '    }',
+            '  }',
+            '  deinit { print("OrderViewModel 已安全释放") } // 离页即触发',
+            '}'
+          ].join('\n');
+
+      const logEl = document.getElementById('logMsg');
+      logEl.textContent = state.lastLog;
+      logEl.style.color = state.lastLog.includes('🚨') || state.lastLog.includes('⚠️')
+        ? 'var(--red)'
+        : 'var(--accent)';
+    }
+
+    document.getElementById('modeLeak').addEventListener('click', () => { state.mode = 'leak'; render(); });
+    document.getElementById('modeWeak').addEventListener('click', () => { state.mode = 'weak'; render(); });
+    window.pushDetail = pushDetail;
+    window.bindClosure = bindClosure;
+    window.popDetail = popDetail;
+    window.resetAll = resetAll;
+    render();
+  </script>
+</body>
+</html>

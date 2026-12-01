@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验 06 · 第一篇随堂闯关自测（电商一体化排障 10 题）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: #f3f6fb;
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .lab-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .lab-nav a {
+      color: #2563eb;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 24px 72px; }
+    .score-banner {
+      background: #ffffff;
+      border: 1.5px solid rgba(37, 99, 235, 0.25);
+      border-radius: 16px;
+      padding: 18px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .q-card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .q-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      margin-bottom: 10px;
+    }
+    .q-title { margin: 0 0 14px 0; font-size: 17px; line-height: 1.5; color: #0f172a; }
+    .opt-list { display: flex; flex-direction: column; gap: 9px; }
+    .opt-btn {
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: #2563eb; background: #eff6ff; }
+    .opt-btn.correct { border-color: #059669; background: #ecfdf5; color: #065f46; font-weight: 700; }
+    .opt-btn.wrong { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
+    .explain {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      font-size: 13px;
+      color: #1e293b;
+      line-height: 1.65;
+      display: none;
+    }
+    .explain.show { display: block; }
+    .explain a { color: #2563eb; font-weight: 700; margin-left: 8px; }
+    .reset-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div style="display:flex;align-items:center;gap:12px">
+      <strong style="font-size:15px">🎯 实验 07 · 第一篇随堂闯关自测（Web 基础与原生排障 10 题）</strong>
+      <span style="font-size:12px;color:#64748b">对应 PPT P28</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="06_声明式状态驱动预览_星选电商交易台.html">← 上一实验</a>
+      <a href="index.html">🏠 实验大厅</a>
+      <a href="../slides/index.html#/28">返回 PPT 第 28 页</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section class="score-banner">
+      <div>
+        <strong style="font-size:18px">当前闯关进度：<span id="progress-text">0 / 10 题</span></strong>
+        <div style="font-size:13px;color:#475569;margin-top:4px" id="score-detail">直接点击每题选项即可即时判分并查看原理与复现实验链接</div>
+      </div>
+      <button id="reset-quiz" class="reset-btn" type="button">↺ 重新作答</button>
+    </section>
+
+    <div id="quiz-container"></div>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        tag: '模块：HTTP 与关键渲染（P04–P06）',
+        q: '1. 访问星选优品接口时，浏览器控制台看到 HTTP 401 与 403 状态码分别代表什么含义？',
+        opts: [
+          'A. 401 表示服务器宕机，403 表示本地网络断开',
+          'B. 401 表示未登录或凭证过期，403 表示已登录但无对应角色权限（如买家访问管理员接口）',
+          'C. 两者都表示页面路由地址拼写错误',
+          'D. 401 表示缓存命中，403 表示重定向成功'
+        ],
+        ans: 1,
+        exp: 'HTTP 401 Unauthorized 要求用户先登录获取有效 Token；403 Forbidden 表示已认证身份，但缺乏执行该接口的角色权限。',
+        lab: '01_三件套拆解_电商登录与用户认证.html'
+      },
+      {
+        tag: '模块：HTML5 表单规范（P08）',
+        q: '2. 在 `<form>` 表单中放置了一个「发送验证码」辅助按钮，却忘写 `type="button"`，点击时最容易触发什么问题？',
+        opts: [
+          'A. 按钮文字会自动变成灰色不可点击',
+          'B. `<form>` 内的 `<button>` 默认等同于 `type="submit"`，会意外触发整页提交刷新',
+          'C. 浏览器会自动屏蔽所有 click 事件',
+          'D. 只会改变按钮的背景颜色'
+        ],
+        ans: 1,
+        exp: '表单内部的按钮如果不显式声明 type="button"，默认类型为 submit，会触发表单提交行为导致页面重置刷新。',
+        lab: '01_三件套拆解_电商登录与用户认证.html'
+      },
+      {
+        tag: '模块：CSS 盒模型与布局（P09–P11）',
+        q: '3. 页面上并排两张 `width: 50%` 的商品卡加完 padding 和 border 后意外掉行了，最规范的全局修复做法是？',
+        opts: [
+          'A. 把两张卡片宽度手动改成 43.7%',
+          'B. 设置 `* { box-sizing: border-box; }`，或改用 CSS Grid 的 `1fr` 与 `gap` 进行网格排版',
+          'C. 删除所有内边距与边框样式',
+          'D. 给父容器加上固定 5000px 宽度'
+        ],
+        ans: 1,
+        exp: '默认 content-box 会在 width 之外累加 padding 与 border 导致超宽换行；border-box 将内边距和边框计入声明宽度，或者采用 Grid 等分列宽。',
+        lab: '02_CSS盒模型与Flex_Grid布局_商城导航与商品网格.html'
+      },
+      {
+        tag: '模块：DOM 与事件委托（P12–P15）',
+        q: '4. 用户中心有动态增删的收货地址列表，为什么推荐把删除按钮点击监听写在父容器 `ul#addr-list` 上？',
+        opts: [
+          'A. 利用事件冒泡与 `e.target.closest()` 只绑 1 个监听器，新追加的地址行无需重绑事件即可响应',
+          'B. 因为 `<li>` 标签不支持直接调用 addEventListener',
+          'C. 因为父容器可以直接跳过网络请求删除数据库',
+          'D. 为了在点击时自动刷新整个网页'
+        ],
+        ans: 0,
+        exp: '事件冒泡让子元素点击会上传到父元素；父元素通过 closest() 判断目标按钮后统一处理，减少监听数量且兼容动态增删节点。',
+        lab: '03_DOM树与事件委托_电商用户中心.html'
+      },
+      {
+        tag: '模块：ES6+ 与异步模型（P16–P18）',
+        q: '5. 使用 `fetch()` 请求商品接口遇到后端返回 HTTP 404 时，为什么 `try/catch` 里的 `catch` 往往没有捕获到异常？',
+        opts: [
+          'A. 因为 JavaScript 语法不支持 try/catch',
+          'B. `fetch` 仅在断网等网络故障时才会 reject，HTTP 404/500 仍正常 resolve，需手动检查 `if (!res.ok) throw`',
+          'C. 因为 HTTP 404 属于请求成功状态码',
+          'D. 因为 `async` 函数不能配合 `fetch` 使用'
+        ],
+        ans: 1,
+        exp: '只有请求未能发出或网络中断时 fetch 返回的 Promise 才会变成 Rejected；遇到 4xx/5xx 响应必须显式判断 res.ok 后手动抛出异常。',
+        lab: '04_整页刷新vsFetch异步_订单物流与评价.html'
+      },
+      {
+        tag: '模块：本地存储边界（P19）',
+        q: '6. 如果既需要让未登录用户的游客购物车跨刷新保留，又需要在用户切回页面时继续选购，最适合存放在哪里？',
+        opts: [
+          'A. 仅存放在普通 JS 局部变量 `let cart = []` 中',
+          'B. 序列化为 JSON 字符串存放在 `localStorage` 中（且读取时包一层 try/catch）',
+          'C. 写入 4KB 上限的敏感 HttpOnly Cookie 中',
+          'D. 拼接进服务器静态 HTML 文件内容里'
+        ],
+        ans: 1,
+        exp: '普通内存变量刷新即清；localStorage 容量约 5MB 且跨刷新持久保留，适合存放游客购物车与界面偏好。',
+        lab: '04_整页刷新vsFetch异步_订单物流与评价.html'
+      },
+      {
+        tag: '模块：原生同步局限（P20–P22）',
+        q: '7. 交易台点击“清空购物车”后，单品数量和总价已变成 0，但顶部购物袋角标仍显示 3、结算按钮依旧可点。根本原因是什么？',
+        opts: [
+          'A. 浏览器本地存储损坏',
+          'B. 命令式代码将修改数据与追改分散 DOM 拆开，清空函数漏写了同步角标与按钮禁用状态的代码',
+          'C. CSS 选择器权重不足',
+          'D. JavaScript 不支持数字 0'
+        ],
+        ans: 1,
+        exp: '当多个操作入口都要手工维护多处分散 DOM 节点时，只要任意分支漏写几行同步代码，就会出现界面局部彼此冲突的故障。',
+        lab: '05_原生开发三大局限复现_电商交易结算台.html'
+      },
+      {
+        tag: '模块：字符串拼接局限（P23）',
+        q: '8. 用原生 JS 循环拼接大段 HTML 字符串（如 `html += "<div onclick=...>"`）渲染几十个商品卡片时，主要的工程风险不包括哪项？',
+        opts: [
+          'A. 引号嵌套与闭合标签缺少编辑器静态语法检查',
+          'B. 商品名含特殊符号或恶意脚本时存在报错及 XSS 注入风险',
+          'C. 商品卡片无法独立模块化封装，跨页面复用困难',
+          'D. 会导致显示器硬件分辨率自动降低'
+        ],
+        ans: 3,
+        exp: '字符串拼接 HTML 存在缺少语法提示、XSS 安全风险以及难以组件化复用的局限，与显示器分辨率无关。',
+        lab: '05_原生开发三大局限复现_电商交易结算台.html'
+      },
+      {
+        tag: '模块：全量重绘局限（P24）',
+        q: '9. 结算页为了省去逐一寻找节点，后台每次更新库存就执行 `tradeBox.innerHTML = 新HTML`。用户在发票框打字时会遇到什么问题？',
+        opts: [
+          'A. 仅库存数字变化，输入完全不受影响',
+          'B. 整个交易区 DOM（包括原有输入框）被销毁重建，输入框焦点与选中态瞬间丢失中断输入',
+          'C. 输入框会自动联想税号',
+          'D. 页面会自动跳转到首页'
+        ],
+        ans: 1,
+        exp: '赋值 innerHTML 会销毁并重建容器内所有旧节点，导致处于聚焦状态的 input 元素消失，直接打断用户输入。',
+        lab: '05_原生开发三大局限复现_电商交易结算台.html'
+      },
+      {
+        tag: '模块：声明式与局部更新（P25–P26）',
+        q: '10. 在实验 06 中，开启“每 2 秒刷新库存”后，为什么在发票备注框中连续打字，输入焦点依然稳定保持？',
+        opts: [
+          'A. 因为精准局部更新只修改发生变化的库存文本节点，不销毁重建原有的输入框 DOM',
+          'B. 因为实验 06 移除了库存定时刷新逻辑',
+          'C. 因为输入法锁定了浏览器焦点',
+          'D. 因为 Fetch 请求屏蔽了键盘事件'
+        ],
+        ans: 0,
+        exp: '声明式状态驱动结合差异化局部更新，保证只有实际发生变更的小节点被更新，原有输入框节点与用户输入焦点完整保留。',
+        lab: '06_声明式状态驱动预览_星选电商交易台.html'
+      }
+    ];
+
+    const container = document.getElementById('quiz-container');
+    const progressText = document.getElementById('progress-text');
+    const scoreDetail = document.getElementById('score-detail');
+    const answersState = new Array(questions.length).fill(null);
+
+    function updateSummary() {
+      const done = answersState.filter(v => v !== null).length;
+      const correct = answersState.filter((v, i) => v === questions[i].ans).length;
+      progressText.textContent = `${done} / ${questions.length} 题（答对 ${correct} 题）`;
+      if (done === questions.length) {
+        scoreDetail.innerHTML = correct >= 8
+          ? `🏆 <b>测试通过，得分 ${correct * 10} 分</b>：第一篇前端底层机制已掌握扎实，可以进入第二篇《框架思想与工程化》！`
+          : `📘 <b>已完成全部题目（得分 ${correct * 10} 分）</b>：建议点击错题解析里的链接回到对应实验再动手操作一遍。`;
+      } else {
+        scoreDetail.textContent = '直接点击每题选项即可即时判分并查看原理与复现实验链接';
+      }
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderQuiz() {
+      container.innerHTML = '';
+      questions.forEach((item, qIdx) => {
+        const card = document.createElement('article');
+        card.className = 'q-card';
+        card.innerHTML = `
+          <span class="q-tag">${esc(item.tag)}</span>
+          <h3 class="q-title">${esc(item.q)}</h3>
+          <div class="opt-list">
+            ${item.opts.map((opt, oIdx) => `<button class="opt-btn" data-q="${qIdx}" data-o="${oIdx}" type="button">${esc(opt)}</button>`).join('')}
+          </div>
+          <div class="explain" id="exp-${qIdx}">
+            <strong>💡 原理解析：</strong>${esc(item.exp)}
+            <a href="${item.lab}" target="_blank">去对应实验亲手验证 →</a>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qIdx = parseInt(btn.dataset.q, 10);
+          const oIdx = parseInt(btn.dataset.o, 10);
+          if (answersState[qIdx] !== null) return;
+          answersState[qIdx] = oIdx;
+
+          const siblings = btn.parentElement.querySelectorAll('.opt-btn');
+          siblings.forEach((s, idx) => {
+            s.disabled = true;
+            if (idx === questions[qIdx].ans) s.classList.add('correct');
+            else if (idx === oIdx) s.classList.add('wrong');
+          });
+          document.getElementById('exp-' + qIdx).classList.add('show');
+          updateSummary();
+        });
+      });
+      updateSummary();
+    }
+
+    document.getElementById('reset-quiz').addEventListener('click', () => {
+      answersState.fill(null);
+      renderQuiz();
+    });
+
+    renderQuiz();
+  </script>
+</body>
+</html>

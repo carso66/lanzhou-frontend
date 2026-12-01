@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：订单 5 状态机与库存事务回滚模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 54px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .fsm-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 860px) { .fsm-bar { grid-template-columns: 1fr 1fr; } }
+    .fsm-node {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; text-align: center;
+    }
+    .fsm-node.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 6px 16px rgba(45,125,110,0.12); }
+    .fsm-node.cancel { border-color: var(--red); background: var(--red-soft); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16.5px; }
+    .btn {
+      padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      font-weight: 700; font-size: 13px; cursor: pointer; margin: 0 6px 8px 0;
+    }
+    .btn-g { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-g:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-r { background: var(--red-soft); border-color: rgba(166,61,36,0.45); color: #a63d24; }
+    .btn-r:hover:not(:disabled) { background: #fbe5e0; border-color: #a63d24; color: #8e311b; }
+    .log-box {
+      background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px; height: 190px;
+      overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55;
+    }
+    pre.code {
+      margin: 16px 0 0; background: var(--walnut); color: #f4f1e8; padding: 14px; border-radius: 10px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 大作业实验 05 <span>· 订单 5 状态机与库存事务回滚</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_多规格商品发布与购物车校验台_上下架同步与防超卖.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/26">返回 PPT 第 26 页</a>
+      <a class="nav-btn" href="06_StarMall双端全流程完整参考系统_含验收自检清单.html">旗舰参考系统 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>推演交易订单 5 状态流转：测试库存锁扣、合法跃迁与非法越步拦截</h1>
+    <p class="sub">订单状态跃迁必须严格校验前置状态与触发角色；未发货取消时原路加回库存，已发货订单严禁直接取消。</p>
+
+    <div id="fsmBar" class="fsm-bar"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>⚙️ 订单操作台（当前购买数量：2 件 | SKU #884801）</h3>
+        <div style="padding:12px;border-radius:10px;background:var(--surface);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+          <span>当前 SKU 实时剩余库存：<strong id="skuStock" style="font-size:20px;color:var(--accent)">5</strong> 件</span>
+          <span>订单状态：<strong id="curStTxt" style="color:var(--accent)">尚未创建</strong></span>
+        </div>
+
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px">👤 买家侧动作：</div>
+        <div>
+          <button class="btn btn-g" id="actCreate">1. 提交下单（扣 2 件库存）</button>
+          <button class="btn" id="actPay">2. 模拟支付（→ 待发货）</button>
+          <button class="btn btn-g" id="actConfirm">5. 确认收货（→ 已完成）</button>
+          <button class="btn btn-r" id="actCancel">✖ 取消订单（退回库存）</button>
+        </div>
+
+        <div style="font-size:13px;font-weight:700;margin:10px 0 6px">🛠️ 管理员侧动作：</div>
+        <div>
+          <button class="btn btn-g" id="actShip">3. 录入单号发货（→ 已发货）</button>
+          <button class="btn" id="actReset">↺ 重置订单与库存</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>🔬 状态跃迁与事务日志</h3>
+        <div id="fsmLog" class="log-box"></div>
+      </div>
+    </div>
+
+    <pre class="code">// 严格订单状态机跃迁校验表（不允许跳过中间步骤或对已发货订单直接取消）
+const ALLOWED_TRANSITIONS = {
+  pending_pay:  ['pending_ship', 'cancelled'],
+  pending_ship: ['shipped', 'cancelled'],
+  shipped:      ['completed'],
+  completed:    [],
+  cancelled:    []
+};</pre>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const NODES = [
+      { k: 'pending_pay', t: 'pending_pay', name: '1. 待支付（已锁库存）' },
+      { k: 'pending_ship', t: 'pending_ship', name: '2. 待发货（等待审单）' },
+      { k: 'shipped', t: 'shipped', name: '3. 已发货（运单号生效）' },
+      { k: 'completed', t: 'completed', name: '4. 已完成（计入 GMV）' },
+      { k: 'cancelled', t: 'cancelled', name: '5. 已取消（库存已回滚）' }
+    ];
+
+    let stock = 5;
+    let status = 'none';
+    const logs = ['初始就绪：库存 5 件。可按标准流程操作，或点击非当前阶段按钮测试非法状态跃迁拦截。'];
+
+    function pushLog(msg) {
+      logs.unshift(`[${new Date().toTimeString().slice(0, 8)}] ${msg}`);
+      render();
+    }
+
+    function render() {
+      document.getElementById('skuStock').textContent = stock;
+      const nodeObj = NODES.find(n => n.k === status);
+      document.getElementById('curStTxt').textContent = nodeObj ? nodeObj.name : '尚未创建';
+      document.getElementById('fsmBar').innerHTML = NODES.map(n => {
+        const cls = n.k === status ? (status === 'cancelled' ? 'fsm-node cancel' : 'fsm-node active') : 'fsm-node';
+        return `<div class="${cls}"><strong>${esc(n.name)}</strong><div style="font-size:12px;color:var(--muted)"><code>${esc(n.t)}</code></div></div>`;
+      }).join('');
+      document.getElementById('fsmLog').innerHTML = logs.map(l => `<div>${esc(l)}</div>`).join('');
+    }
+
+    document.getElementById('actCreate').addEventListener('click', () => {
+      if (status !== 'none') return pushLog('❌ 当前订单已存在，请先操作完本单或重置。');
+      if (stock < 2) return pushLog('❌ 下单拒绝：当前库存不足 2 件，触发防超卖拦截！');
+      stock -= 2;
+      status = 'pending_pay';
+      pushLog('✅ 事务提交：原子扣减 2 件库存（剩余 ' + stock + ' 件），状态进入 pending_pay。');
+    });
+    document.getElementById('actPay').addEventListener('click', () => {
+      if (status !== 'pending_pay') return pushLog('❌ 非法跃迁拦截：仅 pending_pay 状态可执行支付！');
+      status = 'pending_ship';
+      pushLog('✅ 支付成功：订单推进为 pending_ship（待管理员发货）。');
+    });
+    document.getElementById('actShip').addEventListener('click', () => {
+      if (status !== 'pending_ship') return pushLog('❌ 非法跃迁拦截：未支付或已完成的订单不允许管理员发货！');
+      status = 'shipped';
+      pushLog('✅ 管理员发货成功：录入物流单号 SF884899，状态进入 shipped。');
+    });
+    document.getElementById('actConfirm').addEventListener('click', () => {
+      if (status !== 'shipped') return pushLog('❌ 非法跃迁拦截：仅 shipped（已发货）订单可由买家确认收货！');
+      status = 'completed';
+      pushLog('✅ 买家确认收货：订单进入 completed 终态，金额计入 GMV！');
+    });
+    document.getElementById('actCancel').addEventListener('click', () => {
+      if (status !== 'pending_pay' && status !== 'pending_ship') {
+        return pushLog('❌ 取消失败：仅待支付/待发货允许直接取消，已发货订单请走售后退货流程！');
+      }
+      stock += 2;
+      status = 'cancelled';
+      pushLog('✅ 订单取消成功：状态进入 cancelled，2 件商品已原子退回库存（当前库存 ' + stock + ' 件）！');
+    });
+    document.getElementById('actReset').addEventListener('click', () => {
+      stock = 5;
+      status = 'none';
+      pushLog('↺ 已重置商品库存为 5 件，等待创建新订单。');
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>现代前端框架全景指南 · 第六篇：Next.js 全栈与混合渲染实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · Next.js 全栈与混合渲染实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">NEXT.JS FULL-STACK &amp; RENDERING MODULE 06 · 星选优品 STARMALL 全链路</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          Next.js 全栈框架与<br>
+          <em class="accent-em">混合渲染实战</em>
+        </h1>
+        <p class="lede">纯单页应用（SPA）的 <code>&lt;div id="root"&gt;</code> 虽然交互顺滑，却让官网首页首屏短暂白屏、百度和谷歌抓不到商品介绍。这一篇用 Next.js 让 StarMall 既能首屏秒开直出 HTML，又能保留单页顺畅体验。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个全栈渲染互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 26 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">渲染模式全景（P02–P07）</strong><div class="bm-sub">对比 CSR/SSR/SSG/ISR 差异、Hydration 水合与元框架定位</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">App Router 约定路由（P08–P12）</strong><div class="bm-sub">文件夹即路由、page/layout/loading/error 与动态 SEO 标题</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">服务端与客户端组件（P13–P16）</strong><div class="bm-sub">RSC 直连数据库不泄密钥、什么时候加 'use client'</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">全栈 API 与数据缓存（P17–P22）</strong><div class="bm-sub">Route Handler、Server Actions 提交与 ISR 改价精确刷缓存</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">商城混合架构实战（P23–P26）</strong><div class="bm-sub">StarMall 混合渲染架构、常见报错排查与 10 题验收</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>现代前端框架全景指南 · 第六篇：Next.js 全栈与混合渲染实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="26"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到第六篇 Next.js 全栈与混合渲染实战。前面五篇我们把纯浏览器端单页应用打磨得很完善，可一旦准备把星选优品真正推向搜索引擎获客，立刻会遇到现实阻碍：纯单页打开瞬间只是一个空的 root 盒子，既会让弱网用户白屏等待，搜索引擎爬虫也很难抓取商品详情。</p>
+      <p>今天这二十六页带大家跨入全栈元框架 Next.js，依次讲透 CSR、SSR、SSG、ISR 四种渲染模式、App Router 约定、服务端组件与全栈数据缓存。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：纯 SPA 的首屏白屏与 SEO 实际困难 ==================== -->
+  <section class="slide" data-title="P02 · 纯 SPA 的首屏白屏与 SEO 实际困难">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 渲染模式全景</li>
+          <li>02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CSR 首屏白屏</span>
+          <span class="pill-academic">SEO 爬虫抓取</span>
+          <span class="pill-academic">FCP 首屏时间</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="2" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / WHY NEXT.JS · 阶段一：渲染模式全景</p>
+        <h2 class="h2">已经有了 Vite + React，为什么商用官网还得学 <em class="rust-em">Next.js</em>？</h2>
+        <p class="lede">因为纯粹跑在用户浏览器里的单页应用（CSR），面向公开商业官网时有两块绕不开的短板。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">1. 🐢 弱网首屏「四步漫长白屏」</h3>
+          <p>用户打开 <code>starmall.com/item/8848</code> 时，纯单页必须按顺序等待：</p>
+          <ul>
+            <li>下回空的 <code>index.html</code>（屏幕空白）</li>
+            <li>下完几百 KB 的 <code>app.js</code> 并执行（屏幕依然白）</li>
+            <li>再去发 Fetch 请求问后端拿商品数据（还在转圈）</li>
+            <li>最后才画出耳机图与价格！</li>
+          </ul>
+          <div class="note-strip rust">手机信号稍差，用户还没看到商品图就划走了</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🔍 2. 搜索引擎爬虫看到一张白纸</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>纯 SPA 发给爬虫的源码</span><span>EMPTY SHELL</span></div>
+<pre>&lt;body&gt;
+  &lt;div id=<span class="str">"root"</span>&gt;&lt;/div&gt;
+  <span class="cmt">&lt;!-- 商品名、价格、评价全靠 JS 后填，爬虫读不到商品介绍！ --&gt;</span>
+&lt;/body&gt;</pre>
+          </div>
+          <p>商家后台登录才进得去，不怕搜不到；但 <strong>C 端星选商城</strong>全靠百度谷歌搜商品名引流，搜不到等于少了一半客源！</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>用 Vite 写出来的纯单页应用做公司后台系统非常合适，但用来搭建面向公网用户的星选官方商城时，老板往往会提出两个关键问题：怎么在百度搜「星选降噪耳机」根本找不到我们网页？怎么拿 4G 手机打开商品链接还要先看两秒大白屏？</p>
+      <p>问题就出在之前那份只有一行 div root 的空壳 index.html 上！纯客户端渲染得等 JS 下完执行再去拿接口数据才出现画面，慢一步还让爬虫啥字也抓不到。解决办法就是让服务器提前把真内容填进 HTML 再发出来！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：4 大渲染模式全景对照 ==================== -->
+  <!-- ==================== P03：CSR vs SSR ==================== -->
+  <section class="slide" data-title="P03 · 渲染模式 ①：CSR 客户端渲染 vs SSR 服务端直出">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 渲染模式全景</li>
+          <li>02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CSR 客户端</span>
+          <span class="pill-academic">SSR 服务端</span>
+          <span class="pill-academic">拼装时机</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="3" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / CSR VS SSR · HTML 在浏览器里拼，还是每次请求在服务器拼？</p>
+        <h2 class="h2">四大渲染模式 ①：<em class="rust-em">CSR</em> 与 <em class="accent-em">SSR</em> 运行位置对比</h2>
+        <p class="lede">最终显示在屏幕上的页面形态一致，核心差异在于<strong>「由谁执行拼接 HTML 的工作，以及什么时候执行」</strong>。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">1. CSR（客户端渲染 · 传统 SPA）</h3>
+          <ul>
+            <li><strong>生成时机</strong>：用户打开网页收到空 <code>&lt;div id="root"&gt;</code> 后，在<strong>用户浏览器</strong>现场跑 JS 并请求接口拼装 DOM。</li>
+            <li><strong>优势</strong>：切页无刷新、服务器零渲染开销，适合后台系统。</li>
+            <li><strong>短板</strong>：弱网首屏等待长，爬虫抓不到具体商品文本。</li>
+          </ul>
+          <div class="note-strip rust">代表场景：星选后台管理、购物车与结算操作台</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>2. SSR（服务端渲染 · 请求时直出）</h3>
+          <ul>
+            <li><strong>生成时机</strong>：每次用户访问网址时，<strong>Node 服务器</strong>查最新库存价格并当场拼出完整 HTML 返回浏览器。</li>
+            <li><strong>优势</strong>：首屏出现快、搜索引擎直接收录全量正文、数据绝对实时。</li>
+            <li><strong>成本</strong>：每次请求都要占用服务器 CPU 与数据库查询。</li>
+          </ul>
+          <div class="note-strip green">代表场景：千人千面首页、实时秒杀活动页</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>前四个常见缩略词很容易混淆，其实核心只有一句话：完整的商品 HTML 到底是在哪儿、什么时候拼出来的？我们先对照 CSR 与 SSR。</p>
+      <p>CSR 是让用户先收到空壳 HTML，浏览器下载 JS 后再向后端要数据自己画；SSR 则是每次有请求进门，服务器自己先查库拼完带标题、价格的完整网页直接送下来，首屏直观且 SEO 友好，但每次访问都需要服务器现场计算。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：SSG vs ISR ==================== -->
+  <section class="slide" data-title="P04 · 渲染模式 ②：SSG 静态生成 vs ISR 增量再生">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 渲染模式全景</li>
+          <li>02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SSG 静态生成</span>
+          <span class="pill-academic">ISR 增量再生</span>
+          <span class="pill-academic">CDN 缓存</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="4" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / SSG VS ISR · 既想要静态页面放 CDN 的极速，又要改价能刷新</p>
+        <h2 class="h2">四大渲染模式 ②：<em class="amber-em">SSG</em> 与 <em class="accent-em">ISR</em> 性能与更新平衡</h2>
+        <p class="lede">把生成阶段再往前提——在发布打包阶段就提前生成网页，就能扛住高并发访问且几乎不耗服务器算力。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">3. SSG（静态站点生成 · 构建期生成）</h3>
+          <ul>
+            <li><strong>生成时机</strong>：运行 <code>npm run build</code> 打包那一刻提前生成全部静态 <code>.html</code> 文件部署到 CDN。</li>
+            <li><strong>优势</strong>：全球就近几十毫秒打开，运行时零服务器计算压力。</li>
+            <li><strong>局限</strong>：修改一个价格或错别字都要重新完整打包发布，十万商品构建耗时过长。</li>
+          </ul>
+          <div class="note-strip">代表场景：用户隐私协议、帮助中心、品牌介绍</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>4. ISR（增量静态再生 · 缓存+按需再生）</h3>
+          <ul>
+            <li><strong>生成时机</strong>：平时像 SSG 一样直接返回缓存页面；到了过期时间或运营后台触发刷新时，在后台悄悄生成新页面替换缓存。</li>
+            <li><strong>优势</strong>：同时兼顾静态页抗高并发的访问速度与商品数据实时更新能力。</li>
+          </ul>
+          <div class="note-strip green">主力方案：星选十万件公开商品详情页的最佳平衡点</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>如果某些页面内容比较稳定，连每次请求让服务器现场算都觉得浪费，就可以再往前提一格，用到 SSG 和 ISR。</p>
+      <p>SSG 在敲 npm run build 打包时就提前生成固定 HTML 放上 CDN，速度极快，但每次改字都得全站重新构建。而 ISR 在 SSG 之上加了刷新机制：平时直出边缘缓存抗住高并发，过一段周期或运营在后台改价时再按需静默重生成那一页，成了大型电商详情页的主力方案。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：StarMall 各页面混合渲染选型 ==================== -->
+  <section class="slide" data-title="P05 · StarMall 各页面混合渲染选型">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 渲染模式全景</li>
+          <li>02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Hybrid Rendering</span>
+          <span class="pill-academic">按路由渲染策略</span>
+          <span class="pill-academic">SEO 与交互权衡</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="5" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / HYBRID RENDERING · 不是全站只能用同一种模式！</p>
+        <h2 class="h2">为什么叫「混合渲染」？按 <em class="accent-em">StarMall 不同页面</em> 精准配对</h2>
+        <p class="lede">若全站盲目采用 SSR 极易造成服务端算力瓶颈；Next.js 的精华是同一个商城项目里<strong>每个页面各用各的最优模式</strong>。</p>
+      </div>
+
+      <div class="wire-panel">
+        <div style="font-weight:800;font-size:21.5px;color:var(--text-1);padding-bottom:6px;border-bottom:1px solid var(--border)">
+          🛍️ 星选优品 StarMall 真实混合渲染方案表
+        </div>
+        <div class="wire-row">
+          <span><strong>1. 关于我们 / 会员权益协议页</strong>（半年才改一次文字）</span>
+          <span class="comp-tag">SSG 静态生成 · CDN 毫秒直出</span>
+        </div>
+        <div class="wire-row">
+          <span><strong>2. 首页推荐 &amp; 商品详情页 <code>/item/8848</code></strong>（要高并发 + SEO 收录 + 偶尔改价）</span>
+          <span class="comp-tag amber">ISR 增量再生 · 秒开且改价刷新</span>
+        </div>
+        <div class="wire-row">
+          <span><strong>3. 个性化活动 / 实时价格看板</strong>（不同人看到完全不同实时数据）</span>
+          <span class="comp-tag">SSR 服务端直出 · 每次实时查最新</span>
+        </div>
+        <div class="wire-row">
+          <span><strong>4. 购物车 / 交易台 / 我的订单</strong>（登录私有数据 + 高频交互，不需要 SEO）</span>
+          <span class="comp-tag rust">CSR 客户端交互 · 高流畅度零负荷</span>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在模拟器里切换 CSR / SSR / SSG / ISR 访客与爬虫视角，对比首屏可见耗时、服务器负载与 SEO</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_四大渲染模式对比台_CSR_SSR_SSG_ISR首屏与SEO模拟.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>知道了四种模式，真正的架构高手绝对不会喊「全站都上 SSR」或者「全站都上 SSG」。一个真实商城不同页面脾气完全不一样：协议条款几乎不变用 SSG 放 CDN 零成本极速开；十万个商品详情页要抢百度排名又并发极高，用 ISR 缓存加按需更新最抗打；个人购物车与交易台登录才能看，百度本来也不能抓，留给客户端交互操作最流畅！打开实验一，对比爬虫视角与用户视角的耗时差异一目了然。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：水合 Hydration 过程拆解 ==================== -->
+  <section class="slide" data-title="P06 · 水合 Hydration 过程揭秘">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 渲染模式全景</li>
+          <li>02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Hydration 水合</span>
+          <span class="pill-academic">hydrateRoot</span>
+          <span class="pill-academic">事件接管激活</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="6" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / HYDRATION · 服务器发的纯 HTML 按钮点不动怎么办？</p>
+        <h2 class="h2">揭秘高频词「水合 <em class="accent-em">Hydration</em>」：为静态 HTML 挂载交互事件</h2>
+        <p class="lede">服务端直出的 HTML 只有皮肤和文字，就像一幅画好的商品海报；用户点「加入购物车」能响应，靠的是随后而来的水合。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>服务器直出 HTML</h4><p>收到完整标题、图片与价格，<strong>第 0.2 秒就能看见画面</strong></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>此时还是干海报</h4><p>浏览器里只有静态 DOM，加购按钮暂未绑点击事件</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>后台拉回轻 JS</h4><p>不删原有 DOM！把 <code>onClick</code> 精准绑定到按钮上</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>水合完成变活</h4><p>此后切页面、点加购全像流畅 SPA 一样运作！</p></div>
+      </div>
+
+      <div class="callout green">
+        <b>记住一句话理解水合：</b>SSR / ISR 不是「把用户拉回老古董多页时代」，而是「第 1 帧靠服务端直出 HTML 抢秒开，第 2 帧靠水合注水变成现代 SPA」，先给你看真商品图，下一瞬间按钮接通电源！
+      </div>
+    </div>
+    <aside class="notes">
+      <p>一聊到 SSR 面试必考一个词叫水合 Hydration，听上去像做化学实验，其实意思特别接地气。</p>
+      <p>服务器发给浏览器一份直出的商品页 HTML，用户眼睛立刻看到了耳机图片和价格，爬虫也拿走了所有文字；可这一瞬间页面上还没有 JS 事件，加购按钮按下去暂时没反应。紧接着后台轻量 JS 加载完成，React 不去拆毁重新建树，而是直接复用屏幕现成的 DOM 节点把事件监听和状态接驳上去，就像给干海绵注水让它彻底活过来。这就是先秒开、后可点的完整过程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：Next.js 元框架定位 ==================== -->
+  <section class="slide" data-title="P07 · Next.js 元框架与工程能力总览">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 渲染模式全景</li>
+          <li>02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Next.js 元框架</span>
+          <span class="pill-academic">React Server Components</span>
+          <span class="pill-academic">全栈同构工程</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="7" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / META-FRAMEWORK · 为什么自己用 Vite 手搭 SSR 很难，业界全用 Next.js？</p>
+        <h2 class="h2">Next.js 的定位：在 React 之上构建 <em class="accent-em">生产级全栈架构</em></h2>
+        <p class="lede">React 本身只负责写组件和算虚拟 DOM；怎么在服务端跑 React、怎么做文件夹路由、怎么优化图片字体，全靠 Next.js 打包好。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>📁 1. 约定式路由</h3>
+          <p>不再手写几百行路由配置表，直接在 <code>app/</code> 下建文件夹就自动生成网址，自带嵌套外框与加载态。</p>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">⚡ 2. 自动代码分割与混渲</h3>
+          <p>每个路由各自拆包加载，访问首页绝不白白下载后台页代码；页面级自由选择 SSR / ISR / CSR。</p>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">🔌 3. 前后端同仓全栈</h3>
+          <p>既写前端页面，又能在 <code>app/api/</code> 写后端接口、直接查数据库或拦截路由鉴权，一个项目直接上线。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>同层对标：</b>如果你平时主用 Vue 3，对应的精装全栈元框架叫 <b>Nuxt</b>，理念与能力完全一致。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>有同学可能会问：既然原理我都懂了，我自己拿 Vite 搭个 Node 服务器去跑 React SSR 行不行？技术上当然行，但你要自己配服务端打包、路由拆分、流式渲染、图片防抖、缓存失效，累到怀疑人生。</p>
+      <p>所以业界普遍选用 React 官方推荐的全栈元框架 Next.js。它不仅帮我们把多模式混合渲染和服务端水合铺好，还顺带配齐了文件系统路由、内置 API 接口能力以及自动分包，开箱就能直接开发商业商城。Vue 体系里的 Nuxt 干的也是完全同一件事。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：App Router 文件系统即路由 ==================== -->
+  <section class="slide" data-title="P08 · App Router：文件夹即商城网址">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="current">02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">App Router</span>
+          <span class="pill-academic">app/ 目录</span>
+          <span class="pill-academic">[id] 动态目录</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="8" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / FILE-SYSTEM ROUTING · 阶段二：App Router 约定路由</p>
+        <h2 class="h2">App Router 规则：<em class="accent-em">文件夹路径 = 网页 URL</em></h2>
+        <p class="lede">在 Next.js 的 <code>src/app/</code> 里新建文件夹并放一个 <code>page.tsx</code>，浏览器立刻就能访问该网址。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/app/ 文件夹结构（自动生成全站路由）</span><span>APP ROUTER</span></div>
+<pre><span class="kw">src/app/</span>
+├── <span class="fn">layout.tsx</span>           <span class="cmt"># 全站公共外壳（TopNavbar + Footer）</span>
+├── <span class="fn">page.tsx</span>             <span class="cmt"># → 访问网址 /（星选商城首页）</span>
+├── <span class="str">login/</span>
+│   └── <span class="fn">page.tsx</span>         <span class="cmt"># → 访问网址 /login</span>
+├── <span class="str">cart/</span>
+│   └── <span class="fn">page.tsx</span>         <span class="cmt"># → 访问网址 /cart</span>
+└── <span class="str">item/[id]/</span>           <span class="cmt"># 👈 中括号代表动态参数!</span>
+    └── <span class="fn">page.tsx</span>         <span class="cmt"># → 访问 /item/8848 与 /item/9021</span></pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🧭 3 条核心约定记住不错</h3>
+          <ul>
+            <li><strong>只有 <code>page.tsx</code> 才对外暴露成网址</strong>：你在 <code>item/</code> 里放个辅助文件 <code>SkuCard.tsx</code>，不会莫名多出路由。</li>
+            <li><strong>中括号文件夹 <code>[id]</code></strong>：等价于第二篇讲过的 <code>/item/:id</code>，页面函数直接从参数里收到 <code>params.id</code>。</li>
+            <li><strong>路由组 <code>(shop)</code></strong>：带小括号的文件夹仅用于代码分组归类，不会出现在 URL 里。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>下面进入 Next.js 的实际文件夹规则。以前写单页 React，我们要在 App.jsx 里用 react-router-dom 手动写一张长长的路由映射表；到了 Next.js 现代的 App Router 模式，干脆把「建文件夹」和「配网址」合二为一。</p>
+      <p>看左边这棵树：app 根目录下的 page.tsx 就是首页；新建一个叫 cart 的文件夹并在里面放 page.tsx，就对应斜杠 cart；要写十万件商品的动态详情页？建一个带中括号的文件夹叫 [id]，里面的 page.tsx 就能直接通过参数拿到 8848 还是 9021。非常直觉零配置。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：约定特殊文件 page / layout / loading / error ==================== -->
+  <!-- ==================== P09：约定文件 ① page.tsx 与 layout.tsx ==================== -->
+  <section class="slide" data-title="P09 · App Router 约定文件 ①：page.tsx 与 layout.tsx">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="current">02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">page.tsx</span>
+          <span class="pill-academic">layout.tsx</span>
+          <span class="pill-academic">公共外壳</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="9" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / FILE CONVENTIONS ① · 路由入口与持久化外壳</p>
+        <h2 class="h2">App Router 约定文件 ①：<em class="accent-em">page.tsx</em> 与 <em class="amber-em">layout.tsx</em></h2>
+        <p class="lede">在对应目录放入约定名字的文件，Next.js 即自动识别谁是路由主体、谁是子页面共享的持久外壳。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>📄 <code>page.tsx</code>（网址路由主页面）</h3>
+          <p>只有在目录中存在 <code>page.tsx</code>，该文件夹才会被暴露为浏览器可公开访问的路由地址。</p>
+          <div class="code-card dense" style="margin-top:10px">
+            <div class="code-head"><span>app/account/orders/page.tsx</span><span>PAGE</span></div>
+<pre><span class="kw">export default function</span> <span class="fn">OrdersPage</span>() {
+  <span class="kw">return</span> &lt;section&gt;我的历史订单列表&lt;/section&gt;;
+}</pre>
+          </div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🖼️ <code>layout.tsx</code>（常驻持久化公共外壳）</h3>
+          <p>包裹同一目录及所有子路径；在同级子页来回跳转时，顶栏、侧栏和搜索输入状态保留不重绘。</p>
+          <div class="code-card dense" style="margin-top:10px">
+            <div class="code-head"><span>app/account/layout.tsx</span><span>LAYOUT</span></div>
+<pre><span class="kw">export default function</span> <span class="fn">AccountLayout</span>({ children }) {
+  <span class="kw">return</span> &lt;div className=<span class="str">"flex"</span>&gt;&lt;Sidebar /&gt;{children}&lt;/div&gt;;
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>App Router 的高效来自于一套约定的文件名规则，其中最核心的两个是 page.tsx 和 layout.tsx。</p>
+      <p>只要在某个文件夹下放了 page.tsx，那个目录才算正式对外暴露成页面网址；而在同一级放一个 layout.tsx，就能让导航栏或个人中心侧栏包裹住下面所有子页，切换订单页和地址页时外壳状态保持不变。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：约定文件 ② loading.tsx 与 error.tsx ==================== -->
+  <section class="slide" data-title="P10 · App Router 约定文件 ②：loading.tsx 与 error.tsx">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="current">02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">loading.tsx</span>
+          <span class="pill-academic">error.tsx</span>
+          <span class="pill-academic">局部容错</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="10" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / FILE CONVENTIONS ② · 自动加载骨架屏与局部错误隔离</p>
+        <h2 class="h2">App Router 约定文件 ②：<em class="accent-em">loading.tsx</em> 与 <em class="rust-em">error.tsx</em></h2>
+        <p class="lede">不需要在每个页面重复编写 <code>if (isLoading) return ...</code> 或手写局部 <code>ErrorBoundary</code>，按目录放置即自动生效。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>⏳ <code>loading.tsx</code>（流式加载骨架屏）</h3>
+          <p>当 <code>page.tsx</code> 正在服务端等待慢查询时，框架先立刻下发 <code>layout</code> 外壳加同级骨架屏，数据一到再流式替换内容区。</p>
+          <div class="note-strip green">原理：底层自动用 React Suspense 包裹同级 page.tsx</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🩹 <code>error.tsx</code>（局部错误安全网）</h3>
+          <p>即使某个模块接口异常抛出错误，也仅在同级局部替换为错误提示和 <code>reset()</code> 重试按钮，顶部导航与购物车保持完好可用。</p>
+          <div class="note-strip rust">注意：error.tsx 顶部必须声明 'use client' 才能执行点击重试</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>除了 page 和 layout，同一个目录里还可以放 loading.tsx 和 error.tsx，框架会自动将它们组合成优雅的加载与容错保护壳。</p>
+      <p>数据查询较慢时，loading.tsx 会先亮出骨架屏占位，不用手写一堆 loading 布尔判断；万一推荐接口崩溃，error.tsx 只会锁死在局部区域并提供重试按钮，顶栏导航与页面其它版块绝不陪着一起白屏。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：嵌套 Layout 与 <Link> 预加载 ==================== -->
+  <section class="slide" data-title="P11 · 嵌套外框与 Link 预加载无缝跳">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="current">02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">next/link 预取</span>
+          <span class="pill-academic">Prefetching</span>
+          <span class="pill-academic">客户端软导航</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="11" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / NESTED LAYOUT &amp; LINK · 为什么跳过去几乎感觉不到延迟？</p>
+        <h2 class="h2">嵌套 <code>Layout</code> 与 <em class="accent-em">&lt;Link&gt;</em> 预加载：首屏服务端，切页像单页</h2>
+        <p class="lede">别再用原生 <code>&lt;a href="/cart"&gt;</code>！Next.js 提供的 <code>&lt;Link&gt;</code> 组件做到了两全其美。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 嵌套 layout.tsx（个人中心专属左侧栏）</span><span>NESTED LAYOUT</span></div>
+<pre><span class="cmt">// app/account/layout.tsx → 仅对 /account/* 生效</span>
+<span class="kw">export default function</span> <span class="fn">AccountLayout</span>({ children }) {
+  <span class="kw">return</span> (
+    &lt;div className=<span class="str">"flex gap-6"</span>&gt;
+      &lt;AccountSidebar /&gt; <span class="cmt">{/* 在订单和地址之间切页不闪烁 */}</span>
+      &lt;main&gt;{children}&lt;/main&gt;
+    &lt;/div&gt;
+  );
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🚀 2. <code>&lt;Link href="/item/8848"&gt;</code> 预加载魔法</h3>
+          <ul>
+            <li>当商品卡片滑进用户手机屏幕视野时，<code>&lt;Link&gt;</code> 悄悄利用浏览器空闲时间<strong>提前在后台预加载</strong>详情页代码与数据。</li>
+            <li>用户手指真点下去那一瞬，不用重新白屏重载，像 SPA 一样局部无缝切换过去！</li>
+          </ul>
+          <div class="note-strip green">站内跳转一律用 Next &lt;Link&gt;，只有跳去外部官网才用普通 &lt;a&gt;</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">点击文件夹自动映射出 StarMall URL、查看嵌套 Layout 套娃外框与模拟触发 loading/error</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_AppRouter目录映射模拟器_文件夹自动生成商城路由.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大家可能会疑虑：既然 Next.js 是服务端渲染，那我点一个商品是不是又变回传统 MPA 每跳一次白屏闪一次了？答案是不会，全靠这里的布局套娃和 Link 组件。</p>
+      <p>首屏直接访问由服务端秒出；而当首页卡片上的 Link 出现在屏幕上时，浏览器会在后台静默预加载目标页的数据碎片。当你真点进商品详情，App Router 只把中间变掉的 page 块换上来，公共顶栏和嵌套的侧边菜单原地不动。打开实验二，大家可以直接点一下文件夹看看它是怎么自动套框和触发骨架屏的。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：动态 SEO 元数据 generateMetadata ==================== -->
+  <section class="slide" data-title="P12 · 动态生成 SEO 元数据 generateMetadata">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="current">02 App Router 约定路由</li>
+          <li>03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">generateMetadata</span>
+          <span class="pill-academic">动态 Title / Meta</span>
+          <span class="pill-academic">OpenGraph 分享卡</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="12" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / DYNAMIC METADATA · 让十万件商品每件都有独立的百度标题与分享卡片</p>
+        <h2 class="h2">动态 SEO 利器：<em class="accent-em">generateMetadata</em> 为每件商品生成专属标题</h2>
+        <p class="lede">分享商品链接到微信群或被搜索引擎抓取时，显示的不再是千篇一律的「星选优品商城」，而是具体的商品名和价格。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>app/item/[id]/page.tsx 导出元数据函数</span><span>SEO METADATA</span></div>
+<pre><span class="kw">export async function</span> <span class="fn">generateMetadata</span>({ params }) {
+  <span class="kw">const</span> sku = <span class="kw">await</span> <span class="fn">getSkuById</span>(params.id);
+  <span class="kw">return</span> {
+    title: <span class="str">`${sku.title} - ¥${sku.price} | 星选优品`</span>,
+    description: sku.summary,
+  };
+}</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🔍 运行机制与去重贴心设计</h3>
+          <ul>
+            <li>该函数只在<strong>服务端</strong>执行，自动往最终 <code>&lt;head&gt;</code> 塞好 <code>&lt;title&gt;</code> 与 <code>&lt;meta name="description"&gt;</code>。</li>
+            <li>而且不用担心这里调一次 <code>getSkuById</code>、下面组件又调一次会发两次请求——Next.js 会自动合并去重！</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>做商城如果十万个商品页在百度搜索结果里标题全写着「星选优品首页」，用户根本不会点进来，分享到微信里也看不出是啥宝贝。</p>
+      <p>在 Next.js 商品详情页文件里，只需要多导出一小段叫 generateMetadata 的异步函数。服务端收到 8848 这个 id 后先在后台把耳机名字、售价拼进标题和简介里塞回 HTML 头部。哪怕你在 metadata 函数和页面主体函数里写了两次拿商品数据，Next.js 会自动在同一次请求周期里去重复用，完全不浪费数据库查询。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：服务端组件 RSC vs 客户端组件 ==================== -->
+  <section class="slide" data-title="P13 · 服务端组件 RSC vs 客户端组件">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="current">03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">RSC 服务端组件</span>
+          <span class="pill-academic">'use client'</span>
+          <span class="pill-academic">零 JS 体积</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="13" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / SERVER VS CLIENT COMPONENTS · 阶段三：服务端与客户端组件</p>
+        <h2 class="h2">App Router 最大变化：组件默认都在<em class="accent-em">服务端运行（RSC）</em></h2>
+        <p class="lede">在 Next.js 新版 App Router 里，所有组件天生都是「服务端组件」，只有真正需要交互时才标注 <code>'use client'</code>。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>🖥️ 服务端组件（RSC · 默认身份）</h3>
+          <ul>
+            <li>只在<strong>Node 服务器</strong>上跑一遍，直接用 <code>async/await</code> 读数据库或调内部接口。</li>
+            <li>生成的 HTML 直接发给浏览器，<strong>组件的 JS 代码与引入的格式化大库根本不发往用户手机</strong>！</li>
+            <li><strong>限制</strong>：没有浏览器，所以不能用 <code>useState</code>、<code>useEffect</code> 与 <code>onClick</code>。</li>
+          </ul>
+          <div class="note-strip green">省掉海量 JS 下载，天生不泄后端密钥</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🖱️ 客户端组件（顶部加 <code>'use client'</code>）</h3>
+          <ul>
+            <li>文件第一行写上 <code>'use client'</code>，就会像传统 React 组件一样发往浏览器运行并水合。</li>
+            <li><strong>能力</strong>：可以使用 <code>useState</code>、<code>useEffect</code>、<code>onClick</code>、<code>window</code> 与 <code>localStorage</code>。</li>
+            <li><strong>注意</strong>：它也会先在服务端预渲染出一帧 HTML，再在浏览器水合。</li>
+          </ul>
+          <div class="note-strip">只有带交互或浏览器 API 的小组件才加它</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>App Router 带来了一项让所有老 React 玩家都要重新调整习惯的新特性：React 服务端组件，简称 RSC。</p>
+      <p>以前我们写的每个组件都要打进 JS 包里发给用户浏览器运行；现在在 app 目录下建一个组件，系统默认它只在服务器上运行一遍，画完静态结构就把成品交差，组件本身连同里面引入的几百 K 大库压根不用传给用户手机，极其省流量！代价是服务器上没有鼠标点击也没有浏览器，所以纯服务端组件不能写 useState 和 onClick，只有确实要响应点击的组件才在顶部加一行 use client 标记。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：谁必须加 'use client' 决策清单 ==================== -->
+  <section class="slide" data-title="P14 · 一张清单分清：谁必须加 'use client'">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="current">03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Server Component</span>
+          <span class="pill-academic">Client Component</span>
+          <span class="pill-academic">'use client' 声明</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="14" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / CLIENT BOUNDARY · 写商品详情页时不知道顶部加不加 'use client'？对照这张表</p>
+        <h2 class="h2">组件边界判断清单：哪个留<em class="accent-em">服务端</em>，哪个标<em class="amber-em">'use client'</em>？</h2>
+        <p class="lede">以星选优品 <code>/item/8848</code> 详情页为例，把一整页合理拆进两类运行环境。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>🟢 保留服务端组件（不写指令）</h3>
+          <ul>
+            <li>需要直接 <code>await db.sku.findUnique()</code> 查商品标题、参数表、详情长图文</li>
+            <li>使用敏感 <code>API_SECRET</code> 调用后台价格接口</li>
+            <li>页脚版权栏、品牌故事、评价列表静态展示壳</li>
+          </ul>
+          <div class="note-strip green">纯展示数据、直连后端/数据库、无点击交互 → 留服务端</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🟡 必须加 <code>'use client'</code></h3>
+          <ul>
+            <li>「加入购物车」按钮（用到 <code>onClick</code> 与 <code>useCartStore</code>）</li>
+            <li>登录弹窗、搜索输入框（用到 <code>useState</code>、<code>onChange</code>）</li>
+            <li>商品规格选中切换、秒杀倒计时（用到 <code>useEffect</code>）</li>
+          </ul>
+          <div class="note-strip">用到 Hook（use*）、事件（on*）或浏览器 window → 加客户端指令</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>刚写 App Router 时，几乎所有人都会在「这个组件顶部到底要不要加那句引号 use client」上卡住。其实对照右边三条红线，五秒就能做决定。</p>
+      <p>只要组件里用到了任何以 use 开头的 Hook，或者用到了 onClick、onChange 这种用户交互事件，或者读了 localStorage 和 window，必须加 use client。反之，如果组件只是负责进页面拿数据库或者后台接口里的商品参数画个表格，没有任何交互状态变动，则无需添加！直接留在服务端不仅能 await 直取数据，还完全不增加前端 JS 体积。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：服务端组件直连数据库与密钥安全 ==================== -->
+  <section class="slide" data-title="P15 · 服务端组件直连数据与密钥零泄漏">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="current">03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">async 组件</span>
+          <span class="pill-academic">密钥安全</span>
+          <span class="pill-academic">无接口瀑布流</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="15" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / RSC DATA FETCHING · 告别 useEffect 拿数据再画图的两段等待</p>
+        <h2 class="h2">服务端组件直接 <em class="accent-em">async/await</em>：不发前端接口、不泄密钥</h2>
+        <p class="lede">以前 React 组件必须先渲染骨架再靠 <code>useEffect</code> 发请求；RSC 允许你在组件函数头直接加 <code>async</code>！</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>app/item/[id]/page.tsx（直接 async 读库！）</span><span>ASYNC RSC</span></div>
+<pre><span class="cmt">// ✅ 服务端组件本身可以是 async 函数（绝不会泄露给浏览器）</span>
+<span class="kw">export default async function</span> <span class="fn">ItemDetailPage</span>({ params }) {
+  <span class="kw">const</span> sku = <span class="kw">await</span> db.sku.<span class="fn">findUnique</span>({ where: { id: params.id } });
+  <span class="kw">return</span> (
+    &lt;div&gt;
+      &lt;h1&gt;{sku.title}（¥{sku.price}）&lt;/h1&gt;
+      &lt;AddToCartBtn skuId={sku.id} /&gt; <span class="cmt">{/* 👈 仅按钮是客户端组件 */}</span>
+    &lt;/div&gt;
+  );
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔒 两大工程级收益</h3>
+          <ul>
+            <li><strong>绝密环境变量不外泄</strong>：数据库账号密码、<code>process.env.STRIPE_SECRET</code> 只留在服务端执行，浏览器打开 F12 Network 也抓不到任何敏感源码。</li>
+            <li><strong>消除前端瀑布流</strong>：服务端在机房内网毫秒读完数据库，直接把填满真商品的 HTML 一次性送出来。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">动手划分 StarMall 商品详情页的 RSC 服务端模块与 'use client' 交互按钮，看 JS 包体积骤降</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_RSC边界划分实验室_服务端与客户端组件拆解.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学过第三篇的同学都知道，以前在 React 组件里绝不能写 export default async function，否则直接报错。可到了 Next.js 服务端组件里，你看左边这段代码：不仅直接写 async，甚至在组件函数里面直接 await 数据库查找商品！</p>
+      <p>因为这段组件压根不会发送给用户浏览器，数据库的密钥、内部服务地址安全地锁在机房里，浏览器最终收到的只是带着耳机名字和 599 块钱的纯结果 HTML，只在底下加购按钮那一行单独引一个小小的客户端按钮。打开实验三亲自拆一回组件边界，感受打包体积的变化。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：客户端边界下沉技巧 ==================== -->
+  <section class="slide" data-title="P16 · 客户端边界下沉：绝不在根组件加 'use client'">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="current">03 服务端与客户端组件</li>
+          <li>04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">边界下沉</span>
+          <span class="pill-academic">叶节点交互</span>
+          <span class="pill-academic">children 穿插</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="16" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / PUSH CLIENT DOWN · Next.js 性能优化的第一黄金技巧</p>
+        <h2 class="h2">边界下沉原则：只在<em class="accent-em">需要点按的最小按钮</em>上加 <code>'use client'</code></h2>
+        <p class="lede">一旦你在最外层 <code>page.tsx</code> 顶部加了 <code>'use client'</code>，其引入的所有子组件都会连带编译为客户端组件！</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">❌ 错误：给整张商品页写 'use client'</h3>
+          <p>整页只因为右上角有个「收藏红心」需要点击，就在最外层 <code>ItemPage</code> 加上了 <code>'use client'</code>：</p>
+          <ul>
+            <li>丧失了直接 <code>async</code> 查数据库的能力</li>
+            <li>整页大段商品图文介绍、详情表格全被迫打包进前端 JS 发给用户下载！</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>✅ 正确：把交互拆进最小叶子节点</h3>
+          <p>外层 <code>ItemPage</code>（RSC 服务端）放心在服务器拼好几千字参数与大图，只把那个小小的 <code>&lt;FavoriteButton /&gt;</code> 单独拆成客户端组件嵌进去！</p>
+          <div class="note-strip green">或者用 children 槽位把服务端渲染好的内容传进客户端壳子里</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学完服务端和客户端划分后，最后送大家一个新手极易踩错的性能诀窍，叫「客户端边界下沉」。</p>
+      <p>在 Next.js 里，如果父亲文件第一行标了 use client，那么它 import 进来的所有子孙组件自动连坐，全部一起变成客户端组件打包发给浏览器。所以写商品详情页时，不可仅因为顶部搜索框或单个收藏按钮需要交互，而图省事将整张 page.tsx 标记为客户端组件！一定要把那颗按钮单独抽出去加上 use client，让外面九成的商品图文继续轻装留在服务端运行。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：全栈 Route Handler API ==================== -->
+  <section class="slide" data-title="P17 · 全栈 Route Handler API：route.ts">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="current">04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">route.ts</span>
+          <span class="pill-academic">全栈 API</span>
+          <span class="pill-academic">BFF 后端接口</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="17" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / ROUTE HANDLERS · 阶段四：全栈 API 与数据缓存</p>
+        <h2 class="h2">Next.js 全栈接口 <em class="accent-em">route.ts</em>：重算价、扣库存与订单快照</h2>
+        <p class="lede">在 <code>app/api/orders/route.ts</code> 里接收下单请求，于服务端重算金额、原子扣减库存并固化商品与地址快照。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/app/api/orders/route.ts（防篡改 + 快照入库）</span><span>API ROUTE</span></div>
+<pre><span class="kw">export async function</span> <span class="fn">POST</span>(req: Request) {
+  <span class="kw">const</span> { items, addrSnapshot } = <span class="kw">await</span> req.<span class="fn">json</span>();
+  <span class="cmt">// 1. 查库校验库存并按整数分重算金额（不信任前端传价）</span>
+  <span class="kw">const</span> totalCent = <span class="kw">await</span> <span class="fn">recalcAndDeductStock</span>(items);
+  <span class="cmt">// 2. 写入 OrderItem 快照：固定下单瞬间标题、规格与单价</span>
+  <span class="kw">const</span> order = <span class="kw">await</span> db.orders.<span class="fn">create</span>({
+    data: { status: <span class="str">'pending'</span>, totalCent, addrSnapshot, items }
+  });
+  <span class="kw">return</span> NextResponse.<span class="fn">json</span>({ code: <span class="str">0</span>, data: order });
+}</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🛡️ 为什么下单必须服务端重算并存快照？</h3>
+          <ul>
+            <li><strong>防篡改与防超卖</strong>：下单时必须由服务端重算 <code>priceCent</code>，并在同一事务校验 <code>stock &gt;= qty</code> 后扣减库存。</li>
+            <li><strong>历史账单快照隔离</strong>：把商品名、规格、单价与收货地址复制进订单快照后，哪怕后期管理员改价、软下架商品或买家删改地址簿，历史订单依然准确还原下单原貌。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>现在大家看懂了网页怎么直出，接下来看为什么说 Next.js 是全栈框架——因为你在同一个工程文件夹里，既能写商品页面，又能写出服务端交易接口。</p>
+      <p>在 app/api/orders/route.ts 中导出 POST 函数接住买家提交订单请求后，重点要完成三步关键设计：第一，服务端查库按整数分重新算价，防止前端篡改金额；第二，检查并原子扣减 SKU 库存防超卖；第三，将下单瞬间的商品标题、规格、单价和收货地址全部作为静态快照写入订单表，这样后续商家哪怕调价或下架商品，历史订单依然维持下单原样，直接为第八篇下单事务做铺垫。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：Server Actions 表单直提 ==================== -->
+  <!-- ==================== P18：Server Actions ① 声明与表单绑定 ==================== -->
+  <section class="slide" data-title="P18 · Server Actions ①：use server 声明与绑定">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="current">04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Server Actions</span>
+          <span class="pill-academic">'use server'</span>
+          <span class="pill-academic">form action</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="18" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / SERVER ACTIONS ① · 表单提交直接调用服务端异步函数</p>
+        <h2 class="h2">Server Actions ①：<em class="accent-em">'use server'</em> 声明与表单绑定</h2>
+        <p class="lede">新增收货地址或修改订单备注时，不必单独手写 <code>/api/*</code> 路由和前端 <code>fetch</code>，可直接将服务端函数绑到表单。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 定义服务端函数（src/actions/address.ts）</span><span>USE SERVER</span></div>
+<pre><span class="str">'use server'</span>;
+
+<span class="kw">export async function</span> <span class="fn">addAddress</span>(formData: FormData) {
+  <span class="kw">const</span> city = <span class="fn">String</span>(formData.<span class="fn">get</span>(<span class="str">'city'</span>) || <span class="str">''</span>);
+  <span class="kw">await</span> db.address.<span class="fn">create</span>({ data: { city } });
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 页面表单直接绑定该函数作为 action</span><span>FORM ACTION</span></div>
+<pre><span class="kw">import</span> { addAddress } <span class="kw">from</span> <span class="str">'@/actions/address'</span>;
+
+<span class="kw">export default function</span> <span class="fn">AddressPage</span>() {
+  <span class="kw">return</span> (
+    &lt;form <span class="kw">action</span>={addAddress}&gt;
+      &lt;input name=<span class="str">"city"</span> placeholder=<span class="str">"输入收货城市"</span> /&gt;
+      &lt;button type=<span class="str">"submit"</span>&gt;保存地址&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        🔒 <strong>底层机制</strong>：Next.js 在打包时会自动为该 <code>'use server'</code> 函数生成一个 POST 入口，点击提交即可直接安全写入数据库，不暴露数据库逻辑到浏览器包。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>如果用户只是点保存提交一条新收货地址，每次都自己新建 route.ts 接口再在前端手写 fetch 还是有些繁琐，Next.js 提供了更简洁的 Server Actions 方案。</p>
+      <p>在服务端函数顶部写上 use server，入参直接接收浏览器的 FormData，然后直接将该函数交给 form 标签的 action 属性。框架会在后台自动生成一个加密 POST 通道并完成安全传递。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：Server Actions ② 状态反馈与刷新 ==================== -->
+  <section class="slide" data-title="P19 · Server Actions ②：提交态反馈与 revalidatePath">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="current">04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">useFormStatus</span>
+          <span class="pill-academic">revalidatePath</span>
+          <span class="pill-academic">pending 提交态</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="19" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / SERVER ACTIONS ② · 提交中防重连点与入库后界面同步</p>
+        <h2 class="h2">Server Actions ②：<em class="accent-em">提交态反馈</em>与缓存刷新</h2>
+        <p class="lede">表单写入数据库后，必须同时解决两个实用细节：点击后禁用按钮防重复提交，以及自动刷新页面显示最新列表。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 服务端入库后顺手调用 revalidatePath</span><span>REFRESH DATA</span></div>
+<pre><span class="str">'use server'</span>;
+<span class="kw">import</span> { revalidatePath } <span class="kw">from</span> <span class="str">'next/cache'</span>;
+
+<span class="kw">export async function</span> <span class="fn">addAddress</span>(formData: FormData) {
+  <span class="kw">await</span> db.address.<span class="fn">create</span>({ ... });
+  <span class="cmt">// 写入成功后通知当前路径重取最新数据并刷新 UI</span>
+  <span class="fn">revalidatePath</span>(<span class="str">'/account/address'</span>);
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 客户端按钮通过 useFormStatus 获取提交状态</span><span>PENDING UI</span></div>
+<pre><span class="str">'use client'</span>;
+<span class="kw">import</span> { useFormStatus } <span class="kw">from</span> <span class="str">'react-dom'</span>;
+
+<span class="kw">export function</span> <span class="fn">SubmitBtn</span>() {
+  <span class="kw">const</span> { pending } = <span class="fn">useFormStatus</span>();
+  <span class="kw">return</span> (
+    &lt;button disabled={pending}&gt;
+      {pending ? <span class="str">'正在保存...'</span> : <span class="str">'保存地址'</span>}
+    &lt;/button&gt;
+  );
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>真正上生产环境的表单提交还需要防连点和自动同步列表。数据写进数据库之后，在 Server Action 结尾加上一句 revalidatePath，页面列表会自动拿到新记录重画。</p>
+      <p>而在前端按钮这一侧，只需要把提交按钮抽成一个小的客户端组件调用 useFormStatus，就能直接拿到 pending 布尔值，在网络请求期间自动把按钮改成禁用状态防重复提交。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：定时刷新缓存 ISR ==================== -->
+  <section class="slide" data-title="P20 · ISR 策略 ①：按时间周期自动刷新缓存">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="current">04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">next.revalidate</span>
+          <span class="pill-academic">Stale-While-Revalidate</span>
+          <span class="pill-academic">定时增量再生</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="20" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / TIME-BASED ISR · 给热门页面设置缓存有效期</p>
+        <h2 class="h2">增量再生 ①：按<em class="accent-em">时间周期</em>自动刷新缓存</h2>
+        <p class="lede">面向数十万访客的商品列表或活动榜单页，设置一个固定有效期，既保住了静态缓存的速度，又能周期性更新。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>方式 1：为单独的 fetch 数据请求设置有效期</span><span>FETCH OPTION</span></div>
+<pre><span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`https://api.../sku/${id}`</span>, {
+  next: {
+    revalidate: <span class="str">60</span>, <span class="cmt">// 60 秒内重复请求全部直接命中缓存</span>
+    tags: [<span class="str">`sku-${id}`</span>]
+  }
+});</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>方式 2：在路由页面文件顶部整页声明周期</span><span>PAGE SEGMENT</span></div>
+<pre><span class="cmt">// app/ranking/page.tsx：全页按每 5 分钟刷新一次快照</span>
+<span class="kw">export const</span> revalidate = <span class="str">300</span>;
+
+<span class="kw">export default async function</span> <span class="fn">RankingPage</span>() {
+  <span class="kw">const</span> topSkus = <span class="kw">await</span> db.sku.<span class="fn">findTop10</span>();
+  <span class="kw">return</span> &lt;RankingList items={topSkus} /&gt;;
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        ⏱️ <strong>运行节奏</strong>：60 秒内所有并发访问全部直接返回缓存快照，零数据库查询；超出 60 秒后首个访客触发后台异步重算并覆盖旧缓存，随后继续享受 60 秒静态缓存。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大促期间十万件商品页不能每次请求都查一次数据库，最基础的优化手段是开启基于时间的 ISR 缓存刷新。</p>
+      <p>既可以在单独发 fetch 请求时传入 next revalidate 60 秒，也可以直接在 page.tsx 顶部导出一行 revalidate 常量。在有效期内所有访客直接拿缓存，过有效期后由后台默默生成新页顶替旧页，把数据库压力降到极低。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：按标签精确刷新缓存 revalidateTag ==================== -->
+  <section class="slide" data-title="P21 · ISR 策略 ②：改价后 revalidateTag 精确失效">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="current">04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">revalidateTag()</span>
+          <span class="pill-academic">fetch cache tags</span>
+          <span class="pill-academic">按需缓存失效</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="21" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / ON-DEMAND ISR · 运营调价后不用等 60 秒也不重打包整站</p>
+        <h2 class="h2">增量再生 ②：后台改价后用 <em class="amber-em">revalidateTag</em> 精确清缓存</h2>
+        <p class="lede">给每件商品打上专属缓存标签 <code>sku-8848</code>，运营降价保存时仅使那一件商品失效再生，其余九万件商品稳步走缓存。</p>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>src/actions/sku.ts（数据库更新价格后立即精确失效单品缓存）</span><span>ON-DEMAND</span></div>
+<pre><span class="str">'use server'</span>;
+<span class="kw">import</span> { revalidateTag } <span class="kw">from</span> <span class="str">'next/cache'</span>;
+
+<span class="kw">export async function</span> <span class="fn">updateSkuPrice</span>(skuId: <span class="kw">number</span>, newPrice: <span class="kw">number</span>) {
+  <span class="kw">await</span> db.sku.<span class="fn">update</span>({ where: { id: skuId }, data: { price: newPrice } });
+  <span class="fn">revalidateTag</span>(<span class="str">`sku-${skuId}`</span>); <span class="cmt">// 🎯 只作废该商品缓存，不影响站内其他商品页面</span>
+}</pre>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">体验运营后台一键修改 8848 耳机价格后，调用 revalidateTag 精准再生静态缓存并保住其他商品</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_全栈下单与ISR缓存模拟器_改价秒级再生演示.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>定时刷新虽然省压力，但如果运营大促时把耳机从 599 调成 499，等 60 秒才生效体验不好；重新完整构建整个商城更来不及。这时按标签按需失效就派上了大用场。</p>
+      <p>给每件商品查询绑定一个标签 sku-8848，后台修改入库后紧接着调用 revalidateTag('sku-8848')。这样只有这一件商品的静态缓存会立刻作废并再生新价格，全站其它商品的缓存命中丝毫不受打扰。点击右下角打开实验四可以亲自模拟这套流程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：中间件 middleware.ts 路由鉴权拦截 ==================== -->
+  <section class="slide" data-title="P22 · 中间件 middleware.ts 门神拦未登录">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="current">04 全栈 API 与数据缓存</li>
+          <li>05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">middleware.ts</span>
+          <span class="pill-academic">网关拦截</span>
+          <span class="pill-academic">Cookie 鉴权</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="22" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / MIDDLEWARE · 没登录的人在访问 /checkout 前一毫秒直接拦去登录页</p>
+        <h2 class="h2">边缘中间件 <em class="accent-em">middleware.ts</em>：请求进入页面前前置鉴权</h2>
+        <p class="lede">纯单页是网页已经打开闪了一下后才靠 JS 跳回登录页；全栈中间件在服务器发网页前直接重定向。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/middleware.ts（登录拦截 + /admin 角色守卫）</span><span>EDGE MIDDLEWARE</span></div>
+<pre><span class="kw">export function</span> <span class="fn">middleware</span>(req) {
+  <span class="kw">const</span> token = req.cookies.<span class="fn">get</span>(<span class="str">'starmall_token'</span>)?.value;
+  <span class="kw">const</span> role = req.cookies.<span class="fn">get</span>(<span class="str">'starmall_role'</span>)?.value;
+  <span class="kw">if</span> (!token) <span class="kw">return</span> NextResponse.<span class="fn">redirect</span>(<span class="kw">new</span> URL(<span class="str">'/login'</span>, req.url));
+  <span class="kw">if</span> (req.nextUrl.pathname.<span class="fn">startsWith</span>(<span class="str">'/admin'</span>) &amp;&amp; role !== <span class="str">'admin'</span>) {
+    <span class="kw">return</span> NextResponse.<span class="fn">redirect</span>(<span class="kw">new</span> URL(<span class="str">'/403'</span>, req.url));
+  }
+}
+<span class="kw">export const</span> config = { matcher: [<span class="str">'/checkout/:path*'</span>, <span class="str">'/orders/:path*'</span>, <span class="str">'/admin/:path*'</span>] };</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🛡️ 双端全栈网关前置拦截优势</h3>
+          <ul>
+            <li><strong>不闪屏</strong>：未登录访问结算与订单页时，网关直接转去 <code>/login</code>，不先渲染空壳页面。</li>
+            <li><strong>双角色分流</strong>：针对 <code>/admin/:path*</code> 额外核验管理员角色，普通买家越权直转 <code>/403</code> 提示页而不清空账号。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>最后看全栈里非常实用的路由中间件 middleware.ts。以前在单页商城里做未登录拦截，是进了订单页先闪一下骨架，待 Axios 返回 401 再重定向回登录页，导致界面出现短暂闪烁。</p>
+      <p>在 Next.js 根部放一个 middleware 文件，用 matcher 指定只拦截结算页和订单页。用户请求刚跨进服务器大门还没来得及画页面，门卫先瞅一眼 Cookie 里有没有通行证，没有直接一条 redirect 改道送往登录页，连半分页面代码都不白算，安全又体面。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：StarMall 混合渲染全栈架构图 ==================== -->
+  <section class="slide" data-title="P23 · StarMall 混合渲染全栈架构图">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="done">04 全栈 API 与数据缓存</li>
+          <li class="current">05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ISR + RSC + CSR</span>
+          <span class="pill-academic">Middleware 鉴权</span>
+          <span class="pill-academic">Server Actions</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="23" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / HYBRID ARCHITECTURE · 阶段五：商城混合架构实战</p>
+        <h2 class="h2">星选优品 <em class="accent-em">Next.js 全栈混合架构</em> 完整落地架构</h2>
+        <p class="lede">将前面学的 4 种模式、RSC、客户端按钮、Server Action 与中间件全部装进同一座星选商城。</p>
+      </div>
+
+      <div class="wire-panel">
+        <div style="font-weight:800;font-size:21.5px;color:var(--text-1);padding-bottom:6px;border-bottom:1px solid var(--border)">
+          🚀 starmall-next/ 真实全栈混合协作流程
+        </div>
+        <div class="wire-row">
+          <span><span class="comp-tag">1. /item/[id] (ISR + RSC)</span> 服务端生成带 SEO 标题与参数 HTML 秒开，仅底部加购按钮标 <code>'use client'</code></span>
+        </div>
+        <div class="wire-row">
+          <span><span class="comp-tag amber">2. /cart &amp; 结算台 (CSR + Store)</span> 用户本地流畅改数量、填发票备注与优惠算价</span>
+        </div>
+        <div class="wire-row">
+          <span><span class="comp-tag">3. middleware.ts 网关守门</span> 访客直接访问 <code>/checkout</code> 或 <code>/orders</code>，查无 Cookie 秒转登录</span>
+        </div>
+        <div class="wire-row">
+          <span><span class="comp-tag rust">4. Server Actions / api/orders</span> 服务端重新核验价格入库，运营改价即调 <code>revalidateTag</code> 清缓存</span>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05 · 全栈渲染流程沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">亲身扮演访客、搜索引擎爬虫与运营后台，体验从 SEO 秒开详情到拦截登录并全栈下单全流程</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_StarMall混合渲染全栈模拟器_从SEO直出到登录下单.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>现在我们把本篇所有零件装进同一个星选优品全栈架构图里做最后合体。</p>
+      <p>第一棒，当新客或百度爬虫点开商品详情页，服务器靠 ISR 直出带有完整 SEO 标题和图文的参数页面，仅加购按钮留成极小的客户端碎片；第二棒，进购物车本地流畅增删商品算折扣；第三棒，一点去结算经过 middleware，没登录直接拦去登录；第四棒，通过 Server Action 或后端路由二次算价写入数据库。打开实验五，可以同时切换访客、爬虫、运营三种身份亲自跑通它！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：Next.js 新手 4 大高频坑 ==================== -->
+  <section class="slide" data-title="P24 · Next.js 新手 4 大高频坑速查">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="done">04 全栈 API 与数据缓存</li>
+          <li class="current">05 商城混合架构实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Hydration Mismatch</span>
+          <span class="pill-academic">SSR 全局对象缺失</span>
+          <span class="pill-academic">NEXT_PUBLIC_ 前缀</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="24" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / NEXT.JS PITFALLS · 第一次写全栈框架必遇的 4 个红屏错误</p>
+        <h2 class="h2">Next.js 常见报错排查：<em class="rust-em">4 大经典红屏</em> 速查</h2>
+        <p class="lede">90% 的报错都是因为没分清「这段代码此刻运行在 Node 服务器，还是运行在用户浏览器里」。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">1. <code>Hydration failed</code>（水合内容不一致）</h3>
+          <p>服务端生成 HTML 时用了 <code>Date.now()</code> 或 <code>Math.random()</code>，1 秒后浏览器水合时算出了新数字，两边对不上！</p>
+          <div class="note-strip green">解法：随机数或当前时间放进 useEffect 挂载后再更新</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">2. <code>ReferenceError: window is not defined</code></h3>
+          <p>即使加了 <code>'use client'</code>，首次 SSR 预渲染也会在服务器上跑一遍，而服务器上根本没有 <code>window / localStorage</code>！</p>
+          <div class="note-strip green">解法：把读 localStorage 的代码放进 useEffect 回调里</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">3. 在服务端组件里用了 <code>useState / onClick</code></h3>
+          <p>忘记文件默认是 RSC，直接调用 Hook 立刻报 <code>only works in a Client Component</code>。</p>
+          <div class="note-strip green">解法：把需要点击的按钮拆成独立组件并在第 1 行加 'use client'</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">4. 页面内把密钥拼给客户端变量暴露给浏览器</h3>
+          <p>凡是带了 <code>NEXT_PUBLIC_</code> 前缀的环境变量都会打进前端 JS 给所有人看见。</p>
+          <div class="note-strip green">解法：数据库密码与私钥绝不加 NEXT_PUBLIC_ 前缀</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>用 Next.js 开发有四个极其有名的红屏报错，搞清楚原因之后一秒就能定位。</p>
+      <p>最常见的是水合不一致报错：原因往往是在组件渲染期写了随机数或实时时间，服务器画的是十二点零一秒，浏览器接手水合时变成零二秒，两端对不上暗号当场警告；把这类动态时间放进 useEffect 就好了。第二条报 window 没定义，记住即使是客户端组件首帧也要在服务器预跑一遍，因此读 localStorage 必须放 useEffect 里。第三条漏写 use client，第四条注意私钥别加 NEXT_PUBLIC 前缀。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：6 个配套实验导览 ==================== -->
+  <section class="slide" data-title="P25 · 第六篇 6 个配套实验导览">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="done">04 全栈 API 与数据缓存</li>
+          <li class="current">05 商城混合架构实战</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="25" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / LABS OVERVIEW · 全部紧扣 StarMall 混合全栈主线</p>
+        <h2 class="h2">第六篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">在纯本地浏览器里完整模拟渲染直出、目录自动路由、RSC 拆分、ISR 按需清缓存以及全栈下单体验。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P05</span></div>
+          <h4>四大渲染模式对比台</h4>
+          <p class="lab-card-desc">切换 CSR/SSR/SSG/ISR 观察首屏耗时、爬虫抓到的源码与负载。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P11</span></div>
+          <h4>App Router 目录映射</h4>
+          <p class="lab-card-desc">点选目录树映射出 URL，感受嵌套 Layout 与 loading/error。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P15</span></div>
+          <h4>RSC 边界划分实验室</h4>
+          <p class="lab-card-desc">把整页客户端重设为叶节点拆分，实时见证下载 JS 体积骤降。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P21</span></div>
+          <h4>全栈下单与 ISR 缓存</h4>
+          <p class="lab-card-desc">后台改价调用 revalidateTag，秒级刷新静态缓存又不影响别页。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P23</span></div>
+          <h4>混合渲染全栈模拟器</h4>
+          <p class="lab-card-desc">扮演访客、爬虫、运营跑通 SEO 直出、拦截跳登与全栈下单。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P26</span></div>
+          <h4>10 题实战闯关</h4>
+          <p class="lab-card-desc">10 道围绕水合、RSC 边界、App Router 与 ISR 缓存的检验题。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">打开第六篇互动实验大厅，依次模拟 4 大渲染模式、App Router、RSC 拆分与 ISR 改价再生</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第六篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页集中整理了第六篇配套的六个零环境实验室。</p>
+      <p>实验一直接让你用爬虫眼睛去看四种渲染收到的真实 HTML 长相；实验二演练文件夹自动变网址和骨架屏接力；实验三拆掉外层客户端标签立刻看见 JS 体积掉下去百分之七十；实验四玩一下改价秒清缓存；实验五把全站流程合体走完；最后实验六十题自测验收。点下方按钮直接开启实验之旅。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：随堂检验、本篇总结与第七篇预告 ==================== -->
+  <section class="slide" data-title="P26 · 随堂检验与本篇总结">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">Next.js 全栈与混合渲染</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 渲染模式全景</li>
+          <li class="done">02 App Router 约定路由</li>
+          <li class="done">03 服务端与客户端组件</li>
+          <li class="done">04 全栈 API 与数据缓存</li>
+          <li class="current">05 商城混合架构实战</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="26" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / CHECKPOINT · 检验 Next.js 混合渲染与全栈能力是否过关</p>
+        <h2 class="h2">第六篇随堂检验与<em class="accent-em">知识小结</em></h2>
+        <p class="lede">答出下面 4 道混合渲染核心问题，你就已经真正跨入现代全栈前端架构师视野。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>StarMall 十万件商品页既想秒开又要支持改价及时生效，选哪种模式？</b>
+            <p>→ ISR 增量静态再生 + 后台改价时调 revalidateTag 精确清缓存</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>详情页只有一个「收藏按钮」需要点击，应该在哪加 'use client'？</b>
+            <p>→ 把收藏按钮拆成最小叶子组件加上 'use client'，外层详情页继续留在服务端</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>客户端组件写 localStorage.getItem() 报错 window 未定义，怎么解决？</b>
+            <p>→ 因为首帧也在服务器预渲染，需把浏览器 API 放进 useEffect 挂载后执行</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>为什么站内跳转推荐用 Next &lt;Link&gt;，而不用普通 &lt;a&gt;？</b>
+            <p>→ &lt;Link&gt; 会自动预加载并在客户端无刷新替换变化板块，保留公共外壳状态</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 大作业拼图进度（6 / 7）：全栈下单事务与快照就绪</div>
+          <div><b>✓ 已点亮模块：</b>服务端重算价、原子扣减库存防超卖，以及订单商品与地址快照隔离。</div>
+          <div><b>✓ 跨端缓存联动：</b>管理员后台改价或上下架后调用 <code>revalidateTag</code> 刷新 C 端详情页。</div>
+          <div><b>→ 下一篇衔接：</b>完成 Nginx 兜底部署、防重幂等、XSS 安全防护与全栈技术选型汇总。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第七篇：部署上线、优化与选型</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">Nginx 部署、Core Web Vitals 优化与技术选型决策</div>
+          <div class="bm-sub">把 StarMall 真正放上公网服务器，落实 XSS 安全防护、核心性能优化与前端框架选型矩阵。</div>
+          <div class="row" style="gap:12px;margin-top:4px">
+            <a class="btn-scholar sm" href="../examples/06_第六篇随堂闯关自测_Nextjs与混合渲染10题.html" target="_blank">🎯 去做 10 题 Next.js 闯关</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第六篇二十六页全栈渲染讲到这里全部完成，最后过一下这四道总结题。</p>
+      <p>十万商品页用 ISR 配合精确标签清缓存最快最稳；只在收藏小按钮那一层下沉加 use client 绝不拖累整页；读浏览器本地存储放进 useEffect 避开服务器报错；站内跳页一律用 Link 享受预加载和局部换装。</p>
+      <p>下一篇进入第七篇：部署上线、性能优化与技术选型。我们聊聊怎么把做好的 StarMall 用 Nginx 稳妥部署上公网、怎么刷满加载性能与防 XSS 攻击，并给出一张全场景技术选型表。先去做实验六自测吧！</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

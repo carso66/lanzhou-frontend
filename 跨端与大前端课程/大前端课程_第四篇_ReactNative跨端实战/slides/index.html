@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>跨端与大前端全景指南 · 第四篇：React Native 新架构与跨端实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · React Native 新架构与跨端实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">REACT NATIVE NEW ARCHITECTURE MODULE 04 · 星选优品 STARMALL</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          React Native 新架构与<br>
+          <em class="accent-em">跨端商城实战</em>
+        </h1>
+        <p class="lede">沿用 React 与 TypeScript 声明式开发范式，把界面直接映射为 iOS UIView 与 Android View 真原生控件。本篇结合 StarMall 跨端商城，拆解 Yoga 排版、JSI 与 Fabric 新架构、页面栈导航、Reanimated 手势动画以及 Expo 热更新发布流。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个 React Native 互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 23 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">原生映射与 Yoga 布局（P02–P06）</strong><div class="bm-sub">真原生控件映射、基础原语、Yoga 排版差异、平台分流与虚拟列表</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">JSI 与 Fabric 新架构（P07–P11）</strong><div class="bm-sub">旧版 Bridge 瓶颈、JSI 同步直调、Fabric 渲染管线、TurboModules 与 Hermes</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">页面栈导航与流畅动画（P12–P15）</strong><div class="bm-sub">Stack 与 Tabs 导航结构、深链守卫、Reanimated UI 线程与 Zustand + MMKV</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">Expo 工程与动态热更（P16–P19）</strong><div class="bm-sub">Expo CNG 与 Brownfield 集成、原生模块、OTA 审核红线与商城实战</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">排障总结与本篇验收（P20–P22）</strong><div class="bm-sub">高频报错排查、6 个配套实验导览与 4 道随堂检验题</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>跨端与大前端全景指南 · 第四篇：React Native 新架构与跨端实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="23"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到第四篇：React Native 新架构与跨端实战。前面我们学过混合容器以及 Android Compose 和 iOS SwiftUI 原生方案。</p>
+      <p>今天你将看到如何借助 React Native，让 React 与 TypeScript 团队用一份代码驱动两端真原生界面。本篇围绕星选优品 StarMall 跨端商城，用二十二页拆解 Yoga 布局、JSI 与 Fabric 新架构、页面栈导航、手势动画与热更新边界。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：RN 核心机制 ==================== -->
+  <section class="slide" data-title="P02 · RN 核心机制：React 驱动真原生控件">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 原生映射与 Yoga 布局</li>
+          <li>02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">真原生映射</span>
+          <span class="pill-academic">UIView / View</span>
+          <span class="pill-academic">React 调和器</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="2" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / NATIVE MAPPING · 阶段一：原生映射与 Yoga 布局</p>
+        <h2 class="h2">核心机制：用 React + TS 驱动<em class="accent-em">真原生平台控件</em></h2>
+        <p class="lede">React Native 并非把网页塞进 WebView，而是把 JSX 节点树通过 HostConfig 映射为系统真实原生视图。</p>
+      </div>
+
+      <div class="stack" style="gap:16px">
+        <div class="map-row">
+          <div><span class="comp-tag">React JSX 声明层</span><br><code>&lt;View&gt;&lt;Text&gt;StarMall&lt;/Text&gt;&lt;/View&gt;</code></div>
+          <div style="text-align:center;font-size:28px;font-weight:800;color:var(--accent)">→</div>
+          <div><span class="comp-tag amber">iOS 原生视图树</span><br><code>UIView</code> + <code>RCTTextView</code>（CoreAnimation 渲染）</div>
+        </div>
+        <div class="map-row">
+          <div><span class="comp-tag">React JSX 声明层</span><br><code>&lt;ScrollView&gt; / &lt;TextInput /&gt;</code></div>
+          <div style="text-align:center;font-size:28px;font-weight:800;color:var(--accent)">→</div>
+          <div><span class="comp-tag amber">Android 原生视图树</span><br><code>android.view.ViewGroup</code> + <code>EditText</code></div>
+        </div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⚡ 为什么滚动手感像系统原生 App？</h3>
+          <p>惯性回弹、输入法弹出、无障碍读屏与硬件加速图层均由 iOS 和 Android 系统控件直接承担，不经过浏览器 DOM 排版。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🧩 React 只换了底层渲染目标</h3>
+          <p><code>react</code> 核心包（Hooks、状态、Diff 算法）保持不变；仅把 Web 端的 <code>react-dom</code> 替换为 <code>react-native</code> 原生宿主适配器。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多开发者容易把 React Native 与 WebView 混合容器混淆。混合容器是在应用内嵌入浏览器绘制 HTML，而 React Native 没有 div 或浏览器 DOM 引擎。</p>
+      <p>业务代码的状态和 Hooks 沿用 React 规范，只是把渲染宿主从浏览器换成移动系统。运行期会把 View 映射为 iOS UIView 或 Android ViewGroup，保有原生触控阻尼与系统交互体验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：基础原语与触控组件 ==================== -->
+  <section class="slide" data-title="P03 · RN 基础原语与触控组件家族">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 原生映射与 Yoga 布局</li>
+          <li>02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">View / Text</span>
+          <span class="pill-academic">Pressable 触控</span>
+          <span class="pill-academic">SafeAreaView</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="3" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / CORE PRIMITIVES · 从 HTML 标签切换到跨端原语</p>
+        <h2 class="h2">StarMall 常用 <em class="accent-em">6 个基础原语</em>与触控组件</h2>
+        <p class="lede">用有限而语义明确的原生映射组件搭建商城卡片、输入表单与安全边距区。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h3>📦 View &amp; SafeAreaView</h3>
+          <p><code>View</code> 为通用布局容器；<code>SafeAreaView</code> 自动避让刘海屏与底部手势指示条。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h3>📝 Text &amp; TextInput</h3>
+          <p><code>Text</code> 是唯一文本容器，支持 <code>numberOfLines</code> 截断；<code>TextInput</code> 承接搜索与地址录入。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h3 style="color:var(--accent-2)">🖼️ Image &amp; Pressable</h3>
+          <p><code>Image</code> 展示网络图须显式指定宽高；<code>Pressable</code> 提供按压反馈与 <code>hitSlop</code> 扩热区。</p>
+        </div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>StarMall 商品卡片加购按钮（Pressable + hitSlop 扩热区）</span><span>TSX COMPONENT</span></div>
+<pre><span class="kw">import</span> { View, Text, Image, Pressable } <span class="kw">from</span> <span class="str">'react-native'</span>;
+
+<span class="kw">export function</span> <span class="fn">ProductRow</span>({ title, cover, onAdd }: Props) {
+  <span class="kw">return</span> (
+    &lt;View style={styles.card}&gt;
+      &lt;Image source={{ uri: cover }} style={styles.thumb} /&gt;
+      &lt;Text numberOfLines={2}&gt;{title}&lt;/Text&gt;
+      &lt;Pressable onPress={onAdd} hitSlop={8}&gt;&lt;Text&gt;+ 加购&lt;/Text&gt;&lt;/Pressable&gt;
+    &lt;/View&gt;
+  );
+}</pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>编写 React Native 界面需要先建立原语对应关系：SafeAreaView 自动避让灵动岛和底部横条，View 承担布局盒子，所有文字都放进 Text，图片用 Image 展示且必须指定尺寸或比例。</p>
+      <p>触控方面官方推荐使用 Pressable 组件，它不仅能根据按压状态动态切换样式，还能配置 hitSlop 在不扩大视觉边界的情况下增大手指触控热区，非常贴合商品卡片上的小按钮。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：C++ Yoga 布局与 4 项关键差异 ==================== -->
+  <section class="slide" data-title="P04 · C++ Yoga 布局引擎与 4 项核心差异">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 原生映射与 Yoga 布局</li>
+          <li>02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Yoga C++ 引擎</span>
+          <span class="pill-academic">默认 column</span>
+          <span class="pill-academic">无样式继承</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="4" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / YOGA LAYOUT ENGINE · 跨平台一致排版的底层引擎</p>
+        <h2 class="h2">C++ Yoga 引擎与 Web Flexbox 的 <em class="rust-em">4 项关键差异</em></h2>
+        <p class="lede">React Native 借助开源 C++ Yoga 引擎将 Flexbox 坐标算好后再交给两端原生视图定位，但有四点规则与网页 CSS 不同。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">1. 文字必须包裹在 &lt;Text&gt; 内</h3>
+          <p>不允许在 <code>&lt;View&gt;</code> 中直接写字符串或数字，否则运行期立刻触发红屏报错。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">2. Flex 主轴默认为 column</h3>
+          <p>Web CSS 默认 <code>row</code> 横排；RN 默认 <code>flexDirection: 'column'</code> 竖排，横向卡片须显式声明 <code>'row'</code>。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>3. 无 px 单位（逻辑像素 dp）</h3>
+          <p><code>padding: 16</code> 直接写数字代表与屏幕密度无关的 dp/pt；不支持 <code>rem</code>、<code>em</code> 与 CSS Grid。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>4. 样式属性默认不继承</h3>
+          <p>父级 <code>&lt;View&gt;</code> 不能写 <code>color</code> 或 <code>fontSize</code> 传给后代，字体颜色必须设在 <code>&lt;Text&gt;</code> 上（仅 Text 嵌套 Text 可继承）。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在 RN 布局排雷室对比「默认纵向 Flex、文字未包裹报错、无样式继承」并修复 StarMall 商品横卡</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_RN布局与样式排雷室_Yoga默认纵向Flex与Text包裹体检.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为了在两端算出一致的控件坐标，React Native 内置了 C++ 编写的 Yoga 引擎。从网页端转型时请记牢四条核心规则：第一，View 中不能直接放文字，所有文本必须包在 Text 组件内；第二，容器默认主轴是纵向 column，横向排版需要主动声明 row。</p>
+      <p>第三，样式数值不带 px 单位，直接写整数表示设备无关逻辑像素；第四，父容器的字体样式不会继承给子视图，字号颜色必须设在 Text 上。可以打开实验一验证。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：平台差异化代码 ==================== -->
+  <section class="slide" data-title="P05 · 平台差异化：Platform 与后缀分流">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 原生映射与 Yoga 布局</li>
+          <li>02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Platform.select</span>
+          <span class="pill-academic">.ios.tsx 后缀</span>
+          <span class="pill-academic">阴影 elevation</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="5" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / PLATFORM ADAPTATION · 一份工程兼顾双端视觉规范</p>
+        <h2 class="h2">平台差异化代码：<em class="accent-em">Platform 分支</em>与文件后缀自动分流</h2>
+        <p class="lede">九成业务逻辑可两端复用，针对阴影算法、键盘避让行为与弹窗规范等细微差异，RN 提供三层分流机制。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 轻量样式/参数差异：Platform.select</span><span>STYLE ADAPT</span></div>
+<pre><span class="kw">import</span> { Platform, StyleSheet } <span class="kw">from</span> <span class="str">'react-native'</span>;
+
+<span class="kw">const</span> cardShadow = Platform.<span class="fn">select</span>({
+  ios: {
+    shadowColor: <span class="str">'#2a2418'</span>,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+  },
+  android: { elevation: 4 },
+});</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">2. 复杂组件差异：平台文件后缀自动解析</h3>
+          <ul>
+            <li><strong>命名约定</strong>：同目录下分别创建 <code>PaySheet.ios.tsx</code> 与 <code>PaySheet.android.tsx</code>。</li>
+            <li><strong>统一导入</strong>：业务页面只需写 <code>import PaySheet from './PaySheet'</code>，Metro 打包器会按目标平台自动挑选对应文件并剔除另一端代码。</li>
+            <li><strong>常用判断</strong>：单行条件可直接用 <code>Platform.OS === 'ios'</code> 决定键盘避让模式（<code>padding</code> vs <code>height</code>）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>分工边界：</b>小到阴影参数（iOS 用 <code>shadow*</code>，Android 用 <code>elevation</code>）用 <code>Platform.select</code>；大到整套支付确认弹层交互差异，拆成 <code>.ios.tsx / .android.tsx</code> 文件更清爽。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>虽然商城主体逻辑高度复用，但两端在细节特性上仍有区分。例如卡片阴影：iOS 通过 shadowOffset 与透明度参数调节，Android 原生视图则依赖 elevation 海拔高度生成投影。</p>
+      <p>面对这类局部样式差异，用 Platform.select 映射表就能清晰处理；如果遇到双端结构差距较大的支付弹窗，还可以分别创建带 ios 和 android 后缀的文件。业务页面按统一名称导入，Metro 打包器会自动匹配对应平台源码。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：FlatList 与 FlashList 视口复用 ==================== -->
+  <section class="slide" data-title="P06 · FlatList 与 FlashList 视口复用回收">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 原生映射与 Yoga 布局</li>
+          <li>02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">FlatList</span>
+          <span class="pill-academic">FlashList 复用</span>
+          <span class="pill-academic">keyExtractor</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="6" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / LIST VIRTUALIZATION · 长列表切勿全量塞进 ScrollView</p>
+        <h2 class="h2">长商品列表治理：<em class="accent-em">FlatList</em> 与 <em class="amber-em">FlashList</em> 视口复用</h2>
+        <p class="lede"><code>ScrollView</code> 会一次性创建所有子原生视图；面对数千款 StarMall 商品瀑布流，必须使用视口按需渲染与视图池复用。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 商品列表标准写法（稳定 keyExtractor）</span><span>FLASHLIST TSX</span></div>
+<pre>&lt;FlashList
+  data={products}
+  estimatedItemSize={124}
+  keyExtractor={(item) =&gt; item.spuId}
+  renderItem={({ item }) =&gt; &lt;ProductCard item={item} /&gt;}
+  onEndReached={loadNextPage}
+  onEndReachedThreshold={0.4}
+/&gt;</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>♻️ 从「创建销毁」进化到「原生单元格回收」</h3>
+          <ul>
+            <li><strong>ScrollView（误用）</strong>：5000 条商品直接实例化 5000 个原生图片视图，内存飙升引发系统闪退。</li>
+            <li><strong>FlatList（虚拟窗口）</strong>：只挂载当前屏幕及上下缓冲区视图，滑出视野后卸载回收。</li>
+            <li><strong>FlashList（原生池复用）</strong>：仿照原生 <code>RecyclerView / UICollectionView</code> 复用旧单元格容器仅替换内部数据，大幅减少 GC 抖动。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>关键约束：</b><code>keyExtractor</code> 必须返回业务唯一稳定字段（如 <code>item.spuId</code>），切勿使用数组下标 <code>index</code>；且 <code>renderItem</code> 内部卡片尽量用 <code>React.memo</code> 隔离重绘。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>商品信息流很考验内存控制。若直接用 ScrollView 循环渲染数千条商品，原生侧会一次性实例化几千个图片与文本视图，迅速耗尽内存。</p>
+      <p>长列表必须改用 FlatList 或 FlashList。FlatList 按视口范围裁剪滑出项；FlashList 更进一步，像原生 RecyclerView 那样保留视图外壳并替换内部数据，保持帧率平稳，同时把 keyExtractor 绑定到唯一商品编号。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：旧版异步 JSON Bridge 瓶颈 ==================== -->
+  <section class="slide" data-title="P07 · 旧版异步 JSON Bridge 通信瓶颈">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="current">02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">异步 Bridge</span>
+          <span class="pill-academic">JSON 序列化</span>
+          <span class="pill-academic">空白帧抖动</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="7" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / LEGACY BRIDGE BOTTLENECK · 阶段二：JSI 与 Fabric 新架构</p>
+        <h2 class="h2">为什么要升级？旧版 <em class="rust-em">异步 JSON Bridge</em> 的性能瓶颈</h2>
+        <p class="lede">在旧架构中，JS 线程与原生 UI 线程完全隔离，所有交互与布局指令都必须打包成 JSON 字符串异步跨桥排队。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">JS THREAD</span><h4>业务逻辑计算</h4><p>算出新坐标与节点更新</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">SERIALIZE</span><h4>JSON.stringify</h4><p>海量指令拼成文本消息</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">ASYNC QUEUE</span><h4>异步过桥排队</h4><p>多方消息争抢唯一通道</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">SHADOW</span><h4>Shadow 解析反序列化</h4><p>重建布局节点耗时耗内存</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">UI THREAD</span><h4>原生画面绘制</h4><p>经常错过 16.6ms 刷新线</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🚧 三大典型工程制约</h3>
+          <ul>
+            <li><strong>序列化开销高</strong>：手势、长列表滚动每秒触发数十次坐标通信，JSON 编解码占用大量 CPU。</li>
+            <li><strong>无法同步取值</strong>：JS 想测量原生文本真实高度，必须发异步请求等下一帧回调，导致列表首次闪跳。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📉 高速滑动时的空白帧现象</h3>
+          <p>当用户在 StarMall 首页快速下滑商品瀑布流，原生滚动线程已经滚到第 4 屏，JS 队列却还堵在第 2 屏，就会出现短暂白屏占位区域。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二阶段我们来拆解 React Native 底层架构的演进原因。在旧架构中，JavaScript 与原生 UI 运行在各自隔离的线程，双方唯一的沟通通道是一条异步 JSON 桥梁。</p>
+      <p>每次列表滚动或触发设备能力，都要把对象序列化成文本放进队列排队等待对端反序列化。这不仅占用大量 CPU，也无法实现同步尺寸测量，导致高速滑动商品瀑布流时常出现空白帧。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：新架构核心 ① JSI ==================== -->
+  <section class="slide" data-title="P08 · 新架构核心 ①：JSI C++ 内存直调">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="current">02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">JSI 接口</span>
+          <span class="pill-academic">HostObject 引用</span>
+          <span class="pill-academic">零序列化直调</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="8" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / JSI · JavaScript Interface 拆掉异步桥梁</p>
+        <h2 class="h2">新架构核心 ①：<em class="accent-em">JSI</em> C++ 宿主对象内存引用同步直调</h2>
+        <p class="lede">JSI 是用 C++ 编写的轻量通用 JS 引擎绑定层，让 JS 变量直接持有 C++ 宿主对象（HostObject）引用，跳过 JSON 编解码。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🚀 JSI 带来的三大能力跃迁</h3>
+          <ul>
+            <li><strong>同步直接调用</strong>：JS 可以像调用普通函数一样，立即同步读取原生视图尺寸或 <code>MMKV</code> 本地缓存值。</li>
+            <li><strong>零拷贝内存共享</strong>：操作相机帧缓冲区或图片二进制数据时不再需要把数据转成字符串拷贝过桥。</li>
+            <li><strong>引擎无关解耦</strong>：只要遵循 JSI C++ 抽象接口，底层可以自由切换 Hermes、V8 或 JavaScriptCore。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>JSI C++ 宿主对象概念示意（HostObject）</span><span>C++ JSI</span></div>
+<pre><span class="cmt">// C++ 原生侧将存储对象直接注入 JS 全局上下文</span>
+jsi::Value <span class="fn">get</span>(jsi::Runtime&amp; rt, <span class="kw">const</span> jsi::PropNameID&amp; name) {
+  <span class="kw">if</span> (name.<span class="fn">utf8</span>(rt) == <span class="str">"getCartCount"</span>) {
+    <span class="kw">return</span> jsi::Function::<span class="fn">createFromHostFunction</span>(
+      rt, name, 0,
+      [](jsi::Runtime&amp; rt, ...) -&gt; jsi::Value {
+        <span class="kw">return</span> jsi::<span class="fn">Value</span>(<span class="fn">readMmkvCartCount</span>());
+      });
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在架构演进模拟器对比「旧版 JSON Bridge 排队阻塞」与「JSI C++ 内存引用同步直调」耗时差异</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_RN架构演进模拟器_异步JSON_Bridge排队vs_JSI_C++同步直调.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>新架构的第一根支柱就是 JSI。它在 C++ 层提供了通用引擎接口，允许原生侧直接将宿主对象 HostObject 注入 JavaScript 全局上下文。</p>
+      <p>JS 持有对象引用后，调方法就等于直接执行底层 C++ 代码，中间不再经过 JSON 打包和异步排队。无论是读取 MMKV 购物车数据还是测量布局尺寸，都能在微秒级同步返回。点击实验二可以比对耗时差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：新架构核心 ② Fabric 渲染管线 ==================== -->
+  <section class="slide" data-title="P09 · 新架构核心 ②：Fabric 同步渲染管线">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="current">02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Fabric 渲染器</span>
+          <span class="pill-academic">C++ Shadow Tree</span>
+          <span class="pill-academic">同步测量布局</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="9" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / FABRIC RENDERER · C++ 统一维护不可变 Shadow Tree</p>
+        <h2 class="h2">新架构核心 ②：<em class="accent-em">Fabric</em> 共享 Shadow Tree 与渲染管线</h2>
+        <p class="lede">Fabric 用统一 C++ 渲染引擎取代各端独立的视图管理代码，并支持 React 18 并发优先级调度与同步布局测量。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">PHASE 01</span><h4>Render（JS 侧）</h4><p>执行 JSX 生成不可变 ShadowNode 树</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">PHASE 02</span><h4>Commit（C++ 侧）</h4><p>Yoga 同步测量尺寸并提交新状态树</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">PHASE 03</span><h4>Mount（UI 线程）</h4><p>计算节点 Diff 差异并直接更新原生控件</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⚡ 同步测量与零闪跳弹窗定位</h3>
+          <p>点击 StarMall 商品规格标签弹出定位气泡时，<code>useLayoutEffect</code> 可在屏幕上绘制之前同步拿到精确坐标，气泡一步到位，不会先在左上角闪烁再跳动。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🔀 并发优先级与中断抢占</h3>
+          <p>由于 C++ Shadow Tree 不可变且多端共享，手势滑动或输入等高优用户事件可以打断后台长列表低优预渲染任务，确保触控立即响应。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>依靠 JSI 打通内存直连后，新渲染引擎 Fabric 在 C++ 核心层构建起双端共享的不可变 Shadow Tree。</p>
+      <p>渲染流程拆分为 Render 创建节点、Commit 调用 Yoga 测量坐标、以及 Mount 更新原生控件三个阶段。搭配 React 并发调度与 useLayoutEffect 同步测量，弹窗定位可以一步到位，高优手势也能打断后台列表预渲染。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：新架构核心 ③ TurboModules & Codegen ==================== -->
+  <section class="slide" data-title="P10 · 新架构核心 ③：TurboModules 与 Codegen">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="current">02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">TurboModules</span>
+          <span class="pill-academic">按需懒加载</span>
+          <span class="pill-academic">Codegen 强契约</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="10" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / TURBOMODULES &amp; CODEGEN · 原生能力按需加载与强类型契约</p>
+        <h2 class="h2">新架构核心 ③：<em class="accent-em">TurboModules</em> 懒加载与 Codegen 生成</h2>
+        <p class="lede">旧架构在 App 启动瞬间强制初始化几十个原生模块；新架构让模块在真正被调用时才初始化，并用编译期代码生成防参数错位。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. TypeScript 声明接口契约（Codegen 源）</span><span>SPEC.TS</span></div>
+<pre><span class="kw">import</span> type { TurboModule } <span class="kw">from</span> <span class="str">'react-native'</span>;
+<span class="kw">import</span> { TurboModuleRegistry } <span class="kw">from</span> <span class="str">'react-native'</span>;
+
+<span class="kw">export interface</span> Spec <span class="kw">extends</span> TurboModule {
+  <span class="fn">scanBarcode</span>(): Promise&lt;<span class="kw">string</span>&gt;;
+  <span class="fn">getDeviceLocale</span>(): <span class="kw">string</span>; <span class="cmt">// 同步方法直接返回</span>
+}
+<span class="kw">export default</span> TurboModuleRegistry.<span class="fn">getEnforcing</span>&lt;Spec&gt;(<span class="str">'StarScanner'</span>);</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⚙️ Codegen 编译期自动生成双端骨架</h3>
+          <ul>
+            <li><strong>冷启动瘦身</strong>：扫码、蓝牙打印、定位模块在用户打开商城首页时零加载；点到「扫一扫」按钮时再按需实例化。</li>
+            <li><strong>静态类型校验</strong>：Codegen 读取上述 <code>Spec</code> 文件，构建期直接生成 C++ JSI 绑定代码、Android Java/Kotlin 接口与 iOS Objective-C++ 协议。</li>
+            <li><strong>消除运行时拼写报错</strong>：前端多传参数或原生改了方法签名，编译阶段立刻报错拦截。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="note-strip" style="font-size:17px;margin-top:2px">
+        鸿蒙方向：React Native 有社区维护的 OpenHarmony 适配分支（RNOH），属适配分支而非官方主线，详见本篇末页 P23「技术基线」。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>过去应用冷启动时，哪怕首页只展示商品列表，系统也要强制初始化几十个相机、定位或蓝牙原生模块，拖慢开屏速度。</p>
+      <p>升级为 TurboModules 后，原生模块支持按需懒加载，用户点到扫码功能时才真正初始化相机能力。同时配合 Codegen 工具，编写一份 TypeScript Spec 接口即可在编译期自动生成两端原生协议与 C++ 绑定代码，杜绝参数签名错位。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：Hermes 预编译字节码引擎 ==================== -->
+  <section class="slide" data-title="P11 · Hermes 预编译字节码引擎提速">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="current">02 JSI 与 Fabric 新架构</li>
+          <li>03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Hermes 引擎</span>
+          <span class="pill-academic">AOT 字节码</span>
+          <span class="pill-academic">冷启动 TTI</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="11" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / HERMES JS ENGINE · 专为移动端冷启动设计的 JS 引擎</p>
+        <h2 class="h2"><em class="amber-em">Hermes</em> 预编译字节码引擎降低冷启动耗时与内存峰值</h2>
+        <p class="lede">传统浏览器引擎偏向 JIT 热点优化、体积庞大且现场解析慢；Hermes 在云端打包阶段就把 JS 编译成轻量字节码（HBC）。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🐢 传统引擎冷启动流程（JSC）</h3>
+          <p>用户在手机点开 App → 读取数 MB 纯文本 JS Bundle → 现场词法语法解析 → 构建 AST → 生成字节码 → 开始执行第一行页面代码。</p>
+          <div class="note-strip rust">低端 Android 机型开屏解析常耗费数百毫秒并推高内存</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⚡ Hermes AOT 字节码执行（默认引擎）</h3>
+          <p>打包机提前跑完词法解析生成紧凑 <code>index.android.bundle</code> 字节码；手机通过 <code>mmap</code> 按页只把当前首页用到的字节码片段映射进内存直接运行。</p>
+          <div class="note-strip green">TTI 可交互耗时缩减约 30%～50%，内存占用显著降低</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>新架构完整拼图：</b><b>Hermes</b>（极速启动执行） + <b>JSI</b>（零序列化内存通道） + <b>Fabric</b>（同步并发渲染） + <b>TurboModules</b>（按需原生接口）共同构成现代 React Native 底座。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二阶段的最后一块拼图是 Hermes 引擎。桌面端浏览器偏重运行时 JIT 优化，而移动端商城更关心冷启动第一秒的开启速度。</p>
+      <p>Hermes 把词法解析和编译工作提前搬到构建阶段，生成紧凑的二进制字节码文件。App 启动时通过内存映射按需加载首页片段即可直接执行，不再需要现场通读几兆文本脚本，大幅压低冷启动耗时与内存占用。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：移动端页面栈与底部 Tabs ==================== -->
+  <section class="slide" data-title="P12 · 移动端页面栈与底部 Tabs 结构">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="current">03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Native Stack</span>
+          <span class="pill-academic">压栈保活</span>
+          <span class="pill-academic">Bottom Tabs</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="12" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / NAVIGATION ARCHITECTURE · 阶段三：页面栈导航与流畅动画</p>
+        <h2 class="h2">移动端导航核心：<em class="accent-em">Stack 压栈保活</em>与底部 Tabs 组合</h2>
+        <p class="lede">与浏览器单页替换视图不同，移动端页面跳转采用「层叠压栈」模式，返回上一页时列表滚动位置与输入状态完整保留。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="wire-panel">
+          <div style="font-weight:800;font-size:21px;color:var(--accent)">📚 Native Stack 压栈保活示意</div>
+          <div class="wire-row"><span><span class="pin">3</span> <b>OrderConfirm</b>（提交订单页 · 栈顶活跃）</span><span>← 右滑返回</span></div>
+          <div class="wire-row"><span><span class="pin">2</span> <b>ProductDetail</b>（商品详情 · 栈中保活规格选择）</span><span>压栈保留</span></div>
+          <div class="wire-row"><span><span class="pin">1</span> <b>MainTabs</b>（首页 / 分类 / 购物车 / 我的）</span><span>常驻根容器</span></div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🧭 为什么必须用 Native Stack？</h3>
+          <ul>
+            <li><strong>原生手势与转场</strong>：底层直接调用 iOS <code>UINavigationController</code> 与 Android <code>Fragment</code>，侧滑边缘返回跟手且不掉帧。</li>
+            <li><strong>独立状态保活</strong>：首页下滑到第 80 条点进详情，再按返回键，首页还在第 80 条位置不会重刷归零。</li>
+            <li><strong>正确嵌套层级</strong>：外层放全局 <code>Stack</code>（包含详情、结算、登录 Modal），首页 Tab 作为根栈的第一个整屏页面，详情页自然盖住底部栏。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第三阶段看移动导航结构。在网页端跳转路由常会卸载前一个页面，而移动端 App 采用层叠压栈机制：列表页留在底层栈中保持活跃，详情页和结算页依次叠加在上方。</p>
+      <p>用户在首页逛到第八十款商品点进详情再右滑返回时，原来的滚动位置和筛选态完整保留。工程实践里通常把底部 Tab 作为全局 Stack 的根屏幕，这样进入详情页或结算页时底部导航栏会自动被平滑覆盖。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：Expo Router 与 React Navigation ==================== -->
+  <section class="slide" data-title="P13 · 动态路由传参、深链与登录守卫">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="current">03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Expo Router</span>
+          <span class="pill-academic">Deep Link 深链</span>
+          <span class="pill-academic">登录守卫</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="13" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / EXPO ROUTER &amp; DEEP LINK · 文件路由、外链直达与鉴权拦截</p>
+        <h2 class="h2"><code>Expo Router</code> 动态传参、<em class="accent-em">深链唤醒</em>与登录守卫</h2>
+        <p class="lede">基于 React Navigation 的约定式文件路由，让 App 天然拥有 URL 地址体系，并支持分享链接直达商品。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>app/product/[spuId].tsx（动态路由与守卫）</span><span>EXPO ROUTER</span></div>
+<pre><span class="kw">import</span> { useLocalSearchParams, Redirect } <span class="kw">from</span> <span class="str">'expo-router'</span>;
+
+<span class="kw">export default function</span> <span class="fn">ProductDetail</span>() {
+  <span class="kw">const</span> { spuId } = <span class="fn">useLocalSearchParams</span>&lt;{ spuId: <span class="kw">string</span> }&gt;();
+  <span class="kw">const</span> isAuth = <span class="fn">useAuthStore</span>((s) =&gt; s.isSignedIn);
+
+  <span class="kw">if</span> (!isAuth &amp;&amp; spuId === <span class="str">'vip'</span>) <span class="kw">return</span> &lt;Redirect href=<span class="str">"/login"</span> /&gt;;
+  <span class="kw">return</span> &lt;DetailView spuId={spuId} /&gt;;
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔗 Deep Link 跨应用直达与守卫</h3>
+          <ul>
+            <li><strong>URL Scheme 与通用链接</strong>：点击 <code>starmall://product/8848</code> 或官网短链，系统直接拉起 App 压入对应商品页。</li>
+            <li><strong>布局层权限拦截</strong>：在根 <code>_layout.tsx</code> 结合登录状态保护受限路由组，未登录自动重定向去认证。</li>
+            <li><strong>类型安全路由</strong>：开启 Typed Routes 后，<code>router.push</code> 享有路径与参数自动补全。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>目前路由实现主流为 React Navigation 以及基于它封装的 Expo Router。采用约定式文件路由时，新建带方括号的文件 product/[spuId].tsx 就生成了动态详情路径，在组件内用 Hook 读取商品编号即可。</p>
+      <p>这种设计还让移动应用天然接入通用深链：当买家点击分享链接时，系统能直接唤醒 App 并压入对应商品详情页。配合布局层登录守卫，受限页面可自动拦截并导向登录流程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：Reanimated UI 线程手势动画 ==================== -->
+  <section class="slide" data-title="P14 · Reanimated Worklet UI 线程动画">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="current">03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Reanimated</span>
+          <span class="pill-academic">Worklet 函数</span>
+          <span class="pill-academic">UI 原生线程</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="14" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / REANIMATED &amp; WORKLET · 即使 JS 线程正忙，动画依然满帧</p>
+        <h2 class="h2"><code>Reanimated</code> Worklet：手势动画交由 <em class="accent-em">UI 线程满帧执行</em></h2>
+        <p class="lede">拖拽 StarMall 底部规格抽屉或右滑删除购物车条目时，把计算逻辑搬到原生 UI 线程，避免 JS 线程接口请求拖慢帧率。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>商品底部规格抽屉拖拽动画（Worklet）</span><span>REANIMATED TSX</span></div>
+<pre><span class="kw">const</span> translateY = <span class="fn">useSharedValue</span>(300);
+
+<span class="kw">const</span> pan = Gesture.<span class="fn">Pan</span>().<span class="fn">onUpdate</span>((e) =&gt; {
+  <span class="str">'worklet'</span>; <span class="cmt">// 编译期剥离，直接在 UI 线程执行</span>
+  translateY.value = Math.<span class="fn">max</span>(0, e.translationY);
+});
+
+<span class="kw">const</span> animStyle = <span class="fn">useAnimatedStyle</span>(() =&gt; ({
+  transform: [{ translateY: translateY.value }],
+}));</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🎞️ 为什么 Worklet 能稳跑 60/120 帧？</h3>
+          <ul>
+            <li><strong>隔离后台卡顿</strong>：当 JS 线程正在解析千条商品 JSON 或计算优惠券时，UI 线程里的 Worklet 仍每 8ms 准时更新一次抽屉坐标。</li>
+            <li><strong>SharedValue 双向通道</strong>：借助 JSI，动画共享数值无需 React 重新触发 <code>setState</code>，直接驱动原生图层平移缩放。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">体验 Stack 压栈保活机制，并在模拟 JS 线程卡顿负载时对比普通动画掉帧 vs Reanimated UI 线程满帧</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_移动端页面栈导航与UI线程动画沙盒_Stack压栈保活与Worklet流畅度.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>商品页常见拖拽底部规格抽屉或左滑删除操作。如果动画由普通 JS 定时器驱动，恰好后台接口返回大量商品数据占满 JS 线程时，手指拖拽就会明显掉帧。</p>
+      <p>Reanimated 配合 Gesture Handler 解决了这个问题：标记了 worklet 指令的回调会在编译阶段被提取进 UI 原生线程运行，通过 JSI 直接改写 SharedValue 驱动图层平移。即使 JS 线程正忙，动画也能保持满帧跟手，点击实验三可亲手对比。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：全局状态与持久化 ==================== -->
+  <section class="slide" data-title="P15 · 全局状态 Zustand 与 MMKV 高速存储">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="current">03 页面栈导航与流畅动画</li>
+          <li>04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Zustand</span>
+          <span class="pill-academic">MMKV 同步存储</span>
+          <span class="pill-academic">priceCent 整数分</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="15" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / STATE &amp; MMKV PERSISTENCE · 极速状态管理与本地落盘</p>
+        <h2 class="h2">Zustand 购物车（<code>priceCent</code>）配合 <em class="accent-em">MMKV</em> 同步读写</h2>
+        <p class="lede">告别老旧异步 <code>AsyncStorage</code> 每次读写都要等待；用 C++ 内存映射库 MMKV 让购物车在冷启动第一帧立即可用。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 购物车 Store + MMKV 持久化</span><span>CART STORE TS</span></div>
+<pre><span class="kw">const</span> storage = <span class="kw">new</span> <span class="fn">MMKV</span>();
+<span class="kw">const</span> mmkvAdapter = {
+  getItem: (k: <span class="kw">string</span>) =&gt; storage.<span class="fn">getString</span>(k) ?? <span class="kw">null</span>,
+  setItem: (k: <span class="kw">string</span>, v: <span class="kw">string</span>) =&gt; storage.<span class="fn">set</span>(k, v),
+  removeItem: (k: <span class="kw">string</span>) =&gt; storage.<span class="fn">delete</span>(k),
+};
+<span class="kw">export const</span> useCartStore = <span class="fn">create</span>&lt;CartState&gt;()(
+  <span class="fn">persist</span>((set) =&gt; ({ items: [] }), {
+    name: <span class="str">'starmall-cart'</span>, storage: <span class="fn">createJSONStorage</span>(() =&gt; mmkvAdapter),
+  })
+);</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">⚡ MMKV 相比 AsyncStorage 的优势</h3>
+          <ul>
+            <li><strong>同步零闪烁</strong>：<code>storage.getString</code> 基于 JSI 同步返回，打开首屏角标直接显示加购数，不闪烁跳变。</li>
+            <li><strong>mmap 高速读写</strong>：底层采用 C++ <code>mmap</code> 文件内存映射，读写速度较旧版异步存储快十余倍。</li>
+            <li><strong>整数分计算</strong>：继续以 <code>priceCent</code> 整数分存储单价并派生总价，杜绝 JS 浮点误差。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>跨端商城中，购物车与登录状态需要在多屏共享且退出重启后保留。早期的 AsyncStorage 是异步读写，常导致应用首屏已经画出而角标数字延迟跳变。</p>
+      <p>借助 JSI 能力，当前最佳实践是 Zustand 搭配 MMKV。MMKV 底层依靠 C++ 内存映射，支持同步读取且性能提升一个数量级，让首屏第一帧就拿到准确购物车条目，同时继续沿用 priceCent 整数分算价。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：Expo 托管 vs Brownfield ==================== -->
+  <section class="slide" data-title="P16 · Expo CNG 托管 vs Brownfield 局部集成">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="done">03 页面栈导航与流畅动画</li>
+          <li class="current">04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Expo CNG</span>
+          <span class="pill-academic">EAS 云打包</span>
+          <span class="pill-academic">Brownfield</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="16" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / PROJECT ARCHITECTURES · 阶段四：Expo 工程与动态热更</p>
+        <h2 class="h2">两条工程接入路径：<em class="accent-em">Expo 托管</em> vs <em class="amber-em">Brownfield 渐进集成</em></h2>
+        <p class="lede">React Native 官方推荐新建项目首选 Expo 框架；而已有百万日活的纯原生老 App，可通过 Brownfield 模式局部嵌入 RN 业务模块。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🚀 路径 A：Expo（新项目标准首选）</h3>
+          <ul>
+            <li><strong>CNG 持续原生生成</strong>：通过 <code>app.json</code> 与 Config Plugins 声明权限与图标，<code>npx expo prebuild</code> 自动生成并维护 <code>ios/</code> 与 <code>android/</code> 原生工程。</li>
+            <li><strong>EAS 云端构建</strong>：无需本地配置 Xcode 或多套证书，云端一键出包测试并推送至 App Store / Google Play。</li>
+            <li><strong>自定义原生兼容</strong>：Development Builds 支持引入任意第三方原生 SDK，不再受早年 Expo 沙盒限制。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🏗️ 路径 B：Brownfield（老原生 App 增量接入）</h3>
+          <ul>
+            <li><strong>适用场景</strong>：公司已有庞大的 Swift / Kotlin 原生主工程，无法推倒重来。</li>
+            <li><strong>局部嵌入</strong>：将打包好的 RN 实例以一个原生 <code>UIViewController</code> 或 Android <code>Fragment</code> 形式挂载到原生导航栈里。</li>
+            <li><strong>业务先试跑</strong>：把变动频繁的活动会场、售后工单或优惠券中心交由 RN 开发，其余核心交易保留原原生代码。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第四阶段关注工程落地与发布体系。从零新建跨端商城时，官方推荐首选 Expo 框架：通过持续原生生成配置好 app.json，命令自动生成双端原生工程，再通过 EAS 云端构建直接出包，省去团队繁琐的本机签名环境配置。</p>
+      <p>对于已稳定运行多年的大型原生 App，则更适合 Brownfield 渐进接入方案：把营销活动页或售后中心作为独立 RN 视图模块挂载到既有原生导航栈里。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：自定义原生模块 ==================== -->
+  <section class="slide" data-title="P17 · 自定义原生模块暴露系统能力">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="done">03 页面栈导航与流畅动画</li>
+          <li class="current">04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Expo Modules</span>
+          <span class="pill-academic">生物支付认证</span>
+          <span class="pill-academic">Keychain 密钥库</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="17" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / NATIVE MODULES · 打通 JS 到操作系统硬件安全区</p>
+        <h2 class="h2">自定义原生模块：暴露<em class="accent-em">系统扫码、生物支付与密钥库</em></h2>
+        <p class="lede">当商城需要调用硬件扫码、Face ID 支付二次验证或系统安全芯片加密存储时，需通过现代原生模块桥接暴露给 JS。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>Expo Modules API（Swift 原生侧极简暴露）</span><span>SWIFT MODULE</span></div>
+<pre><span class="kw">import</span> ExpoModulesCore
+
+<span class="kw">public class</span> <span class="fn">StarPayModule</span>: Module {
+  <span class="kw">public func</span> <span class="fn">definition</span>() -&gt; ModuleDefinition {
+    <span class="fn">Name</span>(<span class="str">"StarPay"</span>)
+    <span class="fn">AsyncFunction</span>(<span class="str">"verifyBiometric"</span>) { (reason: String) <span class="kw">in</span>
+      <span class="kw">return try await</span> <span class="fn">BiometricAuth.authenticate</span>(reason)
+    }
+  }
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔐 商城三大典型原生硬件能力边界</h3>
+          <ul>
+            <li><strong>硬件极速扫码</strong>：对接系统相机 AVFoundation / CameraX，比纯 JS 解析图像快数倍。</li>
+            <li><strong>生物识别付款</strong>：唤起系统 Face ID / 指纹弹窗完成大额支付授权，防止未授权误操作。</li>
+            <li><strong>安全密钥存储</strong>：把用户刷新令牌存进 iOS Keychain 与 Android Keystore 硬件加密区，而非普通明文存储。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>跨端架构并不妨碍调用手机底层独有硬件能力。在商城业务里，极速相机扫码、大额付款前的面容或指纹认证，以及把高敏刷新令牌存进手机硬件加密区，都离不开原生接口。</p>
+      <p>借助 Expo Modules API 或 TurboModules，只需在 Swift 和 Kotlin 里声明十来行模块定义，框架就会借助 JSI 将其自动注册为 JS 可调函数，让业务逻辑与系统底层能力保持清晰解耦。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：OTA 热更新与审核红线 ==================== -->
+  <section class="slide" data-title="P18 · OTA 热更新机制与原生改动红线">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="done">03 页面栈导航与流畅动画</li>
+          <li class="current">04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">EAS Update</span>
+          <span class="pill-academic">JS Bundle 补丁</span>
+          <span class="pill-academic">商店审核红线</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="18" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / OTA UPDATES &amp; COMPLIANCE · 线上紧急修复不必等三天审核</p>
+        <h2 class="h2">OTA 热更新机制与<em class="rust-em">重提商店审核</em>的合规红线</h2>
+        <p class="lede">因为业务界面与逻辑运行在 JS 引擎中，React Native 允许通过云端下发新版 JS Bundle 修复紧急问题，但必须严守原生二进制兼容边界。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✅ 允许走 OTA 热更新（EAS Update）</h3>
+          <ul>
+            <li>修改商品卡片样式、修复算价逻辑 Bug 或文案错别字。</li>
+            <li>调整纯 TSX 页面跳转、更新促销活动 Banner 静态资源。</li>
+            <li><strong>底层不变</strong>：<code>runtimeVersion</code> 与已装包里的原生模块签名完全一致。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🚨 必须发版重审（禁止热更强推）</h3>
+          <ul>
+            <li>升级 RN 主版本、新增包含 Swift/Kotlin 原生代码的第三方 SDK（如新接扫码/地图库）。</li>
+            <li>修改 <code>Info.plist</code> / <code>AndroidManifest</code> 相机定位权限、App 图标或开屏图。</li>
+            <li>App Store 规范红线：严禁热更改变应用核心商业用途或绕过应用内购支付机制。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在 OTA 热更新边界判定器演练 8 项线上变更请求，分辨「安全秒级下发」与「必须重提商店审核」</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_OTA热更新边界判定器_纯JS补丁下发vs原生改动重审决策演练.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大促期间发现满减算价逻辑有误时，传统发版需经过商店漫长审核，而 React Native 允许通过 EAS Update 在云端下发新版 JS 补丁实现快速修复。</p>
+      <p>但务必守住两道红线：只要升级了 RN 内核、引入新原生依赖或改动系统权限清单，就必须更新 runtimeVersion 并重新打包提审；同时严禁利用热更新绕过平台应用内购条款。打开实验四可以演练八个判定场景。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：StarMall RN 商城实战 ==================== -->
+  <section class="slide" data-title="P19 · StarMall RN 商城实战沙盒">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="done">03 页面栈导航与流畅动画</li>
+          <li class="current">04 Expo 工程与动态热更</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">双列瀑布流</span>
+          <span class="pill-academic">SKU 抽屉</span>
+          <span class="pill-academic">算价联动</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="19" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / STARMALL RN PRACTICE · 本篇核心知识总装应用</p>
+        <h2 class="h2">RN 商城实战：<em class="accent-em">StarMall 商品瀑布流</em>、底部抽屉与算价</h2>
+        <p class="lede">把前 18 页的列表虚拟化、底部规格抽屉手势、整数分算价与 Zustand + MMKV 持久化串成完整的移动端商城体验。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>🛍️ 1. 双列商品瀑布流</h3>
+          <p><code>FlashList</code> 配置 <code>numColumns={2}</code> 与稳定 <code>spuId</code>，滚动底部触发触底分页拉取下一批货品。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">🎛️ 2. 底部多规格 SKU 抽屉</h3>
+          <p>通过 <code>Reanimated</code> 控制遮罩透明度与抽屉位移，勾选颜色/容量后实时过滤无库存选项并高亮匹配价格。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>🧮 3. 整数分算价与同步持久化</h3>
+          <p>点「加入购物车」更新 <code>useCartStore</code> 并由 MMKV 同步落盘，角标数字与 <code>priceCent</code> 总价即时联动刷新。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在 React Native 商城实战沙盒操作双列瀑布流、拉起底部多规格 SKU 抽屉并验证加购算价联动</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_ReactNative商城实战沙盒_StarMall移动商品流与底部SKU抽屉.html" target="_blank">打开实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>现在把本篇关键技术组合到 StarMall 移动商城的完整流程里。首页货架采用双列 FlashList 瀑布流并绑定唯一商品编号；点击选规格通过 Reanimated 手势动画拉起底部多规格抽屉。</p>
+      <p>在抽屉里切换规格时自动识别缺货选项并联动计算整数分 priceCent 单价，点击确认加购后立刻更新 Zustand 仓库并同步落盘到 MMKV。实验五还原了这一套完整交互。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：RN 常见报错排查 ==================== -->
+  <section class="slide" data-title="P20 · RN 高频报错与卡顿排查指南">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="done">03 页面栈导航与流畅动画</li>
+          <li class="done">04 Expo 工程与动态热更</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Text 包裹报错</span>
+          <span class="pill-academic">键盘遮挡处理</span>
+          <span class="pill-academic">FlatList 重绘</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="20" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / TROUBLESHOOTING · 阶段五：排障总结与本篇验收</p>
+        <h2 class="h2">RN 常见报错排查：<em class="rust-em">文字红屏、键盘遮挡与列表重绘</em></h2>
+        <p class="lede">掌握这三类移动端高频开发故障的根因与修复模式，可省去大量真机调试排查时间。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 22px">
+          <h3 style="color:var(--accent-3)">1. Text strings must be rendered within a &lt;Text&gt;</h3>
+          <p><strong>诱因</strong>：在 <code>&lt;View&gt;</code> 中写了 <code>{count &amp;&amp; &lt;Badge /&gt;}</code>，当 <code>count === 0</code> 时直接渲染出裸数字 <code>0</code>。</p>
+          <div class="note-strip rust">修复：一律改用布尔判断 <code>{count &gt; 0 &amp;&amp; ...}</code></div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">2. 软键盘弹出遮挡地址输入框</h3>
+          <p><strong>诱因</strong>：原生表单输入框位于屏幕下半区，系统弹出软键盘后直接盖住提交按钮。</p>
+          <div class="note-strip">修复：外包 <code>KeyboardAvoidingView</code>（iOS 设 <code>behavior="padding"</code>）配滚动容器</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>3. FlatList 滑动或勾选后全表重绘</h3>
+          <p><strong>诱因</strong>：在 <code>renderItem</code> 中每次内联新建箭头函数，或遗漏了卡片组件的 <code>React.memo</code>。</p>
+          <div class="note-strip green">修复：卡片套 <code>memo</code> + 回调套 <code>useCallback</code></div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第五阶段排障总结。日常开发最常见的三个问题：第一是红屏提示文字须放在 Text 内，多由 View 下用双与号判断数字零引起，改成大于零的布尔值即可解决。</p>
+      <p>第二是软键盘遮挡地址表单底部按钮，需用 KeyboardAvoidingView 配合滚动容器让出空间。第三是长列表重绘卡顿，通常为卡片加上 React.memo 并用 useCallback 稳定回调即可恢复流畅。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P21 · 第四篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="done">03 页面栈导航与流畅动画</li>
+          <li class="done">04 Expo 工程与动态热更</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="21" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / LABS OVERVIEW · 互动实验清单</p>
+        <h2 class="h2">第四篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">把 Yoga 布局差异、JSI 同步调用对比、UI 线程手势与 OTA 热更新合规边界转化为纯浏览器可调试沙盒。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P04</span></div>
+          <h4>RN 布局与样式排雷室</h4>
+          <p class="lab-card-desc">切换主轴方向、包裹 Text 与设置字色，排除 Yoga 排版常见异常。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P08</span></div>
+          <h4>RN 架构演进模拟器</h4>
+          <p class="lab-card-desc">对比异步 JSON Bridge 队列阻塞与 JSI C++ 内存直调耗时差别。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P14</span></div>
+          <h4>页面栈与 UI 线程动画沙盒</h4>
+          <p class="lab-card-desc">体验 Stack 压栈保活，并在 JS 繁忙时观测 Worklet UI 线程满帧效果。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P18</span></div>
+          <h4>OTA 热更新边界判定器</h4>
+          <p class="lab-card-desc">判断 8 项需求究竟可走 JS 热更补丁还是必须重提应用商店审核。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P19</span></div>
+          <h4>StarMall RN 商城实战沙盒</h4>
+          <p class="lab-card-desc">交互操作双列商品流、底部多规格 SKU 抽屉与购物车算价联动。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P22</span></div>
+          <h4>React Native 10 题自测</h4>
+          <p class="lab-card-desc">覆盖原语布局、JSI 新架构、导航动画与热更新规则的综合测验。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第四篇互动实验大厅，逐一动手验证 React Native 跨端核心机制与 StarMall 实战</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第四篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为了把 React Native 的底层机制学透，我们配套准备了六个互动实验。实验一聚焦 Yoga 布局与样式排雷；实验二动态演示旧版异步桥梁和新版 JSI 内存直调的速度差距；实验三模拟高负载下 UI 线程如何撑住手势跟手度。</p>
+      <p>实验四专门演练热更新发布决策红线；实验五还原 StarMall 移动商品流与底部多规格抽屉交互；实验六则是本篇的十题闯关验收。建议打开实验大厅逐项上手检验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：随堂检验与进入下一篇 ==================== -->
+  <section class="slide" data-title="P22 · 第四篇随堂检验与多端拼图进度">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="done">03 页面栈导航与流畅动画</li>
+          <li class="done">04 Expo 工程与动态热更</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="22" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / CHECKPOINT &amp; NEXT · 本篇验收与后续路线衔接</p>
+        <h2 class="h2">第四篇随堂检验与<em class="accent-em">多端工程拼图</em>进度</h2>
+        <p class="lede">答出下面 4 个核心机制问题并完成 10 题自测，即可进入第五篇学习 Flutter 自绘引擎。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>RN 的 Yoga 排版在主轴与样式继承上有何差异？</b>
+            <p>→ 默认 flexDirection 为 column，文字须包在 Text 中且容器样式不继承</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>JSI 与旧版异步 JSON Bridge 最核心的区别是？</b>
+            <p>→ JS 直接持有 C++ HostObject 引用同步直调，消除 JSON 序列化排队</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>Reanimated Worklet 为何在 JS 繁忙时仍流畅？</b>
+            <p>→ Worklet 运行在原生 UI 线程直接驱动 SharedValue，不依赖 JS 帧回调</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>哪类改动禁止 OTA 热更新而必须重提商店审核？</b>
+            <p>→ 新增原生模块 SDK、升级 RN 内核或修改系统权限等原生二进制改动</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 多端工程拼图进度（4 / 6）：React Native 原生映射跨端就绪</div>
+          <div><b>✓ 原生映射与排版：</b>掌握 Yoga 规则、平台后缀分流与 FlashList 复用。</div>
+          <div><b>✓ 新架构与动画：</b>理解 JSI 直调、Fabric 渲染、Hermes 与 Worklet。</div>
+          <div><b>✓ 工程与热更新：</b>掌握 Stack 压栈、Zustand + MMKV 与 OTA 边界。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第五篇：Flutter 自绘引擎与 Dart 实战</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">从平台原生映射转向 Impeller 自绘像素引擎，对比跨端方案取舍</div>
+          <div class="bm-sub">建议先完成本篇 10 题自测巩固核心机制，再开启第五篇实战。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../examples/06_第四篇随堂闯关自测_ReactNative核心与新架构10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+            <a class="btn-scholar sm outline" href="../../大前端课程_第五篇_Flutter自绘引擎与Dart实战/slides/index.html" target="_blank">🎨 进入第五篇 Flutter 实战 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第四篇 React Native 新架构与跨端实战共二十二页至此完成。最后再巩固四道检验题：Yoga 默认纵向主轴且样式不继承；JSI 通过 C++ 引用同步直调取代 JSON 排队；Worklet 让动画独立跑在 UI 线程；涉及原生模块与权限更改必须重新提审。</p>
+      <p>完成十题自测后，我们的多端工程拼图已经集齐四块。下一篇将探索 Flutter 如何借助 Dart 与 Impeller 自绘引擎直接接管像素渲染。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：技术基线（2026 核对） ==================== -->
+  <section class="slide" data-title="P23 · 技术基线：新架构默认与鸿蒙适配分支">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">React Native 跨端实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 原生映射与 Yoga 布局</li>
+          <li class="done">02 JSI 与 Fabric 新架构</li>
+          <li class="done">03 页面栈导航与流畅动画</li>
+          <li class="done">04 Expo 工程与动态热更</li>
+          <li class="done">05 排障总结与本篇验收</li>
+          <li class="current">06 技术基线 · 新架构与鸿蒙</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Fabric / TurboModules / JSI</span>
+          <span class="pill-academic">RN 0.76</span>
+          <span class="pill-academic">RNOH</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="23" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / TECH BASELINE · 新架构基线与鸿蒙适配分支</p>
+        <h2 class="h2">新架构已是默认，鸿蒙这条线要<em class="accent-em">单独核对</em></h2>
+        <p class="lede">版本基线先钉死：从 0.76 起新架构默认开启，Hermes 是默认 JS 引擎，旧 Bridge 逐步退场；再补上前 22 页完全没提的鸿蒙适配分支。</p>
+      </div>
+
+      <div class="grid g2" style="gap:14px">
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">① 新架构三件套：Fabric / TurboModules / JSI</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            Fabric 是新渲染器，TurboModules 管原生模块，JSI 让 JS 与 C++ 直接互调。0.76 起新架构默认开启，旧 Bridge 逐步退场（bridgeless）。
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">② 新架构换来的三件事</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            同步调用、启动更快、列表与手势更稳。Hermes 是默认 JS 引擎；写新代码直接按这套来，旧 Bridge 只在存量项目迁移时作为对照。
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">③ 鸿蒙原生基线：ArkTS + ArkUI</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            ArkTS 是 TypeScript 超集，UI 用 ArkUI 声明式描述；Stage 模型以 UIAbility 为入口，管窗口与生命周期，工具链是 DevEco Studio。产物分 HAP 应用包、HSP 动态共享包、HAR 静态共享包，上架华为应用市场。
+          </p>
+        </div>
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">④ 跨端框架的鸿蒙适配分支</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            React Native 有社区维护的 OpenHarmony 适配分支（RNOH）；Flutter 同样有社区维护的鸿蒙适配分支。都属适配分支，不是官方主线，选型时要评估维护活跃度与生态缺口。
+          </p>
+        </div>
+      </div>
+
+      <div class="note-strip" style="font-size:18px;margin-top:12px">
+        版本基线（2026-11 核对）：RN 0.76 起新架构默认开启 · Hermes 默认 JS 引擎 · 旧 Bridge 逐步退场（bridgeless）。Fabric、TurboModules、JSI 是本篇其余页面的共同底座。
+      </div>
+
+      <div class="note-strip" style="font-size:17.5px;border-left-color:var(--accent);margin-top:10px">
+        本课立场：WebView/混合容器、React Native、Flutter、原生、鸿蒙是并列的 5 条路线。本篇原有内容不需要推翻，这一页只补第 5 条，以及适配分支与官方主线的边界。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>最后一页补技术基线。先给版本坐标：从 0.76 起新架构默认开启，Fabric 负责渲染、TurboModules 负责原生模块、JSI 负责 JS 与 C++ 直接互调；Hermes 是默认 JS 引擎，旧 Bridge 逐步退场，也就是 bridgeless。它带来的是同步调用、启动更快、列表与手势更稳这三件事。</p>
+      <p>然后补上前面二十二页没有讲的鸿蒙。鸿蒙原生用 ArkTS 写逻辑，它是 TypeScript 超集；UI 用 ArkUI 声明式描述；应用按 Stage 模型组织，UIAbility 管窗口和生命周期，工具链是 DevEco Studio；产物是 HAP 应用包、HSP 动态共享包、HAR 静态共享包，上架走华为应用市场。</p>
+      <p>如果团队想用 RN 或 Flutter 直接做鸿蒙，要记住两边都只有社区维护的适配分支——RN 这边是 RNOH——不是官方主线，选型时得单独评估维护活跃度和生态缺口。原有五条路线的判断不变，我们只是把鸿蒙这条补齐。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

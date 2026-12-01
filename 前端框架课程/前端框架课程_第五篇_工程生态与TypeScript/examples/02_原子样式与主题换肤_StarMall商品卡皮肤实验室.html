@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：原子样式与主题换肤（StarMall 商品卡皮肤实验室）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --gold: #d88a3a; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .chk-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: var(--bg); font-size: 13.5px; cursor: pointer; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; }
+    .btn.on, .btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #buyBtn:hover { filter: brightness(0.92); color: #fff; }
+    .stage { background: var(--surface); padding: 28px; border-radius: 14px; border: 1px dashed var(--border); display: flex; justify-content: center; align-items: center; min-height: 220px; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· Tailwind 原子样式与主题 Token 换肤</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_全局状态仓模拟器_告别Props五层透传.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/10">返回 PPT 第 10 页</a>
+      <a class="nav-btn" href="03_TypeScript静态排雷室_电商接口与价格字段体检.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>勾选 Tailwind 原子类名 &amp; 切换全站主题 Token</h1>
+    <p class="sub">左边勾出你想要给商品卡叠加的 Tailwind 短类名，再切一下品牌主色，右边立即画出效果并输出实际原子化代码。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px">1. 叠加 Tailwind 原子类名（无需写外部 CSS）</h3>
+        <label class="chk-row"><input type="checkbox" checked data-tw="p-6" /> <code>p-6</code>（内边距 24px 呼吸空间）</label>
+        <label class="chk-row"><input type="checkbox" checked data-tw="rounded-2xl" /> <code>rounded-2xl</code>（16px 大圆角）</label>
+        <label class="chk-row"><input type="checkbox" checked data-tw="shadow-lg" /> <code>shadow-lg</code>（柔和悬浮阴影）</label>
+        <label class="chk-row"><input type="checkbox" checked data-tw="border-2" /> <code>border-2</code>（品牌色边框高亮）</label>
+        <label class="chk-row"><input type="checkbox" data-tw="flex items-center gap-5" /> <code>flex items-center gap-5</code>（变成左右横向排版）</label>
+
+        <h3 style="margin:16px 0 8px">2. 切换 UI 组件库全局 Theme Token</h3>
+        <div>
+          <button class="btn on" data-color="#2d7d6e" data-name="星选翡翠松绿">🌲 星选松绿（#2d7d6e）</button>
+          <button class="btn" data-color="#b4651e" data-name="双十一琥珀金">🎁 周年琥珀（#b4651e）</button>
+          <button class="btn" data-color="#b5472f" data-name="春节促销红">🧧 节日朱红（#b5472f）</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">👀 实时渲染商品卡效果</h3>
+        <div class="stage">
+          <div id="previewCard" style="background:#fff;width:100%;max-width:390px;transition:all 0.2s">
+            <div style="font-size:42px;line-height:1">🎧</div>
+            <div style="flex:1">
+              <div style="font-weight:800;font-size:17px;margin-top:6px">星选降噪蓝牙耳机 Pro</div>
+              <div style="font-size:13px;color:var(--ink-soft);margin:4px 0 10px">支持空间音频 · 40h 续航</div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong id="priceTag" style="font-size:20px">¥599</strong>
+                <button id="buyBtn" style="padding:7px 14px;border:none;border-radius:8px;background:#2d7d6e;color:#fff;font-weight:700;cursor:pointer;transition:filter 0.15s">+ 加入购物车</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <pre id="twOut" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let themeColor = '#2d7d6e';
+
+    function render() {
+      const checked = Array.from(document.querySelectorAll('[data-tw]:checked')).map(c => c.dataset.tw);
+      const card = document.getElementById('previewCard');
+      card.style.padding = checked.includes('p-6') ? '24px' : '8px';
+      card.style.borderRadius = checked.includes('rounded-2xl') ? '16px' : '0px';
+      card.style.boxShadow = checked.includes('shadow-lg') ? '0 14px 32px rgba(42,36,24,0.12)' : 'none';
+      card.style.border = checked.includes('border-2') ? `2px solid ${themeColor}` : '1px solid rgba(60,45,20,0.14)';
+      const isFlex = checked.includes('flex items-center gap-5');
+      card.style.display = isFlex ? 'flex' : 'block';
+      card.style.alignItems = isFlex ? 'center' : 'stretch';
+      card.style.gap = isFlex ? '20px' : '0';
+
+      document.getElementById('priceTag').style.color = themeColor;
+      document.getElementById('buyBtn').style.background = themeColor;
+
+      const clsStr = ['bg-white', ...checked].join(' ');
+      document.getElementById('twOut').textContent = [
+        '// 生成的 JSX + Theme Token 配置：',
+        `<ConfigProvider theme={{ token: { colorPrimary: "${themeColor}" } }}>`,
+        `  <div className="${clsStr}">`,
+        '    ...',
+        '  </div>',
+        '</ConfigProvider>'
+      ].join('\n');
+    }
+
+    document.querySelectorAll('[data-tw]').forEach(el => el.addEventListener('change', render));
+    document.querySelectorAll('[data-color]').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-color]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      themeColor = btn.dataset.color;
+      render();
+    }));
+
+    render();
+  </script>
+</body>
+</html>

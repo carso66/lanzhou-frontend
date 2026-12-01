@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：四端同题源码实时对照台（SwiftUI / Compose / RN / Flutter）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+    .ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn.on, .btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .preview-card { background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 12px; padding: 12px 18px; min-width: 300px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .code-panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .code-title { padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); font-weight: 800; font-size: 14px; display: flex; justify-content: space-between; }
+    .code-title span { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+    pre.code { margin: 0; padding: 14px 16px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· 四端同题源码实时对照台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_桌面跨端架构对比台_Electron双进程IPC对比Tauri_Rust轻量调用.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/7">返回 PPT 第 07 页</a>
+      <a class="nav-btn" href="03_大前端多端技术选型决策器_按团队与终端诉求生成架构方案.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>四端同题实战：同步驱动 StarMall 降噪耳机商品卡片（整数分算价）</h1>
+    <p class="sub">调节下方统一业务状态（规格与购买数量），同步观察 SwiftUI、Jetpack Compose、React Native 与 Flutter 四套源码如何声明同一交互逻辑。</p>
+
+    <div class="ctrl-bar">
+      <div>
+        <div class="ctrl-group" style="margin-bottom:8px">
+          <strong>SKU 规格：</strong>
+          <button id="skuStd" class="btn on">标准版（¥199.00）</button>
+          <button id="skuPro" class="btn">降噪 Pro（¥299.00）</button>
+        </div>
+        <div class="ctrl-group">
+          <strong>数量：</strong>
+          <button id="qtyMinus" class="btn">- 1</button>
+          <strong id="qtyVal" style="font-size:18px;padding:0 8px">1</strong>
+          <button id="qtyPlus" class="btn">+ 1</button>
+          <span style="font-size:13px;color:var(--muted)">（单次限购 5 件，整数分计算防浮点误差）</span>
+        </div>
+      </div>
+      <div class="preview-card" id="livePreview"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="code-panel">
+        <div class="code-title">🍎 iOS 原生：SwiftUI<span>@State + 声明式视图</span></div>
+        <pre id="codeSwift" class="code"></pre>
+      </div>
+      <div class="code-panel">
+        <div class="code-title">🤖 Android 原生：Jetpack Compose<span>remember + mutableIntStateOf</span></div>
+        <pre id="codeCompose" class="code"></pre>
+      </div>
+      <div class="code-panel">
+        <div class="code-title">⚛️ React Native（TypeScript）<span>useState + Flex 布局</span></div>
+        <pre id="codeRn" class="code"></pre>
+      </div>
+      <div class="code-panel">
+        <div class="code-title">🐦 Flutter（Dart）<span>StatefulWidget + setState</span></div>
+        <pre id="codeFlutter" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { isPro: false, qty: 1 };
+
+    function render() {
+      document.getElementById('skuStd').className = 'btn' + (!state.isPro ? ' on' : '');
+      document.getElementById('skuPro').className = 'btn' + (state.isPro ? ' on' : '');
+      document.getElementById('qtyVal').textContent = state.qty;
+
+      const unitCents = state.isPro ? 29900 : 19900;
+      const totalCents = unitCents * state.qty;
+      const skuName = state.isPro ? '降噪 Pro' : '标准版';
+      const yuanStr = (totalCents / 100).toFixed(2);
+
+      document.getElementById('livePreview').innerHTML = [
+        `<div style="font-size:13px;color:var(--accent);font-weight:800">四端实时渲染一致结果</div>`,
+        `<div style="font-size:16px;font-weight:700;margin:4px 0">星选蓝牙耳机 · ${skuName} × ${state.qty}</div>`,
+        `<div style="font-size:14px">合计：<strong>¥${yuanStr}</strong>（底层：${totalCents} 分）</div>`
+      ].join('');
+
+      document.getElementById('codeSwift').textContent = [
+        'struct SkuCardView: View {',
+        `  @State private var qty = ${state.qty}`,
+        `  let unitCents = ${unitCents} // ${skuName}`,
+        '  var totalCents: Int { unitCents * qty }',
+        '  var body: some View {',
+        '    VStack(alignment: .leading) {',
+        `      Text("星选蓝牙耳机 · ${skuName}")`,
+        `      Text("¥\\(totalCents / 100).00") // ¥${yuanStr}`,
+        '      Button("+1") { if qty < 5 { qty += 1 } }',
+        '    }',
+        '  }',
+        '}'
+      ].join('\n');
+
+      document.getElementById('codeCompose').textContent = [
+        '@Composable',
+        'fun SkuCard() {',
+        `  var qty by remember { mutableIntStateOf(${state.qty}) }`,
+        `  val unitCents = ${unitCents} // ${skuName}`,
+        '  val totalCents = unitCents * qty',
+        '  Column {',
+        `    Text("星选蓝牙耳机 · ${skuName}")`,
+        `    Text("¥\${totalCents / 100}.00") // ¥${yuanStr}`,
+        '    Button(onClick = { if (qty < 5) qty++ }) {',
+        '      Text("+1")',
+        '    }',
+        '  }',
+        '}'
+      ].join('\n');
+
+      document.getElementById('codeRn').textContent = [
+        'export function SkuCard() {',
+        `  const [qty, setQty] = useState(${state.qty});`,
+        `  const unitCents = ${unitCents}; // ${skuName}`,
+        '  const totalCents = unitCents * qty;',
+        '  return (',
+        '    <View>',
+        `      <Text>星选蓝牙耳机 · ${skuName}</Text>`,
+        `      <Text>¥{(totalCents / 100).toFixed(2)}</Text>`,
+        '      <Pressable onPress={() => setQty(q => Math.min(5, q + 1))}>',
+        '        <Text>+1</Text>',
+        '      </Pressable>',
+        '    </View>',
+        '  );',
+        '}'
+      ].join('\n');
+
+      document.getElementById('codeFlutter').textContent = [
+        'class _SkuCardState extends State<SkuCard> {',
+        `  int qty = ${state.qty};`,
+        `  final int unitCents = ${unitCents}; // ${skuName}`,
+        '  @override',
+        '  Widget build(BuildContext context) {',
+        '    final totalCents = unitCents * qty;',
+        '    return Column(children: [',
+        `      Text("星选蓝牙耳机 · ${skuName}"),`,
+        `      Text("¥\${(totalCents / 100).toStringAsFixed(2)}"),`,
+        '      ElevatedButton(',
+        '        onPressed: () => setState(() { if (qty < 5) qty++; }),',
+        '        child: const Text("+1"),',
+        '      ),',
+        '    ]);',
+        '  }',
+        '}'
+      ].join('\n');
+    }
+
+    document.getElementById('skuStd').addEventListener('click', () => { state.isPro = false; render(); });
+    document.getElementById('skuPro').addEventListener('click', () => { state.isPro = true; render(); });
+    document.getElementById('qtyMinus').addEventListener('click', () => {
+      if (state.qty > 1) state.qty--;
+      render();
+    });
+    document.getElementById('qtyPlus').addEventListener('click', () => {
+      if (state.qty < 5) state.qty++;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

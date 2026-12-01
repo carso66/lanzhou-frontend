@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：Redis ZSet 实时商品热销排行榜动态计分器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 12.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: #8f3520; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .rank-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .rank-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 11px; background: var(--surface); border: 1px solid var(--border); flex-wrap: wrap; }
+    .rank-row.top1 { border-left: 5px solid var(--gold); background: var(--gold-soft); }
+    .rank-row.top2 { border-left: 5px solid var(--accent); background: var(--accent-soft); }
+    .rank-badge { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+    .rank-row.top1 .rank-badge { background: var(--gold); }
+    .score-num { font-family: ui-monospace, Menlo, monospace; font-size: 18px; font-weight: 800; color: var(--accent); min-width: 72px; text-align: right; }
+    .cmd-log { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); max-height: 150px; overflow-y: auto; font-size: 12.5px; font-family: ui-monospace, Menlo, monospace; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· Redis ZSet 实时商品热销排行榜动态计分器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_Redis_Lua滑动窗口限流与分布式锁防并发重单沙盒.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/6">返回 PPT 第 06 页</a>
+      <a class="nav-btn" href="05_MySQL对比MongoDB选型与Mongoose聚合查询工作台.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>618 实时热销榜：ZINCRBY 累加与 ZREVRANGE 跳表排序</h1>
+    <p class="sub">点击不同商品的加单按钮向 <code>starmall:rank:hot618</code> 累加销量分值，观察 Redis ZSet 自动维持有序的实时排名结果。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h3 style="margin:0">实时榜单视图（<code>ZREVRANGE ... 0 5 WITHSCORES</code>）</h3>
+          <div style="display:flex;gap:8px">
+            <button id="sortToggle" class="btn">切换正序 ZRANGE</button>
+            <button id="resetBtn" class="btn danger">↺ 重置初始销量</button>
+          </div>
+        </div>
+        <div id="rankList" class="rank-list"></div>
+        <div id="cmdLog" class="cmd-log"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 Node.js ioredis 实时排行榜源码与数据响应</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">ZSet 内部结合哈希表（O(1) 查分数）与跳表（O(log N) 排序重排），大促百万 SKU 下依然亚毫秒返回 Top 10。</p>
+        <pre id="codeView" class="code"></pre>
+        <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--gold-soft);border-left:4px solid var(--gold);font-size:13.5px">
+          <strong>工程要点：</strong>如果分值相同，Redis 会按成员名字典序排列；若需要严格先达优先，可用「整数销量 + 反转时间戳小数」拼合 Score。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INIT_ITEMS = [
+      { id: 'sku:1001', name: '无线主动降噪耳机 Pro', score: 420 },
+      { id: 'sku:2045', name: 'RGB 矮轴机械键盘', score: 385 },
+      { id: 'sku:3099', name: '8 合 1 Type-C 扩展坞', score: 310 },
+      { id: 'sku:4120', name: '140W 氮化镓桌面充', score: 275 },
+      { id: 'sku:5008', name: '人体工学透网转椅', score: 190 },
+      { id: 'sku:6032', name: '磁吸无线移动电源', score: 145 }
+    ];
+
+    let items = INIT_ITEMS.map((x) => ({ ...x }));
+    let desc = true;
+    let logs = ['ZREVRANGE starmall:rank:hot618 0 5 WITHSCORES -> 初始化 6 个商品'];
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    window.addSale = (id, delta) => {
+      const target = items.find((x) => x.id === id);
+      if (!target) return;
+      target.score += delta;
+      logs.unshift(`ZINCRBY starmall:rank:hot618 ${delta} ${id} => newScore=${target.score}`);
+      if (logs.length > 10) logs.pop();
+      render();
+    };
+
+    function render() {
+      const sorted = [...items].sort((a, b) => desc ? (b.score - a.score) : (a.score - b.score));
+      document.getElementById('sortToggle').textContent = desc ? '切换正序 ZRANGE' : '切换倒序 ZREVRANGE';
+
+      document.getElementById('rankList').innerHTML = sorted.map((it, idx) => {
+        const cls = 'rank-row' + (desc && idx === 0 ? ' top1' : (desc && idx === 1 ? ' top2' : ''));
+        const rankNo = desc ? idx + 1 : sorted.length - idx;
+        return [
+          `<div class="${cls}">`,
+          `<div style="display:flex;align-items:center;gap:10px;min-width:210px">`,
+          `<span class="rank-badge">${rankNo}</span>`,
+          `<div><strong>${esc(it.name)}</strong>`,
+          `<div style="font-size:12px;color:var(--muted)"><code>${esc(it.id)}</code> · ZREVRANK=${desc ? idx : sorted.length - 1 - idx}</div></div></div>`,
+          `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">`,
+          `<span class="score-num">${it.score} 件</span>`,
+          `<button class="btn primary" onclick="addSale('${esc(it.id)}', 1)">+1 成交</button>`,
+          `<button class="btn" onclick="addSale('${esc(it.id)}', 20)">+20 团购</button>`,
+          `<button class="btn amber" onclick="addSale('${esc(it.id)}', 100)">+100 直播</button>`,
+          `</div></div>`
+        ].join('');
+      }).join('');
+
+      document.getElementById('cmdLog').innerHTML = logs.map((l) => `<div>&gt; ${esc(l)}</div>`).join('');
+
+      const cmd = desc ? 'zrevrange' : 'zrange';
+      const topJson = JSON.stringify(sorted.slice(0, 3).map((x) => `${x.id}:${x.score}`));
+      document.getElementById('codeView').textContent = [
+        '// 1. 订单支付回调：给对应商品累加销量',
+        'await redis.zincrby("starmall:rank:hot618", qty, skuId);',
+        '',
+        '// 2. 首页查询实时榜单（带分值）',
+        `const list = await redis.${cmd}("starmall:rank:hot618", 0, 5, "WITHSCORES");`,
+        '',
+        '// 3. 当前内存实时返回前 3 名序列：',
+        `// ${topJson}`,
+        '',
+        '// 4. 查询某商品精准排位（从 0 开始计）',
+        `const pos = await redis.zrevrank("starmall:rank:hot618", "${sorted[0].id}");`
+      ].join('\n');
+    }
+
+    document.getElementById('sortToggle').addEventListener('click', () => { desc = !desc; render(); });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      items = INIT_ITEMS.map((x) => ({ ...x }));
+      logs = ['[RESET] 排行榜分值已重置为初始基准。'];
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

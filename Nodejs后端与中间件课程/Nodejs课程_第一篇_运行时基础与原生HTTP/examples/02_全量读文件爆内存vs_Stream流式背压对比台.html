@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：全量读文件内存溢出 vs Stream 流式背压对比台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .controls { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .ctrl-item { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.danger { background: var(--red-soft); border-color: var(--red); color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .bar-wrap { height: 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; margin: 8px 0 12px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .stat b { display: block; font-size: 18px; color: var(--accent); }
+    .stat span { font-size: 12px; color: var(--muted); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 800; }
+    .badge.ok { background: var(--accent-soft); color: #1f5c50; }
+    .badge.pause { background: var(--amber-soft); color: #a45b16; }
+    .badge.oom { background: var(--red-soft); color: #8f3520; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· 全量读文件 vs Stream 流式背压对比台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_事件循环6阶段与微任务步进模拟器.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/15">返回 PPT 第 15 页</a>
+      <a class="nav-btn" href="03_原生HTTP报文分片组装与路由匹配沙盒.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>B 端商家导出 200MB 订单账单：全量缓冲 vs Stream 背压自动降速</h1>
+    <p class="sub">模拟磁盘读速远大于公网下载速度时，传统 readFile 并发加载的内存峰值与 Stream 管道 pause / drain 自动调节表现。</p>
+
+    <div class="controls">
+      <div class="ctrl-item">
+        <span>并发下载商家数：<strong id="concLbl">12</strong> 家（每份 200MB）</span>
+        <input id="concRange" type="range" min="2" max="24" value="12" />
+      </div>
+      <div class="ctrl-item">
+        <span>买家端下行网速：<strong id="netLbl">8</strong> MB/s（磁盘读速 120 MB/s）</span>
+        <input id="netRange" type="range" min="2" max="40" value="8" />
+      </div>
+      <div class="btn-group">
+        <button id="startBtn" class="btn primary">▶ 启动并发导出对比</button>
+        <button id="stopBtn" class="btn danger">■ 停止重置</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0;color:#8f3520">方案 A：fs.readFile 全量缓冲（2GB 内存红线）</h3>
+          <span id="fullBadge" class="badge ok">待启动</span>
+        </div>
+        <div class="bar-wrap"><div id="fullBar" class="bar-fill" style="width:0%;background:#c4593f"></div></div>
+        <div class="stat-row">
+          <div class="stat"><b id="fullMem" style="color:#8f3520">0 MB</b><span>进程峰值内存</span></div>
+          <div class="stat"><b id="fullTtfb">等待读完</b><span>首字节延迟</span></div>
+          <div class="stat"><b id="fullSent">0%</b><span>传输完成度</span></div>
+        </div>
+        <pre class="code">const buf = await fs.readFile('./orders-200m.csv');
+res.writeHead(200, { 'Content-Type': 'text/csv' });
+res.end(buf); // 全量驻留堆外，并发直接突破进程上限</pre>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0;color:#1f5c50">方案 B：Stream + pipeline 背压控速</h3>
+          <span id="streamBadge" class="badge ok">待启动</span>
+        </div>
+        <div class="bar-wrap"><div id="streamBar" class="bar-fill" style="width:0%;background:#2d7d6e"></div></div>
+        <div class="stat-row">
+          <div class="stat"><b id="streamMem">0 MB</b><span>缓冲区总内存</span></div>
+          <div class="stat"><b id="streamState">就绪</b><span>背压调控状态</span></div>
+          <div class="stat"><b id="streamSent">0%</b><span>传输完成度</span></div>
+        </div>
+        <pre class="code">import { pipeline } from 'node:stream/promises';
+const rs = fs.createReadStream('./orders.csv', { highWaterMark: 65536 });
+await pipeline(rs, res); // 写满即 pause()，触发 drain 后自动 resume()</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let tickTimer = null;
+    let sim = null;
+
+    function resetSim() {
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      sim = { tick: 0, fullMem: 0, fullSent: 0, fullOom: false, streamBuf: 0, streamSent: 0, paused: false };
+      document.getElementById('fullBar').style.width = '0%';
+      document.getElementById('streamBar').style.width = '0%';
+      document.getElementById('fullMem').textContent = '0 MB';
+      document.getElementById('fullTtfb').textContent = '等待读完';
+      document.getElementById('fullSent').textContent = '0%';
+      document.getElementById('streamMem').textContent = '0 MB';
+      document.getElementById('streamState').textContent = '就绪';
+      document.getElementById('streamSent').textContent = '0%';
+      const fb = document.getElementById('fullBadge');
+      fb.className = 'badge ok'; fb.textContent = '待启动';
+      const sb = document.getElementById('streamBadge');
+      sb.className = 'badge ok'; sb.textContent = '待启动';
+    }
+
+    function stepSim() {
+      const conc = Number(document.getElementById('concRange').value);
+      const net = Number(document.getElementById('netRange').value);
+      const totalNeed = conc * 200;
+      sim.tick++;
+
+      if (!sim.fullOom && sim.fullSent < 100) {
+        if (sim.fullMem < totalNeed) {
+          sim.fullMem = Math.min(totalNeed, sim.fullMem + conc * 25);
+        } else {
+          document.getElementById('fullTtfb').textContent = '1.6s 后首包';
+          sim.fullSent = Math.min(100, +(sim.fullSent + (net / 200) * 18).toFixed(1));
+        }
+        if (sim.fullMem > 2048) {
+          sim.fullOom = true;
+          const fb = document.getElementById('fullBadge');
+          fb.className = 'badge oom';
+          fb.textContent = 'OOM 进程退出';
+          document.getElementById('fullTtfb').textContent = '内存超限中断';
+        } else {
+          const fb = document.getElementById('fullBadge');
+          fb.className = 'badge pause';
+          fb.textContent = sim.fullSent >= 100 ? '发送完成' : '高内存驻留中';
+        }
+      }
+
+      if (sim.streamSent < 100) {
+        const hwmTotal = +(conc * 0.064).toFixed(2);
+        const cap = +(conc * 0.128).toFixed(2);
+        if (!sim.paused) {
+          sim.streamBuf = +(sim.streamBuf + conc * 0.05).toFixed(2);
+          if (sim.streamBuf >= cap) {
+            sim.paused = true;
+            document.getElementById('streamState').textContent = 'pause() 降速';
+            const sb = document.getElementById('streamBadge');
+            sb.className = 'badge pause'; sb.textContent = '触发背压限流';
+          } else {
+            document.getElementById('streamState').textContent = '平滑读取';
+            const sb = document.getElementById('streamBadge');
+            sb.className = 'badge ok'; sb.textContent = '64KB/路流式传输';
+          }
+        } else {
+          sim.streamBuf = Math.max(0, +(sim.streamBuf - (net / 40) * conc * 0.04).toFixed(2));
+          if (sim.streamBuf <= hwmTotal * 0.5) {
+            sim.paused = false;
+            document.getElementById('streamState').textContent = 'drain -> resume';
+          }
+        }
+        sim.streamSent = Math.min(100, +(sim.streamSent + (net / 200) * 20).toFixed(1));
+        if (sim.streamSent >= 100) {
+          const sb = document.getElementById('streamBadge');
+          sb.className = 'badge ok'; sb.textContent = '流式传输完成';
+        }
+      }
+
+      document.getElementById('fullMem').textContent = Math.round(sim.fullMem) + ' MB';
+      document.getElementById('fullBar').style.width = Math.min(100, Math.round((sim.fullMem / 2048) * 100)) + '%';
+      document.getElementById('fullSent').textContent = sim.fullSent + '%';
+
+      document.getElementById('streamMem').textContent = sim.streamBuf.toFixed(2) + ' MB';
+      document.getElementById('streamBar').style.width = Math.min(100, Math.max(4, Math.round((sim.streamBuf / 10) * 100))) + '%';
+      document.getElementById('streamSent').textContent = sim.streamSent + '%';
+
+      if ((sim.fullOom || sim.fullSent >= 100) && sim.streamSent >= 100) {
+        clearInterval(tickTimer); tickTimer = null;
+      }
+    }
+
+    document.getElementById('concRange').addEventListener('input', (e) => {
+      document.getElementById('concLbl').textContent = e.target.value;
+    });
+    document.getElementById('netRange').addEventListener('input', (e) => {
+      document.getElementById('netLbl').textContent = e.target.value;
+    });
+    document.getElementById('startBtn').addEventListener('click', () => {
+      resetSim();
+      tickTimer = setInterval(stepSim, 220);
+    });
+    document.getElementById('stopBtn').addEventListener('click', resetSim);
+    resetSim();
+  </script>
+</body>
+</html>

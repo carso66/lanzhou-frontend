@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：NestJS 模块依赖图与 Swagger 契约实时预览沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .mod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .mod-card { text-align: left; padding: 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; transition: all 0.15s; }
+    .mod-card:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .mod-card.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .mod-card small { display: block; opacity: 0.85; font-size: 12px; margin-top: 3px; }
+    .field-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .info-strip { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--gold-soft); border-left: 4px solid var(--gold); font-size: 13.5px; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 模块依赖图与 Swagger 契约沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_DTO装饰器class_validator入参安检排雷室.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/25">返回 PPT 第 25 页</a>
+      <a class="nav-btn" href="06_第五篇随堂闯关自测_NestJS核心与五层切面10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>NestJS 模块拓扑与契约同源：从后端 DTO 自动同步前端 TypeScript</h1>
+    <p class="sub">左侧点击 StarMall 模块查看 imports/exports 边界；右侧增删 DTO 字段，实时预览 Swagger OpenAPI 与前端类型。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 6px">🕸️ StarMall 核心模块依赖拓扑图</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">点击任意模块，检查其注册作用域、依赖注入来源与对外暴露接口。</p>
+        <div id="modGrid" class="mod-grid"></div>
+        <div id="modInfo" class="info-strip"></div>
+        <pre id="modCode" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📐 CreateOrderDto → OpenAPI JSON → 前端 TS 类型</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">开关字段或修改字段名，观察后端契约如何零延迟同步给前端团队。</p>
+        <div id="fieldBtns" class="field-bar"></div>
+        <div class="field-bar">
+          <button id="renameQtyBtn" class="btn amber">🔁 模拟字段重构：qty 改名为 quantity</button>
+        </div>
+        <pre id="swaggerOut" class="code"></pre>
+        <pre id="tsOut" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODULES = {
+      app: {
+        name: 'AppModule (根编排模块)',
+        sub: '全局配置 + 多库装配入口',
+        info: 'AppModule 挂载 ConfigModule、@Global PrismaModule、异步 RedisModule 与业务模块。',
+        code: [
+          "@Module({",
+          "  imports: [",
+          "    ConfigModule.forRoot({ isGlobal: true }),",
+          "    PrismaModule, RedisModule.forRootAsync(...),",
+          "    ProductsModule, OrdersModule,",
+          "  ],",
+          "})",
+          "export class AppModule {}"
+        ].join('\n')
+      },
+      prisma: {
+        name: 'PrismaModule (@Global)',
+        sub: 'OnModuleInit / OnModuleDestroy',
+        info: '@Global() 声明全局模块后，其他业务模块无需在 imports 重复填写即可直接注入 PrismaService。',
+        code: [
+          "@Global()",
+          "@Module({",
+          "  providers: [PrismaService],",
+          "  exports: [PrismaService],",
+          "})",
+          "export class PrismaModule {}"
+        ].join('\n')
+      },
+      redis: {
+        name: 'RedisModule (forRootAsync)',
+        sub: 'useFactory 注入 ConfigService',
+        info: '使用 useFactory 等待 ConfigService 加载完毕后再初始化 Redis TCP 连接，避免读取环境变量竞争。',
+        code: [
+          "RedisModule.forRootAsync({",
+          "  inject: [ConfigService],",
+          "  useFactory: (cfg: ConfigService) => new Redis({",
+          "    host: cfg.getOrThrow('REDIS_HOST'),",
+          "    port: cfg.get('REDIS_PORT', 6379),",
+          "  }),",
+          "})"
+        ].join('\n')
+      },
+      orders: {
+        name: 'OrdersModule (订单业务域)',
+        sub: 'imports: [ProductsModule]',
+        info: 'OrdersController 对外暴露 POST /orders（@ApiTags("Orders")），服务层编排事务与缓存淘汰。',
+        code: [
+          "@Module({",
+          "  imports: [ProductsModule],",
+          "  controllers: [OrdersController],",
+          "  providers: [OrdersService],",
+          "})",
+          "export class OrdersModule {}"
+        ].join('\n')
+      }
+    };
+
+    const fields = {
+      couponCode: true,
+      remark: false,
+      addressId: true
+    };
+    let curMod = 'orders';
+    let useQuantity = false;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('modGrid').innerHTML = Object.entries(MODULES).map(([k, m]) => {
+        const cls = 'mod-card' + (k === curMod ? ' active' : '');
+        return `<button class="${cls}" onclick="pickMod('${k}')"><strong>${esc(m.name)}</strong><small>${esc(m.sub)}</small></button>`;
+      }).join('');
+
+      const m = MODULES[curMod];
+      document.getElementById('modInfo').innerHTML = '<strong>模块边界说明：</strong>' + esc(m.info);
+      document.getElementById('modCode').textContent = m.code;
+
+      const toggleList = [
+        ['addressId', '收货地址 addressId (必填)'],
+        ['couponCode', '优惠券 couponCode (可选)'],
+        ['remark', '买家备注 remark (可选)']
+      ];
+      document.getElementById('fieldBtns').innerHTML = toggleList.map(([k, lbl]) => {
+        const cls = 'btn' + (fields[k] ? ' active' : '');
+        return `<button class="${cls}" onclick="toggleField('${k}')">${fields[k] ? '☑ ' : '☐ '}${esc(lbl)}</button>`;
+      }).join('');
+
+      const qtyKey = useQuantity ? 'quantity' : 'qty';
+      document.getElementById('renameQtyBtn').textContent = useQuantity
+        ? '🔁 当前字段名：quantity（点击切回 qty）'
+        : '🔁 模拟字段重构：qty 改名为 quantity';
+
+      const props = {
+        skuId: { type: 'string', example: 'SKU-2048' },
+        [qtyKey]: { type: 'integer', minimum: 1, example: 2 }
+      };
+      const req = ['skuId', qtyKey];
+      if (fields.addressId) { props.addressId = { type: 'integer', example: 88 }; req.push('addressId'); }
+      if (fields.couponCode) props.couponCode = { type: 'string', example: 'VIP20' };
+      if (fields.remark) props.remark = { type: 'string', maxLength: 100 };
+
+      const openapi = {
+        components: { schemas: { CreateOrderDto: { type: 'object', required: req, properties: props } } }
+      };
+      document.getElementById('swaggerOut').textContent = '// 1. /docs-json 自动生成的 OpenAPI Schema\n' +
+        JSON.stringify(openapi, null, 2);
+
+      const tsLines = [
+        '// 2. openapi-typescript 自动同步生成的前端类型 (schema.d.ts)',
+        'export interface CreateOrderReq {',
+        '  skuId: string;',
+        `  ${qtyKey}: number; // @ApiProperty({ minimum: 1 })`
+      ];
+      if (fields.addressId) tsLines.push('  addressId: number;');
+      if (fields.couponCode) tsLines.push('  couponCode?: string;');
+      if (fields.remark) tsLines.push('  remark?: string;');
+      tsLines.push('}');
+      tsLines.push(`// 前端调用若仍写 order.${useQuantity ? 'qty' : 'quantity'} 将在编译期标红`);
+      document.getElementById('tsOut').textContent = tsLines.join('\n');
+    }
+
+    window.pickMod = (k) => { curMod = k; render(); };
+    window.toggleField = (k) => { fields[k] = !fields[k]; render(); };
+    document.getElementById('renameQtyBtn').onclick = () => { useQuantity = !useQuantity; render(); };
+    render();
+  </script>
+</body>
+</html>

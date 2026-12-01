@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：四大渲染模式对比台（CSR / SSR / SSG / ISR）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab { padding: 10px 18px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); cursor: pointer; font-weight: 800; font-size: 14px; }
+    .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .metric { padding: 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); text-align: center; }
+    .metric strong { display: block; font-size: 18px; color: var(--accent); }
+    pre.code { margin: 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.58; }
+    .sim-box { border: 1.5px dashed var(--gold); border-radius: 12px; padding: 16px; background: var(--bg); min-height: 120px; margin-top: 10px; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: none; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· 四大渲染模式对比台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/5">返回 PPT 第 05 页</a>
+      <a class="nav-btn" href="02_AppRouter目录映射模拟器_文件夹自动生成商城路由.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>访问 <code>starmall.com/item/8848</code> 时，4 种渲染模式表现差异</h1>
+    <p class="sub">分别点击切换四种模式，点「模拟打开网页」体验首屏耗时，再看右边百度搜索引擎爬虫实际抓回来的 HTML 源码。</p>
+
+    <div class="tabs">
+      <button class="tab on" data-m="CSR">1. CSR 客户端渲染（纯 SPA）</button>
+      <button class="tab" data-m="SSR">2. SSR 服务端实时直出</button>
+      <button class="tab" data-m="SSG">3. SSG 打包期纯静态</button>
+      <button class="tab" data-m="ISR">4. ISR 增量再生（缓存+更新）</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 id="mTitle" style="margin:0"></h3>
+          <button id="runSim" class="btn">▶ 模拟手机打开 /item/8848</button>
+        </div>
+        <div id="metrics" class="metric-row"></div>
+        <p id="mDesc" style="font-size:13.5px;color:var(--ink-soft)"></p>
+        <div id="screenSim" class="sim-box">点击上方 ▶ 按钮观察首屏加载瞬间...</div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">🤖 百度 / Google 爬虫首次抓取到的真实 HTML</h3>
+        <pre id="crawlerHtml" class="code"></pre>
+        <div id="seoNote" style="margin-top:12px;padding:10px 14px;border-radius:10px;font-size:13.5px;font-weight:700"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      CSR: {
+        title: 'CSR 客户端渲染（React/Vue + Vite）',
+        fcp: '1400ms (白屏较长)', seo: '差（仅抓到空壳）', cost: '服务器 0 计算压力',
+        desc: '适用：星选内部商家后台、个人购物车、订单结算等登录后使用的页面。',
+        html: [
+          '<html>',
+          '<head><title>星选优品</title></head>',
+          '<body>',
+          '  <div id="root"></div>',
+          '  <script src="/assets/app.88a1c.js"><\/script>',
+          '  <!-- ❌ 爬虫看不到商品名「降噪耳机」和 ¥599！ -->',
+          '</body>',
+          '</html>'
+        ].join('\n'),
+        seoBg: '#fdf3f1', seoColor: '#c4593f', seoText: '⚠️ SEO 警告：爬虫收到一张空纸，很难收录具体商品关键词。',
+        steps: [
+          { ms: 0, text: '⏳ 0ms：拿到空壳 index.html（屏幕纯白...）' },
+          { ms: 700, text: '⏳ 700ms：app.js 下载完开始运行，发 Fetch 问接口拿耳机价格...' },
+          { ms: 1300, text: '🎧 1300ms：终于画出了「星选降噪耳机 Pro · ¥599」！' }
+        ]
+      },
+      SSR: {
+        title: 'SSR 服务端每次请求现场直出',
+        fcp: '350ms (秒开可见)', seo: '满分（全量商品文字）', cost: '服务器每次都要现算',
+        desc: '适用：千人千面个性化首页、实时股票/秒杀倒计时活动页面。',
+        html: [
+          '<html>',
+          '<head><title>星选降噪耳机 Pro - ¥599</title></head>',
+          '<body>',
+          '  <div id="__next">',
+          '    <h1>星选降噪耳机 Pro</h1>',
+          '    <p class="price">实时价：¥599（剩 7 件）</p>',
+          '    <button>加入购物车</button>',
+          '  </div>',
+          '</body>',
+          '</html>'
+        ].join('\n'),
+        seoBg: '#eff7f5', seoColor: '#2d7d6e', seoText: '✅ SEO 满分 + 数据绝对实时，随后水合接通按钮点击事件。',
+        steps: [
+          { ms: 0, text: '⏳ 0ms：服务器正在现场查询数据库拼装 HTML...' },
+          { ms: 350, text: '🎧 350ms：带着完整图文价格的 HTML 直接亮屏！（紧接着后台水合按钮通电）' }
+        ]
+      },
+      SSG: {
+        title: 'SSG 打包期提前生成纯静态（放 CDN）',
+        fcp: '60ms (极速秒开)', seo: '满分', cost: '0 运行时服务器算力',
+        desc: '适用：会员隐私协议、品牌故事页、帮助中心（内容几个月才改一次）。',
+        html: `<html>\n<head><title>星选隐私与售后协议 | 静态加速</title></head>\n<body>\n  <h1>7 天无理由退换货服务条款</h1>\n  <p>在 npm run build 时就已经算死在 CDN 节点！</p>\n</body>\n</html>`,
+        seoBg: '#eff7f5', seoColor: '#2d7d6e', seoText: '⚡ 全球 CDN 几十毫秒秒开！缺点是修改一个标点都要重走 build 发布。',
+        steps: [
+          { ms: 0, text: '⏳ 0ms：就近 CDN 节点瞬间吐出静态页面...' },
+          { ms: 120, text: '⚡ 60ms：整页瞬间渲染完毕，服务器零 CPU 压力！' }
+        ]
+      },
+      ISR: {
+        title: 'ISR 增量静态再生（缓存 + 改价按需刷新）',
+        fcp: '70ms (命中缓存秒开)', seo: '满分', cost: '极低（仅更新时重算）',
+        desc: '适用：星选十万个商品详情页，兼顾双十一极速高并发和随时降价更新。',
+        html: [
+          '<html>',
+          '<head><title>星选降噪耳机 Pro - ¥599（ISR 缓存快照）</title></head>',
+          '<body>',
+          '  <h1>星选降噪耳机 Pro</h1>',
+          '  <p>平时像 SSG 毫秒秒开，一旦运营改价即用 revalidateTag 更新！</p>',
+          '</body>',
+          '</html>'
+        ].join('\n'),
+        seoBg: '#fff8ed', seoColor: '#9c5b17', seoText: '🏆 商业电商商品页最佳拍档：既有 SSG 的极速并发力，又有接近 SSR 的时效性。',
+        steps: [
+          { ms: 0, text: '⏳ 0ms：直接命中边缘缓存商品快照...' },
+          { ms: 120, text: '🎧 70ms：耳机详图与价格直接亮屏！运营改价时自动后台生成新快照。' }
+        ]
+      }
+    };
+
+    let curMode = 'CSR';
+    let timers = [];
+
+    function selectMode(m) {
+      curMode = m;
+      timers.forEach(clearTimeout); timers = [];
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+      const d = MODES[m];
+      document.getElementById('mTitle').textContent = d.title;
+      document.getElementById('mDesc').textContent = d.desc;
+      document.getElementById('metrics').innerHTML = `
+        <div class="metric"><span>首屏出现</span><strong>${d.fcp}</strong></div>
+        <div class="metric"><span>SEO 收录</span><strong>${d.seo}</strong></div>
+        <div class="metric"><span>服务器开销</span><strong>${d.cost}</strong></div>
+      `;
+      document.getElementById('crawlerHtml').textContent = d.html;
+      const sn = document.getElementById('seoNote');
+      sn.style.background = d.seoBg; sn.style.color = d.seoColor; sn.textContent = d.seoText;
+      document.getElementById('screenSim').textContent = '点击右上角 ▶ 按钮体验首屏出现节奏...';
+    }
+
+    document.getElementById('runSim').addEventListener('click', () => {
+      timers.forEach(clearTimeout); timers = [];
+      const box = document.getElementById('screenSim');
+      box.innerHTML = '';
+      MODES[curMode].steps.forEach(s => {
+        timers.push(setTimeout(() => {
+          const p = document.createElement('div');
+          p.style.fontWeight = '700';
+          p.style.marginBottom = '6px';
+          p.textContent = s.text;
+          box.appendChild(p);
+        }, s.ms));
+      });
+    });
+
+    document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => selectMode(b.dataset.m)));
+    selectMode('CSR');
+  </script>
+</body>
+</html>

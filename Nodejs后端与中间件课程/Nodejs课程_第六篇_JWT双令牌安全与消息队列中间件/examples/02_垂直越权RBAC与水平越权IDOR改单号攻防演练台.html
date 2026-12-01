@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：垂直越权 RBAC 与水平越权 IDOR 改单号攻防演练台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: rgba(196,89,63,0.4); color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .switch-row { display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--surface); margin-bottom: 14px; font-size: 13.5px; font-weight: 600; }
+    .order-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--bg); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+    .result-box { border-radius: 12px; padding: 14px 16px; margin-top: 12px; border-left: 5px solid var(--accent); background: var(--accent-soft); font-size: 14px; }
+    .result-box.breach { border-left-color: var(--red); background: var(--red-soft); color: #6e2414; }
+    .result-box.blocked { border-left-color: var(--amber); background: var(--amber-soft); color: #6e3d0d; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· 垂直越权 RBAC 与水平越权 IDOR 攻防演练台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_双Token无感续期与Redis黑名单强制踢下线模拟器.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/10">返回 PPT 第 10 页</a>
+      <a class="nav-btn" href="03_同步串行阻塞vs_MQ异步解耦与削峰填谷压测对比台.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>StarMall 订单与管理后台越权攻防模拟</h1>
+    <p class="sub">切换请求者 Token 身份与服务端防护开关，尝试越权调用商家/管理员接口或篡改 URL 订单号访问他人隐私收货地址。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <strong style="font-size:14px">1. 选择当前携带的 Bearer Token 身份</strong>
+        <div class="btn-row" id="actorBtns"></div>
+
+        <strong style="font-size:14px">2. 服务端防线开关（对比无防护漏洞 vs 规范防护）</strong>
+        <div class="switch-row">
+          <label><input type="checkbox" id="chkRoles" checked /> 启用 RolesGuard（防垂直越权）</label>
+          <label><input type="checkbox" id="chkIdor" checked /> 启用 order.userId === req.user.id（防水平越权）</label>
+        </div>
+
+        <strong style="font-size:14px">3. 发起攻防请求测试</strong>
+        <div class="btn-row">
+          <button class="btn primary" onclick="fire('view', 'ORD_1001')">查询本人订单 ORD_1001</button>
+          <button class="btn danger" onclick="fire('view', 'ORD_1002')">改单号偷看李四订单 ORD_1002 (IDOR)</button>
+          <button class="btn danger" onclick="fire('cancel', 'ORD_1002')">改单号恶意取消 ORD_1002 (IDOR)</button>
+          <button class="btn danger" onclick="fire('ship', 'ORD_1001')">越权调用商家发货 /merchant/ship</button>
+          <button class="btn danger" onclick="fire('ban', 'SKU_99')">越权调用平台封禁 /admin/ban</button>
+        </div>
+
+        <div id="ordersTable"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">🛡️ 守卫链执行结果与响应报文</h3>
+        <div id="resultBox" class="result-box">点击左侧按钮发起 HTTP 请求演练。</div>
+        <pre class="code" id="httpTrace"></pre>
+        <pre class="code" id="guardCode"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ACTORS = {
+      buyerA: { id: 101, name: '买家张三', role: 'buyer' },
+      buyerB: { id: 102, name: '买家李四', role: 'buyer' },
+      merchant: { id: 201, name: '星选数码旗舰店', role: 'merchant' },
+      admin: { id: 901, name: '平台风控管理员', role: 'admin' }
+    };
+
+    const ORDERS = [
+      { id: 'ORD_1001', userId: 101, owner: '张三', sku: '无线降噪耳机', addr: '上海市浦东新区张江路 88 号', status: 'PENDING' },
+      { id: 'ORD_1002', userId: 102, owner: '李四', sku: '机械键盘 Pro', addr: '北京市海淀区中关村 16 号', status: 'PENDING' }
+    ];
+
+    let curActor = 'buyerA';
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderActors() {
+      document.getElementById('actorBtns').innerHTML = Object.entries(ACTORS).map(([k, v]) => {
+        const cls = 'btn' + (k === curActor ? ' active' : '');
+        return `<button class="${cls}" onclick="pickActor('${k}')">${esc(v.name)} (${esc(v.role)}, id:${v.id})</button>`;
+      }).join('');
+      document.getElementById('ordersTable').innerHTML = '<strong style="font-size:13.5px">数据库订单快照：</strong>' + ORDERS.map((o) => {
+        return `<div class="order-card"><div><b>${esc(o.id)}</b> · 归属 userId=${o.userId} (${esc(o.owner)})<br>` +
+          `商品：${esc(o.sku)} · 地址：${esc(o.addr)}</div><span style="font-weight:700">${esc(o.status)}</span></div>`;
+      }).join('');
+    }
+
+    window.pickActor = (k) => { curActor = k; renderActors(); };
+
+    window.fire = (action, targetId) => {
+      const user = ACTORS[curActor];
+      const useRoles = document.getElementById('chkRoles').checked;
+      const useIdor = document.getElementById('chkIdor').checked;
+      const box = document.getElementById('resultBox');
+      let status = 200;
+      let cls = 'result-box';
+      let title = '';
+      let payload = {};
+
+      if (action === 'ship' || action === 'ban') {
+        const allow = action === 'ship' ? ['merchant', 'admin'] : ['admin'];
+        if (useRoles && !allow.includes(user.role)) {
+          status = 403;
+          cls = 'result-box blocked';
+          title = `403 Forbidden · RolesGuard 成功拦截垂直越权！`;
+          payload = { error: 'Forbidden', message: `需要角色 [${allow.join(',')}]，当前为 ${user.role}` };
+        } else {
+          const isLeak = !allow.includes(user.role);
+          status = 200;
+          cls = isLeak ? 'result-box breach' : 'result-box';
+          title = isLeak ? '⚠️ 200 OK · 垂直越权漏洞被触发！' : '✅ 200 OK · 权限校验通过';
+          payload = { action, targetId, operator: user.name, note: isLeak ? '未开启 RolesGuard 导致低权限用户越权操作' : '合法执行' };
+        }
+      } else {
+        const ord = ORDERS.find((o) => o.id === targetId);
+        const isOther = ord.userId !== user.id && user.role !== 'admin';
+        if (useIdor && isOther) {
+          status = 403;
+          cls = 'result-box blocked';
+          title = '403 Forbidden · 归属校验成功拦截水平越权（IDOR）！';
+          payload = { error: 'Forbidden', message: `order.userId(${ord.userId}) !== req.user.id(${user.id})` };
+        } else {
+          if (action === 'cancel') ord.status = 'CANCELLED';
+          cls = isOther ? 'result-box breach' : 'result-box';
+          title = isOther
+            ? '⚠️ 200 OK · 水平越权 IDOR 发生！已读取或篡改他人订单！'
+            : '✅ 200 OK · 本人订单操作成功';
+          payload = { orderId: ord.id, ownerId: ord.userId, address: ord.addr, status: ord.status };
+        }
+      }
+
+      box.className = cls;
+      box.innerHTML = `<strong>${esc(title)}</strong><div style="margin-top:4px">${esc(JSON.stringify(payload))}</div>`;
+      document.getElementById('httpTrace').textContent = [
+        `> 请求: ${action.toUpperCase()} /api/${action}/${targetId}`,
+        `> JWT req.user: ${JSON.stringify(user)}`,
+        `< HTTP Status: ${status}`,
+        JSON.stringify(payload, null, 2)
+      ].join('\n');
+      renderActors();
+    };
+
+    document.getElementById('guardCode').textContent = [
+      '// StarMall NestJS 双重防线规范代码',
+      '@Roles("buyer", "admin")',
+      '@Patch(":id/cancel")',
+      'async cancel(@Param("id") id: string, @Req() req) {',
+      '  const order = await this.repo.findOneBy({ id });',
+      '  if (order.userId !== req.user.id && req.user.role !== "admin") {',
+      '    throw new ForbiddenException("禁止操作他人订单");',
+      '  }',
+      '  return this.repo.update({ id, userId: order.userId }, { status: "CANCELLED" });',
+      '}'
+    ].join('\n');
+
+    renderActors();
+  </script>
+</body>
+</html>

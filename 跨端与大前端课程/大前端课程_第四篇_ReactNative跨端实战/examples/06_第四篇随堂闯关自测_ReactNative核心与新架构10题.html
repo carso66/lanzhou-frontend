@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第四篇随堂闯关自测（React Native 核心与新架构 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第四篇随堂闯关（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_ReactNative商城实战沙盒_StarMall移动商品流与底部SKU抽屉.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">跨端与大前端全景指南 · 第四篇 React Native 新架构与实战验收</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · RN 原生映射机制',
+        q: 'React Native 中编写的 <View> 和 <TextInput> 在手机上最终渲染成什么？',
+        opts: [
+          'A. 嵌入透明 WebView 里的 HTML div 与 input 标签',
+          'B. 对应映射为 iOS 的 UIView/UITextField 与 Android 的 ViewGroup/EditText 真原生控件',
+          'C. 通过 Canvas 逐像素手绘出来的位图',
+          'D. 仅编译成微信小程序 WXML 文件'
+        ],
+        ans: 1,
+        why: 'RN 把 react-dom 替换为原生宿主渲染器，在两端分别创建真实系统原生 UI 控件。',
+        lab: '../slides/index.html#/2'
+      },
+      {
+        tag: 'Q02 · Yoga 布局差异',
+        q: '相比 Web CSS Flexbox，React Native 的 C++ Yoga 排版有哪项默认差异？',
+        opts: [
+          'A. 默认 flexDirection 为 column 竖向排列，且 View 下不能直接写文字、样式不会跨容器继承',
+          'B. 默认 flexDirection 为 row 横向排列且全部单位带 px',
+          'C. 所有子元素默认开启 CSS Grid 网格布局',
+          'D. 父级 View 写的 color 会自动继承到后代 Text'
+        ],
+        ans: 0,
+        why: 'RN 容器默认 column 主轴、逻辑像素无 px 单位、文字必须放进 Text 且父容器不传递字体颜色。',
+        lab: '01_RN布局与样式排雷室_Yoga默认纵向Flex与Text包裹体检.html'
+      },
+      {
+        tag: 'Q03 · 平台差异化',
+        q: '希望在同一目录下针对支付确认弹窗分别编写 iOS 与 Android 两套完全不同结构，Metro 支持哪种命名自动分流？',
+        opts: [
+          'A. PaySheet.ios.tsx 与 PaySheet.android.tsx',
+          'B. PaySheet@apple.tsx 与 PaySheet@google.tsx',
+          'C. PaySheet.mobile1.tsx 与 PaySheet.mobile2.tsx',
+          'D. 必须写成两个独立的 Git 仓库'
+        ],
+        ans: 0,
+        why: '使用 .ios.tsx / .android.tsx 后缀后，业务代码只需 import ./PaySheet 即可由打包器按平台解析。',
+        lab: '../slides/index.html#/5'
+      },
+      {
+        tag: 'Q04 · 长列表性能',
+        q: '在 StarMall 首页渲染数千件商品列表时，为什么应使用 FlatList / FlashList 而非直接用 ScrollView.map？',
+        opts: [
+          'A. ScrollView 会一次性创建全部子原生视图耗尽内存；FlashList 可实现视口渲染与原生单元格池复用',
+          'B. ScrollView 不支持上下滚动',
+          'C. FlashList 会自动把商品图片转成纯文字',
+          'D. ScrollView 不能嵌套 View'
+        ],
+        ans: 0,
+        why: '视口回收复用只维持屏幕附近的原生视图壳体，滑动时仅替换内部数据，防止内存飙升。',
+        lab: '../slides/index.html#/6'
+      },
+      {
+        tag: 'Q05 · JSI 新架构核心',
+        q: 'React Native 新架构引入 JSI（JavaScript Interface）解决旧版异步 JSON Bridge 瓶颈的核心原理是？',
+        opts: [
+          'A. 把 JSON 字符串压缩成 ZIP 再异步排队',
+          'B. 让 JS 引擎直接持有 C++ HostObject 内存引用并同步直调，彻底消除 JSON 序列化与过桥排队',
+          'C. 取消所有原生模块改用浏览器 LocalStorage',
+          'D. 把所有 TS 代码全部交给后端服务器运行'
+        ],
+        ans: 1,
+        why: 'JSI 提供了轻量的 C++ 引擎绑定接口，支持微秒级同步读写和零拷贝数据共享。',
+        lab: '02_RN架构演进模拟器_异步JSON_Bridge排队vs_JSI_C++同步直调.html'
+      },
+      {
+        tag: 'Q06 · Fabric 与 Hermes',
+        q: '关于新架构中的 Fabric 渲染器与 Hermes JS 引擎，下列描述正确的是？',
+        opts: [
+          'A. Fabric 在 C++ 维护共享不可变 Shadow Tree 支持同步测量；Hermes 通过预编译字节码降低冷启动耗时',
+          'B. Fabric 仅在网页端运行，Hermes 仅用于桌面端打包',
+          'C. Hermes 必须在手机运行时从零解析源码字符串才能提速',
+          'D. Fabric 不支持 React 18 并发特性'
+        ],
+        ans: 0,
+        why: 'C++ Shadow Tree 实现双端一致并发渲染与同步测量，Hermes AOT 字节码减少冷启动解析与内存峰值。',
+        lab: '../slides/index.html#/11'
+      },
+      {
+        tag: 'Q07 · 页面栈导航',
+        q: '从商品列表页压入（Push）商品详情页再手势右滑返回（Pop），列表页滚动位置不归零的原因是？',
+        opts: [
+          'A. Native Stack 将历史页面保留在原生导航栈中保活，未销毁原组件实例',
+          'B. 因为后台接口自动帮页面存了截图',
+          'C. 因为移动端页面禁止刷新',
+          'D. 因为使用了 window.location.reload'
+        ],
+        ans: 0,
+        why: '移动端 Stack 采用层叠压栈模式，旧页面留在栈中保活，Pop 时直接露回原视图与滚屏状态。',
+        lab: '03_移动端页面栈导航与UI线程动画沙盒_Stack压栈保活与Worklet流畅度.html'
+      },
+      {
+        tag: 'Q08 · Reanimated Worklet',
+        q: '在业务 JS 线程正在解析大量数据时，如何保证底部 SKU 抽屉拖拽手势依然保持满帧跟手？',
+        opts: [
+          'A. 使用 Reanimated 的 worklet 将手势动画直接交由独立原生 UI 线程通过 JSI 执行',
+          'B. 每隔 16 毫秒在 JS 里调用一次 setTimeout',
+          'C. 关闭网络请求后再允许用户触摸屏幕',
+          'D. 把抽屉高度固定死禁止拖拽'
+        ],
+        ans: 0,
+        why: '标记为 worklet 的动画逻辑脱离 JS 主循环驻留 UI 线程，避免后台接口解析导致的掉帧。',
+        lab: '03_移动端页面栈导航与UI线程动画沙盒_Stack压栈保活与Worklet流畅度.html'
+      },
+      {
+        tag: 'Q09 · 状态与报错排查',
+        q: '在 <View> 中编写 {count && <Badge />} 且 count 为 0 时，为什么会触发运行期红屏报错？',
+        opts: [
+          'A. JS 会把数字 0 直接作为返回值传进 View，违反「所有文字/数字必须包在 Text 内」规则',
+          'B. React Native 不支持数字 0 参与运算',
+          'C. View 组件最多只能有 1 个子组件',
+          'D. 因为没有引用 MMKV'
+        ],
+        ans: 0,
+        why: '应改写为 {count > 0 && <Badge />} 或三元表达式，避免裸数字 0 落入 View 子节点。',
+        lab: '../slides/index.html#/20'
+      },
+      {
+        tag: 'Q10 · OTA 热更新红线',
+        q: '下列哪种需求绝不能仅通过 Expo EAS Update OTA 热更新下发，必须重新打包并提交商店审核？',
+        opts: [
+          'A. 修改首页商品卡片折扣角标样式与满减说明文字',
+          'B. 新接入一个包含 Swift/Kotlin 原生代码的第三方扫码 SDK 并修改相机权限声明',
+          'C. 修复购物车整数分计算函数的边界条件',
+          'D. 更换活动页纯 JS 倒计时逻辑'
+        ],
+        ans: 1,
+        why: '新增原生模块 SDK 或修改系统权限属于原生二进制改动，必须更新 runtimeVersion 并走商店重审。',
+        lab: '04_OTA热更新边界判定器_纯JS补丁下发vs原生改动重审决策演练.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return [
+          '<div class="q-card">',
+          `  <div class="q-meta">${esc(item.tag)}</div>`,
+          `  <h3 class="q-title">${esc(item.q)}</h3>`,
+          '  <div class="opts">',
+          item.opts.map((opt, oi) => {
+            let cls = 'opt-btn';
+            if (answered) {
+              if (oi === item.ans) cls += ' correct';
+              else if (oi === p) cls += ' wrong';
+            }
+            const dis = answered ? 'disabled' : '';
+            return `<button class="${cls}" ${dis} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+          }).join(''),
+          '  </div>',
+          `  <div class="explain ${answered ? 'show' : ''}">`,
+          `    <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>`,
+          `    ${esc(item.why)}`,
+          `    <a href="${item.lab}">去复习对应页 / 实验 →</a>`,
+          '  </div>',
+          '</div>',
+        ].join('');
+      }).join('');
+      const done = Object.keys(state.picked).length;
+      const ok = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('doneNum').textContent = done;
+      document.getElementById('okNum').textContent = ok;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

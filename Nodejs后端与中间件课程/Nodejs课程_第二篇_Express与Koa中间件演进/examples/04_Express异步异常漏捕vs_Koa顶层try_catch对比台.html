@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：Express 异步异常漏捕 vs Koa 顶层 try/catch 对比台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: rgba(143,53,32,0.35); color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 960px) { .grid3 { grid-template-columns: 1fr; } }
+    .col-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .status-tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .status-tag.ok { background: var(--accent-soft); color: #1f5c50; }
+    .status-tag.warn { background: var(--gold-soft); color: #8e4c10; }
+    .status-tag.bad { background: var(--red-soft); color: #8f3520; }
+    .trace-box { background: var(--surface); border-radius: 10px; padding: 12px; font-size: 13px; min-height: 120px; line-height: 1.6; }
+    pre.code { margin: 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· Express 异步漏捕 vs Koa 顶层 try/catch 对比台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_Koa洋葱圈await_next进出栈动画模拟器.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/13">返回 PPT 第 13 页</a>
+      <a class="nav-btn" href="05_Koa版StarMall商品与购物车内存接口工作台.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Express 4 异步异常漏捕 vs 包装器补丁 vs Koa 顶层 <code>try/catch</code> 对比台</h1>
+    <p class="sub">向三套服务端实现同时注入「正常请求」、「同步 throw」或「异步 Promise 拒绝」，观察调用栈退出时机与错误中间件是否真正生效。</p>
+
+    <div class="panel">
+      <div style="font-size:14px;font-weight:800;margin-bottom:10px">⚡ 选择注入到三套服务端的测试请求类型：</div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="runFault('ok')">✅ 1. 正常异步扣库存 (50ms 返回 201)</button>
+        <button class="btn amber" onclick="runFault('sync')">⚠️ 2. 注入同步抛错 (throw BadRequest)</button>
+        <button class="btn danger" onclick="runFault('asyncReject')">💥 3. 注入异步 Promise 拒绝 (await 查库失败)</button>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="col-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0;font-size:17px">Express 4 原生路由</h3>
+          <span id="tagExp" class="status-tag ok">待执行</span>
+        </div>
+        <div id="traceExp" class="trace-box"></div>
+        <pre class="code">app.post('/orders', async (req, res) =&gt; {
+  await stockRepo.deduct(req.body.skuId);
+  res.status(201).json({ code: 0 });
+});
+// 底层仅 try { fn(req,res,next) } catch</pre>
+      </div>
+
+      <div class="col-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0;font-size:17px">Express 4 + asyncHandler</h3>
+          <span id="tagWrap" class="status-tag ok">待执行</span>
+        </div>
+        <div id="traceWrap" class="trace-box"></div>
+        <pre class="code">const wrap = fn =&gt; (req, res, next) =&gt;
+  Promise.resolve(fn(req, res, next))
+    .catch(next);
+
+app.post('/orders', wrap(async (req, res) =&gt; {
+  await stockRepo.deduct(req.body.skuId);
+  res.status(201).json({ code: 0 });
+}));</pre>
+      </div>
+
+      <div class="col-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0;font-size:17px">Koa 2 顶层 try/catch</h3>
+          <span id="tagKoa" class="status-tag ok">待执行</span>
+        </div>
+        <div id="traceKoa" class="trace-box"></div>
+        <pre class="code">app.use(async (ctx, next) =&gt; {
+  try { await next(); }
+  catch (err) {
+    ctx.status = err.status || 500;
+    ctx.body = { code: 50000, msg: err.message };
+  }
+});</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CASES = {
+      ok: {
+        exp: {
+          cls: 'ok',
+          tag: 'HTTP 201 · 正常',
+          lines: [
+            '1) 进入路由函数，await 等待 50ms',
+            '2) 库存扣减成功，调用 res.status(201).json(...)',
+            '3) 客户端顺利收到 201 JSON 响应'
+          ]
+        },
+        wrap: {
+          cls: 'ok',
+          tag: 'HTTP 201 · 正常',
+          lines: [
+            '1) asyncHandler 挂载 .catch(next)',
+            '2) 库存扣减成功，返回 201 JSON',
+            '3) 未触发错误分支'
+          ]
+        },
+        koa: {
+          cls: 'ok',
+          tag: 'HTTP 201 · 正常',
+          lines: [
+            '1) 顶层 try { await next() } 挂起等待',
+            '2) 路由写入 ctx.status=201, ctx.body',
+            '3) 出栈后统一刷出 201 JSON'
+          ]
+        }
+      },
+      sync: {
+        exp: {
+          cls: 'warn',
+          tag: 'HTTP 400 · 同步接住',
+          lines: [
+            '1) 注意：若路由是普通同步函数，throw 发生时同步 try/catch 仍在栈内，可转交 next(err)',
+            '2) 但若路由声明为 async，即使在首行同步 throw，也会被封装为 Rejected Promise，在 Express 4 中依然漏捕！'
+          ]
+        },
+        wrap: {
+          cls: 'ok',
+          tag: 'HTTP 400 · 包装捕获',
+          lines: [
+            '1) Promise.resolve(fn(...)) 捕获同步 throw 或异步拒绝',
+            '2) 自动执行 .catch(next) 跳到四参数错误中间件',
+            '3) 返回标准 HTTP 400 JSON'
+          ]
+        },
+        koa: {
+          cls: 'ok',
+          tag: 'HTTP 400 · 顶层捕获',
+          lines: [
+            '1) await next() 将异常转回外层 async 函数的 catch 块',
+            '2) 统一映射为 HTTP 400 JSON 包壳与 traceId'
+          ]
+        }
+      },
+      asyncReject: {
+        exp: {
+          cls: 'bad',
+          tag: '💥 漏捕挂起 / 进程退出',
+          lines: [
+            '1) Express 4 同步调用 fn() 后立即退出底层 try/catch 栈帧',
+            '2) 50ms 后 await stockRepo.deduct() 抛出拒绝，四参数错误中间件完全收不到！',
+            '3) 客户端连接一直挂起直至超时；Node 15+ 触发 UnhandledPromiseRejection 终止进程'
+          ]
+        },
+        wrap: {
+          cls: 'ok',
+          tag: 'HTTP 500 · 补丁接管',
+          lines: [
+            '1) 50ms 后返回的 Promise 被拒绝',
+            '2) 包装器挂载的 .catch(next) 将错误传给四参数中间件',
+            '3) 依赖：必须保证每条异步路由都不遗漏套用 asyncHandler'
+          ]
+        },
+        koa: {
+          cls: 'ok',
+          tag: 'HTTP 500 · 原生接管',
+          lines: [
+            '1) 50ms 后内层 Promise 拒绝沿着 compose 链向上传递',
+            '2) 最外层 try { await next() } 原生接住异常',
+            '3) 无需任何包装器，稳定返回 HTTP 500 标准 JSON 包壳'
+          ]
+        }
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function fillCol(tagId, traceId, info) {
+      const t = document.getElementById(tagId);
+      t.className = 'status-tag ' + info.cls;
+      t.textContent = info.tag;
+      document.getElementById(traceId).innerHTML = info.lines.map((l) => `<div>${esc(l)}</div>`).join('');
+    }
+
+    window.runFault = (key) => {
+      const c = CASES[key];
+      fillCol('tagExp', 'traceExp', c.exp);
+      fillCol('tagWrap', 'traceWrap', c.wrap);
+      fillCol('tagKoa', 'traceKoa', c.koa);
+    };
+
+    runFault('asyncReject');
+  </script>
+</body>
+</html>

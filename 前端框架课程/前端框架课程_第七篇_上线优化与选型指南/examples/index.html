@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第七篇上线部署、优化与选型实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(216,138,58,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 76ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #9c5b17; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第七篇实验大厅 <small>上线部署、性能优化与选型指南</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第七篇 PPT 课件（23 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 07 LABS · 部署排错、性能优化与安全防护</div>
+      <h1>围绕「星选优品 StarMall」的上线优化与选型 6 个互动实验</h1>
+      <p>在纯本地浏览器里排查线上 Nginx SPA 刷新 404 与环境变量泄密、把 Core Web Vitals 体检分刷到满分、实操 XSS 攻防演示、使用框架选型决策器，并重温全系列 8 篇架构演进全貌。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① Nginx 排错</b>try_files 救活 F5 刷新</div>
+        <div class="pipe-step"><b>② 性能体检</b>分包懒加载与防 CLS</div>
+        <div class="pipe-step"><b>③ XSS 攻防</b>评价注入与自动转义</div>
+        <div class="pipe-step"><b>④ 选型计算器</b>按需求推荐最优方案</div>
+        <div class="pipe-step"><b>⑤ 全景演进</b>8 篇因果主线大串联</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P03–P04</span></div>
+          <span class="module-pill">部署实战：Nginx &amp; .env</span>
+          <h2>上线发布与 Nginx 排错台</h2>
+          <p>体验点击内链跳 <code>/item/8848</code> 正常却一按 F5 报 404 的故障，加上 <code>try_files</code> 秒修，并体检泄露私钥。</p>
+          <div class="watch-box"><strong>观察要点：</strong>带 VITE_ 前缀的环境变量会被明文打进前端 JS 包！</div>
+        </div>
+        <a class="btn btn-outline" href="01_上线发布与Nginx排错台_SPA刷新404与环境变量模拟.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P06–P08</span></div>
+          <span class="module-pill">性能优化：Web Vitals</span>
+          <h2>前端性能体检实验室</h2>
+          <p>开关路由按需分包、WebP 压缩与图片 <code>aspect-ratio</code> 占位，看页面从按钮乱跳刷成满分。</p>
+          <div class="watch-box"><strong>观察要点：</strong>没有提前写死图片高度时，大图后加载会把下面的结算按钮顶飞！</div>
+        </div>
+        <a class="btn btn-outline" href="02_前端性能体检实验室_分包懒加载与防CLS布局抖动.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P12</span></div>
+          <span class="module-pill">安全攻防：XSS 注入</span>
+          <h2>前端安全评价攻防演练</h2>
+          <p>往商品评价提交一条伪装脚本载荷，对比危险 <code>innerHTML</code> 执行中招与框架插值自动转义保护。</p>
+          <div class="watch-box"><strong>观察要点：</strong>框架正常文本插值会把脚本尖括号转成无害的死文字。</div>
+        </div>
+        <a class="btn btn-outline" href="03_前端安全攻防演练_XSS评价注入与转义防护.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P17–P18</span></div>
+          <span class="module-pill">架构设计：技术选型</span>
+          <h2>前端技术选型决策器</h2>
+          <p>根据你的项目类型、是否需要 SEO 收录、团队技术背景与并发要求，给出完整的技术选型方案与架构依据。</p>
+          <div class="watch-box"><strong>观察要点：</strong>没有最好只有最合适——内部后台选 SPA，公网官网选混合渲染。</div>
+        </div>
+        <a class="btn btn-outline" href="04_前端技术选型决策器_按真实项目需求推荐方案.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P20</span></div>
+          <span class="module-pill">全系列回顾：1～8 篇</span>
+          <h2>StarMall 全链路演进全景图</h2>
+          <p>交互式点击第 1～8 篇节点，逐阶段查看同一座星选商城解决了什么实际难题、如何汇聚至双端大作业。</p>
+          <div class="watch-box"><strong>观察要点：</strong>把整套课 8 大篇章串成一条完整的「发现难点 → 工程解法 → 0-1 交付」演进线。</div>
+        </div>
+        <a class="btn btn-outline" href="05_StarMall全链路架构演进互动全景图.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P23</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第七篇综合 10 题自测</h2>
+          <p>贯穿前 7 篇核心工程技术的 10 道实战排障、上线部署与技术选型综合单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时打分与详尽解析，支持一键跳转到各专题复习。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第七篇结业综合闯关自测_上线优化与全课10题.html">开始结业 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

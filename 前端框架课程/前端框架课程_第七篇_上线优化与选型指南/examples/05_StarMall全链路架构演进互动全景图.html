@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：StarMall 全 8 篇架构演进互动全景图</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .timeline { grid-template-columns: repeat(2, 1fr); } }
+    .step { padding: 12px 10px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); cursor: pointer; text-align: center; font-weight: 800; font-size: 13px; }
+    .step small { display: block; font-weight: 600; color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .step.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .step.on small { color: #d5f2ec; }
+    .detail-card { background: var(--card); border: 1.5px solid var(--border); border-top: 5px solid var(--accent); border-radius: 16px; padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 820px) { .detail-card { grid-template-columns: 1fr; } }
+    .box { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); margin-bottom: 12px; }
+    .jump-link { display: inline-flex; padding: 9px 16px; border-radius: 9px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 全 8 篇架构演进全景图</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_前端技术选型决策器_按真实项目需求推荐方案.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/20">返回 PPT 第 20 页</a>
+      <a class="nav-btn" href="06_第七篇结业综合闯关自测_上线优化与全课10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>点选 1～8 篇演进节点，回顾「星选优品 StarMall」如何一步步进化</h1>
+    <p class="sub">整门课 8 个篇章不是孤立的知识点，前 7 篇逐层积累技术与业务积木，并在第 8 篇完成 0–1 双端全流程交付。</p>
+
+    <div id="tl" class="timeline"></div>
+    <div id="detail" class="detail-card"></div>
+
+    <div style="background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:18px;margin-top:16px">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--ink-soft)">📄 从第 1 篇到第 8 篇的核心代码范式演进对照</div>
+      <pre style="margin:0;background:var(--walnut);color:#f4f1e8;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">// 第 1 篇原生 DOM：el.textContent = count; （手改节点容易遗漏）
+// 第 2-4 篇组件声明式：UI = f(State) + 整数分派生算价 + 不可变/Proxy 更新
+// 第 5-7 篇双端工程化：B 端表格与 RBAC 守卫 + 订单快照与 ISR + Nginx try_files
+// 第 8 篇 0-1 双端大作业：5 表模型 + 订单 5 状态机 + 16 项端到端全流程交付</pre>
+    </div>
+  </div>
+
+  <script>
+    const STAGES = [
+      {
+        id: 1, tag: '第一篇', name: '基础篇',
+        pain: '原生硬写登录、用户与结算台时，手工查找节点易漏改导致数据不一致，全量 innerHTML 重绘导致输入框丢失焦点。',
+        solve: '理清 HTTP 报文与渲染管线、Flex/Grid 布局、DOM 事件委托、ES6+ 异步存储与局部更新直觉。',
+        stack: ['HTML5', 'CSS3', 'ES6+', 'DOM/事件', 'Fetch'],
+        link: '../../前端框架课程_第一篇_基础篇/slides/index.html'
+      },
+      {
+        id: 2, tag: '第二篇', name: '思想与工程化',
+        pain: '几千行文件没法协作、浮点算价易产生误差、多页跳页白屏闪退，且缺乏前后台路由组织思路。',
+        solve: '提出 UI=f(State)、整数分派生算价、组件化与状态提升，打通 Vite 构建与 C/B 双端 SPA 嵌套路由。',
+        stack: ['UI=f(State)', 'priceCent', 'Vite', 'C/B 双端路由'],
+        link: '../../前端框架课程_第二篇_框架思想与工程化/slides/index.html'
+      },
+      {
+        id: 3, tag: '第三篇', name: 'React 核心实战',
+        pain: '怎么把状态、表单和生命周期真正写成代码？经常碰上 push 不刷、index 错位和快慢接口串台。',
+        solve: '用函数组件、不可变更新（含默认地址排他切换）、注册登录派生校验与 useEffect cleanup 跑通交易台。',
+        stack: ['JSX', 'useState', '不可变更新', 'useEffect', '注册校验'],
+        link: '../../前端框架课程_第三篇_React核心实战/slides/index.html'
+      },
+      {
+        id: 4, tag: '第四篇', name: 'Vue 3 实战',
+        pain: '体验另一种同样主流的前端工程思维，对比模板指令与自动响应式追踪在算价与表单上的差异。',
+        solve: '掌握 SFC 三段式、ES6 Proxy 自动收集派发、v-model 注册校验与 computed 整数分自动缓存。',
+        stack: ['.vue SFC', 'Proxy / ref()', 'v-model', 'computed', '双码对照'],
+        link: '../../前端框架课程_第四篇_Vue3响应式实战/slides/index.html'
+      },
+      {
+        id: 5, tag: '第五篇', name: '生态与双端 TS',
+        pain: '五层 Props 透传、纯 JS 字段拼错、缺乏 B 端上下架发货台与区分 401/403 越权拦截。',
+        solve: '引入 Store、AntD 后台表格弹窗、SPU/SKU 与订单 5 状态 TS 类型，以及 401 跳登 + 403 RBAC 守卫。',
+        stack: ['Zustand/Pinia', 'B 端管理台', 'SPU/SKU 建模', '401/403 RBAC'],
+        link: '../../前端框架课程_第五篇_工程生态与TypeScript/slides/index.html'
+      },
+      {
+        id: 6, tag: '第六篇', name: 'Next.js 全栈',
+        pain: '纯单页空壳白屏久、缺 SEO，且缺乏服务端重算价防超卖、订单快照固化与后台改价刷新机制。',
+        solve: '落地 ISR 秒开、route.ts 重算价扣库存与快照隔离、revalidateTag 精确刷新与 /admin 网关拦截。',
+        stack: ['SSR / ISR', 'RSC', '快照事务', 'revalidateTag', 'middleware'],
+        link: '../../前端框架课程_第六篇_Nextjs全栈与渲染/slides/index.html'
+      },
+      {
+        id: 7, tag: '第七篇', name: '上线与选型',
+        pain: '打包上 Nginx 一刷新就 404、大图顶飞付款按钮、恶意评价注入 XSS 与重复扣款风险。',
+        solve: '配置 try_files 与分层缓存、优化 CLS 占位、拦截 XSS、掌握选型矩阵与前七篇能力组装地图。',
+        stack: ['Nginx try_files', 'Web Vitals', 'XSS 防护', '能力组装地图'],
+        link: '../slides/index.html'
+      },
+      {
+        id: 8, tag: '第八篇', name: '双端实战大作业',
+        pain: '如何把分散掌握的前端、全栈与工程安全能力整合为可交付、可验收的商用级双端电商系统？',
+        solve: '从 PRD、三层架构、5 表 ER 与 REST 契约到多规格发品、订单 5 状态机与 16 项终验用例全套交付。',
+        stack: ['PRD 规格', '5 表 ER 模型', '5 状态机', '双端全流程交付'],
+        link: '../../前端框架课程_第八篇_从0到1双端电商实战大作业/slides/index.html'
+      }
+    ];
+
+    let cur = 1;
+    function render() {
+      document.getElementById('tl').innerHTML = STAGES.map(s => `
+        <button class="step ${s.id===cur?'on':''}" onclick="pick(${s.id})">${s.tag}<small>${s.name}</small></button>
+      `).join('');
+
+      const s = STAGES.find(x => x.id === cur);
+      const stackHtml = s.stack.map(t => [
+        '<span style="padding:6px 12px;border-radius:8px;background:var(--surface);',
+        `border:1px solid var(--border);font-weight:700;font-size:13.5px">${t}</span>`
+      ].join('')).join('');
+      document.getElementById('detail').innerHTML = `
+        <div>
+          <h2 style="margin:0 0 12px;color:var(--accent)">${s.tag} · ${s.name}</h2>
+          <div class="box" style="border-left:4px solid var(--red);background:var(--red-soft)">
+            <strong>🔥 这一阶段面对的真实业务难点：</strong><br>${s.pain}
+          </div>
+          <div class="box" style="border-left:4px solid var(--accent);background:var(--accent-soft)">
+            <strong>✅ 本篇给出的工程解法：</strong><br>${s.solve}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <strong>🧰 本阶段核心技术栈拼图：</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              ${stackHtml}
+            </div>
+          </div>
+          <div style="margin-top:20px">
+            <a class="jump-link" href="${s.link}" target="_blank">📖 直接打开「${s.tag}」PPT 课件 →</a>
+          </div>
+        </div>
+      `;
+    }
+    window.pick = (id) => { cur = id; render(); };
+    render();
+  </script>
+</body>
+</html>

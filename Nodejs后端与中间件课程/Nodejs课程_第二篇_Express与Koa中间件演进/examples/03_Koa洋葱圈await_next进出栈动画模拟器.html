@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：Koa 洋葱圈 await next() 进出栈动画模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin-bottom: 16px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .onion-box { padding: 18px; border-radius: 18px; border: 2px solid var(--border); background: var(--surface); transition: all 0.25s; }
+    .onion-mid { margin-top: 10px; padding: 16px; border-radius: 14px; border: 2px solid var(--border); background: #fff; transition: all 0.25s; }
+    .onion-core { margin-top: 10px; padding: 16px; border-radius: 10px; border: 2px solid var(--border); background: var(--bg); transition: all 0.25s; }
+    .ring-active { border-color: #2d7d6e !important; background: #eff7f5 !important; box-shadow: 0 0 0 3px rgba(45,125,110,0.16); }
+    .ring-out { border-color: #a45b16 !important; background: #fff8ed !important; box-shadow: 0 0 0 3px rgba(164,91,22,0.16); }
+    .ring-err { border-color: #8f3520 !important; background: #fdf3f1 !important; box-shadow: 0 0 0 3px rgba(143,53,32,0.16); }
+    .ring-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; }
+    .ring-sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+    .status-bar { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 13.5px; font-weight: 700; }
+    .log-box { background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 140px; max-height: 195px; overflow-y: auto; line-height: 1.6; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· Koa 洋葱圈 await next() 进出栈动画模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_Express线性中间件队列与next_err跳转追踪器.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/17">返回 PPT 第 17 页</a>
+      <a class="nav-btn" href="04_Express异步异常漏捕vs_Koa顶层try_catch对比台.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Koa 洋葱圈 <code>await next()</code> 进出栈动画模拟器</h1>
+    <p class="sub">分别体验「正常 await next()」、「遗漏 await 断链提前 404」与「重复调用两次 next() 被 koa-compose 拦截」，实时观察栈帧与响应体变化。</p>
+
+    <div class="toolbar">
+      <div id="modeBtns" class="btn-group"></div>
+      <div class="btn-group">
+        <button id="playBtn" class="btn primary">▶ 自动动画演示</button>
+        <button id="stepBtn" class="btn amber">⏭ 单步推进</button>
+        <button id="resetBtn" class="btn">↺ 重置</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 12px">🧅 三层洋葱圈嵌套进出栈视图</h3>
+        <div id="ring0" class="onion-box">
+          <div class="ring-head"><span>第 1 层外环：errorHandler (index=0)</span><span id="badge0">待机</span></div>
+          <div class="ring-sub">入栈记录 traceId 并开启 try；出栈刷出 ctx.status 与 ctx.body。</div>
+          <div id="ring1" class="onion-mid">
+            <div class="ring-head"><span>第 2 层中环：accessLogger (index=1)</span><span id="badge1">待机</span></div>
+            <div class="ring-sub">入栈记 t0；await next() 返回后写入 X-Response-Time。</div>
+            <div id="ring2" class="onion-core">
+              <div class="ring-head"><span>第 3 层核心：productRoute (index=2)</span><span id="badge2">待机</span></div>
+              <div class="ring-sub">异步查询商品耗时 45ms，完成后写入 ctx.body。</div>
+            </div>
+          </div>
+        </div>
+        <div id="resBanner" class="status-bar">响应结果：尚未开始调度</div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">📜 洋葱进出栈日志与客户端收包</h3>
+        <div id="logBox" class="log-box"></div>
+        <h4 style="margin:14px 0 4px;font-size:14px">koa-compose 核心调度与当前模式代码：</h4>
+        <pre id="codeView" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      normal: {
+        label: '1. 正常 await next() 进出栈',
+        steps: [
+          { ring: 0, cls: 'ring-active', b: '入栈 IN', log: '1) 进入 errorHandler：生成 traceId，进入 try { await next() }', res: '处理中：errorHandler 已入栈挂起等待' },
+          { ring: 1, cls: 'ring-active', b: '入栈 IN', log: '2) 进入 accessLogger：记起点 t0=0ms，执行 await next()', res: '处理中：accessLogger 已入栈挂起等待' },
+          { ring: 2, cls: 'ring-active', b: '核心异步', log: '3) 进入 productRoute：开始 await queryProduct("SM-101") [耗时45ms]', res: '等待数据库异步查询返回 (45ms)...' },
+          { ring: 2, cls: 'ring-out', b: '赋值 body', log: '4) productRoute 完成：设置 ctx.status=200, ctx.body={skuId:"SM-101"}', res: 'ctx.body 已就绪，准备逆序出栈' },
+          { ring: 1, cls: 'ring-out', b: '出栈 OUT', log: '5) 回到 accessLogger：算出耗时 45.2ms，写入 X-Response-Time', res: '已写入响应头 X-Response-Time: 45.2ms' },
+          { ring: 0, cls: 'ring-out', b: '出栈刷出', log: '6) 回到 errorHandler：try 无异常，Koa 统一向客户端发送 HTTP 200！', res: '✅ 客户端收到 HTTP 200 JSON 与完整 X-Response-Time 头' }
+        ],
+        code: [
+          "function dispatch(i) {",
+          "  if (i <= index) return Promise.reject(new Error('next() called multiple times'));",
+          "  index = i;",
+          "  const fn = middleware[i];",
+          "  if (!fn) return Promise.resolve();",
+          "  return Promise.resolve(fn(ctx, dispatch.bind(null, i + 1)));",
+          "}",
+          "// 第 2 层正常写法：await next(); 等待下游 45ms 查询结束再继续"
+        ].join('\n')
+      },
+      noAwait: {
+        label: '2. 漏写 await 导致断链 404',
+        steps: [
+          { ring: 0, cls: 'ring-active', b: '入栈 IN', log: '1) 进入 errorHandler：执行 await next() 等待第 2 层', res: '处理中：等待第 2 层返回 Promise' },
+          { ring: 1, cls: 'ring-active', b: '漏写 await', log: '2) 进入 accessLogger：调用了 next() 但没写 await！', res: '⚠️ 第 2 层未暂停等待第 3 层异步查库' },
+          { ring: 1, cls: 'ring-err', b: '提前出栈', log: '3) accessLogger 同步执行后置：误报耗时 0.1ms 并立即结束函数！', res: '⚠️ 第 2 层 Promise 提前解决，第 3 层还在异步等待！' },
+          { ring: 0, cls: 'ring-err', b: '提前发 404', log: '4) errorHandler 恢复：此时 ctx.body 仍为空，Koa 发出 404 Not Found！', res: '❌ 客户端提前收到 HTTP 404！（请求已关闭）' },
+          { ring: 2, cls: 'ring-err', b: '迟到赋值', log: '5) 45ms 后 productRoute 才算完写 ctx.body，但网络响应早已结束！', res: '❌ 迟到的 ctx.body 被丢弃，客户端仍是 404' }
+        ],
+        code: [
+          "// ❌ 错误示范：第 2 层漏掉了 await 关键字",
+          "app.use(async (ctx, next) => {",
+          "  const t0 = performance.now();",
+          "  next(); // 忘记 await！accessLogger 立刻向下执行并结束",
+          "  ctx.set('X-Response-Time', `${performance.now() - t0}ms`);",
+          "});",
+          "// 第 1 层看到第 2 层返回的 Promise 已结束且 ctx.body 为空，直接发 404"
+        ].join('\n')
+      },
+      dupNext: {
+        label: '3. 多次调用 next() 触发保护',
+        steps: [
+          { ring: 0, cls: 'ring-active', b: '入栈 IN', log: '1) 进入 errorHandler (index=0)：进入 try { await next() }', res: '处理中：游标 index = 0' },
+          { ring: 1, cls: 'ring-active', b: '首次 next()', log: '2) 进入 accessLogger (index=1)：首次调用 await next()', res: '处理中：游标 index 更新为 1' },
+          { ring: 2, cls: 'ring-active', b: '核心执行', log: '3) productRoute 执行完毕，赋值 ctx.body 并回溯到第 2 层', res: '回溯到 accessLogger' },
+          {
+            ring: 1, cls: 'ring-err', b: '二次 next()',
+            log: '4) 第 2 层误再次调用 dispatch(2)：2 <= index(2) 抛出拒绝！',
+            res: '❌ koa-compose 拒绝：next() called multiple times'
+          },
+          { ring: 0, cls: 'ring-err', b: '顶层捕获', log: '5) 拒绝冒泡回 errorHandler catch 块：统一返 HTTP 500 JSON', res: '⚠️ 异常被第 1 层兜底捕获，返回 HTTP 500 错误包壳' }
+        ],
+        code: [
+          "// ❌ 错误示范：同一中间件内调用两次 next()",
+          "app.use(async (ctx, next) => {",
+          "  await next(); // 第一次进入 dispatch(2)，index 变为 2",
+          "  await next(); // 第二次进入 dispatch(2)，满足 i <= index -> 拒绝！",
+          "});",
+          "// koa-compose 源码保护：",
+          "if (i <= index) return Promise.reject(new Error('next() called multiple times'));"
+        ].join('\n')
+      }
+    };
+
+    let curMode = 'normal';
+    let stepPos = 0;
+    let timer = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function stopTimer() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    function render() {
+      const m = MODES[curMode];
+      document.getElementById('modeBtns').innerHTML = Object.entries(MODES).map(([k, v]) => {
+        const cls = 'btn' + (k === curMode ? ' active' : '');
+        return `<button class="${cls}" onclick="pickMode('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      const ringCls = ['', '', ''];
+      const badges = ['待机', '待机', '待机'];
+      const executed = m.steps.slice(0, stepPos);
+      executed.forEach((st) => {
+        ringCls[st.ring] = st.cls;
+        badges[st.ring] = st.b;
+      });
+
+      [0, 1, 2].forEach((i) => {
+        const base = i === 0 ? 'onion-box' : i === 1 ? 'onion-mid' : 'onion-core';
+        document.getElementById('ring' + i).className = base + (ringCls[i] ? ' ' + ringCls[i] : '');
+        document.getElementById('badge' + i).textContent = badges[i];
+      });
+
+      const last = executed[executed.length - 1];
+      document.getElementById('resBanner').textContent = last ? last.res : '响应结果：点击「自动动画演示」或「单步推进」观察进出栈流程';
+      const logs = executed.length ? executed.map((s) => s.log) : ['等待执行中...'];
+      document.getElementById('logBox').innerHTML = logs.map((l) => `<div>${esc(l)}</div>`).join('');
+      document.getElementById('codeView').textContent = m.code;
+    }
+
+    window.pickMode = (k) => { stopTimer(); curMode = k; stepPos = 0; render(); };
+    document.getElementById('stepBtn').addEventListener('click', () => {
+      stopTimer();
+      if (stepPos < MODES[curMode].steps.length) { stepPos += 1; render(); }
+    });
+    document.getElementById('playBtn').addEventListener('click', () => {
+      stopTimer();
+      if (stepPos >= MODES[curMode].steps.length) stepPos = 0;
+      render();
+      timer = setInterval(() => {
+        if (stepPos < MODES[curMode].steps.length) {
+          stepPos += 1;
+          render();
+        } else {
+          stopTimer();
+        }
+      }, 650);
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      stopTimer();
+      stepPos = 0;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第四篇随堂闯关自测（Redis 与 MongoDB 实战 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --red: #8f3520; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第四篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_MySQL对比MongoDB选型与Mongoose聚合查询工作台.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/26">返回 PPT 第 26 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">Node.js 服务端全栈课程 · 第四篇 Redis 与 MongoDB 实战自测</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · Key 规范与数据结构',
+        q: '在 StarMall 购物车场景中，需要频繁单独增减某一件商品的数量，最合适的 Redis 数据结构与命令是什么？',
+        opts: [
+          'A. 用 String 存整车 JSON，每次 GET 后修改再覆盖 SET',
+          'B. 用 Hash 结构以用户为 Key、SKU 为 field，使用 HINCRBY 原子增减单件商品数量',
+          'C. 用 Set 保存所有商品 ID 与数量拼接字符串',
+          'D. 每次修改都在 MySQL 里锁全表后重建 Redis'
+        ],
+        ans: 1,
+        why: 'Hash 支持单字段局部增量操作，避免了全量 JSON 反序列化传输以及多端并发修改不同商品时的相互覆盖。',
+        lab: '../slides/index.html#/5'
+      },
+      {
+        tag: 'Q02 · ZSet 热销榜',
+        q: '实现 618 实时销量排行榜 Top 10 展示与下单即时加分，应当组合使用哪两个 ZSet 命令？',
+        opts: [
+          'A. SADD 与 SMEMBERS',
+          'B. ZINCRBY 累加商品销量分值，ZREVRANGE key 0 9 WITHSCORES 获取前十名',
+          'C. LPUSH 与 LRANGE',
+          'D. KEYS * 与 SORT'
+        ],
+        ans: 1,
+        why: 'ZSet 内部利用跳表维护按分值有序序列，ZINCRBY 增量计分，ZREVRANGE 倒序截取前十名仅需毫秒级开销。',
+        lab: '04_Redis_ZSet实时商品热销排行榜动态计分器.html'
+      },
+      {
+        tag: 'Q03 · Cache-Aside 一致性',
+        q: '运营调整商品价格时，为什么不推荐「先删除 Redis 缓存，再更新 MySQL」？',
+        opts: [
+          'A. 因为 Redis 不支持 DEL 命令',
+          'B. 删完缓存后若在慢写库完成前有并发读请求进入，会回源读取旧库值并回填进 Redis 导致脏数据长期驻留',
+          'C. 因为删除缓存会导致 MySQL 索引全部失效',
+          'D. 因为先删缓存会触发布隆过滤器报错'
+        ],
+        ans: 1,
+        why: '写库通常耗时明显高于简单读查询，先删缓存留出的真空窗口极易被并发读回源旧值填满并驻留到 TTL 结束。',
+        lab: '01_CacheAside旁路缓存与改价删缓存一致性模拟器.html'
+      },
+      {
+        tag: 'Q04 · 延迟双删机制',
+        q: '在开启了 MySQL 主从读写分离的系统中，写请求执行完「更新主库 + 删除缓存」后为何还要延迟 500ms 再删一次？',
+        opts: [
+          'A. 为了把 Redis 里的所有键全部清空',
+          'B. 兜底防范主从复制存在数百毫秒延迟期间，读从库请求把旧数据再次回填进缓存',
+          'C. 为了让 Node.js 进程强制休眠降低 CPU 温度',
+          'D. 因为每次 DEL 命令只有一半概率执行'
+        ],
+        ans: 1,
+        why: '延迟时间通常大于典型主从复制延迟，待主从同步完成再删一次，可将并发期间误写入的从库旧缓存清理干净。',
+        lab: '01_CacheAside旁路缓存与改价删缓存一致性模拟器.html'
+      },
+      {
+        tag: 'Q05 · 缓存穿透治理',
+        q: '恶意攻击者每秒伪造上万个完全随机且不存在的负整数或超大 skuId 请求商详接口，最有效的前置防线是？',
+        opts: [
+          'A. 给数据库增加 1000 个只读副本',
+          'B. 入口做参数合法性校验，并配合布隆过滤器拦截不存在的 skuId，直接拒绝不查库',
+          'C. 把所有商品 TTL 设为永久不过期',
+          'D. 对每次错误查询写入 1 小时超长缓存'
+        ],
+        ans: 1,
+        why: '海量随机假 ID 若全写空值缓存会耗尽内存，布隆过滤器用极小位图即可 100% 拦截确认不存在的键。',
+        lab: '02_缓存穿透击穿与雪崩故障复现及三防开关演练台.html'
+      },
+      {
+        tag: 'Q06 · 击穿与雪崩辨析',
+        q: '预热脚本将 2000 个大促商品全部设置完全相同的 EX 3600 过期时间，一小时后瞬间引起数据库连接池耗尽，这属于什么故障？怎么预防？',
+        opts: [
+          'A. 缓存穿透，应调小 TTL 到 1 秒',
+          'B. 缓存雪崩，应采用基准 TTL 加上随机时间抖动错峰失效，并结合本地 LRU 兜底',
+          'C. 缓存击穿，只需把其中一个商品删掉即可',
+          'D. 死锁故障，应关闭所有缓存'
+        ],
+        ans: 1,
+        why: '大量不同 Key 在同一时刻集中过期称为缓存雪崩，加随机抖动偏移是最基础且有效的预防措施。',
+        lab: '02_缓存穿透击穿与雪崩故障复现及三防开关演练台.html'
+      },
+      {
+        tag: 'Q07 · Lua 滑动窗口限流',
+        q: '用 ZSet 配合 Lua 脚本实现接口滑动窗口限流并在超限时返回 HTTP 429，脚本内部的核心命令顺序是？',
+        opts: [
+          'A. ZREMRANGEBYSCORE 清理窗口外旧记录 -> ZCARD 统计窗口计数 -> 未超限则 ZADD 写入并续期',
+          'B. KEYS * -> DEL -> INCR',
+          'C. HGETALL -> LPOP -> SADD',
+          'D. 先 ZADD 再清除整个有序集合'
+        ],
+        ans: 0,
+        why: '借助 Lua 在服务端单线程无间插执行，先裁剪滑出窗口的旧时间戳再统计计数，精确消除边界突刺。',
+        lab: '03_Redis_Lua滑动窗口限流与分布式锁防并发重单沙盒.html'
+      },
+      {
+        tag: 'Q08 · 分布式锁防误删',
+        q: '使用 SET lockKey uuid NX PX 5000 加锁后，在解锁时为什么要把 GET 校验 uuid 与 DEL 写进同一段 Lua 脚本？',
+        opts: [
+          'A. 因为 ioredis 不支持直接发送 DEL 命令',
+          'B. 保证比较锁值与删除锁原子完成，防止业务卡顿超时锁易主后误删其他线程刚获取的新锁',
+          'C. 为了让 Redis 自动给锁延长到 10 小时',
+          'D. 为了在脚本里顺便修改 MySQL 表结构'
+        ],
+        ans: 1,
+        why: '若把 GET 与 DEL 分成两条请求，中间空隙锁仍可能正好到期被他人抢占，只有 Lua 打包才能保证原子核验归属。',
+        lab: '03_Redis_Lua滑动窗口限流与分布式锁防并发重单沙盒.html'
+      },
+      {
+        tag: 'Q09 · MongoDB Schema 与索引',
+        q: '在 Mongoose 中为高频按操作人检索并按时间倒序分页的千万级审计日志建立复合索引，同时保留 90 天自动清理，正确配置是？',
+        opts: [
+          'A. schema.index({ operatorId: 1, createdAt: -1 }) 并在 createdAt 字段配置 expires: "90d"',
+          'B. 给 detail 动态内容字段建唯一索引 unique: true',
+          'C. 不建任何索引，每次全集合扫描后在 Node.js 排序',
+          'D. 把所有日志拼接成一条 String 存入 Redis'
+        ],
+        ans: 0,
+        why: '复合索引按等值字段在前、排序字段在后设计可高效走索引分页，TTL 索引则由后台自动清理过期日志。',
+        lab: '../slides/index.html#/22'
+      },
+      {
+        tag: 'Q10 · Aggregation 聚合管道',
+        q: '使用 Mongoose AuditLog.aggregate 统计今日各品类的调价次数并按次数降序排列，合理的管道阶段顺序是？',
+        opts: [
+          'A. $sort -> $group -> $match',
+          'B. $match（尽早过滤） -> $group（按品类 $sum 汇总） -> $sort（按汇总次数降序）',
+          'C. $group -> $match -> $limit',
+          'D. 先 find() 拉回全部十万条文档再由前端计算'
+        ],
+        ans: 1,
+        why: '把 $match 放在最前面可以利用索引大幅缩减流经后续 $group 和 $sort 阶段的文档数量，性能最优。',
+        lab: '05_MySQL对比MongoDB选型与Mongoose聚合查询工作台.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return [
+          `<div class="q-card">`,
+          `<div class="q-meta">${esc(item.tag)}</div>`,
+          `<h3 class="q-title">${esc(item.q)}</h3>`,
+          `<div class="opts">`,
+          item.opts.map((opt, oi) => {
+            let cls = 'opt-btn';
+            if (answered) {
+              if (oi === item.ans) cls += ' correct';
+              else if (oi === p) cls += ' wrong';
+            }
+            return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+          }).join(''),
+          `</div>`,
+          `<div class="explain ${answered ? 'show' : ''}">`,
+          `<strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>`,
+          ` ${esc(item.why)}`,
+          `<a href="${item.lab}">去复习对应页 / 实验 →</a>`,
+          `</div></div>`
+        ].join('');
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      const ok = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('okNum').textContent = ok;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

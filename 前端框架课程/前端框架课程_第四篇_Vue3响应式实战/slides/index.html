@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>现代前端框架全景指南 · 第四篇：Vue 3 响应式核心与同题实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · Vue 3 响应式核心与同题实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">VUE 3 REACTIVITY &amp; PRACTICE MODULE 04 · 星选优品 STARMALL 全链路</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          Vue 3 响应式核心与<br>
+          <em class="accent-em">同题电商实战对比</em>
+        </h1>
+        <p class="lede">为什么在 Vue 3 里直接改写购物车属性就能触发界面刷新？这一篇彻底拆开 Proxy 响应式追踪、单文件组件 .vue、v-model 双向绑定、computed 缓存算价，并与 React 同题实现 StarMall 交易台。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个配套 Vue 3 互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 29 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">SFC 与响应式原理（P02–P06）</strong><div class="bm-sub">拆解 .vue 三段式、Proxy 拦截与 ref/reactive 依赖追踪</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">模板指令与双向绑定（P07–P12）</strong><div class="bm-sub">v-if/v-show/v-for 与 v-model 写通登录认证表单</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">计算属性与侦听器（P13–P17）</strong><div class="bm-sub">computed 缓存算价、watch 防竞态与生命周期钩子</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">组件通信与组合复用（P18–P23）</strong><div class="bm-sub">defineProps/Emits、具名插槽、useCart 与样式隔离</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">双框架对比与实战总结（P24–P28）</strong><div class="bm-sub">React vs Vue 3 同题源码对照与完整交易台验收，篇末 P29 附技术基线</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>现代前端框架全景指南 · 第四篇：Vue 3 响应式核心与同题实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="29"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到第四篇 Vue 3 响应式核心与同题实战。上一篇我们用 React 跑通了星选优品交易台，对不可变更新机制应该印象比较深。这一篇我们切换到另一款主流框架 Vue 3，同样围绕 StarMall 的登录、商品、算价和订单，把单文件组件、Proxy 响应式、指令系统以及 computed、watch 详细梳理一遍。</p>
+      <p>本篇共二十八页，讲完核心特性后，还会把 React 和 Vue 3 放在同一屏进行同题对比，看透设计哲学差异后，切换两种技术栈都会很顺畅。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：SFC 单文件组件三段式 ==================== -->
+  <section class="slide" data-title="P02 · SFC 单文件组件 .vue 三段式">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 SFC 与响应式原理</li>
+          <li>02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">.vue 单文件</span>
+          <span class="pill-academic">script setup</span>
+          <span class="pill-academic">三段式结构</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="2" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / SINGLE FILE COMPONENT · 阶段一：SFC 与响应式原理</p>
+        <h2 class="h2">认识 <em class="accent-em">.vue 单文件组件</em>：一个零件三段各归其位</h2>
+        <p class="lede">和 React 把结构写进 JS 函数的 JSX 不同，Vue 将模板结构、脚本逻辑与局部样式三部分组织在同一个 <code>.vue</code> 单文件组件中。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/components/SkuCard.vue</span><span>VUE 3 SFC</span></div>
+<pre><span class="cmt">&lt;!-- 1. 逻辑区：状态与事件（Vue 3 标配 setup 语法糖） --&gt;</span>
+<span class="kw">&lt;script setup&gt;</span>
+<span class="kw">import</span> { ref } <span class="kw">from</span> <span class="str">'vue'</span>;
+<span class="kw">const</span> count = <span class="fn">ref</span>(<span class="str">1</span>);
+<span class="kw">&lt;/script&gt;</span>
+
+<span class="cmt">&lt;!-- 2. 结构区：直观靠近 HTML 的模板 --&gt;</span>
+<span class="kw">&lt;template&gt;</span>
+  &lt;div class=<span class="str">"sku-card"</span>&gt;耳机 · 已加购 {{ count }} 件&lt;/div&gt;
+<span class="kw">&lt;/template&gt;</span>
+
+<span class="cmt">&lt;!-- 3. 皮肤区：scoped 只管当前组件不污染外部 --&gt;</span>
+<span class="kw">&lt;style scoped&gt;</span>
+.sku-card { border-radius: 12px; }
+<span class="kw">&lt;/style&gt;</span></pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>1. HTML/CSS 老朋友直接过渡</h3>
+            <p><code>&lt;template&gt;</code> 里直接用回习惯的 <code>class</code> 属性、<code>&lt;img&gt;</code> 和双大括号插值 <code>{{ count }}</code>，学过静态网页就能看懂。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">2. <code>&lt;script setup&gt;</code> + <code>scoped</code></h3>
+            <p>顶部变量无需繁琐 <code>return</code> 就能直接在模板里使用；底部加上 <code>scoped</code> 后，Vite 编译自动给样式加唯一标记，再也不怕和别人样式撞名。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>上一篇写 React，我们是在 JS 函数里 return JSX 尖括号。今天切换到 Vue，一打开组件文件看到的写法差异明显：一份 SkuCard.vue 把逻辑、结构和样式整齐分成上中下三段。</p>
+      <p>最上面是 script setup 写业务数据和点击函数，定义好的变量在中间的 template 模板里直接用两对花括号插值展示，类名也照旧写 class 不用改 className。最下面 style 加上一个 scoped 开关，就能把样式死死锁在这个商品卡片自己身上，绝对不会污染旁边的导航栏。整体非常贴近原生的 HTML 分层手感。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：Proxy 响应式拦截原理 ==================== -->
+  <section class="slide" data-title="P03 · Proxy 响应式拦截原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 SFC 与响应式原理</li>
+          <li>02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ES6 Proxy</span>
+          <span class="pill-academic">get 依赖收集</span>
+          <span class="pill-academic">set 触发更新</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="3" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / PROXY REACTIVITY · 为什么直接写 cart.push() 也能刷新？</p>
+        <h2 class="h2">Vue 3 核心原理：用 <em class="accent-em">Proxy 代理对象</em> 拦截属性读写</h2>
+        <p class="lede">React 要求生成新数组引用才能察觉变化；Vue 3 则在数据外层包了一层原生 <code>Proxy</code> 代理。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🛡️ Proxy 拦截器做的两件事</h3>
+          <ul>
+            <li><strong>读取时（get 拦截）</strong>：页面模板读到 <code>user.isVip</code> 时，系统记录下「交易台算价用到了 isVip」。</li>
+            <li><strong>修改时（set 拦截）</strong>：点击登录执行 <code>user.isVip = true</code> 时，拦截器通知交易台自动更新相关节点。</li>
+          </ul>
+          <div class="note-strip">写起来像直接修改普通对象，背后自动触发局部更新</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>底层原理极简模拟（Proxy 代理拦截）</span><span>ES6 PROXY</span></div>
+<pre><span class="kw">const</span> user = <span class="kw">new</span> <span class="fn">Proxy</span>({ isVip: <span class="kw">false</span> }, {
+  <span class="fn">get</span>(target, key) {
+    <span class="fn">track</span>(target, key); <span class="cmt">// 记录谁读取了该属性</span>
+    <span class="kw">return</span> target[key];
+  },
+  <span class="fn">set</span>(target, key, val) {
+    target[key] = val;
+    <span class="fn">trigger</span>(target, key); <span class="cmt">// 数值变动后按名单通知更新</span>
+    <span class="kw">return true</span>;
+  }
+});</pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>React vs Vue 的哲学差异一目了然：</b>React 是「你必须换个新引用并通过 setState 显式汇报我」；Vue 是「你随便直接改，我安好了 Proxy 门卫自己盯梢，精准把用到它的地方更新掉」。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>上一篇学 React 时我们重点掌握了不可变更新规则：不能直接执行 cart.push 或 user.isVip = true。可今天翻开 Vue 3，代码里偏偏就能直接写 push 和改属性，屏幕照样稳稳刷新，凭什么？</p>
+      <p>秘诀就在 ES6 的 Proxy 代理对象。Vue 在你的原始数据外面套了一个贴身门卫：只要模板渲染读取 isVip，门卫就在 get 拦截里登记下「谁用到了它」；下次你写 user.isVip 等于 true，触发了 set 拦截，门卫瞬间翻开登记簿，只去更新用到了 isVip 的那几块界面，根本不需要重跑整棵组件树！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：ref() vs reactive() 与解构陷阱 ==================== -->
+  <section class="slide" data-title="P04 · ref() 与 reactive() 及解构陷阱">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 SFC 与响应式原理</li>
+          <li>02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ref()</span>
+          <span class="pill-academic">reactive()</span>
+          <span class="pill-academic">.value 拆包</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="4" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / REF VS REACTIVE · 声明响应式数据（上）</p>
+        <h2 class="h2"><code>ref()</code> 与 <code>reactive()</code>：<em class="accent-em">适用范围与实战选型</em></h2>
+        <p class="lede">因为 JS 里的 <code>Proxy</code> 只能代理对象和数组，代理不了单独的数字或布尔值，于是有了 <code>ref()</code>。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>📦 ref()：支持全类型的通用包装（推荐优先）</h3>
+          <p>无论是数字、布尔、字符串还是对象数组，统一包进 <code>{ value: ... }</code> 对象里追踪读写。</p>
+          <div class="code-card dense">
+            <div class="code-head"><span>JS 里读写 .value，模板里自动解开</span><span>REF API</span></div>
+<pre><span class="kw">const</span> isVip = <span class="fn">ref</span>(<span class="kw">false</span>);
+<span class="kw">const</span> cart = <span class="fn">ref</span>([]);
+isVip.value = <span class="kw">true</span>; <span class="cmt">// JS 内通过 .value 读写</span>
+<span class="cmt">// &lt;template&gt; 里直接写 {{ isVip }} 即可</span></pre>
+          </div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">📐 reactive()：仅代理复杂对象与数组</h3>
+          <p>直接传入对象字面量，读写字段无需再加 <code>.value</code>，适合成组相关的表单对象。</p>
+          <div class="code-card dense">
+            <div class="code-head"><span>适合聚合在一起的配置或表单字段</span><span>REACTIVE API</span></div>
+<pre><span class="kw">const</span> form = <span class="fn">reactive</span>({
+  phone: <span class="str">''</span>,
+  agreed: <span class="kw">false</span>
+});
+form.agreed = <span class="kw">true</span>; <span class="cmt">// 直接点出字段名修改</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>初学 Vue 3 常遇到的一个问题是：ref 和 reactive 都能创建响应式数据，该选哪个？先看它们各自能处理什么类型的数据。</p>
+      <p>因为原生 Proxy 只能包裹对象，没法直接代理一个孤立的数字 1 或布尔值 false，所以 Vue 设计了 ref，把任意值都装进一个带 value 属性的外壳对象里。写法上要注意：在 script 里读写需要加 .value，但在 template 模板里无需填写，Vue 会自动帮你解开。</p>
+      <p>reactive 则只能传对象和数组，好处是不写 .value。下一张我们来看使用 reactive 时新手最容易踩的两个失效陷阱。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：reactive 解构陷阱与 toRefs 解法 ==================== -->
+  <section class="slide" data-title="P05 · reactive 解构陷阱与 toRefs 解法">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 SFC 与响应式原理</li>
+          <li>02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">响应式丢失</span>
+          <span class="pill-academic">toRefs() / toRef()</span>
+          <span class="pill-academic">ref 统一规范</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="5" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / REACTIVE PITFALLS · 声明响应式数据（下）</p>
+        <h2 class="h2">为何直接解构 <code>reactive</code> 会丢失响应式，及 <em class="accent-em">toRefs()</em> 解法</h2>
+        <p class="lede"><code>Proxy</code> 的拦截能力附着在「外层代理对象」上，把基础字段单独抽出来就脱离了代理范围。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">❌ 两个常见失效写法</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>脱离外层 Proxy 后，修改不再触发更新</span><span>LOST REACTIVITY</span></div>
+<pre><span class="kw">const</span> user = <span class="fn">reactive</span>({ isVip: <span class="kw">false</span> });
+<span class="cmt">// 1. 解构出普通布尔值，再改它画面不动：</span>
+<span class="kw">let</span> { isVip } = user;
+<span class="bad">isVip = true;</span>
+
+<span class="cmt">// 2. 整体重新赋值普通对象，失去代理关系：</span>
+<span class="bad">user = { isVip: true };</span></pre>
+          </div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>✅ 标准规避方案：<code>toRefs()</code> 或统一用 <code>ref()</code></h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>解构时用 toRefs 保住每个字段的响应式链接</span><span>SAFE SOLUTION</span></div>
+<pre><span class="kw">import</span> { reactive, toRefs } <span class="kw">from</span> <span class="str">'vue'</span>;
+<span class="kw">const</span> user = <span class="fn">reactive</span>({ isVip: <span class="kw">false</span> });
+<span class="kw">const</span> { isVip } = <span class="fn">toRefs</span>(user); <span class="cmt">// 变为指向原属性的 ref</span>
+isVip.value = <span class="kw">true</span>; <span class="cmt">// ✅ 界面同步更新！</span></pre>
+          </div>
+          <div class="note-strip green">工程实践建议：平时声明状态统一优先用 <code>ref()</code>，最不容易失误</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>使用 reactive 时，最常见的问题是解构后数据不再触发界面更新。因为 Proxy 拦截发生在读取对象属性的那个点号操作上。一旦你写 const 解构出 isVip，变量里拿到的只是那一刻的普通布尔值 false，脱离了原本的 Proxy 外壳。</p>
+      <p>同样，直接拿一个全新对象覆盖整个 reactive 变量，也会丢掉响应式代理。如果确实需要把属性解构出来传走，可以包一层 toRefs 把每个字段转为单独的 ref。</p>
+      <p>因此现在多数团队开发规范建议统一优先使用 ref，需要整体替换时改 .value 即可，不用担心解构失效的问题。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：依赖收集 track / trigger ==================== -->
+  <section class="slide" data-title="P06 · 依赖收集：精准刷新不重跑组件">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 SFC 与响应式原理</li>
+          <li>02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">track 收集</span>
+          <span class="pill-academic">trigger 派发</span>
+          <span class="pill-academic">细粒度更新</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="6" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / FINE-GRAINED REACTIVITY · 改 1 个字段只通知用过它的模块</p>
+        <h2 class="h2">依赖追踪流程：如何做到<em class="accent-em">局部精准更新</em></h2>
+        <p class="lede">在 StarMall 交易台同时展示「会员角标」「秒杀倒计时」和「实付总价」，改库存时为什么不会惊动会员模块？</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>模板首次读取</h4><p>结算区读取 <code>cart</code> 与 <code>isVip</code>，秒杀区读 <code>stock</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>track 建订阅表</h4><p>登记：<code>stock → [秒杀文本]</code>，<code>isVip → [会员价]</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>修改 stock.value--</h4><p>Proxy <code>set</code> 门卫当场发现 <code>stock</code> 发生了变化</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>trigger 精准叫醒</h4><p>只重绘秒杀数字，其余模块与输入框纹丝不动</p></div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">亲手修改 Proxy 代理对象的不同字段，实时透视 get 登记簿与仅局部闪烁的高亮更新效果</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_Proxy响应式原理_自动追踪与精准刷新实验室.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>把刚才的门卫机制连成一条流水线，就是今天这四步。</p>
+      <p>首次渲染时，StarMall 的秒杀倒计时读了 stock 字段，结算区读了 cart 和 isVip 字段，track 函数就会暗地里画好一张一对一的花名册。等到后台定时器把 stock 减 1 时，trigger 函数拿着花名册一查，只叫醒登记在 stock 名下的秒杀文本更新，旁边毫无关系的搜索框、购物车角标、会员徽章连动都不用动一下。</p>
+      <p>点击下方实验一，大家可以亲手修改代理后的购物车字段，右边会实时高亮展示谁被订阅、谁被精准叫醒。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：模板指令与事件修饰符 ==================== -->
+  <section class="slide" data-title="P07 · 模板指令：v-bind / v-on 与修饰符">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="current">02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">: 动态属性</span>
+          <span class="pill-academic">@ 事件绑定</span>
+          <span class="pill-academic">.prevent 修饰符</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="7" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / DIRECTIVES · 阶段二：模板指令与双向绑定</p>
+        <h2 class="h2">模板指令速通：<em class="accent-em">冒号传属性</em>、<em class="amber-em">@ 绑事件</em>与省心修饰符</h2>
+        <p class="lede">在 Vue 的 HTML 模板里想绑定动态 JS 变量和交互动作，只需要记住两个最核心简写符号。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>1. <code>:</code> 绑定动态属性（v-bind 简写）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>没冒号当死字符串，有冒号才算 JS 表达式</span><span>V-BIND</span></div>
+<pre>&lt;button <span class="kw">:disabled</span>=<span class="str">"stock === 0"</span>&gt;立即购买&lt;/button&gt;
+&lt;div <span class="kw">:class</span>=<span class="str">"{ 'vip-card': isVip }"</span>&gt;...&lt;/div&gt;
+&lt;img <span class="kw">:src</span>=<span class="str">"sku.coverUrl"</span> /&gt;</pre>
+          </div>
+          <div class="note-strip green">动态绑定样式、图片地址或禁用开关，属性前加个冒号就行</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">2. <code>@</code> 绑定事件与内置修饰符（v-on 简写）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>省掉 e.preventDefault() 样板代码</span><span>V-ON</span></div>
+<pre>&lt;form <span class="kw">@submit.prevent</span>=<span class="str">"handleLogin"</span>&gt;
+  &lt;input <span class="kw">@keyup.enter</span>=<span class="str">"doSearch"</span> /&gt;
+  &lt;button <span class="kw">@click.stop</span>=<span class="str">"addCart(sku.id)"</span>&gt;+&lt;/button&gt;
+&lt;/form&gt;</pre>
+          </div>
+          <div class="note-strip">.prevent 阻止刷新、.stop 阻止冒泡、.enter 响应回车，修饰符声明即生效</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>声明好响应式数据后，如何在 template 模板中绑定数据与事件？在 React 里统统用一对花括号，到了 Vue 则分成了两个超级好记的简写符号。</p>
+      <p>凡是 HTML 属性右边想填活变量，属性前面加一个冒号，比如冒号 disabled 等于库存等于 0，没货按钮自动变灰；冒号 src 绑定动态商品图。凡是要监听鼠标点击、键盘敲击或者表单提交，事件前面加一个艾特符号，像艾特 click。</p>
+      <p>而且 Vue 还贴心地自带小后缀修饰符：写表单直接在 submit 后面点 prevent 就自动帮你拦住整页刷新，搜索框后面写 keyup.enter 就直接只响应回车键，代码非常干净。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：v-if vs v-show 与 v-for :key ==================== -->
+  <section class="slide" data-title="P08 · v-if vs v-show 与 v-for 列表">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="current">02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">v-if 条件挂载</span>
+          <span class="pill-academic">v-show display 切换</span>
+          <span class="pill-academic">初始渲染开销</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="8" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / V-IF VS V-SHOW · 条件显隐机制对比</p>
+        <h2 class="h2">条件渲染：<em class="rust-em">v-if</em> 与 <em class="accent-em">v-show</em> 的 DOM 机制差异</h2>
+        <p class="lede">同样是控制元素看不看得见，两者在真实 DOM 节点生命周期与切换开销上完全不同。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:22px 26px">
+          <h3 style="color:var(--accent-3)">1. <code>v-if</code>（真正销毁或创建节点）</h3>
+          <p>条件为假时，节点<strong>压根不会插入真实 DOM 树</strong>；从真变假时直接销毁节点及其内部组件状态。</p>
+          <ul>
+            <li><strong>优点</strong>：初始渲染开销小，未打开的权限内容完全不占用内存</li>
+            <li><strong>适用</strong>：未登录才展示的弹窗、根据角色权限决定能否渲染的后台菜单</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 26px">
+          <h3>2. <code>v-show</code>（保留 DOM，仅切换样式）</h3>
+          <p>节点无论真假都会先挂进 DOM 树，隐藏时只添加 <code>style="display: none"</code>。</p>
+          <ul>
+            <li><strong>优点</strong>：切换几乎没有重建成本，且输入框草稿与子组件状态不会丢</li>
+            <li><strong>适用</strong>：频繁点开合上的「商品规格筛选抽屉」、多标签页切换面板</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>选型建议：</b>频繁切换显隐用 <code>v-show</code> 减少 DOM 拆装开销；运行时很少切换或涉权限管控的区域用 <code>v-if</code> 减少初始挂载成本。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>控制页面模块显隐时，Vue 提供了 v-if 和 v-show 两个指令，这一页先专注把它们的机制差异比透。</p>
+      <p>v-if 是真正的条件渲染，条件为假时元素在 DOM 树里根本不存在。假设某后台编辑弹窗普通买家永远用不到，写上 v-if 后首屏就不会为它创建节点和子组件。</p>
+      <p>而 v-show 不管条件真假都会先渲染出来，假的时候只是在元素上叠加 display none 藏起来。针对用户频繁来回切换的商品筛选抽屉，用 v-show 不仅快，而且用户在里面勾了一半的筛选项也不会因为藏起再展开而重置丢失。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：v-for 列表渲染与唯一 key ==================== -->
+  <section class="slide" data-title="P09 · v-for 列表渲染与唯一 key">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="current">02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">v-for</span>
+          <span class="pill-academic">:key="skuId"</span>
+          <span class="pill-academic">不与 v-if 同用</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="9" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / V-FOR LISTS · 列表循环规范</p>
+        <h2 class="h2">列表渲染：<code>v-for</code>、唯一 <code>:key</code> 与避免和 <code>v-if</code> 同用</h2>
+        <p class="lede">在模板里用 <code>v-for</code> 批量渲染 StarMall 商品卡片时，有两个重要规范必须守住。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>先用 computed 过滤，再 v-for 渲染</span><span>BEST PRACTICE</span></div>
+<pre><span class="cmt">&lt;!-- ❌ 不推荐：同一标签混用 v-for 与 v-if --&gt;</span>
+&lt;SkuCard <span class="bad">v-for</span>=<span class="str">"sku in list"</span> <span class="bad">v-if</span>=<span class="str">"sku.stock &gt; 0"</span> /&gt;
+
+<span class="cmt">&lt;!-- ✅ 推荐：先算好有货商品列表，再用唯一 skuId 绑定 key --&gt;</span>
+&lt;SkuCard
+  <span class="kw">v-for</span>=<span class="str">"sku in inStockSkus"</span>
+  <span class="kw">:key</span>=<span class="str">"sku.skuId"</span>
+  <span class="kw">:item</span>=<span class="str">"sku"</span>
+/&gt;</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">1. 必须使用稳定唯一的 <code>:key</code></h3>
+            <p>与 React 同理，切忌写 <code>:key="index"</code>。列表顺序插队或删除首行时，唯一 <code>skuId</code> 能确保每行对应的组件与表单状态跟着原商品走。</p>
+          </div>
+          <div class="concept-box top-rust" style="padding:20px 24px">
+            <h3 style="color:var(--accent-3)">2. 为什么不要把 <code>v-if</code> 和 <code>v-for</code> 写在一起？</h3>
+            <p>在 Vue 3 中同标签上的 <code>v-if</code> 会比 <code>v-for</code> 先执行，导致 <code>v-if</code> 根本访问不到 <code>v-for</code> 定义的变量 <code>sku</code>，直接引发报错。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>接下来看列表循环指令 v-for。写法上使用 item in list 的格式，但有两个与实际报错密切相关的细节要记住。</p>
+      <p>第一，只要列表项会被插入、排序或删除，绑定 :key 时须使用业务唯一标识（如 skuId），不可图简便传入数组下标 index，否则第三篇讲过的输入框状态串位问题一样会在 Vue 里发生。</p>
+      <p>第二，不要把 v-if 和 v-for 写在同一个标签上。在 Vue 3 语法规则里 v-if 优先级更高，先执行判断时根本还不认识后面的 sku 变量，会直接导致报错。正确做法是在 script 里先用计算属性把满足条件的商品过滤出来，模板里再单纯循环展示。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：v-model 双向绑定真相 ==================== -->
+  <section class="slide" data-title="P10 · v-model 双向绑定到底做了什么">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="current">02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">v-model 语法糖</span>
+          <span class="pill-academic">.trim 修饰符</span>
+          <span class="pill-academic">表单联动</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="10" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / V-MODEL SYNTAX SUGAR · 写表格省一半代码的秘密</p>
+        <h2 class="h2"><code>v-model</code> 双向绑定真相：它就是<em class="accent-em">两行代码的简写</em></h2>
+        <p class="lede">在 React 里写受控输入框每次都要配 <code>value</code> 和 <code>onChange</code>；Vue 把它们压成了 1 个指令。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>写法 1：你手写的极简 v-model</span><span>SHORTHAND</span></div>
+<pre>&lt;input <span class="kw">v-model.trim</span>=<span class="str">"keyword"</span> placeholder=<span class="str">"搜商品..."</span> /&gt;
+&lt;input type=<span class="str">"checkbox"</span> <span class="kw">v-model</span>=<span class="str">"agreed"</span> /&gt;</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head"><span>写法 2：Vue 编译拆开后的真实面目</span><span>UNDER THE HOOD</span></div>
+<pre>&lt;input
+  <span class="kw">:value</span>=<span class="str">"keyword"</span>
+  <span class="kw">@input</span>=<span class="str">"keyword = $event.target.value.trim()"</span>
+/&gt;</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">实操体验 v-model.trim 搜商品、v-if/v-show 切换筛选面板以及登录表单即时验证联动</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_指令与v-model实验室_登录表单与搜索过滤.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多初次接触 Vue 的同学觉得 v-model 是黑魔法，以为界面和 JS 之间能互相穿墙。其实你看左右对照瞬间明白：它根本不是打破单向数据流，只是 Vue 帮我们把上一篇 React 手敲两遍的「绑定 value 加上监听 input 更新变量」这两行代码，打包成了一个简写指令。</p>
+      <p>比如写商品搜索框加上 .trim 后缀，会自动帮用户剔除前后误敲的空格；绑定复选框 v-model 会自动接管 checked 布尔值。下面可以打开实验二，亲自在电商搜索和登录表里试一试。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：StarMall 登录表单完整 Vue 3 代码 ==================== -->
+  <section class="slide" data-title="P11 · StarMall 登录表单完整 Vue 3 写法">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="current">02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">v-model.trim</span>
+          <span class="pill-academic">computed 表单校验</span>
+          <span class="pill-academic">响应式表单</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="11" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / AUTH FORM PART 1 · 与第三篇 P14 同题对照（上）</p>
+        <h2 class="h2">同题注册与登录 ①：<em class="accent-em">v-model 双向绑定</em>与 computed 校验</h2>
+        <p class="lede">将上一篇 React 注册/登录双模式表单拆解到 Vue 3，先看逻辑区如何声明最小状态与一致性校验。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>src/components/AuthForm.vue · script setup 部分</span><span>LOGIC</span></div>
+<pre><span class="kw">&lt;script setup&gt;</span>
+<span class="kw">import</span> { ref, computed } <span class="kw">from</span> <span class="str">'vue'</span>;
+<span class="kw">const</span> emit = <span class="fn">defineEmits</span>([<span class="str">'auth-success'</span>]);
+
+<span class="kw">const</span> mode = <span class="fn">ref</span>(<span class="str">'login'</span>); <span class="cmt">// 'login' | 'register'</span>
+<span class="kw">const</span> phone = <span class="fn">ref</span>(<span class="str">''</span>);
+<span class="kw">const</span> pwd = <span class="fn">ref</span>(<span class="str">''</span>);
+<span class="kw">const</span> confirmPwd = <span class="fn">ref</span>(<span class="str">''</span>);
+<span class="kw">const</span> agreed = <span class="fn">ref</span>(<span class="kw">false</span>);
+<span class="kw">const</span> isPwdOk = <span class="fn">computed</span>(() =&gt; pwd.value.length &gt;= <span class="str">6</span> &amp;&amp; (mode.value === <span class="str">'login'</span> || pwd.value === confirmPwd.value));
+<span class="kw">const</span> canSubmit = <span class="fn">computed</span>(() =&gt; /^1\d{10}$/.<span class="fn">test</span>(phone.value) &amp;&amp; isPwdOk.value &amp;&amp; agreed.value);
+<span class="kw">&lt;/script&gt;</span></pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>✅ 与 React 版本完全相同的数据设计</h3>
+          <ul>
+            <li>只存 <code>mode</code>、<code>phone</code>、<code>pwd</code>、<code>confirmPwd</code> 与 <code>agreed</code> 原始 <code>ref</code>。</li>
+            <li>密码长度与注册双密码一致性校验证由 <code>computed</code> 动态算出并带缓存。</li>
+            <li>下一步在模板里把输入框连起来，并加上异步查重异常回显与防重锁。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>接下来两页用 Vue 3 重写第三篇演示过的 StarMall 注册与登录双模式表单，依然拆成「状态与校验」和「模板与异步提交」两步来看，写法会清楚很多。</p>
+      <p>这一页是上半部分的 script setup 区域：声明模式切换 mode、手机号、密码、确认密码与协议勾选几个最小 ref 状态，手机号格式、密码长度与注册模式下确认密码是否一致全部做成 computed 计算属性。这种数据结构思维和 React 版完全一致。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：StarMall 登录表单 ② 模板提交与提示控制 ==================== -->
+  <section class="slide" data-title="P12 · Vue 3 注册与登录提交防重">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="current">02 模板指令与双向绑定</li>
+          <li>03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@submit.prevent</span>
+          <span class="pill-academic">submitting 锁</span>
+          <span class="pill-academic">emit 上报</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="12" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / AUTH FORM PART 2 · 与第三篇 P15 同题对照（下）</p>
+        <h2 class="h2">同题注册与登录 ②：<em class="accent-em">@submit.prevent</em> 与查重反馈</h2>
+        <p class="lede">在模板里使用修饰符阻止默认刷新，结合 <code>try / catch / finally</code> 控制防重按钮与查重报错回显。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>template 绑定与 async 注册/登录提交</span><span>SUBMIT &amp; TEMPLATE</span></div>
+<pre><span class="kw">const</span> loading = <span class="fn">ref</span>(<span class="kw">false</span>);
+<span class="kw">const</span> errMsg = <span class="fn">ref</span>(<span class="str">''</span>);
+<span class="kw">async function</span> <span class="fn">submit</span>() {
+  <span class="kw">if</span> (!canSubmit.value || loading.value) <span class="kw">return</span>;
+  loading.value = <span class="kw">true</span>; errMsg.value = <span class="str">''</span>;
+  <span class="kw">try</span> {
+    <span class="kw">const</span> user = mode.value === <span class="str">'register'</span>
+      ? <span class="kw">await</span> <span class="fn">registerApi</span>(phone.value, pwd.value) : <span class="kw">await</span> <span class="fn">loginApi</span>(phone.value, pwd.value);
+    <span class="fn">emit</span>(<span class="str">'auth-success'</span>, user);
+  } <span class="kw">catch</span> (e) { errMsg.value = e.message; }
+  <span class="kw">finally</span> { loading.value = <span class="kw">false</span>; }
+}
+<span class="cmt">&lt;!-- &lt;form @submit.prevent="submit"&gt; &lt;input v-model.trim="phone" /&gt; ... --&gt;</span></pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🔍 与 React 版本的 3 处语法差异</h3>
+          <ul>
+            <li><strong>双向绑定</strong>：<code>v-model.trim</code> 直接替代 <code>value + onChange</code>，表单写法更紧凑。</li>
+            <li><strong>防提交刷新</strong>：<code>@submit.prevent</code> 替代手动编写 <code>e.preventDefault()</code>。</li>
+            <li><strong>异常与事件上报</strong>：<code>errMsg</code> 条件提示注册重名错误，成功时 <code>emit('auth-success')</code> 通知父级。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看下半部分模板与提交处理。在 form 标签上写 @submit.prevent 绑定提交方法，省去了手工调 preventDefault；输入框加上 v-model.trim 自动去掉用户误敲的前后空格。</p>
+      <p>提交函数里用 try/catch/finally 包裹 registerApi 与 loginApi：遇到账号重复注册时通过 catch 捕获并显示 errMsg，finally 保证恢复按钮状态。整体对比下来，两套框架的核心思路完全一致，只是 Vue 借由指令和修饰符把常见模板代码写法精简了许多。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：computed 缓存算价 ==================== -->
+  <section class="slide" data-title="P13 · computed 计算属性与自动缓存">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="current">03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">computed()</span>
+          <span class="pill-academic">结果缓存</span>
+          <span class="pill-academic">派生算价</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="13" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / COMPUTED PROPERTIES · 阶段三：计算属性与侦听器</p>
+        <h2 class="h2"><code>computed</code> 计算属性：自带<em class="accent-em">自动缓存</em>的派生算价器</h2>
+        <p class="lede">在模板里展示购物车实付金额时，为什么推荐用 <code>computed</code>，而不是直接调普通方法 <code>calcPay()</code>？</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 整数分结算算价 computed 写法</span><span>COMPUTED</span></div>
+<pre><span class="kw">const</span> rawCent = <span class="fn">computed</span>(() =&gt;
+  cart.value.<span class="fn">reduce</span>((sum, i) =&gt; sum + i.priceCent * i.qty, <span class="str">0</span>)
+);
+<span class="kw">const</span> finalYuan = <span class="fn">computed</span>(() =&gt; {
+  <span class="kw">const</span> vipCent = isVip.value ? Math.<span class="fn">round</span>(rawCent.value * <span class="str">0.9</span>) : rawCent.value;
+  <span class="kw">return</span> ((vipCent - couponCent.value) / <span class="str">100</span>).<span class="fn">toFixed</span>(<span class="str">2</span>);
+});
+<span class="cmt">// 模板中写 3 次 {{ finalYuan }}，底层也只算 1 次！</span></pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>⚡ 缓存威力：依赖不变绝不重算</h3>
+            <p>页面顶部显示实付金额、底部按钮旁边再显示一次实付金额：普通函数 <code>calcPay()</code> 在每次界面重渲染时都会重复执行两遍；<strong><code>computed</code> 发现依赖的购物车和券没变，直接吐出缓存结果</strong>，极省性能。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">📌 React useMemo vs Vue computed</h3>
+            <p>React <code>useMemo</code> 需要手工把依赖数组填进 <code>[cart, isVip]</code> 防止漏填；Vue 的 <code>computed</code> 靠 Proxy <strong>自动收集读过谁</strong>，不用手写依赖列表。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>前面用了一句 computed 做表单验证，这一页我们深挖它的看家本领：自动缓存。</p>
+      <p>在 StarMall 结算台里，实付总额可能要在页面顶部、中间卡片、底部支付按钮上出现三次。如果你写个普通函数放进模板里，哪怕旁边只有倒计时数字跳动一下，这个函数也会重跑三遍！而换用 computed 后，Vue 靠 Proxy 记牢了它只依赖购物车、VIP 和优惠券。只要这三个源头不动，就算页面其它角落狂刷一百次，computed 也纹丝不动直接给缓存答案。而且它连 useMemo 那样的手动依赖数组都不用填，省心很多。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：watch 与 watchEffect ==================== -->
+  <section class="slide" data-title="P14 · watch 与 watchEffect 侦听与自动追踪">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="current">03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">watch() 侦听</span>
+          <span class="pill-academic">watchEffect</span>
+          <span class="pill-academic">immediate</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="14" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / WATCHERS · 状态变动后触发副作用</p>
+        <h2 class="h2"><code>watch</code> 与 <code>watchEffect</code>：<em class="rust-em">侦听变化</em>与自动追踪</h2>
+        <p class="lede"><code>computed</code> 只负责同步算出新值；当商品 ID 切换要重发请求、或把购物车写进本地存储时，需要用侦听器。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. watch：明确指定盯住某几个数据源</span><span>EXPLICIT WATCH</span></div>
+<pre><span class="fn">watch</span>(skuId, (newId, oldId) =&gt; {
+  <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`商品从 ${oldId} 切换到 ${newId}`</span>);
+  <span class="fn">loadSkuDetail</span>(newId);
+}, { immediate: <span class="kw">true</span> }); <span class="cmt">// 进入页面先执行一次</span></pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. watchEffect：自动追踪内部读取的依赖</span><span>AUTO TRACK</span></div>
+<pre><span class="fn">watchEffect</span>(() =&gt; {
+  <span class="cmt">// 回调内部读取了 cart.value，购物车每次变动都会自动重新保存</span>
+  localStorage.<span class="fn">setItem</span>(<span class="str">'starmall_cart'</span>, JSON.<span class="fn">stringify</span>(cart.value));
+});</pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        📌 <strong>适用场景区分</strong>：需要拿到变化前后的 <code>newId / oldId</code>，或只关注特定几个字段时用 <code>watch</code>；只关心用到了哪些状态变动并希望初始就自动跑一遍时用 <code>watchEffect</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>上一页讲的 computed 只能干纯同步计算，不能在里面发网络请求。到了需要监听商品编号变化重发 Fetch、或者把购物车保存到本地缓存时，就要用 watch 和 watchEffect，它们承担的职责相当于 React 里的 useEffect。</p>
+      <p>左边是 watch：由你明确列出要监视的数据源，比如 skuId，还可以拿到变化前后的新旧值，加上 immediate: true 就能在页面加载时先跑一次。右边是 watchEffect：不用手写依赖列表，函数体内部读取了哪些响应式数据就自动追踪谁，适合用来同步 localStorage 或上报埋点日志。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：异步请求竞态与 onCleanup ==================== -->
+  <section class="slide" data-title="P15 · watch 异步防竞态与 onCleanup 清理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="current">03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">异步竞态</span>
+          <span class="pill-academic">onCleanup</span>
+          <span class="pill-academic">AbortController</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="15" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / ONCLEANUP · 防止快速切商品导致详情页数据错位</p>
+        <h2 class="h2">异步请求竞态与 <em class="rust-em">onCleanup</em> 清理机制</h2>
+        <p class="lede">用户连点「商品 A → 商品 B」，若 A 请求慢于 B 返回，晚到的 A 结果会覆盖页面，因此必须取消或作废前次请求。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 使用 onCleanup 标记旧结果作废</span><span>CANCEL FLAG</span></div>
+<pre><span class="fn">watch</span>(skuId, <span class="kw">async</span> (newId, _oldId, <span class="fn">onCleanup</span>) =&gt; {
+  <span class="kw">let</span> stale = <span class="kw">false</span>;
+  <span class="fn">onCleanup</span>(() =&gt; { stale = <span class="kw">true</span>; }); <span class="cmt">// 下次 skuId 变化时触发</span>
+
+  <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetchSku</span>(newId);
+  <span class="kw">if</span> (!stale) detail.value = res; <span class="cmt">// 过期响应直接丢弃</span>
+}, { immediate: <span class="kw">true</span> });</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 结合 AbortController 直接中止网络请求</span><span>ABORT FETCH</span></div>
+<pre><span class="fn">watch</span>(skuId, <span class="kw">async</span> (newId, _oldId, <span class="fn">onCleanup</span>) =&gt; {
+  <span class="kw">const</span> ctrl = <span class="kw">new</span> <span class="fn">AbortController</span>();
+  <span class="fn">onCleanup</span>(() =&gt; ctrl.<span class="fn">abort</span>()); <span class="cmt">// 中止上一次未完成的请求</span>
+
+  <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`/api/sku/${newId}`</span>, { signal: ctrl.signal });
+  detail.value = <span class="kw">await</span> res.<span class="fn">json</span>();
+});</pre>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        ⏱️ <strong>清理回调的执行时机</strong>：<code>onCleanup</code> 注册的函数会在下一次侦听回调执行之前，以及当前组件卸载销毁之前自动调用，原理与 React <code>useEffect</code> 的清理函数相同。Vue 3.5 起还可以用 <code>onWatcherCleanup()</code> 在回调内注册清理，细节见篇末 P29 技术基线。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在真实商城里，用户经常连续点击切换商品。如果商品 A 的接口慢了半秒，商品 B 先返回、A 后返回，最后画面就会停在 B 的标题配 A 的详情，这就是异步竞态问题。</p>
+      <p>Vue 的 watch 回调通过第三个参数提供了 onCleanup 注册函数。无论是设一个作废标志位忽略晚到的数据，还是像右边那样结合 AbortController 直接把旧的 Fetch 请求断掉，只要在下一次 skuId 变化或组件销毁前触发清理，就能彻底防止数据错乱。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：生命周期钩子 ==================== -->
+  <section class="slide" data-title="P16 · Vue 3 生命周期：挂载与卸载清理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="current">03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">onMounted</span>
+          <span class="pill-academic">onUnmounted</span>
+          <span class="pill-academic">生命周期</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="16" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / LIFECYCLE HOOKS · 组件从出生挂载到销毁退场</p>
+        <h2 class="h2">Vue 3 生命周期钩子：<em class="accent-em">onMounted</em> 与 <em class="rust-em">onUnmounted</em></h2>
+        <p class="lede">因为 Vue 的 <code>&lt;script setup&gt;</code> 只在创建组件时跑一次（不像 React 每次更新重跑函数），所以生命周期时机更加直白。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STAGE 01</span><h4>setup 执行</h4><p>初始化 <code>ref</code> 数据与计算属性（此时还没真实 DOM）</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STAGE 02</span><h4>onMounted</h4><p>真 DOM 上墙了！开秒杀定时器、聚焦输入框</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STAGE 03</span><h4>状态更新</h4><p>Proxy 精准刷新变动的节点，不再重跑 setup</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STAGE 04</span><h4>onUnmounted</h4><p>弹窗关闭退场！必须清掉定时器防泄漏</p></div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">实操对比 computed 算价缓存次数（不重复重算）与 watch onCleanup 拦截快慢详情接口竞态</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_computed缓存与watch防串台_算价与详情实验室.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学 Vue 有个大好消息：它的 script setup 只在组件出生时执行一次，不像 React 每次改数都会把整个函数从头重跑一遍。</p>
+      <p>最常用的就一头一尾两个钩子：组件刚画进浏览器真实 DOM 树那一刻，叫 onMounted，适合拉首页数据和开秒杀倒计时；弹窗关掉组件销毁那一刻，叫 onUnmounted，务必在这里调用 clearInterval 把定时器关掉防止越开越多。点开实验三，大家可以同时测试 computed 的缓存次数和 watch 的竞态防串台。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：computed vs watch vs 普通方法边界 ==================== -->
+  <section class="slide" data-title="P17 · computed、watch 与方法边界区分">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="current">03 计算属性与侦听器</li>
+          <li>04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">computed 纯计算</span>
+          <span class="pill-academic">watch 异步侦听</span>
+          <span class="pill-academic">methods 事件函数</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="17" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / BOUNDARY GUIDE · 写 Vue 绝不再用混这三个工具</p>
+        <h2 class="h2">一张表分清：<em class="accent-em">computed</em>、<em class="amber-em">watch</em> 与普通方法</h2>
+        <p class="lede">和 React 里别滥用 useEffect 一样，在 Vue 里也常有人把计算总价错写进 <code>watch</code> 里绕远路。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>🧮 1. <code>computed</code></h3>
+          <p><strong>算出来一个新值（同步、有返回）</strong></p>
+          <ul>
+            <li>算商品小计、VIP 折后价、过滤后的搜索列表</li>
+            <li><strong>禁忌</strong>：里面不能发 <code>fetch</code>，也不能改其他 State</li>
+          </ul>
+          <div class="note-strip green">多变一（依赖多个数，算出 1 个值）</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">👀 2. <code>watch</code></h3>
+          <p><strong>数据变了要跑异步/副作用（可不返回）</strong></p>
+          <ul>
+            <li><code>skuId</code> 变了发请求、搜索词变化发远程联想接口</li>
+            <li>防滥用：能用 <code>computed</code> 直接算出的总价绝不写进 <code>watch</code></li>
+          </ul>
+          <div class="note-strip">一变做多事（发起外部联动动作）</div>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">🖱️ 3. 普通事件函数</h3>
+          <p><strong>用户交互瞬间触发一次执行</strong></p>
+          <ul>
+            <li>点加购 <code>addCart</code>、点提交订单 <code>submitOrder</code></li>
+            <li>不需要缓存结果，也不需要自动监听谁</li>
+          </ul>
+          <div class="note-strip rust">点击即执行，别套 watch 绕圈</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第三阶段结束前，用这三张卡片把新手最容易写混的三兄弟彻底定边界。</p>
+      <p>需要「拿着现有数据算出一个新数字展示」，且要求结果缓存，优先选用 computed；需要「盯住某个值一旦变化，就去后台发 Fetch 请求或者写入 localStorage 缓存」，选 watch；如果是用户手点按钮「提交一笔订单」，直接放在普通事件处理方法中执行。分清多变一算值、一变做外部动作、和点击执行三件事，你的 Vue 代码就和资深开发写的一样干净了。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：defineProps & defineEmits ==================== -->
+  <section class="slide" data-title="P18 · 父传子：defineProps 声明与只读约束">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="current">04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">defineProps</span>
+          <span class="pill-academic">类型校验</span>
+          <span class="pill-academic">只读约束</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="18" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / DEFINE PROPS · 阶段四：组件通信与组合复用</p>
+        <h2 class="h2">父传子：<em class="accent-em">defineProps</em> 声明与只读约束</h2>
+        <p class="lede">父组件在标签上通过属性传递商品标题和价格，子组件借助编译器宏 <code>defineProps</code> 声明接收参数。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 父组件传参（动态值加冒号，纯字符串不加）</span><span>PARENT VUE</span></div>
+<pre><span class="kw">&lt;template&gt;</span>
+  &lt;SkuCard
+    <span class="kw">:sku-id</span>=<span class="str">"8848"</span>
+    <span class="kw">title</span>=<span class="str">"降噪耳机"</span>
+    <span class="kw">:price</span>=<span class="str">"599"</span>
+  /&gt;
+<span class="kw">&lt;/template&gt;</span></pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 子组件 SkuCard.vue 声明类型与默认值</span><span>CHILD PROPS</span></div>
+<pre><span class="kw">&lt;script setup&gt;</span>
+<span class="kw">const</span> props = <span class="fn">defineProps</span>({
+  skuId: { type: Number, required: <span class="kw">true</span> },
+  title: { type: String, required: <span class="kw">true</span> },
+  price: { type: Number, default: <span class="num">0</span> }
+});
+<span class="kw">&lt;/script&gt;</span>
+<span class="kw">&lt;template&gt;</span>&lt;div&gt;{{ title }} · ¥{{ price }}&lt;/div&gt;<span class="kw">&lt;/template&gt;</span></pre>
+        </div>
+      </div>
+
+      <div class="callout rust">
+        ⚠️ <strong>单向数据流规范</strong>：与 React 一致，子组件严禁直接修改 <code>props.price = 1</code>（Vue 运行时会直接弹出只读警告，且会破坏父级状态溯源）。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>现在进入第四阶段，学习如何把多个 Vue 组件拼成完整的商城页面树。在 Vue 3 的 script setup 语法里，父组件向子组件传递数据需要用到编译宏 defineProps。</p>
+      <p>父组件用不加冒号的属性传纯字符串，用带冒号的属性传数字、布尔值或响应式对象；子组件则通过 defineProps 写出期望的字段名、类型和默认值。和 React 一样，传入的 props 在子组件内部只读，绝对不能直接原地改写。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：子向父 defineEmits ==================== -->
+  <section class="slide" data-title="P19 · 子向父：defineEmits 声明与触发事件">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="current">04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">defineEmits</span>
+          <span class="pill-academic">自定义事件</span>
+          <span class="pill-academic">向上通知</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="19" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / DEFINE EMITS · 子组件请求修改父级状态的标准通道</p>
+        <h2 class="h2">子向父：<em class="amber-em">defineEmits</em> 声明与触发事件</h2>
+        <p class="lede">用户点击商品卡的「加购」按钮时，子组件不直接改全局或父级购物车，而是抛出事件通知父组件执行修改。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 子组件声明并触发 add-cart 事件</span><span>CHILD EMIT</span></div>
+<pre><span class="kw">&lt;script setup&gt;</span>
+<span class="kw">const</span> emit = <span class="fn">defineEmits</span>([<span class="str">'add-cart'</span>]);
+
+<span class="kw">function</span> <span class="fn">onAddClick</span>() {
+  <span class="cmt">// 第 1 个参数是事件名，后面是附带的数据</span>
+  <span class="fn">emit</span>(<span class="str">'add-cart'</span>, props.skuId, <span class="num">1</span>);
+}
+<span class="kw">&lt;/script&gt;</span>
+<span class="kw">&lt;template&gt;</span>&lt;button <span class="kw">@click</span>=<span class="str">"onAddClick"</span>&gt;加购&lt;/button&gt;<span class="kw">&lt;/template&gt;</span></pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 父组件监听事件并更新购物车</span><span>PARENT HANDLE</span></div>
+<pre><span class="kw">&lt;script setup&gt;</span>
+<span class="kw">function</span> <span class="fn">handleAddToCart</span>(skuId, count) {
+  cart.value.<span class="fn">push</span>({ skuId, qty: count });
+}
+<span class="kw">&lt;/script&gt;</span>
+<span class="kw">&lt;template&gt;</span>
+  &lt;SkuCard <span class="kw">:sku-id</span>=<span class="str">"8848"</span> <span class="kw">@add-cart</span>=<span class="str">"handleAddToCart"</span> /&gt;
+<span class="kw">&lt;/template&gt;</span></pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        🔁 <strong>与 React 回调对比</strong>：React 是父组件传递 <code>onAddCart</code> 函数属性给子组件；Vue 则在父标签用 <code>@add-cart</code> 监听，子组件用 <code>emit('add-cart')</code> 触发，两种写法本质都是在维护单向数据流。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>既然子组件不能直接改 props，那点击加购按钮时怎么让父组件的购物车数组增加一行呢？答案是用 defineEmits 向外发射自定义事件。</p>
+      <p>子组件先声明自己会抛出 add-cart 事件，点击按钮时调用 emit 把商品编号传递出去；父组件在标签上用 @add-cart 挂上处理函数就能接到参数并修改自己维护的购物车状态。这和 React 传递回调函数属性是一一对应的，数据流向始终清晰可控。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：具名插槽 slot 弹窗复用 ==================== -->
+  <section class="slide" data-title="P20 · 具名插槽 slot 实现多槽位弹窗复用">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="current">04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">&lt;slot&gt; 插槽</span>
+          <span class="pill-academic">具名 #header</span>
+          <span class="pill-academic">多槽位容器</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="20" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / SLOTS · 对应 React 的 props.children，还支持多区域挖坑</p>
+        <h2 class="h2">Vue 插槽 <em class="accent-em">&lt;slot /&gt;</em>：头部、主体、底栏各自预留区域并填充内容</h2>
+        <p class="lede">不仅支持默认插槽，如果 StarMall 弹窗需要自定义顶部图标和底部按钮组，具名插槽比单一 <code>children</code> 更灵活。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 通用弹窗外壳 BaseModal.vue 挖出 3 个槽</span><span>SLOTS</span></div>
+<pre>&lt;div class=<span class="str">"modal-box"</span>&gt;
+  &lt;header&gt;<span class="kw">&lt;slot name="header"&gt;</span>默认标题<span class="kw">&lt;/slot&gt;</span>&lt;/header&gt;
+  &lt;main&gt;<span class="kw">&lt;slot /&gt;</span>&lt;/main&gt;           <span class="cmt">&lt;!-- 默认主体内容 --&gt;</span>
+  &lt;footer&gt;<span class="kw">&lt;slot name="footer" /&gt;</span>&lt;/footer&gt;
+&lt;/div&gt;</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 调用方用 #槽位名 精准往坑里塞内容</span><span>FILL SLOTS</span></div>
+<pre>&lt;BaseModal&gt;
+  <span class="kw">&lt;template #header&gt;</span>👑 星选会员专属确认<span class="kw">&lt;/template&gt;</span>
+  &lt;p&gt;确认使用满 500 减 80 优惠券下单吗？&lt;/p&gt;
+  <span class="kw">&lt;template #footer&gt;</span>
+    &lt;button&gt;去支付&lt;/button&gt;
+  <span class="kw">&lt;/template&gt;</span>
+&lt;/BaseModal&gt;</pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>记住简写符号 <code>#</code>：</b><code>v-slot:header</code> 在开发时一律简写成 <code>#header</code>；不带名字的默认内容区自动填进没有 name 的 <code>&lt;slot /&gt;</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第三篇我们用 React 的 children 做过通用弹窗，如果弹窗不光中间主体会变，连顶部标签和底部几个操作按钮都要根据业务换呢？Vue 在模板里内置了非常顺手的 slot 插槽机制。</p>
+      <p>看左边容器代码，外壳文件里可以在 header、main、footer 分别挖出三个不同名字的 slot 槽位。右边外部调用时，只要写一个 template 加上井号header、井号footer，就能精准把内容投递到指定位置，没包在具名里的东西自动落入默认主槽。写组件库时这个能力极其好用。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：组合式函数 useCart.js ==================== -->
+  <section class="slide" data-title="P21 · 组合式函数 Composable：useCart.js">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="current">04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Composables</span>
+          <span class="pill-academic">useCart.js</span>
+          <span class="pill-academic">逻辑复用</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="21" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / COMPOSABLES · 对应 React 自定义 Hook 的 Vue 3 最佳实践</p>
+        <h2 class="h2">组合式函数 <em class="accent-em">useCart.js</em>：无视组件顺序，抽走全部算价逻辑</h2>
+        <p class="lede">Vue 3 吸收了 React 自定义 Hook 的优点，同时摆脱了不能放进 <code>if</code> 的顺序约束。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/composables/useCart.js</span><span>COMPOSABLE</span></div>
+<pre><span class="kw">import</span> { ref, computed } <span class="kw">from</span> <span class="str">'vue'</span>;
+
+<span class="kw">export function</span> <span class="fn">useCart</span>() {
+  <span class="kw">const</span> items = <span class="fn">ref</span>([]);
+  <span class="kw">const</span> addItem = (sku) =&gt; items.value.<span class="fn">push</span>(sku);
+  <span class="kw">const</span> totalCount = <span class="fn">computed</span>(() =&gt; items.value.length);
+  <span class="kw">return</span> { items, addItem, totalCount };
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✨ 组合式函数与 React Hook 对比</h3>
+          <ul>
+            <li><strong>外观一样</strong>：约定俗成都以 <code>use</code> 开头（<code>useCart</code> / <code>useAuth</code>）。</li>
+            <li><strong>只执行 1 次</strong>：Vue 的 <code>setup</code> 只初始化跑 1 遍，不会每次渲染重复执行函数体。</li>
+            <li><strong>无顺序包袱</strong>：基于真正的对象引用追踪，不靠调用序号表排队。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换 BaseModal 多槽位插槽与 defineProps / defineEmits 父子加购日志流演示</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_组件通信与插槽演示_Props_Emit与多槽位弹窗.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Vue 2 时代大家习惯用 Mixin 混入抽代码，结果变量来源全混成一团。到了 Vue 3 推出组合式 API，同样像 React 一样把购物车操作、倒计时或者防抖抽进一个以 use 开头的普通函数里，叫组合式函数 Composable。</p>
+      <p>看左边 useCart.js，里面直接包着 ref、computed 和方法最后返回。因为 Vue 只在初始化跑一次 setup 而且靠引用地址追踪，所以它不需要记住调用序号表。打开实验四可以体验父子事件加购和具名插槽弹窗。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：provide/inject 与 style scoped ==================== -->
+  <section class="slide" data-title="P22 · 跨层级依赖注入：provide 与 inject">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="current">04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">provide()</span>
+          <span class="pill-academic">inject()</span>
+          <span class="pill-academic">跨级直达</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="22" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / PROVIDE &amp; INJECT · 告别多层无意义的 Props 中转</p>
+        <h2 class="h2">跨层级依赖注入：<em class="accent-em">provide</em> 与 <em class="amber-em">inject</em></h2>
+        <p class="lede">如果顶层 <code>App</code> 维护的当前会员信息要穿 4 层传给最底层的 <code>SkuCard</code>，无需在中间组件层层转写。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 顶层祖先组件 App.vue 提供共享依赖</span><span>PROVIDE</span></div>
+<pre><span class="kw">&lt;script setup&gt;</span>
+<span class="kw">import</span> { ref, provide } <span class="kw">from</span> <span class="str">'vue'</span>;
+
+<span class="kw">const</span> currentUser = <span class="fn">ref</span>({ name: <span class="str">'VIP用户'</span>, discount: <span class="num">0.88</span> });
+<span class="cmt">// 提供一个响应式 ref，后代组件也能保持联动</span>
+<span class="fn">provide</span>(<span class="str">'currentUser'</span>, currentUser);
+<span class="kw">&lt;/script&gt;</span></pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 任意深度的后代组件直接注入使用</span><span>INJECT</span></div>
+<pre><span class="kw">&lt;script setup&gt;</span>
+<span class="kw">import</span> { inject } <span class="kw">from</span> <span class="str">'vue'</span>;
+
+<span class="cmt">// 第二个参数为找不到时的兜底默认值</span>
+<span class="kw">const</span> currentUser = <span class="fn">inject</span>(<span class="str">'currentUser'</span>, <span class="kw">null</span>);
+<span class="kw">&lt;/script&gt;</span>
+<span class="kw">&lt;template&gt;</span>&lt;span&gt;{{ currentUser?.name }}&lt;/span&gt;<span class="kw">&lt;/template&gt;</span></pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        📡 <strong>定位对照</strong>：Vue 的 <code>provide / inject</code> 对应 React 的 <code>Context</code>，适合传递全站主题色、当前登录用户或国际化语言配置，而不是替代所有普通父子传参。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>当页面层级很深时，如果最外层 App 里的登录用户信息要穿四层传递给最底部的商品卡，中间三层组件明明用不到却要被迫接收再转发，写起来十分繁琐。</p>
+      <p>Vue 提供了 provide 与 inject 这对跨层工具。祖先组件调用 provide 公布一份数据，无论相隔多少层，任意后代组件都能直接用 inject 按名称签收。它的用途和 React 的 Context 一致，最适合当前登录用户、主题切换和多语言这类跨树共享信息。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：<style scoped> 样式隔离 ==================== -->
+  <section class="slide" data-title="P23 · 组件样式隔离：<style scoped> 原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="current">04 组件通信与组合复用</li>
+          <li>05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">style scoped</span>
+          <span class="pill-academic">data-v-xxx</span>
+          <span class="pill-academic">样式隔离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="23" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / SCOPED CSS · 多人协作写同名类名也不互相污染</p>
+        <h2 class="h2">组件样式隔离：<em class="amber-em">&lt;style scoped&gt;</em> 的实现原理</h2>
+        <p class="lede">在单文件组件的样式标签上加上 <code>scoped</code> 属性，就能把样式作用范围严格限制在当前组件内部。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 开发者在 SkuCard.vue 中的源码写法</span><span>SOURCE CSS</span></div>
+<pre><span class="kw">&lt;template&gt;</span>
+  &lt;div <span class="kw">class</span>=<span class="str">"price"</span>&gt;¥599&lt;/div&gt;
+<span class="kw">&lt;/template&gt;</span>
+
+<span class="kw">&lt;style scoped&gt;</span>
+.price {
+  color: #c4593f;
+  font-weight: bold;
+}
+<span class="kw">&lt;/style&gt;</span></pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 编译器自动添加唯一属性指纹后</span><span>COMPILED OUTPUT</span></div>
+<pre><span class="cmt">&lt;!-- DOM 节点被打上组件专属属性 --&gt;</span>
+&lt;div <span class="kw">class</span>=<span class="str">"price"</span> <span class="str">data-v-7a7a37b1</span>&gt;¥599&lt;/div&gt;
+
+<span class="cmt">/* CSS 选择器被重写为属性交集选择器 */</span>
+.price<span class="str">[data-v-7a7a37b1]</span> {
+  color: #c4593f;
+  font-weight: bold;
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        🎨 <strong>工程便利性</strong>：即便两位同事在不同组件里都写了 <code>.title</code> 或 <code>.btn</code>，由于 <code>data-v-*</code> 指纹各自独立，样式绝不会互相覆盖；若确需覆盖第三方子组件内部样式，则使用 <code>:deep(.el-button)</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>团队协作时常遇到类名冲突：你在商品卡里写了 .price，队友在订单列表里也写了 .price，最后页面颜色互相覆盖。</p>
+      <p>Vue 单文件组件原生解决了这个问题，只需要在 style 标签上加一个 scoped。编译器会在打包阶段为这个组件的 HTML 节点自动加上形如 data-v-7a7a37b1 的专属标记，并把样式规则改写成属性选择器，省去了 React 团队里常要额外约定 CSS Modules 命名规则的精力。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：同题双码 PK ①（状态更新与算价） ==================== -->
+  <section class="slide" data-title="P24 · 同题双码 PK ①：状态更新与算价">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="done">04 组件通信与组合复用</li>
+          <li class="current">05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">setState 不可变</span>
+          <span class="pill-academic">Proxy 可变代理</span>
+          <span class="pill-academic">useMemo vs computed</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="24" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / REACT VS VUE ① · 阶段五：双框架对比与实战总结</p>
+        <h2 class="h2">同题双码 PK ①：<em class="amber-em">购物车加购与算价</em>（React vs Vue 3）</h2>
+        <p class="lede">同一件 StarMall 需求放在一起对照，30 秒看清两大框架写同一段逻辑时的真实区别。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>React 18（不可变换引用 + 渲染现算）</span><span>REACT WAY</span></div>
+<pre><span class="kw">const</span> [cart, setCart] = <span class="fn">useState</span>([]);
+<span class="kw">const</span> [isVip, setIsVip] = <span class="fn">useState</span>(<span class="kw">false</span>);
+
+<span class="kw">function</span> <span class="fn">addQty</span>(id) {
+  <span class="fn">setCart</span>(p =&gt; p.<span class="fn">map</span>(i =&gt;
+    i.id === id ? { ...i, qty: i.qty + <span class="str">1</span> } : i
+  ));
+}
+<span class="kw">const</span> pay = cart.<span class="fn">reduce</span>(...) * (isVip ? <span class="str">0.9</span> : <span class="str">1</span>);</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>Vue 3（Proxy .value 直接改 + computed 缓存）</span><span>VUE 3 WAY</span></div>
+<pre><span class="kw">const</span> cart = <span class="fn">ref</span>([]);
+<span class="kw">const</span> isVip = <span class="fn">ref</span>(<span class="kw">false</span>);
+
+<span class="kw">function</span> <span class="fn">addQty</span>(id) {
+  <span class="kw">const</span> target = cart.value.<span class="fn">find</span>(i =&gt; i.id === id);
+  <span class="kw">if</span> (target) target.qty += <span class="str">1</span>; <span class="cmt">// ✅ 直接原地 +1!</span>
+}
+<span class="kw">const</span> pay = <span class="fn">computed</span>(() =&gt; ...);</pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>对比结论：</b>React 偏好纯粹的函数式不可变转换，改错原地也不至于悄悄污染历史快照；Vue 靠 Proxy 允许直觉地找出来 <code>target.qty += 1</code> 原地修改，写起来更像普通 JS 逻辑。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>现在大家已经把 React 和 Vue 3 都走了一遍，我们用两页做个硬核的同屏双码对照，帮大家以后看面试题或者选技术彻底打通。</p>
+      <p>需求是给购物车指定商品加一件并算总价。看左边 React，你必须用 map 复制生成全新数组和全新对象再传进 setCart；看右边 Vue 3，就像操作普通 JS 数组一样用 find 找到那一项直接 qty 加 1，Proxy 自动帮你通知刷新。两套写法其实都是在遵守同一条原则：管住原始 State，现场算或者用 computed 算实付总价。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：同题双码 PK ②（条件、列表与副作用） ==================== -->
+  <section class="slide" data-title="P25 · 同题双码 PK ②：模板指令、表单与副作用">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="done">04 组件通信与组合复用</li>
+          <li class="current">05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">JSX 表达式</span>
+          <span class="pill-academic">Vue 模板指令</span>
+          <span class="pill-academic">useEffect vs watch</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="25" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / REACT VS VUE ② · 语法心法全面对照表</p>
+        <h2 class="h2">同题双码 PK ②：条件列表、输入框与副作用对比</h2>
+        <p class="lede">记混两大框架 API 时，翻出下面这 4 组一一对应的映射行。</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target>
+        <div class="map-row">
+          <div class="map-good">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:6px">React 条件与循环 · 纯 JS 表达</div>
+            <div>使用三元表达式、逻辑 <code>&amp;&amp;</code> 与数组 <code>.map()</code> 渲染</div>
+          </div>
+          <div style="text-align:center;font-size:24px;font-weight:800;color:var(--accent-2)">↔</div>
+          <div class="map-good">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:6px">Vue 3 条件与循环 · HTML 指令</div>
+            <div>使用模板指令 <code>v-if</code> / <code>v-show</code> / <code>v-for</code> 声明结构</div>
+          </div>
+        </div>
+        <div class="map-row">
+          <div class="map-good">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:6px">React 表单绑定 · 显式受控</div>
+            <div>手写 <code>value={kw}</code> 与 <code>onChange={e =&gt; setKw(...)}</code></div>
+          </div>
+          <div style="text-align:center;font-size:24px;font-weight:800;color:var(--accent-2)">↔</div>
+          <div class="map-good">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:6px">Vue 3 表单绑定 · 语法糖指令</div>
+            <div>一行 <code>v-model.trim="kw"</code> 由编译器自动展开双向绑定</div>
+          </div>
+        </div>
+        <div class="map-row">
+          <div class="map-good">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:6px">React 副作用与缓存 · 显式依赖</div>
+            <div><code>useEffect(fn, [deps])</code> 管副作用，<code>useMemo</code> 管派生缓存</div>
+          </div>
+          <div style="text-align:center;font-size:24px;font-weight:800;color:var(--accent-2)">↔</div>
+          <div class="map-good">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:6px">Vue 3 副作用与缓存 · 自动追踪</div>
+            <div><code>watch / watchEffect</code> 监听变化，<code>computed</code> 自动缓存</div>
+          </div>
+        </div>
+        <div class="map-row">
+          <div class="map-good">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:6px">React 通信与插槽 · 函数即值</div>
+            <div>通过 <code>props.onEvent</code> 传回调，<code>props.children</code> 传内容</div>
+          </div>
+          <div style="text-align:center;font-size:24px;font-weight:800;color:var(--accent-2)">↔</div>
+          <div class="map-good">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:6px">Vue 3 通信与插槽 · 事件与槽位</div>
+            <div>通过 <code>emit('event')</code> 派发事件，<code>&lt;slot name="..." /&gt;</code> 留位</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>迁移心法：</b>两套框架只是<strong>语法载体不同</strong>（JSX 表达式 vs 模板指令），底层都是「状态驱动 UI + 单向数据流」，对照这张表两天即可顺畅切换。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>除了改状态，平时写业务的另外四个日常动作，其实在 React 和 Vue 3 里也全是一一配对的镜像。</p>
+      <p>想做条件与列表？React 完全用 JS 原生的三元和 map；Vue 用模板指令 v-if 和 v-for，但都少不了唯一 key。写输入框？React 显式写出 value 和 onChange，Vue 打包成一行 v-model。做异步拉接口与缓存算价？React 是 useEffect 加上 useMemo，Vue 是 watch 加上自带缓存的 computed。传事件与挖槽位？React 传回调和 children，Vue 用 emit 和具名 slot。掌握这些对应关系，以后换框架两天就能转行上手。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：Vue 3 同题实战 StarMall 交易台 ==================== -->
+  <section class="slide" data-title="P26 · Vue 3 同题实战：星选优品交易台">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="done">04 组件通信与组合复用</li>
+          <li class="current">05 双框架对比与实战总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SFC 组件拆分</span>
+          <span class="pill-academic">computed 结算</span>
+          <span class="pill-academic">响应式状态联动</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="26" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / FULL ARCHITECTURE · 与第三篇 100% 同等功能的 Vue 3 实现</p>
+        <h2 class="h2">合体实战：用 Vue 3 组装 <em class="accent-em">StarMall 一体化交易台</em></h2>
+        <p class="lede">顶栏搜索、VIP 登录切换、加购改数、满减券算价、发票防丢焦以及下单生成流水，全部换用 Vue 3 机制驱动。</p>
+      </div>
+
+      <div class="wire-panel">
+        <div style="font-weight:800;font-size:21.5px;color:var(--text-1);padding-bottom:6px;border-bottom:1px solid var(--border)">
+          💚 CheckoutApp.vue 组合式逻辑与 4 块模板协同
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">1</span>
+            <span><span class="comp-tag">&lt;TopHeader /&gt;</span> <code>v-model.trim</code> 同步搜索关键字，<code>@click</code> 切换 <code>isVip.value</code></span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">2</span>
+            <span><span class="comp-tag">&lt;SkuShelf /&gt;</span> <code>v-for="sku in visibleSkus" :key="sku.skuId"</code>，点击向 <code>cart.value</code> 增改商品</span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">3</span>
+            <span><span class="comp-tag amber">&lt;CartSection /&gt;</span> <code>computed</code> 自动缓存算出 <code>finalPay</code>，发票框 <code>v-model</code> 打字与定时器互不干扰</span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin rust">4</span>
+            <span><span class="comp-tag rust">&lt;OrderList /&gt;</span> <code>onMounted</code> 启秒杀定时器 + <code>watchEffect</code> 自动存草稿，退场时 <code>onUnmounted</code> 清理</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05 · 同题双码实战沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在同一个 StarMall 交易台里实操全套功能，并一键对比 React 写法与 Vue 3 写法的逐块源码</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_Vue3思路同题实战_星选优品交易台与双码对比.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看画面上的四步协同，这是把我们第一篇的原生交易台、第三篇的 React 交易台，在 Vue 3 里再搭一遍的完整设计。</p>
+      <p>搜索词和发票备注都直接由 v-model.trim 绑定，商品列表由 computed 过滤出结果并用唯一 skuId 做 key；点击加购不需要自己展开复制整个数组，直接找到那一项把 qty 加一，Proxy 负责精准只刷新那一行小计和总金额，秒杀定时器挂在 onMounted 上跳动完全不会影响正在写税号的输入框。打开实验五，既可以体验交易台，又能切换看两套源码的逐行对比。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：6 个配套实验导览 ==================== -->
+  <section class="slide" data-title="P27 · 第四篇 6 个配套实验导览">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="done">04 组件通信与组合复用</li>
+          <li class="current">05 双框架对比与实战总结</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="27" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">27 / LABS OVERVIEW · 全部紧扣 StarMall 电商主线</p>
+        <h2 class="h2">第四篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">动手验证 Proxy 依赖追踪、v-model 编译拆解、computed 缓存计次与具名插槽。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P06</span></div>
+          <h4>Proxy 响应式实验室</h4>
+          <p class="lab-card-desc">改写库存或会员态，透视 get 订阅名单与局部精准高亮刷新。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P10</span></div>
+          <h4>指令与 v-model 实验室</h4>
+          <p class="lab-card-desc">体验 v-model.trim 搜索过滤、v-if/v-show 切换与登录表单校验。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P16</span></div>
+          <h4>computed 与 watch 防串台</h4>
+          <p class="lab-card-desc">对比普通函数反复重算 vs computed 缓存，并实测 watch onCleanup。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P21</span></div>
+          <h4>Props/Emit 与多槽位弹窗</h4>
+          <p class="lab-card-desc">切换 BaseModal 具名插槽内容，追踪子组件 emit 向上通知流水。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P26</span></div>
+          <h4>Vue 交易台与双码 PK</h4>
+          <p class="lab-card-desc">完整运行 StarMall 交易台，并同屏查看 React / Vue 写法对照。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P28</span></div>
+          <h4>10 题实战闯关</h4>
+          <p class="lab-card-desc">10 道聚焦 Proxy、ref/reactive、computed、watch 与双框架对比的自测题。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第四篇实验大厅，逐个体验 Proxy、指令、计算属性缓存及双码对比交易台</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第四篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页集中列出了第四篇配套的六个零环境实验。</p>
+      <p>前三个实验打通核心差异：实验一看透 Proxy 的 get 登记表和 set 叫醒逻辑；实验二操作 v-model.trim 与 v-if/v-show 的节点变化；实验三直观记录下普通方法重算十次而 computed 只算一次的缓存优势。实验四练熟具名插槽和 emit 上报，实验五把完整星选交易台配合 React/Vue 双码对照玩一遍，最后用实验六的十题测验做验收。点右下角即可直接进入实验大厅。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：随堂检验、本篇总结与第五篇预告 ==================== -->
+  <section class="slide" data-title="P28 · 随堂检验与本篇总结">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="done">04 组件通信与组合复用</li>
+          <li class="current">05 双框架对比与实战总结</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="28" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">28 / CHECKPOINT · 检验 Vue 3 与双框架对比是否全部掌握</p>
+        <h2 class="h2">第四篇随堂检验与<em class="accent-em">知识小结</em></h2>
+        <p class="lede">答出下面 4 个问题，说明你已同时掌握 React 与 Vue 3 两大前端框架的核心设计机制。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>为什么 Vue 3 可以直接写 target.qty++ 而不需要像 React 一样换新数组？</b>
+            <p>→ Proxy 拦截了读写操作，get 时收集依赖、set 时自动按名单局部刷新</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>为什么频繁开关的商品筛选抽屉推荐 v-show，而不是 v-if？</b>
+            <p>→ v-show 只切换 display:none 不销毁 DOM 节点，高频切换开销更低</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>计算购物车实付总额，为什么优先用 computed 而不是普通方法或 watch？</b>
+            <p>→ computed 自带依赖缓存且不用手写清理，依赖没变直接返回旧结果</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>为什么日常声明响应式状态更推荐一律优先使用 ref()？</b>
+            <p>→ 既支持基础类型又支持对象，避免了 reactive() 解构或整换赋值失效</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 大作业拼图进度（4 / 7）：React / Vue 双框架组件就绪</div>
+          <div><b>✓ 已点亮模块：</b>SFC 组件通信、<code>v-model</code> 注册登录校验与 <code>computed</code> 整数分缓存算价。</div>
+          <div><b>✓ 双栈等价映射：</b>打通 React Hooks 与 Vue 3 Composition API 同题实现对照。</div>
+          <div><b>→ 下一篇衔接：</b>进入多人双端工程，补齐 B 端后台表格、SPU/SKU 与 5 状态 TS 契约及 RBAC 守卫。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第五篇预告：中大型工程生态与 TypeScript</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">Pinia/Zustand 状态仓、Tailwind 与 TypeScript 实战</div>
+          <div style="font-size:19px;color:var(--text-2);line-height:1.5">组件越来越多时如何告别五层 Props 透传、如何给商品和接口加上静态类型护栏。</div>
+          <div class="row" style="gap:12px;margin-top:4px">
+            <a class="btn-scholar sm" href="../examples/06_第四篇随堂闯关自测_Vue3核心实战10题.html" target="_blank">🎯 去做 10 题 Vue 3 闯关</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>二十八页 Vue 3 课程到这里讲完，最后我们过一下这四道总结检验题。</p>
+      <p>第一题，直接改 qty 为啥也能刷？Proxy 门卫在背后拦截并按名单通知更新。第二题，高频开关筛选抽屉用谁？v-show 藏着比 v-if 反复拆装快。第三题，实付算价选谁？computed 自带缓存最好用。第四题，为啥平时优先用 ref？不会因为解构丢掉响应式。</p>
+      <p>至此两大组件框架已经全部拿下！下一篇我们将把 StarMall 扩成多人协作的中大型工程，请出全局状态仓、Tailwind 样式、TypeScript 类型检查以及统一请求拦截器。现在先去完成实验六的十道闯关吧！</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P29：技术基线（2026-11 核对） ==================== -->
+  <section class="slide" data-title="P29 · 技术基线：Vue 3.5 与旧写法迁移">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Vue 3 响应式与同题实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 SFC 与响应式原理</li>
+          <li class="done">02 模板指令与双向绑定</li>
+          <li class="done">03 计算属性与侦听器</li>
+          <li class="done">04 组件通信与组合复用</li>
+          <li class="done">05 双框架对比与实战总结</li>
+          <li class="current">06 技术基线 · Vue 3.5</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Vue 3.5</span>
+          <span class="pill-academic">defineModel</span>
+          <span class="pill-academic">useTemplateRef</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="29" data-total="29"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">29 / TECH BASELINE · 版本基线与旧写法迁移</p>
+        <h2 class="h2">地基没变，只有 4 个「手动挡」习惯该换成 <em class="accent-em">Vue 3.5</em></h2>
+        <p class="lede">本课的 ref/reactive、computed、watch 写法在 Vue 3.5 里全部照旧有效。真正可以少写几行的，是下面 4 个从 3.4 / 3.5 起稳定的新写法。</p>
+      </div>
+
+      <div class="grid g2" style="gap:14px">
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">① 自定义 v-model：不必再手写 props + emit</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>defineProps 接 modelValue + emit('update:modelValue') 手动回传<br>
+            <b>新：</b>3.4 起 defineModel() 稳定，子组件一句声明，父组件 v-model 直接对接
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">② 同名属性：v-bind 简写可以省掉变量名</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>:id="id" / :title="title" 属性名和变量名各写一遍<br>
+            <b>新：</b>3.4 起 :id 同名简写可用，模板更短、读起来更直接
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">③ 模板引用与 Props：3.5 的两处顺手升级</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>const box = ref(null) + 模板 ref="box" 手动对齐名字<br>
+            <b>新：</b>useTemplateRef('box') 直接取 DOM 引用；defineProps 解构后仍保持响应式（3.5 起稳定）
+          </p>
+        </div>
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">④ 清理与唯一 ID：两个 3.5 新增的 Composition API</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>新增：</b>onWatcherCleanup() 在 watch 回调里注册清理函数<br>
+            <b>新增：</b>useId() 为组件生成稳定唯一 ID，不必再手写
+          </p>
+        </div>
+      </div>
+
+      <div class="note-strip" style="font-size:18px;margin-top:12px">
+        版本基线（2026-11 核对）：Vue 3.5。3.5 重构了响应式系统，官方称内存占用明显下降（约 56%）；而 ref/reactive 的依赖追踪、computed 缓存、watch 侦听这些本课反复强调的地基，写法一行都不用改。
+      </div>
+
+      <div class="note-strip" style="font-size:17.5px;border-left-color:var(--accent);margin-top:10px">
+        旧项目迁移顺序：① 自定义 v-model 子组件改 defineModel → ② 模板 ref 改 useTemplateRef → ③ watch 清理改 onWatcherCleanup → ④ 需要唯一 ID 的地方换 useId。每步都能独立上线，旧写法在 3.5 里依然兼容。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>最后补一页技术基线。学员最常问的是「我们项目还停在 3.4，这课还能用吗」——能，因为真正决定你写不写得对的，是 Proxy 依赖追踪、computed 缓存、watch 清理这些 Vue 3 各版本都一样的地基，本课的 ref、reactive、computed、watch 在 3.5 里全部照旧。</p>
+      <p>值得升级的是四个「手动挡」：自定义 v-model 从 defineProps 加 emit 手写回传，改成 3.4 起稳定的 defineModel；模板属性同名时用 :id 简写；取 DOM 引用从 ref 加 ref="名字" 改成 3.5 的 useTemplateRef；watch 里注册清理可以用 onWatcherCleanup，需要稳定唯一 ID 时用 useId。</p>
+      <p>另外提一句性能：3.5 重构了响应式系统，官方说内存占用明显下降，大约 56%。讲的时候不用展开实现细节，把这张对照表投出来，让学员知道旧项目里哪几行是可以少写的就够了。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第六篇结业综合闯关自测（跨端与大前端全课 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第六篇结业综合闯关（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_StarMall全终端协同实战系统_手机App扫码下单与桌面收银核销联动.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">跨端与大前端全景指南 · 全 6 篇核心技术验收测验（StarMall 全终端架构）</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · Electron 安全架构',
+        q: '门店桌面收银客户端采用 Electron 开发并需要调用串口热敏打印机，以下哪项安全配置规范必须遵守？',
+        opts: [
+          'A. 关闭 nodeIntegration，开启 contextIsolation 并通过 preload 的 contextBridge 暴露白名单方法',
+          'B. 开启 nodeIntegration: true 让页面直接 require("child_process")',
+          'C. 把所有数据库密码硬编码在渲染层 HTML 中',
+          'D. 允许任意第三方外链在主窗口里执行本地文件删除'
+        ],
+        ans: 0,
+        why: 'Renderer 渲染层运行 Web 代码，必须通过 contextBridge 暴露受控白名单接口给 Main 进程执行。',
+        lab: '01_桌面跨端架构对比台_Electron双进程IPC对比Tauri_Rust轻量调用.html'
+      },
+      {
+        tag: 'Q02 · Tauri 轻量原理',
+        q: '同样实现 StarMall 门店收银台，为什么 Tauri 打出的安装包往往只有数 MB 而 Electron 动辄近百 MB？',
+        opts: [
+          'A. Tauri 不支持图形界面，只能跑命令行',
+          'B. Tauri 复用操作系统自带 WebView（WebView2/WKWebView）并以 Rust 编译原生后端，无需内置整套 Chromium 与 Node.js',
+          'C. Tauri 自动删除了所有业务代码',
+          'D. Tauri 强制把代码放在云端无法离线使用'
+        ],
+        ans: 1,
+        why: '复用系统原生 WebView 与轻量 Rust 二进制命令层，让 Tauri 在安装包体积与常驻内存上显著下降。',
+        lab: '01_桌面跨端架构对比台_Electron双进程IPC对比Tauri_Rust轻量调用.html'
+      },
+      {
+        tag: 'Q03 · KMP 逻辑跨端',
+        q: 'Kotlin Multiplatform (KMP) 方案与 Flutter / React Native 最大的架构思路差异在于？',
+        opts: [
+          'A. KMP 负责共享网络、算价、存储等非 UI 核心逻辑，UI 层依然保留 SwiftUI 与 Jetpack Compose 原生编写',
+          'B. KMP 强迫 iOS 改用 HTML 渲染界面',
+          'C. KMP 只能用来开发桌面 Linux 应用',
+          'D. KMP 不支持在 Android 上运行'
+        ],
+        ans: 0,
+        why: 'KMP 主张「共享业务逻辑、保留原生 UI」，适合需要贴合各平台系统原生体验的双原生团队。',
+        lab: '../slides/index.html#/6'
+      },
+      {
+        tag: 'Q04 · 四端通用原则',
+        q: '无论在 SwiftUI、Jetpack Compose、React Native 还是 Flutter 中编写 StarMall 商品算价与列表，下列哪项是四端通用的工程准则？',
+        opts: [
+          'A. 用浮点数直接累加元角分金额',
+          'B. 用数组下标作为动态商品列表唯一 Key',
+          'C. 坚持最小原始状态、整数分算价、稳定唯一 Key 以及耗时计算与主线程 UI 渲染隔离',
+          'D. 在主线程阻塞读取本地磁盘大文件'
+        ],
+        ans: 2,
+        why: '整数分杜绝浮点精度偏差，稳定 Key 保证组件树准确复用，主线程隔离保证高帧率流畅度。',
+        lab: '02_四端同题源码实时对照台_SwiftUI_Compose_RN与Flutter同步驱动商品卡.html'
+      },
+      {
+        tag: 'Q05 · 多端技术选型',
+        q: '某新项目要求双端 UI 像素级完全一致、含大量 120Hz 自定义动效且团队熟悉 Dart，优先考虑哪种方案？',
+        opts: [
+          'A. Flutter（Impeller/Skia 自绘引擎）',
+          'B. 纯 WebView 嵌套桌面网站',
+          'C. 仅写静态 HTML 不使用原生容器',
+          'D. 为单端手写两套完全不同的非跨端 C 语言脚本'
+        ],
+        ans: 0,
+        why: 'Flutter 自带自绘渲染引擎跳过 OEM 原生控件差异，在双端视觉一致与高帧自定义动效方面优势突出。',
+        lab: '03_大前端多端技术选型决策器_按团队与终端诉求生成架构方案.html'
+      },
+      {
+        tag: 'Q06 · 共享领域模型',
+        q: 'StarMall 手机 App、小程序与门店 Tauri 收银台共享同一套订单 5 状态机，下列流转中哪项符合领域规范？',
+        opts: [
+          'A. cancelled 已取消订单可以直接打印小票核销变成 done',
+          'B. pending → paid → shipped / done，且仅未核销/未发货订单允许取消退库变为 cancelled',
+          'C. 所有金额都由手机端算好优惠后让后端无条件入库',
+          'D. 手机端与收银台各自维护互不相同的状态名称'
+        ],
+        ans: 1,
+        why: '全终端必须对齐统一状态枚举与合法流转守卫，核销或发货后锁定取消退库入口。',
+        lab: '05_StarMall全终端协同实战系统_手机App扫码下单与桌面收银核销联动.html'
+      },
+      {
+        tag: 'Q07 · 多端凭证安全',
+        q: '原生 App 内嵌 H5 营销活动页需要同步登录态时，正确的凭证传递方式是？',
+        opts: [
+          'A. 直接把长期 AccessToken 拼接在 URL 后面：?token=eyJ...',
+          'B. 原生将长期凭证保存在 Keychain/Keystore，通过 JSBridge 白名单方法换取短时凭证或 HttpOnly Cookie',
+          'C. 把用户账号密码存进纯文本 localStorage',
+          'D. 让所有 WebView 页面跳过服务器鉴权'
+        ],
+        ans: 1,
+        why: 'URL 拼装 Token 易经截图、日志与 Referer 泄露，应借助原生安全存储与短时 Ticket 桥接机制。',
+        lab: '04_DeepLink统一路由与免登同步沙盒_Scheme唤起App详情与WebView凭证桥接.html'
+      },
+      {
+        tag: 'Q08 · Deep Link 路由',
+        q: '营销短信希望点击链接直达 StarMall App 降噪耳机详情页，若用户手机未安装 App 则自动在浏览器打开商品页，首选技术是？',
+        opts: [
+          'A. 仅使用私有 Scheme starmall://item/8848 且不做兜底',
+          'B. 配置 iOS Universal Links 与 Android App Links（https:// 统一域名），并做路径白名单校验',
+          'C. 要求用户手动复制商品编码再去应用商店搜索',
+          'D. 关闭系统网络权限'
+        ],
+        ans: 1,
+        why: 'Universal Links / App Links 基于 HTTPS 域名，已装端直达原生详情，未装端天然降级浏览器打开。',
+        lab: '04_DeepLink统一路由与免登同步沙盒_Scheme唤起App详情与WebView凭证桥接.html'
+      },
+      {
+        tag: 'Q09 · 跨端异常监控',
+        q: '线上 iOS / Android / React Native 生产包上报的报错堆栈都是压缩混淆后的内存地址或行号，如何还原可读源码位置？',
+        opts: [
+          'A. 将带完整调试符号的 Debug 包直接发到应用商店',
+          'B. 构建发布时保留并上传 iOS dSYM、Android Proguard Mapping 与 JS SourceMap 至监控平台反解',
+          'C. 在手机端弹窗让用户自己看堆栈日志',
+          'D. 删掉所有 try/catch 语句'
+        ],
+        ans: 1,
+        why: '生产包保持混淆瘦身，通过安全上传对应版本的符号表（dSYM/Mapping/SourceMap）在服务端还原源码定位。',
+        lab: '../slides/index.html#/16'
+      },
+      {
+        tag: 'Q10 · 全终端联调验收',
+        q: '在 StarMall 手机 App 下单与门店收银核销联调验收中，下列哪项异常流测试不可或缺？',
+        opts: [
+          'A. 仅测网络通畅且库存充足时的单次购买成功即可',
+          'B. 覆盖并发超卖库存拦截、未授权越权核销拒绝、已核销订单禁止二次取消退库以及弱网超时幂等校验',
+          'C. 把库存数量改成无限大避免测试失败',
+          'D. 关闭后端事务校验仅靠客户端按钮禁用'
+        ],
+        ans: 1,
+        why: '商业全终端交付不仅看正向跑通，更要验证并发防超卖、权限边界与状态机互斥等异常流稳态。',
+        lab: '05_StarMall全终端协同实战系统_手机App扫码下单与桌面收银核销联动.html'
+      }
+    ];
+
+    const state = { picked: {} };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return [
+          '<div class="q-card">',
+          `<div class="q-meta">${esc(item.tag)}</div>`,
+          `<h3 class="q-title">${esc(item.q)}</h3>`,
+          '<div class="opts">',
+          item.opts.map((opt, oi) => {
+            let cls = 'opt-btn';
+            if (answered) {
+              if (oi === item.ans) cls += ' correct';
+              else if (oi === p) cls += ' wrong';
+            }
+            const dis = answered ? 'disabled' : '';
+            return `<button class="${cls}" ${dis} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+          }).join(''),
+          '</div>',
+          `<div class="explain ${answered ? 'show' : ''}">`,
+          `<strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>`,
+          esc(item.why),
+          `<a href="${item.lab}">去复习对应页 / 实验 →</a>`,
+          '</div></div>'
+        ].join('');
+      }).join('');
+      const done = Object.keys(state.picked).length;
+      const ok = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('doneNum').textContent = done;
+      document.getElementById('okNum').textContent = ok;
+    }
+
+    window.pick = (qIdx, oIdx) => {
+      state.picked[qIdx] = oIdx;
+      render();
+    };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

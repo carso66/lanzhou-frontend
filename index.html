@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StarMall 前端培训课程包 · 学习地图</title>
+<style>
+  /* ===== 与课件 slides/style.css 同源配色：暖纸底 · 墨褐字 · 松绿主色 · 赭金/陶土辅色 ===== */
+  :root{
+    --bg:#fbfaf6; --bg-soft:#f4f1e8; --card:#ffffff; --card-soft:#fdfcf9;
+    --line:rgba(60,45,20,.13); --line-2:rgba(60,45,20,.26);
+    --t1:#2a2418; --t2:#5a5140; --t3:#8a7f68;
+    --accent:#2d7d6e; --accent-soft:#eff7f5; --accent-deep:#236457;
+    --gold:#d88a3a; --gold-deep:#9a6224; --gold-soft:#fff8ed;
+    --clay:#c4593f; --clay-soft:#fdf0ec;
+    --fe:#2d7d6e; --nd:#9a6224; --xd:#a34a33;
+    --amber:var(--gold);
+    --r:14px; --r-sm:9px;
+    --shadow:0 10px 26px rgba(60,45,20,.065),0 1px 3px rgba(60,45,20,.04);
+    --shadow-lg:0 18px 40px rgba(60,45,20,.11),0 3px 10px rgba(60,45,20,.05);
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--t1);font-family:var(--sans);line-height:1.65;
+    -webkit-font-smoothing:antialiased;background-image:
+      radial-gradient(900px 460px at 10% -8%,rgba(45,125,110,.07),transparent 62%),
+      radial-gradient(760px 440px at 92% -12%,rgba(216,138,58,.08),transparent 60%);}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .mono{font-family:var(--mono)}
+  .exam{margin:20px 0 4px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;
+    background:var(--bg-soft);border-left:3px solid var(--clay);border-radius:0 var(--r-sm) var(--r-sm) 0;
+    padding:11px 16px;font-size:13.5px;color:var(--t2)}
+  .exam b{color:var(--t1);font-weight:600}
+  .exam a{color:var(--accent);font-weight:600;border-bottom:1px dotted var(--accent)}
+  .exam a:hover{color:var(--accent-deep)}
+
+  /* ---------- hero ---------- */
+  header{padding:56px 0 26px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--t2);border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;background:#fff;box-shadow:var(--shadow)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(45,125,110,.14)}
+  h1{font-family:var(--serif);font-size:clamp(34px,5vw,52px);line-height:1.14;letter-spacing:-.02em;
+    margin:20px 0 12px;font-weight:800;color:var(--t1)}
+  h1 em{font-style:italic;color:var(--accent)}
+  h1 em:nth-of-type(2){color:var(--gold-deep)}
+  .lede{color:var(--t2);font-size:17px;max-width:720px;margin:0}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:32px 0 8px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:.85}
+  .stat b{display:block;font-family:var(--serif);font-size:30px;line-height:1.2;letter-spacing:-.02em;font-weight:800}
+  .stat span{font-size:12px;color:var(--t3);letter-spacing:.04em}
+  .stat:nth-child(1) b{color:var(--accent)}
+  .stat:nth-child(2) b{color:var(--t1)}
+  .stat:nth-child(3) b{color:var(--gold-deep)}
+  .stat:nth-child(4) b{color:var(--clay)}
+
+  /* ---------- paths ---------- */
+  .paths{margin:40px 0 8px;padding:22px;border:1px solid var(--line);border-radius:var(--r);
+    background:linear-gradient(180deg,#fff,#fdfcf9);box-shadow:var(--shadow)}
+  .paths-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .paths-head h2{margin:0;font-family:var(--serif);font-size:19px;letter-spacing:0}
+  .paths-head p{margin:0;color:var(--t3);font-size:13px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:13px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+    background:#fff;color:var(--t2);cursor:pointer;transition:.18s;font-family:var(--sans)}
+  .chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .path-body{margin-top:16px;display:none}
+  .path-body.on{display:block}
+  .path-note{font-size:13px;color:var(--t2);margin:0 0 14px}
+  .steps{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  .step{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--r-sm);
+    background:#fff;padding:8px 12px;font-size:13px;transition:.18s}
+  .step:hover{border-color:var(--accent);color:var(--accent);box-shadow:var(--shadow);transform:translateY(-1px)}
+  .step i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--t3)}
+  .step .bar{width:3px;height:18px;border-radius:2px;background:var(--t3)}
+  .step.fe .bar{background:var(--fe)} .step.nd .bar{background:var(--nd)} .step.xd .bar{background:var(--xd)}
+  .step-arrow{color:var(--t3);align-self:center;font-size:12px}
+  .path-meta{margin-top:14px;font-size:12px;color:var(--t3);font-family:var(--mono)}
+
+  /* ---------- courses ---------- */
+  .toolbar{display:flex;align-items:center;gap:12px;margin:44px 0 18px;flex-wrap:wrap}
+  .toolbar h2{margin:0;font-family:var(--serif);font-size:22px;letter-spacing:-.01em;flex:1}
+  .search{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 16px;
+    color:var(--t1);font-size:13px;min-width:260px;outline:none;font-family:var(--sans);box-shadow:var(--shadow)}
+  .search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,125,110,.12)}
+  .search::placeholder{color:var(--t3)}
+  .course{margin:26px 0 42px}
+  .course-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .course-head h3{margin:0;font-family:var(--serif);font-size:20px;letter-spacing:0;color:var(--t1)}
+  .course-head .tag{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);
+    color:var(--gold-deep);background:var(--gold-soft)}
+  .course-head .sum{margin-left:auto;font-size:12px;color:var(--t3);font-family:var(--mono)}
+  .course-role{color:var(--t3);font-size:13px;margin:0 0 16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .card{position:relative;border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 14px;
+    background:#fff;transition:.2s;overflow:hidden;box-shadow:var(--shadow)}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc,var(--t3));opacity:.9}
+  .card:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:var(--shadow-lg)}
+  .card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .no{font-family:var(--mono);font-size:11px;color:var(--t3);letter-spacing:.08em}
+  .hrs{font-family:var(--mono);font-size:11px;color:var(--t2);border:1px solid var(--line);
+    border-radius:999px;padding:2px 8px;white-space:nowrap;background:var(--bg-soft)}
+  .card h4{margin:8px 0 6px;font-family:var(--serif);font-size:17px;line-height:1.4;letter-spacing:0}
+  .card p{margin:0 0 12px;font-size:12.5px;color:var(--t2);line-height:1.65}
+  .meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .pill{font-size:11px;color:var(--t3);border:1px solid var(--line);border-radius:999px;padding:2px 8px;background:var(--card-soft)}
+  .prereq{font-size:11px;color:var(--t3);margin:0 0 10px}
+  .prereq b{color:var(--t2);font-weight:500}
+  .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{font-size:12.5px;padding:7px 12px;border-radius:var(--r-sm);border:1px solid var(--line-2);
+    background:#fff;color:var(--t1);transition:.16s}
+  .btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .btn.primary{border-color:transparent;background:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-deep);border-color:var(--accent-deep);color:#fff}
+  .btn.task{border-style:dashed;color:var(--gold-deep);border-color:rgba(216,138,58,.55);background:#fff}
+  .btn.task:hover{background:var(--gold-soft);border-color:var(--gold);color:var(--gold-deep)}
+  .empty{color:var(--t3);font-size:13px;padding:24px 0}
+
+  /* ---------- schedule ---------- */
+  .sched{margin:8px 0 40px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+    background:#fff;box-shadow:var(--shadow)}
+  .sched-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;
+    background:linear-gradient(180deg,#fff,#fdfcf9)}
+  .sched-head h2{margin:0;font-family:var(--serif);font-size:18px;flex:1}
+  .sched table{width:100%;border-collapse:collapse;font-size:13px}
+  .sched th,.sched td{text-align:left;padding:10px 20px;border-bottom:1px solid rgba(60,45,20,.08);vertical-align:top}
+  .sched th{font-size:11px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;font-weight:600;background:var(--bg-soft)}
+  .sched td:first-child{font-family:var(--mono);color:var(--accent);white-space:nowrap;width:88px;font-weight:600}
+  .sched td .note{color:var(--t3);font-size:12px}
+  .sched tr:last-child td{border-bottom:none}
+  .sched .mod{display:inline-block;margin:2px 6px 2px 0;font-size:11.5px;color:var(--t2);
+    border:1px solid var(--line);border-radius:6px;padding:1px 7px;background:var(--card-soft)}
+  .sched.hide{display:none}
+
+  /* ---------- baseline / footer ---------- */
+  .base{margin:10px 0 30px;padding:20px;border:1px solid var(--line);border-left:4px solid var(--gold);
+    border-radius:var(--r);background:#fff;box-shadow:var(--shadow)}
+  .base h2{margin:0 0 4px;font-family:var(--serif);font-size:18px}
+  .base p{margin:0 0 14px;color:var(--t3);font-size:12.5px}
+  .base .row{display:flex;flex-wrap:wrap;gap:8px}
+  .kv{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--t2);background:var(--card-soft)}
+  .kv b{color:var(--t1);font-weight:600}
+  footer{border-top:1px solid var(--line);padding:28px 0 56px;color:var(--t3);font-size:12.5px}
+  .docs{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  .docs a{color:var(--t2);border-bottom:1px dashed var(--line-2);padding-bottom:1px}
+  .docs a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+  code{font-family:var(--mono);font-size:12px;background:rgba(60,45,20,.06);padding:2px 6px;border-radius:5px}
+
+  @media (max-width:720px){
+    header{padding:36px 0 18px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .wrap{padding:0 16px}
+    .search{min-width:100%}
+  }
+  @media print{
+    body{background:#fff;color:#111;background-image:none}
+    .stats,.card,.paths,.sched,.base,.stat{border-color:#ddd;background:#fff;box-shadow:none}
+    .chip,.btn,.search{display:none}
+    .card::before{background:#999}
+    a{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow"><span class="dot"></span> StarMall · 前端培训课程包 · <span id="ver">v1.3.0</span></span>
+    <h1>从<em>看得懂</em>，到<em>写得出</em></h1>
+    <p class="lede"><span id="ledeNums">3 门课、22 篇、561 页</span>，一条 StarMall 电商主线贯穿。每篇都配互动实验、随堂自测和动手编码任务；纯静态、断网可开。</p>
+    <div class="stats" id="stats"></div>
+    <div class="exam" id="exam" hidden></div>
+  </header>
+
+  <section class="paths" aria-label="学习路径">
+    <div class="paths-head">
+      <div>
+        <h2>按目标选一条路径</h2>
+        <p>学时按「讲授 + 实验 + 自测」估算，不含大作业。</p>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="path-body" id="pathBody">
+      <p class="path-note" id="pathNote"></p>
+      <div class="steps" id="steps"></div>
+      <div class="path-meta" id="pathMeta"></div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <h2>22 篇 · 全部课程</h2>
+    <input class="search" id="search" type="search" placeholder="搜篇目、技术关键词：Vue / 事务 / 安全区 …" aria-label="搜索篇目">
+  </div>
+  <main id="courses"></main>
+  <div class="empty" id="empty" hidden>没有匹配的篇目，换个关键词试试。</div>
+
+  <section class="sched" id="sched">
+    <div class="sched-head">
+      <h2>排期建议</h2>
+      <div class="chips" id="schedChips"></div>
+    </div>
+    <table>
+      <thead><tr><th id="schedCol">Day</th><th>篇目</th><th>备注</th></tr></thead>
+      <tbody id="schedBody"></tbody>
+    </table>
+  </section>
+
+  <section class="base" aria-label="技术基线">
+    <h2>技术基线</h2>
+    <p id="baseNote"></p>
+    <div class="row" id="baseRow"></div>
+  </section>
+
+  <footer>
+    <div class="docs" id="docs"></div>
+    <div>维护：<code>python3 scripts/check-links.py</code> 检查断链与外部请求 · <code>python3 scripts/gen_manifest.py</code> 重新生成数据 · <code>python3 scripts/gen_index.py</code> 重新生成本页</div>
+    <div style="margin-top:8px">StarMall 为课程虚构业务案例；所有域名均为示例，不会联网。</div>
+  </footer>
+</div>
+
+<script id="data" type="application/json">{"name":"StarMall 前端培训课程包","version":"1.3.0","updatedAt":"2026-11-29","case":{"name":"StarMall 星选优品","desc":"买家交易、商家履约、权限、订单状态机、库存与 GMV，22 篇共用同一条业务主线。"},"delivery":{"format":"单文件夹、离线 HTML、零第三方依赖","entry":"index.html","note":"每个篇目文件夹可单独分发；断网可打开，无外部请求。"},"counts":{"courses":3,"modules":22,"pages":561,"examples":133,"quiz":200,"contactHours":44.5,"projectHours":24,"totalHours":68.5},"courses":[{"id":"fe","name":"前端框架课程","role":"Web 前端主线（必学）","audience":"1–3 年前端开发","catalog":"前端框架课程/课程总目录_StarMall全8篇导航.html","contactHours":16.5,"projectHours":8,"projectLabel":"毕业大作业","modules":[{"id":"fe-01","order":1,"title":"Web 运行机制与前端开发基础","dir":"前端框架课程/前端框架课程_第一篇_基础篇","slides":"前端框架课程/前端框架课程_第一篇_基础篇/slides/index.html","examples":"前端框架课程/前端框架课程_第一篇_基础篇/examples/index.html","pages":28,"examplesCount":7,"quiz":10,"hours":2.5,"projectHours":0,"prereq":[],"role":"打地基：从输入 URL 到像素、事件循环与渲染、CSS 布局、模块化，后面所有篇目的共同语言。","focus":["浏览器渲染","事件循环","CSS 布局","模块化"],"codingTask":"coding-tasks/fe-01-render-pipeline","codingTaskStatus":"ready"},{"id":"fe-02","order":2,"title":"框架核心思想与工程化","dir":"前端框架课程/前端框架课程_第二篇_框架思想与工程化","slides":"前端框架课程/前端框架课程_第二篇_框架思想与工程化/slides/index.html","examples":"前端框架课程/前端框架课程_第二篇_框架思想与工程化/examples/index.html","pages":25,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["fe-01"],"role":"只讲框架「为什么这么设计」：声明式 UI、响应式、虚拟 DOM、编译期与运行时。与第五篇分工：这里讲原理，第五篇讲落地。","focus":["声明式 UI","响应式原理","虚拟 DOM","构建工具"],"codingTask":"coding-tasks/fe-02-reactivity-engine","codingTaskStatus":"ready"},{"id":"fe-03","order":3,"title":"React 核心原理与电商实战","dir":"前端框架课程/前端框架课程_第三篇_React核心实战","slides":"前端框架课程/前端框架课程_第三篇_React核心实战/slides/index.html","examples":"前端框架课程/前端框架课程_第三篇_React核心实战/examples/index.html","pages":27,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["fe-02"],"role":"React 主线起点：JSX、useState 不可变更新、列表 Key、受控表单、useEffect 防竞态，落到 StarMall 交易台。","focus":["JSX","useState","列表 Key","useEffect"],"codingTask":"coding-tasks/fe-03-react-cart","codingTaskStatus":"ready"},{"id":"fe-04","order":4,"title":"Vue 3 响应式核心与同题实战","dir":"前端框架课程/前端框架课程_第四篇_Vue3响应式实战","slides":"前端框架课程/前端框架课程_第四篇_Vue3响应式实战/slides/index.html","examples":"前端框架课程/前端框架课程_第四篇_Vue3响应式实战/examples/index.html","pages":29,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["fe-02"],"role":"与第三篇同题异构：reactive/ref、模板编译、组合式 API、computed/watch，和 React 逐页对照。","focus":["reactive/ref","组合式 API","模板编译","computed"],"codingTask":"coding-tasks/fe-04-vue-cart","codingTaskStatus":"ready"},{"id":"fe-05","order":5,"title":"中大型工程生态与 TypeScript","dir":"前端框架课程/前端框架课程_第五篇_工程生态与TypeScript","slides":"前端框架课程/前端框架课程_第五篇_工程生态与TypeScript/slides/index.html","examples":"前端框架课程/前端框架课程_第五篇_工程生态与TypeScript/examples/index.html","pages":28,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["fe-02"],"role":"承接第二篇的工程部分、不重复原理：包管理、TypeScript、Lint/测试、Monorepo 与团队协作。","focus":["TypeScript","包管理","Lint/测试","Monorepo"],"codingTask":"coding-tasks/fe-05-ts-utils","codingTaskStatus":"ready"},{"id":"fe-06","order":6,"title":"Next.js 全栈与混合渲染","dir":"前端框架课程/前端框架课程_第六篇_Nextjs全栈与渲染","slides":"前端框架课程/前端框架课程_第六篇_Nextjs全栈与渲染/slides/index.html","examples":"前端框架课程/前端框架课程_第六篇_Nextjs全栈与渲染/examples/index.html","pages":26,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["fe-03","fe-05"],"role":"渲染模式的落点：App Router、SSR/SSG/RSC、数据获取与缓存，把前端推到全栈边界。","focus":["App Router","SSR/SSG","RSC","数据缓存"],"codingTask":"coding-tasks/fe-06-next-data-cache","codingTaskStatus":"ready"},{"id":"fe-07","order":7,"title":"上线部署、性能优化与选型","dir":"前端框架课程/前端框架课程_第七篇_上线优化与选型指南","slides":"前端框架课程/前端框架课程_第七篇_上线优化与选型指南/slides/index.html","examples":"前端框架课程/前端框架课程_第七篇_上线优化与选型指南/examples/index.html","pages":23,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["fe-03","fe-06"],"role":"上线视角：部署与 CI、Core Web Vitals、安全基线、框架选型。内容偏综合，建议拆成「部署与性能」「安全与选型」两次讲。","focus":["部署/CI","Core Web Vitals","安全基线","选型"],"codingTask":"coding-tasks/fe-07-web-vitals","codingTaskStatus":"ready"},{"id":"fe-08","order":8,"title":"从 0 到 1 双端电商实战大作业","dir":"前端框架课程/前端框架课程_第八篇_从0到1双端电商实战大作业","slides":"前端框架课程/前端框架课程_第八篇_从0到1双端电商实战大作业/slides/index.html","examples":"前端框架课程/前端框架课程_第八篇_从0到1双端电商实战大作业/examples/index.html","pages":32,"examplesCount":6,"quiz":0,"hours":2.0,"projectHours":8,"prereq":["fe-06","nd-06"],"role":"毕业大作业：需求拆解、领域模型、16 项端到端验收。接口契约与 Node 第八篇共用，配套 rubric 评分。","focus":["需求拆解","领域建模","端到端验收","双端联调"],"codingTask":null,"codingTaskStatus":"project"}]},{"id":"nd","name":"Nodejs后端与中间件课程","role":"服务端主线（全栈方向必学，纯前端选学 1–4、6 篇）","audience":"1–3 年前端 / 全栈","catalog":"Nodejs后端与中间件课程/课程总目录_StarMall_Nodejs后端全8篇导航.html","contactHours":16.0,"projectHours":8,"projectLabel":"毕业大作业","modules":[{"id":"nd-01","order":1,"title":"运行时基础与原生 HTTP","dir":"Nodejs后端与中间件课程/Nodejs课程_第一篇_运行时基础与原生HTTP","slides":"Nodejs后端与中间件课程/Nodejs课程_第一篇_运行时基础与原生HTTP/slides/index.html","examples":"Nodejs后端与中间件课程/Nodejs课程_第一篇_运行时基础与原生HTTP/examples/index.html","pages":24,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":[],"role":"服务端地基：事件循环六阶段、Buffer/Stream、原生 http，先把「Node 到底怎么跑」讲透。","focus":["事件循环","Stream","原生 HTTP","进程模型"],"codingTask":"coding-tasks/nd-01-event-loop","codingTaskStatus":"ready"},{"id":"nd-02","order":2,"title":"Express 与 Koa 中间件演进","dir":"Nodejs后端与中间件课程/Nodejs课程_第二篇_Express与Koa中间件演进","slides":"Nodejs后端与中间件课程/Nodejs课程_第二篇_Express与Koa中间件演进/slides/index.html","examples":"Nodejs后端与中间件课程/Nodejs课程_第二篇_Express与Koa中间件演进/examples/index.html","pages":25,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["nd-01"],"role":"中间件演进：Express 4 → 5 与 Koa 洋葱模型对比，重点是错误处理与异步链路。主示例应迁到 Express 5，Koa 留作对比。","focus":["Express 5","Koa 洋葱模型","错误处理","中间件顺序"],"codingTask":"coding-tasks/nd-02-middleware-chain","codingTaskStatus":"ready"},{"id":"nd-03","order":3,"title":"MySQL 关系建模与 ORM 事务","dir":"Nodejs后端与中间件课程/Nodejs课程_第三篇_MySQL关系建模与ORM事务","slides":"Nodejs后端与中间件课程/Nodejs课程_第三篇_MySQL关系建模与ORM事务/slides/index.html","examples":"Nodejs后端与中间件课程/Nodejs课程_第三篇_MySQL关系建模与ORM事务/examples/index.html","pages":26,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["nd-02"],"role":"数据层核心：关系建模、索引、ORM、事务与隔离级别，StarMall 订单与库存落库。","focus":["关系建模","索引","事务","隔离级别"],"codingTask":"coding-tasks/nd-03-mysql-tx","codingTaskStatus":"ready"},{"id":"nd-04","order":4,"title":"Redis 高性能缓存与 MongoDB","dir":"Nodejs后端与中间件课程/Nodejs课程_第四篇_Redis高性能中间件与MongoDB","slides":"Nodejs后端与中间件课程/Nodejs课程_第四篇_Redis高性能中间件与MongoDB/slides/index.html","examples":"Nodejs后端与中间件课程/Nodejs课程_第四篇_Redis高性能中间件与MongoDB/examples/index.html","pages":26,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["nd-03"],"role":"缓存与文档库：Redis 数据结构、缓存穿透/击穿/雪崩、MongoDB 建模取舍，解决热点与幂等。","focus":["Redis 数据结构","缓存三兄弟","MongoDB 建模","分布式锁"],"codingTask":"coding-tasks/nd-04-cache-invalidation","codingTaskStatus":"ready"},{"id":"nd-05","order":5,"title":"NestJS 企业级架构与五层切面","dir":"Nodejs后端与中间件课程/Nodejs课程_第五篇_NestJS企业级架构与五层切面","slides":"Nodejs后端与中间件课程/Nodejs课程_第五篇_NestJS企业级架构与五层切面/slides/index.html","examples":"Nodejs后端与中间件课程/Nodejs课程_第五篇_NestJS企业级架构与五层切面/examples/index.html","pages":28,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["nd-02","nd-03"],"role":"企业级架构：NestJS 模块/DI、五层切面、DTO 校验、拦截器与异常过滤器。","focus":["模块/DI","五层切面","DTO 校验","拦截器"],"codingTask":"coding-tasks/nd-05-nest-di","codingTaskStatus":"ready"},{"id":"nd-06","order":6,"title":"JWT 双令牌安全与消息队列","dir":"Nodejs后端与中间件课程/Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件","slides":"Nodejs后端与中间件课程/Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件/slides/index.html","examples":"Nodejs后端与中间件课程/Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件/examples/index.html","pages":26,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["nd-05"],"role":"安全与异步：JWT 双令牌轮换、越权防护、消息队列削峰与最终一致。","focus":["JWT 双令牌","刷新与吊销","消息队列","最终一致"],"codingTask":"coding-tasks/nd-06-jwt-rotation","codingTaskStatus":"ready"},{"id":"nd-07","order":7,"title":"可观测运维、Docker 编排与架构选型","dir":"Nodejs后端与中间件课程/Nodejs课程_第七篇_Docker容器编排与高可用运维","slides":"Nodejs后端与中间件课程/Nodejs课程_第七篇_Docker容器编排与高可用运维/slides/index.html","examples":"Nodejs后端与中间件课程/Nodejs课程_第七篇_Docker容器编排与高可用运维/examples/index.html","pages":24,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["nd-05","nd-06"],"role":"上线运维综合篇：可观测、日志、安全、Docker 编排、测试与架构选型。内容过载，建议拆成「可观测与 Docker」「安全与选型」两次。","focus":["可观测","Docker Compose","高可用","测试"],"codingTask":"coding-tasks/nd-07-compose","codingTaskStatus":"ready"},{"id":"nd-08","order":8,"title":"从 0 到 1 高并发电商后端实战大作业","dir":"Nodejs后端与中间件课程/Nodejs课程_第八篇_从0到1高并发电商后端实战大作业","slides":"Nodejs后端与中间件课程/Nodejs课程_第八篇_从0到1高并发电商后端实战大作业/slides/index.html","examples":"Nodejs后端与中间件课程/Nodejs课程_第八篇_从0到1高并发电商后端实战大作业/examples/index.html","pages":30,"examplesCount":6,"quiz":0,"hours":2.0,"projectHours":8,"prereq":["nd-07"],"role":"毕业大作业：需求、容量估算、限流降级与压测验收。与前端第八篇共用 OpenAPI/ERD，联调才是真联调。","focus":["容量估算","限流降级","压测","一致性"],"codingTask":null,"codingTaskStatus":"project"}]},{"id":"xd","name":"跨端与大前端课程","role":"终端扩展（选学，建议在 React/TS 之后）","audience":"有 Web 基础、需要选型或跨端协作","catalog":"跨端与大前端课程/课程总目录_StarMall跨端与大前端全6篇导航.html","contactHours":12.0,"projectHours":8,"projectLabel":"综合项目","modules":[{"id":"xd-01","order":1,"title":"大前端全景与混合容器","dir":"跨端与大前端课程/大前端课程_第一篇_大前端全景与混合容器","slides":"跨端与大前端课程/大前端课程_第一篇_大前端全景与混合容器/slides/index.html","examples":"跨端与大前端课程/大前端课程_第一篇_大前端全景与混合容器/examples/index.html","pages":23,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":[],"role":"全景与选型：WebView/混合容器、JSBridge、多端协同。学完能做技术选型、能协作，不承诺原生从零开发。","focus":["混合容器","JSBridge","多端协同","选型"],"codingTask":"coding-tasks/xd-01-safe-area","codingTaskStatus":"ready"},{"id":"xd-02","order":2,"title":"Android 原生与 Jetpack Compose","dir":"跨端与大前端课程/大前端课程_第二篇_Android原生与Compose实战","slides":"跨端与大前端课程/大前端课程_第二篇_Android原生与Compose实战/slides/index.html","examples":"跨端与大前端课程/大前端课程_第二篇_Android原生与Compose实战/examples/index.html","pages":22,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["xd-01"],"role":"Android 原生入门：Compose 声明式 UI、状态与重组、Navigation。22 页只够建立心智模型，实战以改为主。","focus":["Compose","重组","状态提升","Navigation"],"codingTask":"coding-tasks/xd-02-recomposition","codingTaskStatus":"ready"},{"id":"xd-03","order":3,"title":"iOS 原生与 SwiftUI","dir":"跨端与大前端课程/大前端课程_第三篇_iOS原生与SwiftUI实战","slides":"跨端与大前端课程/大前端课程_第三篇_iOS原生与SwiftUI实战/slides/index.html","examples":"跨端与大前端课程/大前端课程_第三篇_iOS原生与SwiftUI实战/examples/index.html","pages":22,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["xd-01"],"role":"iOS 原生入门：SwiftUI 声明式视图、@State/@Binding、布局与导航，与 Compose 逐点对照。","focus":["SwiftUI","@State/@Binding","布局","导航"],"codingTask":"coding-tasks/xd-03-swiftui-binding","codingTaskStatus":"ready"},{"id":"xd-04","order":4,"title":"React Native 新架构与跨端实战","dir":"跨端与大前端课程/大前端课程_第四篇_ReactNative跨端实战","slides":"跨端与大前端课程/大前端课程_第四篇_ReactNative跨端实战/slides/index.html","examples":"跨端与大前端课程/大前端课程_第四篇_ReactNative跨端实战/examples/index.html","pages":23,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["fe-03","xd-01"],"role":"RN 新架构：Fabric/TurboModules、Expo 工具链、真机调试与打包。默认学员已具备 React 基础。","focus":["Fabric","TurboModules","Expo","真机调试"],"codingTask":"coding-tasks/xd-04-rn-cart","codingTaskStatus":"ready"},{"id":"xd-05","order":5,"title":"Flutter 自绘引擎与 Dart","dir":"跨端与大前端课程/大前端课程_第五篇_Flutter自绘引擎与Dart实战","slides":"跨端与大前端课程/大前端课程_第五篇_Flutter自绘引擎与Dart实战/slides/index.html","examples":"跨端与大前端课程/大前端课程_第五篇_Flutter自绘引擎与Dart实战/examples/index.html","pages":22,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":0,"prereq":["xd-01"],"role":"Flutter 对比线：自绘引擎、Widget 树、状态管理与性能边界。定位是「看得懂、能评估」，不承诺从零实战。","focus":["Widget 树","自绘引擎","状态管理","性能"],"codingTask":"coding-tasks/xd-05-flutter-layout","codingTaskStatus":"ready"},{"id":"xd-06","order":6,"title":"桌面跨端与多端架构","dir":"跨端与大前端课程/大前端课程_第六篇_桌面跨端与多端架构实战","slides":"跨端与大前端课程/大前端课程_第六篇_桌面跨端与多端架构实战/slides/index.html","examples":"跨端与大前端课程/大前端课程_第六篇_桌面跨端与多端架构实战/examples/index.html","pages":22,"examplesCount":6,"quiz":10,"hours":2.0,"projectHours":8,"prereq":["xd-01"],"role":"桌面与多端架构：Electron/Tauri 取舍、进程模型、多端代码复用与发布，含综合项目收尾。","focus":["Electron","Tauri","进程模型","多端复用"],"codingTask":"coding-tasks/xd-06-desktop-ipc","codingTaskStatus":"ready"}]}],"learningPaths":[{"id":"frontend","name":"纯前端方向","modules":["fe-01","fe-02","fe-03","fe-04","fe-05","fe-06","fe-07","fe-08","nd-01","nd-05","nd-06"],"note":"Node 只选学运行机制、NestJS 架构与安全三篇，够看懂接口即可。"},{"id":"fullstack","name":"全栈方向","modules":["fe-01","fe-02","fe-03","nd-01","nd-02","nd-03","fe-05","nd-05","nd-06","fe-06","fe-07","nd-07","fe-08","nd-08"],"note":"前后端大作业共用同一份 OpenAPI/ERD，按阶段交替推进。"},{"id":"architect","name":"技术负责人 / 架构方向","modules":["fe-01","fe-02","fe-03","fe-04","nd-03","nd-04","nd-05","nd-07","fe-07","xd-01","xd-06"],"note":"不做全量大作业，以选型、评审与架构设计为验收。"},{"id":"crossend","name":"跨端 / 终端方向","modules":["fe-01","fe-03","fe-05","xd-01","xd-04","xd-02","xd-03","xd-05","xd-06"],"note":"RN 为主线做深，Compose/SwiftUI 只到能读能改。"}],"schedules":[{"id":"bootcamp-10d","name":"10 天集训（7 学时/天）","totalDays":10,"totalHours":70,"plan":[{"day":1,"modules":["fe-01","fe-02"]},{"day":2,"modules":["fe-03","fe-04"]},{"day":3,"modules":["fe-05","fe-06"]},{"day":4,"modules":["fe-07","nd-01"]},{"day":5,"modules":["nd-02","nd-03"]},{"day":6,"modules":["nd-04","nd-05"]},{"day":7,"modules":["nd-06","nd-07"]},{"day":8,"modules":["fe-08"],"note":"大作业启动 + 中期评审"},{"day":9,"modules":["nd-08"],"note":"双端联调"},{"day":10,"modules":["fe-08","nd-08"],"note":"答辩与结业"}]},{"id":"semester-16w","name":"16 周学期（每周 4 学时）","totalWeeks":16,"totalHours":64,"plan":[{"week":1,"modules":["fe-01"]},{"week":2,"modules":["fe-02"]},{"week":3,"modules":["fe-03"]},{"week":4,"modules":["fe-04"]},{"week":5,"modules":["fe-05"],"note":"阶段里程碑 1：前端基础与框架"},{"week":6,"modules":["fe-06"]},{"week":7,"modules":["fe-07"]},{"week":8,"modules":["nd-01","nd-02"],"note":"大作业开题"},{"week":9,"modules":["nd-03"]},{"week":10,"modules":["nd-04"]},{"week":11,"modules":["nd-05"],"note":"阶段里程碑 2：服务端核心"},{"week":12,"modules":["nd-06"]},{"week":13,"modules":["nd-07"]},{"week":14,"modules":["fe-08","nd-08"],"note":"双端联调周"},{"week":15,"modules":["xd-01","xd-04"],"note":"选修周"},{"week":16,"modules":["fe-08","nd-08"],"note":"答辩、结业与补考"}]}],"exam":{"date":"2026-12-27","status":"待定","mode":"按学员路径分别考核","schedule":"考核倒排期.md","cards":"答辩抽题卡/index.html","note":"4 周冲刺：W1 立基线→W2 任务+开题→W3 主链路+中期→W4 终评+彩排；T-7 冻结正文、T-3 冻结题库。"},"baseline":{"note":"课程代码以该基线为准；React / Vue / Express / 跨端两篇已在篇末附技术基线页（截至 2026-11 核对），其余篇目沿用正文表述。每期开课前复核一次；本期考核前 T-7 冻结正文、T-3 冻结题库。","node":"22 LTS+","react":"19","next":"15+","vue":"3.5+","nestjs":"11+","express":"5.x","typescript":"5.x","vite":"6+","flutter":"3.29+","reactNative":"0.8x + Expo","android":"Compose BOM 2025+","ios":"SwiftUI (iOS 17+)","harmony":"ArkTS / ArkUI（跨端两篇已补基线页）"},"documents":{"readme":"README.md","map":"index.html","assessment":"考核方案.md","schedule":"考核倒排期.md","defenseCards":"答辩抽题卡/index.html","rubrics":"考核方案.md#附录-a-大作业评分表rubric","contracts":"contracts/README.md","analysis":"课程优化分析报告.md","codingTasks":"coding-tasks/README.md"}}</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const COURSE = Object.fromEntries(D.courses.map(c => [c.id, c]));
+const BY_ID = {};
+D.courses.forEach(c => c.modules.forEach(m => { BY_ID[m.id] = {...m, courseId: c.id, courseName: c.name}; }));
+const COLOR = {fe:'var(--fe)', nd:'var(--nd)', xd:'var(--xd)'};
+
+/* ---- exam ---- */
+document.getElementById('ver').textContent = 'v' + D.version;
+document.getElementById('ledeNums').textContent =
+  `${D.counts.courses} 门课、${D.counts.modules} 篇、${D.counts.pages} 页`;
+if (D.exam) {
+  const ex = document.getElementById('exam');
+  ex.hidden = false;
+  ex.innerHTML = `<b>本期考核</b><span>${esc(D.exam.date)}${D.exam.status ? '（' + esc(D.exam.status) + '）' : ''} · ${esc(D.exam.mode)}</span>`
+    + `<a href="${encodeURI(D.exam.schedule)}">4 周倒排期 →</a>`
+    + `<a href="${encodeURI(D.exam.cards)}">答辩抽题卡 →</a>`;
+}
+
+/* ---- stats ---- */
+const c0 = D.counts;
+document.getElementById('stats').innerHTML = [
+  [c0.modules + ' 篇', '课程篇目'],
+  [c0.pages + ' 页', '正课讲义'],
+  [c0.examples + ' 个', '互动实验'],
+  [c0.totalHours + ' 学时', '含 ' + c0.projectHours + ' 学时项目'],
+].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+
+/* ---- paths ---- */
+const chips = document.getElementById('chips');
+chips.innerHTML = D.learningPaths.map(p =>
+  `<button class="chip" data-path="${p.id}" aria-pressed="false">${p.name}</button>`).join('')
+  + `<button class="chip" data-path="" aria-pressed="true">看全部</button>`;
+
+function esc(s){return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function renderPath(id){
+  const body = document.getElementById('pathBody');
+  if (!id) { body.classList.remove('on'); return; }
+  const p = D.learningPaths.find(x => x.id === id);
+  body.classList.add('on');
+  document.getElementById('pathNote').textContent = p.note;
+  const steps = p.modules.map(id => BY_ID[id]).filter(Boolean);
+  document.getElementById('steps').innerHTML = steps.map((m, i) =>
+    `<a class="step ${m.courseId}" href="${encodeURI(m.slides)}" title="${esc(m.title)}">
+       <i>${String(i + 1).padStart(2,'0')}</i><span class="bar"></span>${esc(m.title)}</a>`
+  ).join('<span class="step-arrow">→</span>');
+  const h = steps.reduce((s, m) => s + m.hours, 0);
+  document.getElementById('pathMeta').textContent =
+    `${steps.length} 篇 · 约 ${h.toFixed(1)} 学时 · 先修关系已排进顺序里`;
+}
+
+chips.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  chips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderPath(b.dataset.path);
+});
+
+/* ---- courses ---- */
+function card(m){
+  const c = COURSE[m.courseId];
+  const pre = m.prereq.length
+    ? `<p class="prereq">先修：<b>${m.prereq.map(id => BY_ID[id] ? BY_ID[id].title : id).join('、')}</b></p>` : '';
+  const task = m.codingTask
+    ? `<a class="btn task" href="${encodeURI(m.codingTask + '/README.md')}"> coding task</a>`
+    : (m.codingTaskStatus === 'project'
+      ? '<span class="btn task" style="opacity:.5;cursor:default" title="本篇由大作业承担，不配 coding task">大作业</span>'
+      : '');
+  return `<article class="card" style="--acc:${COLOR[m.courseId]}" data-search="${esc((m.title + ' ' + m.role + ' ' + m.focus.join(' ')).toLowerCase())}">
+    <div class="top">
+      <span class="no">${c.id.toUpperCase()} · ${String(m.order).padStart(2,'0')}</span>
+      <span class="hrs">${m.hours}h${m.projectHours ? ' + 项目' + m.projectHours + 'h' : ''}</span>
+    </div>
+    <h4>${esc(m.title)}</h4>
+    <p>${esc(m.role)}</p>
+    <div class="meta">
+      <span class="pill">${m.pages} 页</span>
+      <span class="pill">${m.examplesCount} 实验</span>
+      ${m.quiz ? `<span class="pill">${m.quiz} 题</span>` : ''}
+      ${m.focus.slice(0, 2).map(f => `<span class="pill">${esc(f)}</span>`).join('')}
+    </div>
+    ${pre}
+    <div class="acts">
+      <a class="btn primary" href="${encodeURI(m.slides)}">进入课件</a>
+      <a class="btn" href="${encodeURI(m.examples)}">互动实验</a>
+      ${task}
+    </div>
+  </article>`;
+}
+
+document.getElementById('courses').innerHTML = D.courses.map(c => `
+  <section class="course" data-course="${c.id}">
+    <div class="course-head">
+      <h3>${esc(c.name)}</h3>
+      <span class="tag">${esc(c.audience)}</span>
+      <span class="sum">${c.modules.length} 篇 · ${c.contactHours}h${c.projectHours ? ' + ' + c.projectHours + 'h 项目' : ''}</span>
+    </div>
+    <p class="course-role">${esc(c.role)}　<span style="color:var(--t3)">·</span>　
+      <a href="${encodeURI(c.catalog)}" style="border-bottom:1px dashed var(--line-2)">该课程总目录 →</a></p>
+    <div class="grid">${c.modules.map(m => card({...m, courseId: c.id})).join('')}</div>
+  </section>`).join('');
+
+/* ---- search ---- */
+const search = document.getElementById('search');
+search.addEventListener('input', () => {
+  const q = search.value.trim().toLowerCase();
+  let any = false;
+  document.querySelectorAll('.course').forEach(sec => {
+    let visible = 0;
+    sec.querySelectorAll('.card').forEach(el => {
+      const hit = !q || el.dataset.search.includes(q);
+      el.style.display = hit ? '' : 'none';
+      if (hit) visible++;
+    });
+    sec.style.display = visible ? '' : 'none';
+    any = any || visible > 0;
+  });
+  document.getElementById('empty').hidden = any;
+});
+
+/* ---- schedules ---- */
+const sChips = document.getElementById('schedChips');
+sChips.innerHTML = D.schedules.map((s, i) =>
+  `<button class="chip" data-i="${i}" aria-pressed="${i === 0 ? 'true' : 'false'}">${esc(s.name)}</button>`).join('');
+
+function renderSched(i){
+  const s = D.schedules[i];
+  const key = s.totalDays ? 'day' : 'week';
+  document.getElementById('schedCol').textContent = s.totalDays ? '天' : '周';
+  document.getElementById('schedBody').innerHTML = s.plan.map(row => `
+    <tr>
+      <td>${s.totalDays ? 'D' + row[key] : 'W' + row[key]}</td>
+      <td>${row.modules.map(id => BY_ID[id] ? `<span class="mod">${esc(BY_ID[id].title)}</span>` : '').join('')}</td>
+      <td><span class="note">${row.note ? esc(row.note) : ''}</span></td>
+    </tr>`).join('');
+}
+sChips.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  sChips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderSched(Number(b.dataset.i));
+});
+renderSched(0);
+
+/* ---- baseline ---- */
+const B = D.baseline;
+document.getElementById('baseNote').textContent = B.note;
+document.getElementById('baseRow').innerHTML = Object.entries(B)
+  .filter(([k]) => k !== 'note')
+  .map(([k, v]) => `<span class="kv">${esc(k)} · <b>${esc(v)}</b></span>`).join('');
+
+/* ---- docs ---- */
+const DOCS = D.documents;
+document.getElementById('docs').innerHTML = [
+  ['README.md', '使用说明'],
+  [DOCS.assessment, '考核方案'],
+  [DOCS.schedule, '考核倒排期'],
+  [DOCS.defenseCards, '答辩抽题卡'],
+  ['coding-tasks/README.md', '动手编码任务'],
+  ['contracts/README.md', '接口契约'],
+  ['课程优化分析报告.md', '优化分析报告'],
+  ['manifest.json', '数据清单'],
+].filter(([h]) => h).map(([h, t]) =>
+  `<a href="${encodeURI(h)}">${esc(t)}</a>`).join('');
+</script>
+</body>
+</html>

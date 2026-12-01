@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：移动端刘海屏 SafeArea 与软键盘适配沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; margin: 4px 4px 4px 0; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .phone { width: 340px; height: 590px; margin: 0 auto; border: 10px solid #282219; border-radius: 38px; background: #fbfaf6; position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 14px 36px rgba(40,34,25,0.18); }
+    .island { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 108px; height: 26px; border-radius: 999px; background: #1a1610; z-index: 10; }
+    .home-bar { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 118px; height: 5px; border-radius: 999px; background: rgba(40,34,25,0.65); z-index: 12; }
+    .app-head { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 16px; font-weight: 800; font-size: 15px; text-align: center; transition: padding-top 0.2s; }
+    .app-body { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .form-field { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .form-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .form-field input { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 13.5px; }
+    .pay-bar { background: var(--card); border-top: 1px solid var(--border); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; z-index: 6; transition: all 0.2s; }
+    .pay-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 13px; }
+    .kbd { height: 205px; background: #dcd8cf; border-top: 1px solid var(--border); padding: 12px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-content: start; z-index: 8; }
+    .key { background: #fff; border-radius: 6px; padding: 8px 0; text-align: center; font-size: 12px; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+    pre.code { margin: 12px 0 0; padding: 13px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 刘海屏 SafeArea 与软键盘沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_离线包拦截加速器_远程弱网白屏vs本地沙盒命中对比.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/20">返回 PPT 第 20 页</a>
+      <a class="nav-btn" href="06_第一篇随堂闯关自测_大前端全景与混合容器10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>移动端视口排障沙盒：灵动岛 SafeArea 避让 &amp; 软键盘顶起固定结算底栏</h1>
+    <p class="sub">切换右侧开关，直观查看 StarMall 订单确认页在全面屏与弹出软键盘时的遮挡故障与适配效果。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="phone">
+          <div class="island"></div>
+          <div id="appHead" class="app-head">确认 StarMall 订单</div>
+          <div class="app-body">
+            <div class="form-field">
+              <label>收货商品</label>
+              <strong>星选旗舰降噪耳机 Pro × 1（¥299）</strong>
+            </div>
+            <div class="form-field">
+              <label>收货地址（点击或用右侧开关模拟软键盘弹起）</label>
+              <input id="addrInput" type="text" value="上海市浦东新区张江路 88 号" />
+            </div>
+            <div class="form-field">
+              <label>订单备注</label>
+              <input type="text" value="周末配送，放快递柜即可" />
+            </div>
+          </div>
+          <div id="payBar" class="pay-bar">
+            <div><span style="font-size:12px;color:var(--muted)">合计</span> <strong>¥299.00</strong></div>
+            <button class="pay-btn">立即支付</button>
+          </div>
+          <div id="kbdArea" class="kbd" style="display:none"></div>
+          <div class="home-bar"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">🛠️ 真机适配控制台</h3>
+        <div id="ctrlBtns"></div>
+        <div id="diagBox" style="margin-top:12px;padding:12px 14px;border-radius:10px;font-size:13.5px;font-weight:700"></div>
+        <pre id="cssCode" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { safeArea: false, kbdOpen: false, hideBarOnKbd: false };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('ctrlBtns').innerHTML = [
+        `<button class="btn ${state.safeArea ? 'on-g' : 'on-r'}" onclick="tog('safeArea')">`,
+        `SafeArea 安全区避让: ${state.safeArea ? '已开启' : '未开启（被遮挡）'}</button>`,
+        `<button class="btn ${state.kbdOpen ? 'on-g' : ''}" onclick="tog('kbdOpen')">`,
+        `模拟聚焦弹出软键盘: ${state.kbdOpen ? '已弹起' : '已收起'}</button>`,
+        `<button class="btn ${state.hideBarOnKbd ? 'on-g' : ''}" onclick="tog('hideBarOnKbd')">`,
+        `软键盘弹出时收起底栏: ${state.hideBarOnKbd ? '已开启' : '未开启'}</button>`
+      ].join('');
+
+      const head = document.getElementById('appHead');
+      head.style.paddingTop = state.safeArea ? '42px' : '12px';
+
+      const payBar = document.getElementById('payBar');
+      const kbd = document.getElementById('kbdArea');
+      kbd.style.display = state.kbdOpen ? 'grid' : 'none';
+      if (state.kbdOpen && state.hideBarOnKbd) {
+        payBar.style.display = 'none';
+      } else {
+        payBar.style.display = 'flex';
+        payBar.style.paddingBottom = (!state.kbdOpen && state.safeArea) ? '28px' : '10px';
+      }
+
+      const issues = [];
+      if (!state.safeArea) issues.push('顶部标题被灵动岛遮挡，底部支付按钮与 Home 横条重叠');
+      if (state.kbdOpen && !state.hideBarOnKbd) issues.push('固定支付底栏被软键盘顶到屏幕中部');
+
+      const diag = document.getElementById('diagBox');
+      if (issues.length) {
+        diag.style.background = 'var(--red-soft)';
+        diag.style.color = '#8c3420';
+        diag.textContent = '⚠️ 当前画面存在异常：' + issues.join('；');
+      } else {
+        diag.style.background = 'var(--accent-soft)';
+        diag.style.color = '#1f5c50';
+        diag.textContent = '✅ 适配良好：全面屏上下安全区留白充足，输入期间底栏不顶起遮挡。';
+      }
+
+      const padTop = state.safeArea ? 'env(safe-area-inset-top)' : '0px';
+      const padBot = state.safeArea ? 'calc(10px + env(safe-area-inset-bottom))' : '10px';
+      document.getElementById('cssCode').textContent = [
+        '/* index.html 必须包含 viewport-fit=cover */',
+        `.app-head { padding-top: ${padTop}; }`,
+        `.pay-bar  { padding-bottom: ${padBot}; }`,
+        state.hideBarOnKbd
+          ? '// visualViewport 检测到软键盘弹出时临时隐藏 .pay-bar'
+          : '// 未监听 visualViewport，软键盘顶起 fixed 底栏'
+      ].join('\n');
+    }
+
+    const keys = 'Q W E R T Y U I O P A S D F G H J K L 删 空格 完成'.split(' ');
+    document.getElementById('kbdArea').innerHTML = keys.map((k) => `<div class="key">${esc(k)}</div>`).join('');
+
+    window.tog = (k) => { state[k] = !state[k]; render(); };
+    document.getElementById('addrInput').addEventListener('focus', () => {
+      state.kbdOpen = true;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

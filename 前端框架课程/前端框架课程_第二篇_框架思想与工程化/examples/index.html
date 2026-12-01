@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>星选优品 StarMall · 第二篇互动实验大厅（框架思想与工程化）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6;
+      --surface: #ffffff;
+      --surface-2: #f6f3ea;
+      --border: rgba(60, 45, 20, 0.13);
+      --text-1: #2a2418;
+      --text-2: #5a5140;
+      --text-3: #8a7f68;
+      --accent: #2d7d6e;
+      --accent-2: #d88a3a;
+      --bad: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(251, 250, 246, 0.94);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 19px;
+      font-family: 'Playfair Display', 'Noto Serif SC', serif;
+      color: var(--accent);
+    }
+    .brand-badge {
+      font-family: 'Inter', 'Noto Sans SC', sans-serif;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--accent); color: #ffffff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; color: #ffffff; }
+    .btn-outline { background: var(--surface); color: var(--accent); border: 1.5px solid var(--accent); }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 28px;
+      box-shadow: 0 8px 24px rgba(60, 45, 20, 0.05);
+    }
+    .hero-tag {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .hero h1 {
+      margin: 0 0 10px 0;
+      font-size: 32px;
+      font-family: 'Playfair Display', 'Noto Serif SC', serif;
+    }
+    .hero p { margin: 0; color: var(--text-2); max-width: 78ch; }
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .pipe-step {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } .pipeline { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 6px 20px rgba(60, 45, 20, 0.05);
+    }
+    .card-top { display: flex; align-items: center; justify-content: space-between; }
+    .lab-id {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #eff7f5;
+      color: var(--accent);
+      border: 1px solid rgba(45, 125, 110, 0.25);
+    }
+    .ppt-ref { font-size: 12px; color: var(--text-3); font-weight: 600; }
+    .module-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--accent-2);
+      margin: 10px 0 8px;
+    }
+    .card h2 { margin: 0 0 8px 0; font-size: 20px; }
+    .card p { margin: 0; font-size: 14px; color: var(--text-2); }
+    .watch-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent-2);
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .watch-box strong { color: var(--text-1); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>✦ 星选优品 StarMall</span>
+        <span class="brand-badge">第二篇 · 框架思想与工程化实验大厅</span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第二篇 PPT 课件（25 页）</a>
+        <a class="btn btn-outline" href="06_第二篇随堂闯关自测_框架思想与工程化10题.html">🎯 直接去随堂自测</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 02 LABS · 声明式思想与前端工程化</div>
+      <h1>围绕「星选优品 StarMall」的框架思想与工程化 6 个实验</h1>
+      <p>直接在浏览器里对比原始状态与派生算价、Props 与 State 差异、兄弟组件状态提升、Vite 热更新编译过程以及 SPA 单页路由切换。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 原始 vs 派生</b>最小状态保证算价一致</div>
+        <div class="pipe-step"><b>② Props vs State</b>商品墙内外部数据拆分</div>
+        <div class="pipe-step"><b>③ 状态提升联动</b>搜索/加购/结算数据流</div>
+        <div class="pipe-step"><b>④ Vite 编译模拟</b>dev 热更新 vs build 打包</div>
+        <div class="pipe-step"><b>⑤ SPA 路由切换</b>商城切页不丢倒计时</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P04</span></div>
+          <span class="module-pill">电商模块：交易算价与优惠券</span>
+          <h2>原始状态 vs 派生数据实验室</h2>
+          <p>对比多存冗余字段导致的金额算错，和只存 3 个最小原始状态实时派生计算。</p>
+          <div class="watch-box"><strong>观察要点：</strong>左侧切换 VIP 或优惠券时账目立刻不一致；右侧任何操作永远精准同步。</div>
+        </div>
+        <a class="btn btn-outline" href="01_原始状态与派生数据_电商算价实验室.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P06</span></div>
+          <span class="module-pill">电商模块：商品货架卡片墙</span>
+          <h2>组件树与 Props / State 拆解</h2>
+          <p>顶部父级控制面板改 Props 同步影响 3 张卡，卡片内部点收藏与展开只改自己 State。</p>
+          <div class="watch-box"><strong>观察要点：</strong>右侧组件树监视器直观标出哪些属于父传子 Props，哪些属于卡片私有 State。</div>
+        </div>
+        <a class="btn btn-outline" href="02_组件树与Props_State拆解_星选商品墙.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P09</span></div>
+          <span class="module-pill">电商模块：顶栏 + 商品 + 结算条</span>
+          <h2>状态提升与登录/搜索/加购联动</h2>
+          <p>对比「各自私藏断线模式」与「状态提升到公共父组件」，验证顶栏 VIP 切换与搜索如何实时驱动商品墙与结算价。</p>
+          <div class="watch-box"><strong>观察要点：</strong>切换两种模式后分别点击 VIP 登录和输入搜索词，右侧实时日志立刻标出通信是否断线。</div>
+        </div>
+        <a class="btn btn-outline" href="03_状态提升演示_登录态与搜索加购联动.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P12–P16</span></div>
+          <span class="module-pill">工程化：Node / npm / Vite</span>
+          <h2>Vite 工程化编译模拟器</h2>
+          <p>实时编辑 SkuCard.tsx 源码，对比直接双击报错、dev 按需转译 HMR 与 build 压缩剔除未使用代码并生成指纹哈希。</p>
+          <div class="watch-box"><strong>观察要点：</strong>在 build 模式下改动价格数字，注意观察 dist 产物的指纹哈希后缀同步变化。</div>
+        </div>
+        <a class="btn btn-outline" href="04_Vite工程化编译模拟器_从源码到浏览器.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P17–P18</span></div>
+          <span class="module-pill">电商模块：多模块路由跳转</span>
+          <h2>SPA 单页路由模拟器</h2>
+          <p>在首页 /、登录 /login、商品详情 /item/:id 与购物车 /cart 间无刷新切换，自带模拟地址栏与后退栈。</p>
+          <div class="watch-box"><strong>观察要点：</strong>在公共顶栏输入搜索草稿后切页或点开不同商品，观察外框草稿保持完整且网络重载数始终为 1。</div>
+        </div>
+        <a class="btn btn-outline" href="05_SPA单页路由模拟器_商城多模块无缝切换.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P25</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第二篇 10 题闯关自测</h2>
+          <p>10 道覆盖声明式、状态划分、Props/State、Vite 工程化、SPA 路由与报错排查的电商情景单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时判分与详尽解析，每道题均可点击一键跳转回到对应 PPT 页或实验室复现。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第二篇随堂闯关自测_框架思想与工程化10题.html">开始 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

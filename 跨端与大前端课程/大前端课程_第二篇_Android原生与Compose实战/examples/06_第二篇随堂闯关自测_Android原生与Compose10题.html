@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第二篇随堂闯关自测（Android 原生与 Compose 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.6;
+    }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 12px 24px;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      text-decoration: none; border: 1px solid var(--border);
+      color: var(--ink-soft); background: var(--bg); transition: all 0.15s;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 16px 20px; margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10;
+    }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 20px 22px; margin-bottom: 16px;
+    }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn {
+      text-align: left; padding: 11px 14px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: var(--bg);
+      color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+    }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+      font-size: 13.5px; display: none; background: var(--surface);
+      border-left: 4px solid var(--accent);
+    }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--ink); cursor: pointer;
+      font-weight: 700; font-size: 13px; transition: all 0.15s;
+    }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第二篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_Compose实战_StarMall原生商品规格与购物车MVVM模拟器.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">星选优品 StarMall Android 客户端 · 第二篇核心知识验收（10 题）</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · Android 五层系统架构',
+        q: 'Android 系统中负责屏蔽不同厂商相机、蓝牙硬件差异，为上层框架提供统一标准接口的是哪一层？',
+        opts: [
+          'A. HAL 硬件抽象层',
+          'B. Jetpack Compose 层',
+          'C. JavaScript 引擎层',
+          'D. 应用桌面层'
+        ],
+        ans: 0,
+        why: 'HAL（Hardware Abstraction Layer）位于 Linux 内核与系统框架之间，负责向上暴露标准化的硬件访问能力。',
+        lab: '../slides/index.html#/2'
+      },
+      {
+        tag: 'Q02 · 四大组件分工',
+        q: '当星选优品需要在无界面的后台持续下载大促离线包，或监听手机网络断线切换事件时，应分别使用哪个组件？',
+        opts: [
+          'A. Service 与 BroadcastReceiver',
+          'B. Activity 与 ContentProvider',
+          'C. 两个均使用 ViewModel',
+          'D. 仅用 Intent 替代'
+        ],
+        ans: 0,
+        why: 'Service 负责后台长时运行任务，BroadcastReceiver 负责接收系统或应用发出的广播事件。',
+        lab: '../slides/index.html#/4'
+      },
+      {
+        tag: 'Q03 · Activity 旋转重建与 ViewModel',
+        q: '用户在手机横竖屏旋转时，Activity 默认会经历销毁重建，为什么购物车与选品状态应存放在 ViewModel 中？',
+        opts: [
+          'A. ViewModel 生命周期跨越配置变更，Activity 重建后仍能连接原实例保留 StateFlow 数据',
+          'B. ViewModel 会自动将数据写入云端服务器',
+          'C. Activity 旋转时不会触发 onDestroy',
+          'D. ViewModel 可以绕过内存大小限制无限存图'
+        ],
+        ans: 0,
+        why: 'ViewModel 仅在页面真正退出 finish 时才清理，旋转屏幕不会销毁 ViewModel。',
+        lab: '01_Activity生命周期状态机模拟器_前后台切换与旋转重建追踪.html'
+      },
+      {
+        tag: 'Q04 · Kotlin 空安全与整数分',
+        q: '下列哪段 Kotlin 代码能安全读取可能为空的促销标签，并避免金额算价出现浮点精度误差？',
+        opts: [
+          'A. val badge = sku.promoTag?.trim() ?: "热销现货"; val priceCent: Long = 29900L',
+          'B. val badge = sku.promoTag!!.trim(); val price: Double = 299.0',
+          'C. val badge = sku.promoTag.length; val price: Float = 29.9f',
+          'D. 直接忽略 null 检查并关闭编译器提示'
+        ],
+        ans: 0,
+        why: '?. 与 ?: 组合温和兜底 null 值，Long 类型存储整数分 priceCent 避免浮点精度丢失。',
+        lab: '02_Kotlin空安全与协程线程调度台_Main主线程防ANR演练.html'
+      },
+      {
+        tag: 'Q05 · Kotlin 协程防主线程 ANR',
+        q: '在 Android 主线程直接发起同步网络请求为什么危险？应当使用哪个协程调度器切出耗时操作？',
+        opts: [
+          'A. 超过 16.6ms 即掉帧、阻塞超 5 秒触发 ANR；应使用 withContext(Dispatchers.IO) 切入 IO 线程池',
+          'B. 只要网络够快就不会阻塞主线程，无需切线程',
+          'C. 应该把界面刷新操作放到 Dispatchers.IO 中执行',
+          'D. 使用 Thread.sleep(6000) 等待请求返回'
+        ],
+        ans: 0,
+        why: '耗时网络与磁盘 I/O 须通过 Dispatchers.IO 挂起执行，完成后协程自动切回 Dispatchers.Main 更新 UI。',
+        lab: '02_Kotlin空安全与协程线程调度台_Main主线程防ANR演练.html'
+      },
+      {
+        tag: 'Q06 · Modifier 链式顺序敏感性',
+        q: '在 Jetpack Compose 中，Modifier.padding(16.dp).background(Teal) 与先写 background 后写 padding 效果有何不同？',
+        opts: [
+          'A. 先写 padding 会在背景外层留出 16dp 外留白；先写 background 会先涂色再向内缩进 16dp',
+          'B. 两者渲染像素完全一模一样，顺序无关紧要',
+          'C. background 必须永远写在 Modifier 链的最后一位，否则编译报错',
+          'D. padding 只影响文字大小而不改变间距'
+        ],
+        ans: 0,
+        why: 'Modifier 按从左向右、由外向内逐层包裹，因此顺序直接决定边距、背景面积与点击热区。',
+        lab: '03_JetpackCompose重组与Modifier实验室_顺序差异与局部刷新透视.html'
+      },
+      {
+        tag: 'Q07 · remember 与状态提升',
+        q: '为什么在 @Composable 组件内需要用 remember { mutableStateOf(1) }，并且推荐做状态提升？',
+        opts: [
+          'A. remember 防止函数重组时变量被重置，状态提升让子组件无状态可复用且便于父级统一算总价',
+          'B. remember 会把数值永久保存到本地 SQLite 数据库',
+          'C. mutableStateOf 只允许在 XML 布局文件中使用',
+          'D. 状态提升是为了让子组件可以直接修改全局变量'
+        ],
+        ans: 0,
+        why: 'remember 跨重组保存状态引用，状态提升遵循单向数据流向下传值、向上触发事件回调。',
+        lab: '03_JetpackCompose重组与Modifier实验室_顺序差异与局部刷新透视.html'
+      },
+      {
+        tag: 'Q08 · LazyColumn 与唯一 key',
+        q: '渲染上百条 StarMall 购物车或商品列表时，为什么应选用 LazyColumn 且必须传 key = { it.skuId }？',
+        opts: [
+          'A. 仅组合屏幕可见条目节省内存，指定稳定业务 key 防止删除某行后后续项下标前移造成状态错位',
+          'B. LazyColumn 会一次性预加载全部 10000 个节点',
+          'C. key 只能传整数下标 index，不能传字符串',
+          'D. 不写 key 时列表将无法响应垂直滑动'
+        ],
+        ans: 0,
+        why: '视口回收结合稳定唯一业务 ID，可将列表增删与排序时的局部重组开销降到最低。',
+        lab: '05_Compose实战_StarMall原生商品规格与购物车MVVM模拟器.html'
+      },
+      {
+        tag: 'Q09 · 运行时危险权限处理',
+        q: '用户点击扫一扫触发 CAMERA 权限请求后连续拒绝两次，系统不再弹出原生授权框，应用该如何合规处理？',
+        opts: [
+          'A. 弹出友好说明并引导用户点击跳转系统应用设置页（ACTION_APPLICATION_DETAILS_SETTINGS）手动开启',
+          'B. 在后台死循环每秒反复调用权限申请接口直到同意',
+          'C. 直接让应用闪退提示不支持相机',
+          'D. 绕过系统权限直接读取摄像头硬件驱动'
+        ],
+        ans: 0,
+        why: '遵守 Android 隐私规范，永久拒绝后应给出清晰解释与前往系统设置页的明确入口。',
+        lab: '04_Android运行时权限与Keystore安全沙盒_扫码授权状态流转.html'
+      },
+      {
+        tag: 'Q10 · 本地存储与单位规范',
+        q: '关于 Android 持久化存储选型与界面尺寸单位，下列哪一项说法完全正确？',
+        opts: [
+          'A. 轻量配置用 DataStore、结构化表用 Room、Token 经 Keystore 加密；布局间距用 dp、文字字号用 sp',
+          'B. 登录 Token 应直接明文存放在普通 SharedPreferences 中便于调试',
+          'C. 界面所有文字与宽高都应该写死 px 以避免缩放',
+          'D. Room 数据库只能在 Main 主线程中同步阻塞查询'
+        ],
+        ans: 0,
+        why: '分层存储兼顾性能与安全；dp 保证布局物理尺寸稳定，sp 保证文字随系统无障碍设置自适应缩放。',
+        lab: '../slides/index.html#/20'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      const okCnt = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('okNum').textContent = okCnt;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：Express / Koa / NestJS 同题商品模块工程结构对比台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; justify-content: space-between; }
+    .tab-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .tree { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+    .tree-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+    .tree-item.hl { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .tree-role { font-family: "PingFang SC",sans-serif; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .metric .num { font-size: 17px; font-weight: 800; color: var(--accent); }
+    .metric .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .file-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+    .file-btn { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .file-btn:hover { background: var(--accent-soft); color: #1f5c50; border-color: var(--accent); }
+    .file-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    pre.code { margin: 12px 0 0; padding: 15px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; min-height: 290px; }
+    .note-box { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--gold-soft); border-left: 4px solid var(--gold); font-size: 13.5px; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· Express / Koa / NestJS 同题结构对比台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/6">返回 PPT 第 06 页</a>
+      <a class="nav-btn" href="02_IoC容器与DI依赖注入解耦及单测Mock模拟器.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>同题实战对比：如何用三大框架实现 StarMall 商品详情与上架接口？</h1>
+    <p class="sub">切换 Express、Koa 与 NestJS，观察工程目录边界、职责拆分、测试隔离度与底层 HTTP 适配器切换能力。</p>
+
+    <div class="tabs">
+      <div id="fwTabs" class="tab-group"></div>
+      <button id="adapterBtn" class="btn amber" style="display:none">⚡ 切换底层 Adapter：当前 ExpressAdapter</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 id="fwTitle" style="margin:0 0 6px"></h3>
+        <p id="fwDesc" style="margin:0;font-size:13.5px;color:var(--ink-soft)"></p>
+        <div id="treeWrap" class="tree"></div>
+        <div id="metrics" class="metrics"></div>
+        <div id="fwNote" class="note-box"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0">📄 同题商品模块关键源码文件</h3>
+        <p style="margin:4px 0 0;font-size:13px;color:var(--ink-soft)">点击下方文件名查看对应分层代码（实现相同的 GET /products/:id 与 POST /products）。</p>
+        <div id="fileTabs" class="file-pills"></div>
+        <pre id="codeView" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {
+      express: {
+        label: '1. Express（自由路由 + 线性中间件）',
+        desc: '由开发者自行决定目录拆分，路由回调里常见参数判空、SQL 查询与 res.json() 混写。',
+        metrics: [['零约束', '目录规范'], ['手动传参', 'DI 支持度'], ['依赖手写', 'DTO 校验']],
+        note: '团队规模小时开发极快；百人协作时不同开发者易写出结构迥异的 routes/ 与 handlers/。',
+        tree: [
+          ['app.js', '注册 express.json() 与路由前缀', false],
+          ['routes/products.js', '路由 + 判空 + 直接调用 DB', true],
+          ['lib/prisma.js', '全局硬编码数据库单例', false]
+        ],
+        files: {
+          'routes/products.js': [
+            "const router = require('express').Router();",
+            "const prisma = require('../lib/prisma');",
+            "",
+            "router.get('/:id', async (req, res, next) => {",
+            "  try {",
+            "    const id = Number(req.params.id);",
+            "    if (!Number.isInteger(id)) return res.status(400).json({ msg: 'id无效' });",
+            "    const item = await prisma.product.findUnique({ where: { id } });",
+            "    if (!item) return res.status(404).json({ msg: '商品不存在' });",
+            "    res.json({ code: 0, data: item });",
+            "  } catch (err) { next(err); }",
+            "});"
+          ].join('\n'),
+          'app.js': [
+            "const express = require('express');",
+            "const productsRouter = require('./routes/products');",
+            "const app = express();",
+            "",
+            "app.use(express.json());",
+            "app.use('/products', productsRouter);",
+            "app.use((err, req, res, _next) => {",
+            "  res.status(500).json({ code: 500, msg: err.message });",
+            "});",
+            "app.listen(3000);"
+          ].join('\n')
+        }
+      },
+      koa: {
+        label: '2. Koa（洋葱模型 + ctx 上下文）',
+        desc: '内核精简到极致，依赖 koa-router 与 koa-bodyparser 拼装，异步流程清晰但缺少企业骨架。',
+        metrics: [['自定规范', '目录规范'], ['ctx 挂载', 'DI 支持度'], ['社区组合', 'DTO 校验']],
+        note: 'Koa 非常适合作为中台或 BFF 底座自研内部框架，但业务团队仍需额外统一路由与校验标准。',
+        tree: [
+          ['src/index.js', '组合洋葱中间件与错误处理', false],
+          ['src/routes/product.js', 'koa-router 挂载 ctx 处理函数', true],
+          ['src/services/product.js', '手动 import 连接池实例', false]
+        ],
+        files: {
+          'src/routes/product.js': [
+            "const Router = require('@koa/router');",
+            "const svc = require('../services/product');",
+            "const router = new Router({ prefix: '/products' });",
+            "",
+            "router.get('/:id', async (ctx) => {",
+            "  const id = Number(ctx.params.id);",
+            "  if (!id) ctx.throw(400, '商品编号非法');",
+            "  const data = await svc.findById(id);",
+            "  ctx.body = { code: 0, data };",
+            "});",
+            "module.exports = router;"
+          ].join('\n'),
+          'src/index.js': [
+            "const Koa = require('koa');",
+            "const bodyParser = require('koa-bodyparser');",
+            "const productRouter = require('./routes/product');",
+            "const app = new Koa();",
+            "",
+            "app.use(async (ctx, next) => {",
+            "  const t0 = Date.now();",
+            "  await next();",
+            "  ctx.set('X-Cost-Ms', String(Date.now() - t0));",
+            "});",
+            "app.use(bodyParser());",
+            "app.use(productRouter.routes());",
+            "app.listen(3000);"
+          ].join('\n')
+        }
+      },
+      nestjs: {
+        label: '3. NestJS（TS 模块化 + IoC + 适配器）',
+        desc: '强制划分 Module/Controller/Service/DTO 四件套，业务逻辑完全不绑定底层 Express 或 Fastify。',
+        metrics: ['强制分层|目录规范', '内置 IoC|DI 支持度', 'Pipe+DTO|DTO 校验'].map(s => s.split('|')),
+        note: '点击上方琥珀色按钮切换底层 HttpAdapter，观察业务代码零改写条件下如何切换到高性能 Fastify。',
+        tree: [
+          ['src/main.ts', '选择 ExpressAdapter 或 FastifyAdapter', false],
+          ['products/products.module.ts', '声明模块边界与 exports 导出清单', true],
+          ['products/products.controller.ts', '薄路由：@Get / @Post 与 Pipe 绑定', true],
+          ['products/products.service.ts', '纯业务：构造函数注入 PrismaService', true],
+          ['products/dto/create-product.dto.ts', 'class-validator 入参安检规则', false]
+        ],
+        files: {
+          'products.controller.ts': [
+            "@Controller('products')",
+            "export class ProductsController {",
+            "  constructor(private readonly svc: ProductsService) {}",
+            "",
+            "  @Get(':id')",
+            "  findOne(@Param('id', ParseIntPipe) id: number) {",
+            "    return this.svc.findById(id);",
+            "  }",
+            "",
+            "  @Post()",
+            "  create(@Body() dto: CreateProductDto) {",
+            "    return this.svc.create(dto);",
+            "  }",
+            "}"
+          ].join('\n'),
+          'products.module.ts': [
+            "@Module({",
+            "  controllers: [ProductsController],",
+            "  providers: [ProductsService],",
+            "  exports: [ProductsService],",
+            "})",
+            "export class ProductsModule {}"
+          ].join('\n'),
+          'main.ts (Adapter)': ''
+        }
+      }
+    };
+
+    let curFw = 'nestjs';
+    let curFile = 'products.controller.ts';
+    let useFastify = false;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getMainTs() {
+      if (!useFastify) {
+        return [
+          "// 当前：默认 ExpressAdapter（兼容现有 Express 中间件）",
+          "import { NestFactory } from '@nestjs/core';",
+          "import { AppModule } from './app.module';",
+          "",
+          "async function bootstrap() {",
+          "  const app = await NestFactory.create(AppModule);",
+          "  app.useGlobalPipes(new ValidationPipe({ whitelist: true }));",
+          "  await app.listen(3000);",
+          "}",
+          "bootstrap();"
+        ].join('\n');
+      }
+      return [
+        "// 已切换：FastifyAdapter（业务 Controller/Service 零改写）",
+        "import { NestFactory } from '@nestjs/core';",
+        "import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';",
+        "import { AppModule } from './app.module';",
+        "",
+        "async function bootstrap() {",
+        "  const app = await NestFactory.create<NestFastifyApplication>(",
+        "    AppModule, new FastifyAdapter({ logger: false }),",
+        "  );",
+        "  app.useGlobalPipes(new ValidationPipe({ whitelist: true }));",
+        "  await app.listen(3000, '0.0.0.0');",
+        "}",
+        "bootstrap();"
+      ].join('\n');
+    }
+
+    function render() {
+      const d = DATA[curFw];
+      document.getElementById('fwTabs').innerHTML = Object.entries(DATA).map(([k, v]) => {
+        const cls = 'btn' + (k === curFw ? ' active' : '');
+        return `<button class="${cls}" onclick="pickFw('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      const ab = document.getElementById('adapterBtn');
+      ab.style.display = curFw === 'nestjs' ? 'inline-block' : 'none';
+      ab.textContent = useFastify
+        ? '⚡ 切换底层 Adapter：当前 FastifyAdapter（高吞吐）'
+        : '⚡ 切换底层 Adapter：当前 ExpressAdapter（默认）';
+
+      document.getElementById('fwTitle').textContent = d.label;
+      document.getElementById('fwDesc').textContent = d.desc;
+      document.getElementById('treeWrap').innerHTML = d.tree.map(([name, role, hl]) => {
+        const cls = hl ? 'tree-item hl' : 'tree-item';
+        return `<div class="${cls}"><span>📄 ${esc(name)}</span><span class="tree-role">${esc(role)}</span></div>`;
+      }).join('');
+
+      document.getElementById('metrics').innerHTML = d.metrics.map(([n, l]) => {
+        return `<div class="metric"><div class="num">${esc(n)}</div><div class="lbl">${esc(l)}</div></div>`;
+      }).join('');
+
+      document.getElementById('fwNote').innerHTML = '<strong>架构观察：</strong>' + esc(d.note);
+
+      if (curFw === 'nestjs') DATA.nestjs.files['main.ts (Adapter)'] = getMainTs();
+      const fileNames = Object.keys(d.files);
+      if (!fileNames.includes(curFile)) curFile = fileNames[0];
+
+      document.getElementById('fileTabs').innerHTML = fileNames.map((fn) => {
+        const cls = 'file-btn' + (fn === curFile ? ' active' : '');
+        return `<button class="${cls}" onclick="pickFile('${esc(fn)}')">${esc(fn)}</button>`;
+      }).join('');
+      document.getElementById('codeView').textContent = d.files[curFile];
+    }
+
+    window.pickFw = (k) => { curFw = k; render(); };
+    window.pickFile = (fn) => { curFile = fn; render(); };
+    document.getElementById('adapterBtn').addEventListener('click', () => {
+      useFastify = !useFastify;
+      if (curFw === 'nestjs') curFile = 'main.ts (Adapter)';
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：Vue 3 组件通信与多槽位具名插槽演示</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink); margin: 4px 4px 4px 0; }
+    .btn.on, .btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-red { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn-red:hover { background: #993923; border-color: #993923; color: #fff; }
+    .modal-shell { border: 2px solid var(--accent); border-radius: 14px; overflow: hidden; margin-top: 12px; }
+    .slot-h { background: var(--accent-soft); padding: 12px 16px; font-weight: 800; color: var(--accent); border-bottom: 1px dashed var(--border); }
+    .slot-m { background: #fff; padding: 16px; min-height: 90px; }
+    .slot-f { background: var(--gold-soft); padding: 10px 16px; border-top: 1px dashed var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+    .sku-card { border: 1px solid var(--border); background: var(--bg); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .log-box { background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 150px; max-height: 210px; overflow-y: auto; margin-top: 10px; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· defineProps / defineEmits 与多槽位具名插槽</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_computed缓存与watch防串台_算价与详情实验室.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/21">返回 PPT 第 21 页</a>
+      <a class="nav-btn" href="05_Vue3思路同题实战_星选优品交易台与双码对比.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1><code>BaseModal</code> 具名插槽拼装 &amp; <code>Props / Emit</code> 父子报信追踪</h1>
+    <p class="sub">左边切换同一套 <code>BaseModal</code> 的三个插槽内容；右边用父级传下来的 Props 显示商品，点按钮触发 <code>emit('add-cart')</code>。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🧩 1. 多槽位具名插槽（#header / default / #footer）</h3>
+        <div>
+          <button class="btn on" data-mode="pay">场景 A：确认订单支付</button>
+          <button class="btn" data-mode="refund">场景 B：申请极速售后</button>
+        </div>
+
+        <div class="modal-shell">
+          <div class="slot-h"><span style="font-size:12.5px;opacity:0.8">[#header 插槽] </span><span id="shText"></span></div>
+          <div class="slot-m"><div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">[默认 &lt;slot /&gt; 主体]</div><div id="smText"></div></div>
+          <div class="slot-f"><span style="font-size:12.5px;color:#9c5b17;margin-right:auto;align-self:center">[#footer 插槽]</span><div id="sfText"></div></div>
+        </div>
+        <div style="margin-top:12px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink-soft)">📄 BaseModal.vue 具名插槽与 defineEmits 对照代码</div>
+          <pre style="margin:0;background:#1f1a13;color:#f5efdf;padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">&lt;!-- BaseModal.vue --&gt;
+&lt;header&gt;&lt;slot name="header" /&gt;&lt;/header&gt;
+&lt;main&gt;&lt;slot /&gt;&lt;/main&gt;
+&lt;footer&gt;&lt;slot name="footer" /&gt;&lt;/footer&gt;
+
+&lt;!-- SkuCard.vue 向上派发事件 --&gt;
+const emit = defineEmits(['add-cart']);
+&lt;button @click="emit('add-cart', props.skuId)"&gt;加购&lt;/button&gt;</pre>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">📣 2. 父组件购物车总数：<strong id="pCart" style="color:var(--accent)">0</strong> 件</h3>
+        <div class="sku-card">
+          <div><b>🎧 降噪耳机 Pro</b> · Props: <code>skuId=8848, price=599</code></div>
+          <button class="btn on" onclick="childEmit(8848, '降噪耳机 Pro')">emit('add-cart', 8848)</button>
+        </div>
+        <div class="sku-card">
+          <div><b>⌨️ 矮轴机械键盘</b> · Props: <code>skuId=9021, price=429</code></div>
+          <button class="btn on" onclick="childEmit(9021, '矮轴机械键盘')">emit('add-cart', 9021)</button>
+        </div>
+        <div id="emitLog" class="log-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      pay: {
+        h: '👑 星选会员专属下单确认',
+        m: '您购买的 <strong>星选降噪耳机 Pro</strong> 已自动抵扣满 500 减 80 优惠券，实付 <b>¥519</b>，确认现在付款？',
+        f: '<button class="btn">再逛逛</button><button class="btn on">立即支付 ¥519</button>'
+      },
+      refund: {
+        h: '🛡️ 7 天无理由极速退款申请',
+        m: '订单 <b>#SM20261128</b> 符合上门免费取件条件，填写退货原因后 2 小时内自动原路退回钱包。',
+        f: '<button class="btn">取消</button><button class="btn btn-red">确认提交退货</button>'
+      }
+    };
+
+    function setSlotMode(m) {
+      document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+      document.getElementById('shText').textContent = MODES[m].h;
+      document.getElementById('smText').innerHTML = MODES[m].m;
+      document.getElementById('sfText').innerHTML = MODES[m].f;
+    }
+    document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setSlotMode(b.dataset.mode)));
+    setSlotMode('pay');
+
+    let parentCart = 0;
+    window.childEmit = (id, name) => {
+      parentCart += 1;
+      document.getElementById('pCart').textContent = parentCart;
+      const d = document.createElement('div');
+      d.textContent = `[${new Date().toTimeString().slice(0,8)}] 子组件调用 emit('add-cart', ${id}) → 父组件收到「${name}」，cartCount=${parentCart}`;
+      document.getElementById('emitLog').prepend(d);
+    };
+  </script>
+</body>
+</html>

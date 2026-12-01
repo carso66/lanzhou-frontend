@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第三篇 MySQL 关系建模与 ORM 事务实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(164,91,22,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 78ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: #1f5c50; }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #8e4c10; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid #a45b16; border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: #1f5c50; justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第三篇实验大厅 <small>MySQL 关系建模与 ORM 事务实战</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第三篇 PPT 课件（26 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 03 LABS · 预编译防注入、联合索引、ORM 双栈、防 N+1 与事务锁</div>
+      <h1>围绕「星选优品 StarMall」的 MySQL 持久化与高并发事务 6 个互动实验</h1>
+      <p>在浏览器本地复现 SQL 注入拖库与 ? 参数化拦截、动态推演联合索引最左前缀与 EXPLAIN 计划、量化 N+1 查询风暴与批量预加载耗时、同题对照 Prisma 与 TypeORM 源码，并模拟高并发下单超卖现场与乐观锁修复。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 注入攻防</b>手拼 SQL vs ? 预编译绑定</div>
+        <div class="pipe-step"><b>② 索引命中</b>最左前缀与 EXPLAIN 诊断</div>
+        <div class="pipe-step"><b>③ N+1 消解</b>循环单查 vs IN 批量预加载</div>
+        <div class="pipe-step"><b>④ 双栈 ORM</b>Prisma vs TypeORM 同题对照</div>
+        <div class="pipe-step"><b>⑤ 并发锁控</b>超卖现场 vs 悲观/乐观锁</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P08</span></div>
+          <span class="module-pill">安全防线：参数化查询</span>
+          <h2>SQL 注入复现与预编译防御台</h2>
+          <p>提交万能密码或 UNION 注入载荷，直观查看语法树如何被手拼字符串改写，以及 <code>?</code> 预编译如何锁定参数边界。</p>
+          <div class="watch-box"><strong>观察要点：</strong>预编译分两步执行，先定型 SQL 语法树，再把输入按纯文本填入。</div>
+        </div>
+        <a class="btn btn-outline" href="01_SQL注入攻击复现与预编译参数化防御台.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P11</span></div>
+          <span class="module-pill">查询调优：B+ 树索引</span>
+          <h2>联合索引最左前缀与 EXPLAIN 模拟器</h2>
+          <p>自由组合分类、状态、价格区间与排序条件，实时生成 <code>EXPLAIN</code> 的 <code>type / key / rows / Extra</code> 诊断指标。</p>
+          <div class="watch-box"><strong>观察要点：</strong>缺少最左列 <code>category_id</code> 或对索引列做函数运算会退化为全表扫描。</div>
+        </div>
+        <a class="btn btn-outline" href="02_MySQL联合索引最左前缀与EXPLAIN命中模拟器.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P20</span></div>
+          <span class="module-pill">性能优化：批量预加载</span>
+          <h2>ORM N+1 查询风暴与批量预加载对比</h2>
+          <p>调节订单分页条数，对比循环单查发出的 N+1 次 SQL 瀑布链与 <code>IN (...)</code> 预加载的 2 次网络往返耗时。</p>
+          <div class="watch-box"><strong>观察要点：</strong>批量预加载可将网络 RTT 次数从 51 次恒定压缩到 2 次。</div>
+        </div>
+        <a class="btn btn-outline" href="03_ORM_N加1查询风暴复现与批量预加载优化对比.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P16</span></div>
+          <span class="module-pill">ORM 双栈：Schema 与迁移</span>
+          <h2>Prisma 对比 TypeORM 双栈同题对照台</h2>
+          <p>切换建表建模、条件分页与订单明细关联三个 StarMall 业务场景，并排对照双栈源码与实际生成的 MySQL 语句。</p>
+          <div class="watch-box"><strong>观察要点：</strong>金额字段均统一以整数分 <code>price_cent / priceCent</code> 精确映射。</div>
+        </div>
+        <a class="btn btn-outline" href="04_Prisma对比TypeORM双栈同题CRUD与关联查询对照台.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P24</span></div>
+          <span class="module-pill">并发交易：事务与锁</span>
+          <h2>并发下单超卖现场 vs 事务与乐观锁沙盒</h2>
+          <p>向仅剩 3 件库存的热门 SKU 并发发射 10 个抢购请求，复现无锁 <code>stock &lt; 0</code> 超卖，并切换悲观锁与乐观锁修复。</p>
+          <div class="watch-box"><strong>观察要点：</strong><code>UPDATE skus SET stock = stock - ? WHERE id = ? AND stock &gt;= ?</code> 短锁高效防超卖。</div>
+        </div>
+        <a class="btn btn-outline" href="05_并发下单超卖现场vs数据库事务与乐观锁排错沙盒.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:#2d7d6e;color:#ffffff">LAB 06</span><span class="ppt-ref">对应 PPT P26</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第三篇随堂 10 题自测</h2>
+          <p>涵盖 InnoDB 订单快照、预编译防注入、联合索引 EXPLAIN、Prisma/TypeORM、游标分页与事务锁防超卖的 10 道单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时判分与逐题解析，支持直接跳转回对应实验或 PPT 章节复习。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第三篇随堂闯关自测_MySQL与ORM事务10题.html">开始本篇 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "starmall-fe-07-web-vitals",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 前端第七篇配套动手任务：Core Web Vitals 计算、预算判定与缓存头策略",
+  "scripts": {
+    "test": "node --test"
+  }
+}

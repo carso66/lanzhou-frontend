@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：RN 架构演进模拟器（Bridge 排队 vs JSI 同步直调）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; color: var(--ink); }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    pre.code { margin: 10px 0 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.5; }
+    .lane { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--bg); margin-top: 10px; }
+    .bar-bg { height: 18px; border-radius: 999px; background: #e9e4d8; overflow: hidden; margin: 8px 0; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .log-box { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--ink-soft); background: var(--surface); padding: 10px; border-radius: 8px; margin-top: 8px; min-height: 76px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· RN 架构演进模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_RN布局与样式排雷室_Yoga默认纵向Flex与Text包裹体检.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/8">返回 PPT 第 08 页</a>
+      <a class="nav-btn" href="03_移动端页面栈导航与UI线程动画沙盒_Stack压栈保活与Worklet流畅度.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>通信通道压测：异步 JSON Bridge 排队 vs JSI C++ 同步直调</h1>
+    <p class="sub">选择不同的跨线程交互负载，点击「并发发射调用」，观察旧版异步通道与 JSI 新架构通道的耗时及掉帧表现。</p>
+
+    <div class="panel" style="margin-bottom:18px">
+      <strong>🎛️ 选择并发负载强度：</strong>
+      <button class="btn on-g" id="btnLow" onclick="setLoad(15)">轻量点击（15 次跨端调用）</button>
+      <button class="btn" id="btnMid" onclick="setLoad(60)">瀑布流滑动（60 次坐标与测量）</button>
+      <button class="btn" id="btnHigh" onclick="setLoad(140)">大促高刷混战（140 次滚动+读写）</button>
+      <button class="btn on-r" onclick="runSim()">▶ 并发发射对比</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px;color:var(--red)">🐢 旧架构：异步 JSON Bridge 排队</h3>
+        <div class="lane">
+          <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700">
+            <span>队列传输耗时：<span id="oldMs">0</span> ms</span>
+            <span id="oldFps">待测</span>
+          </div>
+          <div class="bar-bg"><div id="oldBar" class="bar-fill" style="width:0%;background:var(--red)"></div></div>
+          <div id="oldLog" class="log-box">点击「并发发射对比」查看 JSON 序列化与异步回调延迟。</div>
+        </div>
+        <pre class="code">// 旧架构：对象必须转成 JSON 文本异步排队
+const json = JSON.stringify({ cmd: 'measure', nodeId: 88 });
+NativeBridge.enqueueMessage(json, (resJson) =&gt; {
+  const rect = JSON.parse(resJson); // 跨帧异步回调
+});</pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px;color:var(--accent)">⚡ 新架构：JSI C++ 内存引用直调</h3>
+        <div class="lane">
+          <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700">
+            <span>同步直调耗时：<span id="newMs">0</span> ms</span>
+            <span id="newFps">待测</span>
+          </div>
+          <div class="bar-bg"><div id="newBar" class="bar-fill" style="width:0%;background:var(--accent)"></div></div>
+          <div id="newLog" class="log-box">点击「并发发射对比」查看 HostObject 零序列化同步响应。</div>
+        </div>
+        <pre class="code">// 新架构：JS 直接持有 C++ HostObject 引用同步返回
+const rect = global.__fabricMeasureSync(shadowNode);
+const count = global.__mmkvHost.getNumber('cartCount');
+// 零 JSON 序列化，零异步队列排队，微秒级返回</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let loadCount = 15;
+    let timer = null;
+
+    function setLoad(n) {
+      loadCount = n;
+      document.getElementById('btnLow').className = n === 15 ? 'btn on-g' : 'btn';
+      document.getElementById('btnMid').className = n === 60 ? 'btn on-g' : 'btn';
+      document.getElementById('btnHigh').className = n === 140 ? 'btn on-g' : 'btn';
+    }
+
+    function runSim() {
+      if (timer) clearInterval(timer);
+      const oldTotal = Math.round(loadCount * 1.45 + 8);
+      const newTotal = Number((loadCount * 0.045 + 0.4).toFixed(1));
+      let oldCur = 0;
+      let newCur = 0;
+      const oldBar = document.getElementById('oldBar');
+      const newBar = document.getElementById('newBar');
+      const maxRef = 220;
+
+      timer = setInterval(() => {
+        oldCur = Math.min(oldTotal, oldCur + Math.max(2, Math.round(oldTotal / 18)));
+        newCur = newTotal;
+
+        document.getElementById('oldMs').textContent = oldCur;
+        document.getElementById('newMs').textContent = newCur;
+        oldBar.style.width = Math.min(100, (oldCur / maxRef) * 100) + '%';
+        newBar.style.width = Math.min(100, (newCur / maxRef) * 100) + '%';
+
+        if (newCur >= newTotal) {
+          document.getElementById('newFps').textContent = '✅ 稳跑 60 FPS（< 16.6ms）';
+          document.getElementById('newLog').textContent = [
+            `[JSI HostObject] ${loadCount} 次同步调用总计 ${newTotal} ms。`,
+            '无 JSON.stringify 文本拷贝，Shadow Tree 同步提交不丢帧。',
+          ].join('\n');
+        }
+        if (oldCur >= oldTotal) {
+          const drop = oldTotal > 32 ? '⚠️ 严重超过 16.6ms 帧预算（空白帧）' : '⚠️ 存在跨帧延迟';
+          document.getElementById('oldFps').textContent = drop;
+          document.getElementById('oldLog').textContent = [
+            `[Async Bridge] ${loadCount} 条 JSON 串入队阻塞共 ${oldTotal} ms。`,
+            '消息往返需要至少 2 帧异步回调，高速下滑商品列表出现短暂白屏。',
+          ].join('\n');
+          clearInterval(timer);
+        }
+      }, 45);
+    }
+
+    window.setLoad = setLoad;
+    window.runSim = runSim;
+  </script>
+</body>
+</html>

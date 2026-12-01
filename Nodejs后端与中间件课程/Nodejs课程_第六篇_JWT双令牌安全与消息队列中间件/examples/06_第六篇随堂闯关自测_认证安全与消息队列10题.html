@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第六篇随堂闯关自测（认证安全与消息队列 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --red: #8f3520; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第六篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_消息重复投递引发双倍退库vs消费者幂等表防护实验室.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/26">返回 PPT 第 26 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">Node.js 服务端框架与数据库中间件 · 第六篇认证安全与消息队列自测</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · 密码学哈希选型',
+        q: '在 StarMall 注册接口中存储用户登录密码时，为什么严禁使用无盐 MD5 或 SHA256？',
+        opts: [
+          'A. 计算速度过快且相同密码摘要完全一致，极易被彩虹表与显卡算力快速还原明文',
+          'B. MD5 只能加密数字而不能处理英文字母',
+          'C. SHA256 无法在 Node.js 中引入使用',
+          'D. 数据库字符串字段无法保存十六进制哈希'
+        ],
+        ans: 0,
+        why: '工程上应采用 argon2 或 bcrypt 等带随机盐且具备内存/时间计算成本的慢哈希算法。',
+        lab: '../slides/index.html#/2'
+      },
+      {
+        tag: 'Q02 · JWT Payload 安全性',
+        q: '关于 JWT 三段式结构（Header.Payload.Signature），下列哪项描述是正确的？',
+        opts: [
+          'A. Payload 使用 RSA 公钥强加密，客户端拿到字符串也无法解码',
+          'B. Payload 仅采用 Base64URL 编码而非加密，任何拿到令牌的人都能解码查看明文，严禁存放敏感隐私',
+          'C. Signature 段决定了用户的操作角色，可以随意删除',
+          'D. 修改 Payload 里的 userId 后签名依然能够通过服务端校验'
+        ],
+        ans: 1,
+        why: 'JWT 的签名保证防篡改而非防查看，Base64URL 可直接还原明文 JSON，不可放入密码或身份证号。',
+        lab: '../slides/index.html#/3'
+      },
+      {
+        tag: 'Q03 · 双令牌并发刷新锁',
+        q: '页面初始化同时并发 3 个请求且 AccessToken 刚好过期，若后端启用 RefreshToken 轮转且前端未加刷新锁，会发生什么？',
+        opts: [
+          'A. 3 个请求会同时发起 3 次换票请求，后续两次因旧 RefreshToken 已作废而失败并误踢用户下线',
+          'B. 浏览器自动帮前端把 3 个请求合并成 1 个',
+          'C. 服务端会自动延长旧 AccessToken 的过期时间',
+          'D. RefreshToken 永远不会失效因此没有任何影响'
+        ],
+        ans: 0,
+        why: '前端拦截器应保存单一 refreshingPromise，让并发 401 请求挂起共用同一个刷新结果后重放原请求。',
+        lab: '01_双Token无感续期与Redis黑名单强制踢下线模拟器.html'
+      },
+      {
+        tag: 'Q04 · Redis 主动吊销机制',
+        q: '用户修改登录密码或账号被风控封禁时，如何让已签发且尚在 15 分钟有效期内的 AccessToken 立即失效？',
+        opts: [
+          'A. 修改 JWT_ACCESS_SECRET 全局密钥让全站所有在线用户掉线',
+          'B. 在 Redis 中将该用户的 tokenVersion 自增 1，或将当前 jti 加入对齐剩余 TTL 的黑名单',
+          'C. 仅在浏览器前端调用 localStorage.clear()',
+          'D. 等待 15 分钟自然到期'
+        ],
+        ans: 1,
+        why: 'tokenVersion 适合改密/封号全端踢人；jti 黑名单适合单设备注销且 TTL 自动过期清理。',
+        lab: '01_双Token无感续期与Redis黑名单强制踢下线模拟器.html'
+      },
+      {
+        tag: 'Q05 · RBAC 与防 IDOR 越权',
+        q: '某订单取消接口已挂载 @Roles("buyer")，但买家张三篡改 URL 中的 orderId 后仍成功取消了买家李四的订单，该漏洞属于？',
+        opts: [
+          'A. 水平越权（IDOR），因角色同为 buyer 导致 RolesGuard 放行，须校验 order.userId === req.user.id',
+          'B. 垂直越权，应该把 @Roles 改成 @Roles("admin")',
+          'C. 跨域资源共享 CORS 错误',
+          'D. 彩虹表碰撞攻击'
+        ],
+        ans: 0,
+        why: 'RBAC 解决角色层级越权；同级别数据隔离必须在业务层对比资源归属权 order.userId === req.user.id。',
+        lab: '02_垂直越权RBAC与水平越权IDOR改单号攻防演练台.html'
+      },
+      {
+        tag: 'Q06 · 延迟任务的存储器选择',
+        q: '为什么不能直接在下单接口中使用 Node.js 的 setTimeout(..., 900_000) 来实现 15 分钟未支付自动关单？',
+        opts: [
+          'A. setTimeout 不支持传入超过 60 秒的毫秒数',
+          'B. 定时器只存进程内存中，发版重启即清零丢单，且多核集群实例间无法协调去重',
+          'C. setTimeout 会阻塞 V8 事件循环 15 分钟无法处理其他请求',
+          'D. setTimeout 无法在回调函数中访问数据库'
+        ],
+        ans: 1,
+        why: '内存定时器不具备持久性与集群协调能力，发版重启就会丢掉待关单订单的库存回滚。',
+        lab: '../slides/index.html#/12'
+      },
+      {
+        tag: 'Q07 · BullMQ 并发限流与退避',
+        q: '在 @nestjs/bullmq 中配置 concurrency: 5 与 backoff: { type: "exponential", delay: 2000 } 的作用分别是？',
+        opts: [
+          'A. 最多保留 5 条历史日志，2 秒后自动删除队列',
+          'B. 限制单 Worker 最多同时处理 5 个作业防压垮下游，并在失败后按 2s、4s、8s 指数拉长重试间隔',
+          'C. 每 5 秒强制重启一次 Redis 服务',
+          'D. 仅允许 5 个用户同时下单'
+        ],
+        ans: 1,
+        why: 'concurrency 实现消费者速率保护；指数退避避免下游短时抖动时触发重试风暴。',
+        lab: '03_同步串行阻塞vs_MQ异步解耦与削峰填谷压测对比台.html'
+      },
+      {
+        tag: 'Q08 · RabbitMQ Exchange 路由',
+        q: '若希望支付成功事件不看 RoutingKey，直接同时复制投递到积分、物流和短信三个独立队列，应选用哪种 Exchange？',
+        opts: [
+          'A. Direct Exchange',
+          'B. Fanout Exchange',
+          'C. Headers Exchange',
+          'D. Default Empty Exchange'
+        ],
+        ans: 1,
+        why: 'Fanout 交换机忽略路由键，将消息广播复制给所有已绑定的队列；Topic 则支持 * 与 # 通配符匹配。',
+        lab: '04_RabbitMQ交换机路由模式与死信延迟关单DLX流转沙盒.html'
+      },
+      {
+        tag: 'Q09 · RabbitMQ 死信关单机制',
+        q: '利用 RabbitMQ TTL + 死信交换机（DLX）实现 15 分钟延迟关单时，以下哪项拓扑设置最关键？',
+        opts: [
+          'A. 为延迟缓冲队列 order.delay.q 挂载 10 个高速消费者实时消费',
+          'B. 延迟缓冲队列故意不挂任何消费者并设置 15m TTL，到期变死信后由 x-dead-letter-exchange 转发至关单队列',
+          'C. 把消息发送时的 deliveryMode 设为 1 加快内存淘汰',
+          'D. 关单消费者开启 noAck: true 自动删除消息'
+        ],
+        ans: 1,
+        why: '缓冲队列无人消费才能让消息静置满 TTL 到期，触发 DLX 自动路由到挂载了关单消费者的死信队列。',
+        lab: '04_RabbitMQ交换机路由模式与死信延迟关单DLX流转沙盒.html'
+      },
+      {
+        tag: 'Q10 · 消费端幂等防重投',
+        q: '当关单消费者退回库存后回传 channel.ack 时网络闪断，Broker 重投消息导致可能退双份库存，标准解法是？',
+        opts: [
+          'A. 关闭手动 Ack 并改用自动确认 noAck: true',
+          'B. 同一事务内先抢占写入 mq_consumed_log 唯一索引，再用 CAS 条件 UPDATE orders ... WHERE status="PENDING" 后退库',
+          'C. 把库存字段改为无符号整数忽略异常',
+          'D. 在内存变量中记录最近 10 个订单号'
+        ],
+        ans: 1,
+        why: 'mq_consumed_log 去重同一消息重投，CAS 状态锁防并发不同事件重复退库，两者合一保证消费严格幂等。',
+        lab: '05_消息重复投递引发双倍退库vs消费者幂等表防护实验室.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

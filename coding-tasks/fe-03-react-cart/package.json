@@ -1,0 +1,10 @@
+{
+  "name": "starmall-fe-03-react-cart",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 前端第三篇配套动手任务：React 购物车 reducer 与不可变更新",
+  "scripts": {
+    "test": "node --test"
+  }
+}

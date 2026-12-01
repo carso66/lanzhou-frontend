@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：SwiftUI 对比 Compose 双原生同题工作台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14.5px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13.5px; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-bottom: 8px; }
+    .badge.ios { background: var(--accent-soft); color: var(--accent); }
+    .badge.and { background: #fff8ed; color: #9c5b17; }
+    pre.code { margin: 8px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .diff-box { margin-top: 16px; background: var(--card); border: 1.5px solid var(--border); border-left: 5px solid var(--accent); border-radius: 12px; padding: 14px 18px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· SwiftUI vs Jetpack Compose 双原生同题工作台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_iOS证书签名链与FaceID支付模拟器_Provisioning校验与核身流.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/19">返回 PPT 第 19 页</a>
+      <a class="nav-btn" href="06_第三篇随堂闯关自测_iOS原生与SwiftUI10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>同一座「StarMall 商品详情页」：iOS SwiftUI 与 Android Compose 同屏对照</h1>
+    <p class="sub">切换下方 4 个核心工程维度，逐行对照两个原生生态如何用相通的声明式理念实现同一功能。</p>
+
+    <div class="tabs" id="tabBar"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <span class="badge ios"> iOS · SwiftUI (Swift 5.9+)</span>
+        <h3 id="iosTitle" style="margin:0 0 6px"></h3>
+        <pre id="iosCode" class="code"></pre>
+      </div>
+      <div class="panel">
+        <span class="badge and">🤖 Android · Jetpack Compose (Kotlin)</span>
+        <h3 id="andTitle" style="margin:0 0 6px"></h3>
+        <pre id="andCode" class="code"></pre>
+      </div>
+    </div>
+
+    <div class="diff-box" id="diffNote"></div>
+  </div>
+
+  <script>
+    const TOPICS = [
+      {
+        id: 'layout',
+        label: '1. 视图结构与 Modifier 顺序',
+        iosTitle: 'struct View 值类型 + 链式 Modifier',
+        andTitle: '@Composable 函数 + Modifier 参数传递',
+        iosCode: [
+          'struct GoodsHeaderView: View {',
+          '  let title: String; let priceCent: Int',
+          '  var body: some View {',
+          '    VStack(alignment: .leading, spacing: 8) {',
+          '      Text(title).font(.headline)',
+          '      HStack {',
+          '        Text("¥\\(priceCent / 100)").foregroundStyle(.teal)',
+          '        Spacer()',
+          '        Text("现货").padding(.horizontal, 10).background(.teal)',
+          '      }',
+          '    }.padding(16)',
+          '  }',
+          '}'
+        ].join('\n'),
+        andCode: [
+          '@Composable',
+          'fun GoodsHeaderView(title: String, priceCent: Int) {',
+          '  Column(Modifier.padding(16.dp)) {',
+          '    Text(title, style = MaterialTheme.typography.titleMedium)',
+          '    Spacer(Modifier.height(8.dp))',
+          '    Row(Modifier.fillMaxWidth()) {',
+          '      Text("¥${priceCent / 100}", color = Color(0xFF2D7D6E))',
+          '      Spacer(Modifier.weight(1f))',
+          '      Text("现货", Modifier.background(Teal).padding(horizontal = 10.dp))',
+          '    }',
+          '  }',
+          '}'
+        ].join('\n'),
+        note: '🔍 对比要点：两者都遵循修饰符顺序敏感规则（padding 与 background 顺序决定留白是否上色）；SwiftUI 将修饰符挂在返回值尾部，Compose 通过 Modifier 参数链传入。'
+      },
+      {
+        id: 'state',
+        label: '2. 状态流与规格弹窗',
+        iosTitle: '@State 局部源 + @Observable 全局购物车 + .sheet',
+        andTitle: 'remember 局部状态 + StateFlow + ModalBottomSheet',
+        iosCode: [
+          '@Observable final class CartStore { var count = 0 }',
+          'struct DetailScreen: View {',
+          '  @Environment(CartStore.self) var cart',
+          '  @State private var showSkuSheet = false',
+          '  var body: some View {',
+          '    Button("选规格") { showSkuSheet = true }',
+          '      .sheet(isPresented: $showSkuSheet) {',
+          '        SkuSheet(onAdd: { cart.count += 1 })',
+          '      }',
+          '  }',
+          '}'
+        ].join('\n'),
+        andCode: [
+          'class CartViewModel : ViewModel() {',
+          '  val count = MutableStateFlow(0)',
+          '}',
+          '@Composable fun DetailScreen(vm: CartViewModel) {',
+          '  var showSkuSheet by remember { mutableStateOf(false) }',
+          '  val count by vm.count.collectAsStateWithLifecycle()',
+          '  Button(onClick = { showSkuSheet = true }) { Text("选规格") }',
+          '  if (showSkuSheet) {',
+          '    ModalBottomSheet(onDismissRequest = { showSkuSheet = false }) {',
+          '      SkuSheet(onAdd = { vm.count.value += 1 })',
+          '    }',
+          '  }',
+          '}'
+        ].join('\n'),
+        note: '🔍 对比要点：SwiftUI 通过 @Observable 宏自动追踪读取属性；Android 借助 ViewModel 保活旋转重建，并通过 collectAsStateWithLifecycle 安全收集 StateFlow。'
+      },
+      {
+        id: 'list',
+        label: '3. 惰性列表与路由导航',
+        iosTitle: 'LazyVStack + NavigationStack 强类型路径',
+        andTitle: 'LazyColumn + NavHost / Navigation Compose',
+        iosCode: [
+          'NavigationStack(path: $path) {',
+          '  ScrollView {',
+          '    LazyVStack(spacing: 12) {',
+          '      ForEach(skus, id: \\.id) { sku in',
+          '        NavigationLink(value: Route.detail(sku.id)) {',
+          '          SkuCard(sku: sku)',
+          '        }',
+          '      }',
+          '    }',
+          '  }.navigationDestination(for: Route.self) { r in RouteView(r) }',
+          '}'
+        ].join('\n'),
+        andCode: [
+          'NavHost(navController, startDestination = "home") {',
+          '  composable("home") {',
+          '    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {',
+          '      items(skus, key = { it.id }) { sku ->',
+          '        SkuCard(sku, onClick = {',
+          '          navController.navigate("detail/${sku.id}")',
+          '        })',
+          '      }',
+          '    }',
+          '  }',
+          '}'
+        ].join('\n'),
+        note: '🔍 对比要点：两平台均禁止在长列表中一次性构建全量控件，分别用 LazyVStack 与 LazyColumn 按视口惰性复用，并强制绑定唯一稳定主键 id。'
+      },
+      {
+        id: 'async',
+        label: '4. 现代并发与安全存储',
+        iosTitle: 'async/await + @MainActor + Keychain',
+        andTitle: 'Coroutines + Dispatchers.Main + Keystore',
+        iosCode: [
+          '@MainActor final class OrderLoader {',
+          '  func loadOrder() async throws {',
+          '    async let d = api.fetchDetail()',
+          '    async let s = api.fetchStock()',
+          '    let (detail, stock) = try await (d, s)',
+          '    self.uiState = .loaded(detail, stock)',
+          '  }',
+          '}',
+          '// 支付凭证写入硬件级加密 Keychain',
+          'SecItemAdd(query as CFDictionary, nil)'
+        ].join('\n'),
+        andCode: [
+          'class OrderViewModel : ViewModel() {',
+          '  fun loadOrder() = viewModelScope.launch {',
+          '    val d = async { api.fetchDetail() }',
+          '    val s = async { api.fetchStock() }',
+          '    uiState.value = Loaded(d.await(), s.await())',
+          '  }',
+          '}',
+          '// 敏感密钥依托硬件级 Android Keystore 保护',
+          'EncryptedSharedPreferences.create(...)'
+        ].join('\n'),
+        note: '🔍 对比要点：双方均已淘汰回调地狱，以结构化并发实现页面离开自动取消，并各自将敏感支付令牌托管给苹果安全隔区 Keychain 与安卓 Keystore。'
+      }
+    ];
+
+    let curIdx = 0;
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function selectTopic(idx) { curIdx = idx; render(); }
+
+    function render() {
+      document.getElementById('tabBar').innerHTML = TOPICS.map((t, i) => {
+        const cls = i === curIdx ? 'btn on-g' : 'btn';
+        return `<button class="${cls}" onclick="selectTopic(${i})">${esc(t.label)}</button>`;
+      }).join('');
+
+      const t = TOPICS[curIdx];
+      document.getElementById('iosTitle').textContent = t.iosTitle;
+      document.getElementById('andTitle').textContent = t.andTitle;
+      document.getElementById('iosCode').textContent = t.iosCode;
+      document.getElementById('andCode').textContent = t.andCode;
+      document.getElementById('diffNote').textContent = t.note;
+    }
+
+    window.selectTopic = selectTopic;
+    render();
+  </script>
+</body>
+</html>

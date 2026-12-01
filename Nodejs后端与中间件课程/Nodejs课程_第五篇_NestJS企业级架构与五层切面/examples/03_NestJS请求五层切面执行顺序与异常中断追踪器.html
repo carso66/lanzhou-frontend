@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：NestJS 请求五层切面执行顺序与异常中断追踪器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .scn-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .step-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .stage { padding: 11px 14px; border-radius: 10px; background: var(--surface); border: 1.5px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; opacity: 0.55; transition: all 0.2s; }
+    .stage.pass { opacity: 1; border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .stage.cur { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(45,125,110,0.2); }
+    .stage.fail { opacity: 1; border-left: 4px solid var(--red); background: var(--red-soft); color: var(--red); }
+    .stage.skip { opacity: 0.45; border-style: dashed; }
+    .tag { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); white-space: nowrap; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .resp-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--gold-soft); border-left: 4px solid var(--gold); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· 五层切面执行顺序与异常中断追踪器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_IoC容器与DI依赖注入解耦及单测Mock模拟器.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/19">返回 PPT 第 19 页</a>
+      <a class="nav-btn" href="04_DTO装饰器class_validator入参安检排雷室.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>NestJS 请求生命周期追踪：POST /api/orders 如何穿过五层切面？</h1>
+    <p class="sub">选择一个业务场景后点击「单步推进」或「全部执行」，观察各层调用顺序及异常短路跳转路径。</p>
+
+    <div id="scnBtns" class="scn-bar"></div>
+    <div class="scn-bar">
+      <button id="stepBtn" class="btn active">⏭ 单步推进下一层</button>
+      <button id="allBtn" class="btn amber">⚡ 一次跑完全程</button>
+      <button id="resetBtn" class="btn">🔄 重置到请求入口</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 id="scnTitle" style="margin:0 0 6px"></h3>
+        <p id="scnDesc" style="margin:0;font-size:13.5px;color:var(--ink-soft)"></p>
+        <div id="stagesWrap" class="step-list"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 当前切面代码与最终 HTTP 响应报文</h3>
+        <pre id="aspectCode" class="code"></pre>
+        <div class="resp-box">
+          <strong id="respStatus">HTTP 状态：等待请求到达...</strong>
+          <pre id="respBody" class="code" style="margin-top:8px"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NODES = [
+      { id: 'mw', name: '1. Middleware (TraceMiddleware)', desc: '注入 x-trace-id 与校验基础限流头' },
+      { id: 'guard', name: '2. Guard (RolesGuard)', desc: '读取 @Roles 元数据校验当前用户身份' },
+      { id: 'inter_pre', name: '3. Interceptor 前置', desc: '记录请求开始时间 start = Date.now()' },
+      { id: 'pipe', name: '4. Pipe (ValidationPipe)', desc: '校验 CreateOrderDto 字段类型与取值范围' },
+      { id: 'handler', name: '5. Controller & OrderService', desc: '执行下单事务并扣减 MySQL 商品库存' },
+      { id: 'inter_post', name: '6. Interceptor 后置 (tap/map)', desc: '统计耗时并包装 { code: 0, data, timestamp }' },
+      { id: 'filter', name: '7. Exception Filter (兜底出口)', desc: '仅在异常抛出时接管并输出统一错误结构' }
+    ];
+
+    const SCENARIOS = {
+      ok: {
+        label: '场景 A：正常下单全链路放行 (201)',
+        desc: '请求完整走过前五层进入业务，再通过 Interceptor 后置流包装成功 JSON，不触发 Filter。',
+        stopAt: null,
+        status: '201 Created',
+        body: { code: 0, data: { orderId: 'ORD-9081', skuId: 'SKU-101', qty: 2 }, timestamp: 1732860000 },
+        code: [
+          "// Interceptor 正常流经 tap() 与 map()",
+          "return next.handle().pipe(",
+          "  tap(() => console.log(`cost=${Date.now() - start}ms`)),",
+          "  map((data) => ({ code: 0, data, timestamp: Date.now() })),",
+          ");"
+        ].join('\n')
+      },
+      mw_fail: {
+        label: '场景 B：Middleware 触发限流拦截 (429)',
+        desc: '在路由匹配前被 Middleware 直接拦截，Guard、Interceptor、Pipe 与 Controller 均不执行。',
+        stopAt: 'mw',
+        status: '429 Too Many Requests',
+        body: { code: 429, path: '/api/orders', message: '请求过于频繁，请稍后再试' },
+        code: [
+          "// Middleware 提前响应或抛出 TooManyRequests",
+          "use(req: Request, res: Response, next: NextFunction) {",
+          "  if (this.limiter.isBlocked(req.ip)) {",
+          "    return res.status(429).json({ code: 429, message: '请求过于频繁' });",
+          "  }",
+          "  next();",
+          "}"
+        ].join('\n')
+      },
+      guard_fail: {
+        label: '场景 C：Guard 权限校验拒绝 (403)',
+        desc: 'Middleware 放行后，Guard 检测到非登录买家，直接短路并跳入 Exception Filter。',
+        stopAt: 'guard',
+        status: '403 Forbidden',
+        body: { code: 403, path: '/api/orders', message: 'Forbidden resource' },
+        code: [
+          "// RolesGuard 返回 false 时自动抛出 403",
+          "canActivate(ctx: ExecutionContext): boolean {",
+          "  const need = this.reflector.getAllAndOverride('roles', [ctx.getHandler()]);",
+          "  const user = ctx.switchToHttp().getRequest().user;",
+          "  return !need || need.includes(user?.role); // 返回 false 触发 403",
+          "}"
+        ].join('\n')
+      },
+      pipe_fail: {
+        label: '场景 D：ValidationPipe 入参拦截 (400)',
+        desc: 'qty 传入 -5 未通过 @Min(1)，在进入 Controller 前被 Pipe 拦截并直达 Exception Filter。',
+        stopAt: 'pipe',
+        status: '400 Bad Request',
+        body: { code: 400, path: '/api/orders', message: ['购买数量至少为 1'] },
+        code: [
+          "// Pipe 拦截非法入参，保护 Controller 与 Service 不受脏数据污染",
+          "export class CreateOrderDto {",
+          "  @IsInt() @Min(1, { message: '购买数量至少为 1' })",
+          "  qty: number;",
+          "}"
+        ].join('\n')
+      },
+      svc_fail: {
+        label: '场景 E：Service 抛出库存不足异常 (409)',
+        desc: '事务内库存不足抛出 ConflictException，跳过 Interceptor 后置包装直接由 Filter 输出 409。',
+        stopAt: 'handler',
+        status: '409 Conflict',
+        body: { code: 409, path: '/api/orders', message: '库存不足' },
+        code: [
+          "// Service 抛出的标准 HttpException 由全局 Filter 统一格式化",
+          "if (res.count === 0) {",
+          "  throw new ConflictException('库存不足');",
+          "}",
+          "// 注意：异常发生后，Interceptor 的 map() 包装流不会执行"
+        ].join('\n')
+      }
+    };
+
+    let curScn = 'ok';
+    let stepIdx = 0;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getTraceSeq() {
+      const s = SCENARIOS[curScn];
+      if (!s.stopAt) return ['mw', 'guard', 'inter_pre', 'pipe', 'handler', 'inter_post'];
+      const idx = NODES.findIndex((n) => n.id === s.stopAt);
+      const path = NODES.slice(0, idx + 1).map((n) => n.id);
+      if (s.stopAt !== 'mw') path.push('filter');
+      return path;
+    }
+
+    function render() {
+      document.getElementById('scnBtns').innerHTML = Object.entries(SCENARIOS).map(([k, v]) => {
+        const cls = 'btn' + (k === curScn ? ' active' : '');
+        return `<button class="${cls}" onclick="pickScn('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      const s = SCENARIOS[curScn];
+      const seq = getTraceSeq();
+      document.getElementById('scnTitle').textContent = s.label;
+      document.getElementById('scnDesc').textContent = s.desc;
+
+      const visited = seq.slice(0, stepIdx);
+      const finished = stepIdx >= seq.length;
+
+      document.getElementById('stagesWrap').innerHTML = NODES.map((n) => {
+        const inSeq = seq.includes(n.id);
+        const isVisited = visited.includes(n.id);
+        const isFailNode = isVisited && s.stopAt === n.id;
+        const isFilterHit = isVisited && n.id === 'filter';
+        let cls = 'stage';
+        let tag = '待执行';
+
+        if (!inSeq && finished) {
+          cls += ' skip';
+          tag = n.id === 'filter' ? '未触发异常' : '已短路跳过';
+        } else if (isFailNode) {
+          cls += ' fail';
+          tag = '在此中断异常';
+        } else if (isFilterHit) {
+          cls += ' fail';
+          tag = '统一捕获输出';
+        } else if (isVisited) {
+          cls += ' pass';
+          tag = '放行通过 ✓';
+        }
+        if (seq[stepIdx - 1] === n.id) cls += ' cur';
+
+        return [
+          `<div class="${cls}">`,
+          `<div><strong>${esc(n.name)}</strong><div style="font-size:12.5px">${esc(n.desc)}</div></div>`,
+          `<span class="tag">${esc(tag)}</span>`,
+          `</div>`
+        ].join('');
+      }).join('');
+
+      document.getElementById('aspectCode').textContent = s.code;
+      document.getElementById('respStatus').textContent = finished
+        ? '最终输出 HTTP 状态：' + s.status
+        : `执行进度：第 ${stepIdx} / ${seq.length} 步（继续推进查看响应）`;
+      document.getElementById('respBody').textContent = finished
+        ? JSON.stringify(s.body, null, 2)
+        : '// 仍在管线内部流转中...';
+    }
+
+    window.pickScn = (k) => { curScn = k; stepIdx = 0; render(); };
+    document.getElementById('stepBtn').onclick = () => {
+      const max = getTraceSeq().length;
+      if (stepIdx < max) stepIdx += 1;
+      render();
+    };
+    document.getElementById('allBtn').onclick = () => { stepIdx = getTraceSeq().length; render(); };
+    document.getElementById('resetBtn').onclick = () => { stepIdx = 0; render(); };
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：RESTful 路由设计与 HTTP 状态码判定器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .sec-title { font-size: 14px; font-weight: 800; color: var(--ink); margin: 0 0 10px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.amber.active, .btn.amber.active:hover { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: rgba(143,53,32,0.35); color: #8f3520; }
+    .btn.danger:hover, .btn.danger.active { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .contract-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 14px; }
+    .method-badge { padding: 4px 10px; border-radius: 6px; font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 13px; color: #fff; background: #2d7d6e; }
+    .method-badge.post { background: #a45b16; }
+    .method-badge.patch { background: #2d7d6e; }
+    .method-badge.del { background: #b5472f; }
+    .uri-txt { font-family: ui-monospace, Menlo, monospace; font-size: 15px; font-weight: 700; color: var(--ink); }
+    .status-pill { margin-left: auto; padding: 4px 12px; border-radius: 999px; font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 13px; }
+    .status-pill.ok { background: var(--accent-soft); color: #1f5c50; border: 1px solid rgba(45,125,110,0.3); }
+    .status-pill.warn { background: var(--gold-soft); color: #8e4c10; border: 1px solid rgba(164,91,22,0.3); }
+    .status-pill.err { background: var(--red-soft); color: #8f3520; border: 1px solid rgba(143,53,32,0.35); }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .reason-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--gold-soft); border-left: 4px solid var(--gold); font-size: 13.5px; color: var(--ink); }
+    .quiz-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+    @media (max-width: 700px) { .quiz-row { grid-template-columns: 1fr; } }
+    .judge-msg { margin-top: 10px; padding: 10px 14px; border-radius: 9px; font-size: 13.5px; font-weight: 700; display: none; }
+    .judge-msg.ok { display: block; background: var(--accent-soft); color: #1f5c50; border: 1px solid rgba(45,125,110,0.3); }
+    .judge-msg.bad { display: block; background: var(--red-soft); color: #8f3520; border: 1px solid rgba(143,53,32,0.3); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· RESTful 路由设计与 HTTP 状态码判定器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/5">返回 PPT 第 05 页</a>
+      <a class="nav-btn" href="02_Express线性中间件队列与next_err跳转追踪器.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>StarMall RESTful 路由设计与 HTTP 状态码判定器</h1>
+    <p class="sub">先选定星选优品业务操作与运行条件，观察标准 URI、HTTP 方法、状态码、四字段 JSON 响应包壳及服务端判定代码；也可以切换下方自我判定区练手。</p>
+
+    <div class="panel">
+      <div class="sec-title">① 选择 StarMall 业务操作场景</div>
+      <div id="opBtns" class="btn-row" style="margin-bottom:14px"></div>
+      <div class="sec-title">② 选择请求条件 / 异常触发分支</div>
+      <div id="condBtns" class="btn-row"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="sec-title">📋 规范接口契约与响应包壳预览</div>
+        <div class="contract-head">
+          <span id="mBadge" class="method-badge"></span>
+          <span id="uriTxt" class="uri-txt"></span>
+          <span id="sBadge" class="status-pill"></span>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--ink-soft)">统一四字段 JSON 响应包壳：</div>
+        <pre id="jsonView" class="code"></pre>
+        <div id="reasonBox" class="reason-box"></div>
+      </div>
+
+      <div class="panel">
+        <div class="sec-title">📄 服务端路由与状态码判定代码片段</div>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">观察资源路径命名、语义方法以及如何按业务条件返回精确状态码。</p>
+        <pre id="codeView" class="code"></pre>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="sec-title">🎯 即时自测：请为当前选中场景独立判定「HTTP 状态码」与「设计要点」</div>
+      <div id="quizBtns" class="btn-row"></div>
+      <div id="judgeMsg" class="judge-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    const OPS = {
+      listProducts: {
+        label: '查询商品分页列表',
+        method: 'GET',
+        uri: '/api/v1/products?page=1&limit=20',
+        antiUri: 'POST /api/getProductList',
+        okStatus: 200,
+        okMsg: 'ok',
+        okData: { total: 48, items: [{ skuId: 'SM-101', title: '降噪耳机 Pro', priceCent: 69900 }] },
+        codeLines: [
+          "router.get('/api/v1/products', async (ctx) => {",
+          "  const page = Number(ctx.query.page || 1);",
+          "  if (page < 1) ctx.throw(400, '页码必须 >= 1');",
+          "  const list = await productRepo.list(page, 20);",
+          "  ctx.status = 200;",
+          "  ctx.body = { code: 0, message: 'ok', data: list, traceId: ctx.state.traceId };",
+          "});"
+        ]
+      },
+      addCart: {
+        label: '新增商品到购物车',
+        method: 'POST',
+        uri: '/api/v1/cart/items',
+        antiUri: 'POST /api/addCartItem',
+        okStatus: 201,
+        okMsg: 'added',
+        okData: { itemId: 'CI-88', skuId: 'SM-101', qty: 2 },
+        codeLines: [
+          "router.post('/api/v1/cart/items', async (ctx) => {",
+          "  const { skuId, qty } = ctx.request.body;",
+          "  const sku = await productRepo.findById(skuId);",
+          "  if (!sku) ctx.throw(404, '商品不存在');",
+          "  if (sku.stock < qty) ctx.throw(409, '商品库存不足');",
+          "  ctx.status = 201;",
+          "  ctx.body = { code: 0, message: 'added', data: { skuId, qty }, traceId: ctx.state.traceId };",
+          "});"
+        ]
+      },
+      patchCart: {
+        label: '局部修改购物车数量',
+        method: 'PATCH',
+        uri: '/api/v1/cart/items/CI-88',
+        antiUri: 'POST /api/updateCartQty',
+        okStatus: 200,
+        okMsg: 'updated',
+        okData: { itemId: 'CI-88', qty: 3 },
+        codeLines: [
+          "router.patch('/api/v1/cart/items/:id', async (ctx) => {",
+          "  const { qty } = ctx.request.body;",
+          "  if (!Number.isInteger(qty) || qty < 1) ctx.throw(400, '数量非法');",
+          "  const item = await cartRepo.findById(ctx.params.id);",
+          "  if (!item) ctx.throw(404, '购物车条目不存在');",
+          "  if (item.userId !== ctx.state.user.id) ctx.throw(403, '无权操作他人购物车');",
+          "  ctx.status = 200;",
+          "  ctx.body = { code: 0, message: 'updated', data: item, traceId: ctx.state.traceId };",
+          "});"
+        ]
+      },
+      delCart: {
+        label: '移除购物车条目',
+        method: 'DELETE',
+        uri: '/api/v1/cart/items/CI-88',
+        antiUri: 'GET /api/delCart?id=CI-88',
+        okStatus: 200,
+        okMsg: 'removed',
+        okData: { deletedId: 'CI-88' },
+        codeLines: [
+          "router.delete('/api/v1/cart/items/:id', async (ctx) => {",
+          "  const item = await cartRepo.findById(ctx.params.id);",
+          "  if (!item) ctx.throw(404, '条目已不存在');",
+          "  await cartRepo.remove(ctx.params.id);",
+          "  ctx.status = 200;",
+          "  ctx.body = { code: 0, message: 'removed', data: { deletedId: ctx.params.id }, traceId: ctx.state.traceId };",
+          "});"
+        ]
+      },
+      createOrder: {
+        label: '提交结算订单',
+        method: 'POST',
+        uri: '/api/v1/orders',
+        antiUri: 'POST /api/submitOrderAction',
+        okStatus: 201,
+        okMsg: 'order created',
+        okData: { orderNo: 'ORD-20261129-01', totalCent: 139800 },
+        codeLines: [
+          "router.post('/api/v1/orders', async (ctx) => {",
+          "  if (!ctx.state.user) ctx.throw(401, '请先完成身份认证');",
+          "  if (await rateLimiter.blocked(ctx.ip)) ctx.throw(429, '请求过于频繁');",
+          "  const order = await orderSvc.createWithStockCheck(ctx.state.user.id);",
+          "  ctx.status = 201;",
+          "  ctx.body = { code: 0, message: 'order created', data: order, traceId: ctx.state.traceId };",
+          "});"
+        ]
+      }
+    };
+
+    const CONDS = {
+      ok: { label: '正常执行成功', status: null, code: 0, msg: null, reason: '读取与局部修改返回 200；新建购物车条目或订单返回 201 Created。' },
+      badReq: { label: '入参非法（如 qty=-2）', status: 400, code: 40001, msg: '参数校验失败：qty 必须为正整数', reason: '客户端请求语法或字段校验未通过时固定返回 400 Bad Request，提示调用方修正入参。' },
+      unauth: { label: '未带 Token 或过期', status: 401, code: 40101, msg: '身份凭证缺失或已失效', reason: '请求未携带合法身份认证信息时返回 401 Unauthorized，引导重新签发令牌。' },
+      forbid: { label: '越权操作他人资源', status: 403, code: 40301, msg: '无权访问或修改其他用户的资源', reason: '已完成登录认证，但当前角色或归属权不足时必须返回 403 Forbidden，切忌混淆 401。' },
+      notFound: { label: '目标 SKU / 条目不存在', status: 404, code: 40401, msg: '请求的商品或购物车条目不存在', reason: 'URI 对应资源在服务端不存在或已下架时返回 404 Not Found。' },
+      conflict: { label: '库存不足 / 重复提交', status: 409, code: 40901, msg: '商品库存不足，并发下单冲突', reason: '请求参数格式正确但与服务端当前资源状态冲突（如余量不足或幂等键重复）时返回 409 Conflict。' },
+      tooMany: { label: '触发秒杀限流阈值', status: 429, code: 42901, msg: '当前抢购人数较多，请稍后再试', reason: '同一用户或 IP 短时间请求超出限流配额时返回 429 Too Many Requests。' },
+      serverErr: {
+        label: '下游未捕获故障', status: 500, code: 50000,
+        msg: '服务内部错误，请凭 traceId 联系排查',
+        reason: '服务端未预期异常返回 500 Internal Server Error，隐藏内部堆栈。'
+      }
+    };
+
+    const CANDIDATE_CODES = [200, 201, 400, 401, 403, 404, 409, 429, 500];
+    let curOp = 'addCart';
+    let curCond = 'ok';
+    let pickedQuiz = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      const op = OPS[curOp];
+      const cond = CONDS[curCond];
+      const status = cond.status === null ? op.okStatus : cond.status;
+      const msg = cond.msg === null ? op.okMsg : cond.msg;
+      const data = cond.status === null ? op.okData : null;
+
+      document.getElementById('opBtns').innerHTML = Object.entries(OPS).map(([k, v]) => {
+        const cls = 'btn' + (k === curOp ? ' active' : '');
+        return `<button class="${cls}" onclick="setOp('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      document.getElementById('condBtns').innerHTML = Object.entries(CONDS).map(([k, v]) => {
+        const isErr = v.status >= 400;
+        const cls = 'btn' + (isErr ? ' danger' : ' amber') + (k === curCond ? ' active' : '');
+        return `<button class="${cls}" onclick="setCond('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      const mb = document.getElementById('mBadge');
+      mb.textContent = op.method;
+      mb.className = 'method-badge ' + (op.method === 'POST' ? 'post' : op.method === 'DELETE' ? 'del' : 'patch');
+      document.getElementById('uriTxt').textContent = op.uri;
+
+      const sb = document.getElementById('sBadge');
+      sb.textContent = `HTTP ${status}`;
+      sb.className = 'status-pill ' + (status < 300 ? 'ok' : status < 500 ? 'warn' : 'err');
+
+      const envelope = { code: cond.code, message: msg, data, traceId: 'tr-20261129-8a3f' };
+      document.getElementById('jsonView').textContent = JSON.stringify(envelope, null, 2);
+      document.getElementById('reasonBox').innerHTML =
+        `<strong>判定依据：</strong>${esc(cond.reason)}<br>` +
+        `<span style="color:var(--red)">对比反面写法：</span><code>${esc(op.antiUri)}</code>（把动作词写进 URI 会破坏缓存与语义统一性）`;
+      document.getElementById('codeView').textContent = op.codeLines.join('\n');
+
+      document.getElementById('quizBtns').innerHTML = CANDIDATE_CODES.map((c) => {
+        const cls = 'btn' + (pickedQuiz === c ? ' active' : '');
+        return `<button class="${cls}" onclick="judge(${c})">HTTP ${esc(c)}</button>`;
+      }).join('');
+
+      const jm = document.getElementById('judgeMsg');
+      if (pickedQuiz === null) {
+        jm.className = 'judge-msg';
+        jm.textContent = '';
+      } else if (pickedQuiz === status) {
+        jm.className = 'judge-msg ok';
+        jm.textContent = `✅ 判定正确！当前场景应返回 HTTP ${status}，业务包壳 code=${cond.code}。`;
+      } else {
+        jm.className = 'judge-msg bad';
+        jm.textContent = `❌ 选中了 ${pickedQuiz}，但当前场景正确状态码应为 HTTP ${status}：${cond.reason}`;
+      }
+    }
+
+    window.setOp = (k) => { curOp = k; pickedQuiz = null; render(); };
+    window.setCond = (k) => { curCond = k; pickedQuiz = null; render(); };
+    window.judge = (c) => { pickedQuiz = c; render(); };
+    render();
+  </script>
+</body>
+</html>

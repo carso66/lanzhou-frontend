@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：Deep Link 统一路由与免登同步沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn.on-a, .btn.on-a:hover { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .box { margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); font-size: 13.5px; }
+    .box.ok { border-color: var(--accent); background: var(--accent-soft); }
+    .box.bad { border-color: var(--red); background: var(--red-soft); }
+    .qr-card { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); margin-top: 10px; }
+    .qr-mock { width: 72px; height: 72px; border-radius: 8px; background: #2a2418; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; text-align: center; flex-shrink: 0; }
+    pre.code { margin: 12px 0 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· Deep Link 统一路由与免登同步沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_大前端多端技术选型决策器_按团队与终端诉求生成架构方案.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/14">返回 PPT 第 14 页</a>
+      <a class="nav-btn" href="05_StarMall全终端协同实战系统_手机App扫码下单与桌面收银核销联动.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>全终端打通：Deep Link 统一唤醒 + Keychain / WebView / 桌面扫码免登同步</h1>
+    <p class="sub">左侧验证统一链接唤醒与未安装降级及路径白名单校验；右侧演练原生凭证隔离与跨端免登同步链路。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🔗 1. Deep Link / Universal Links 路由调度台</h3>
+        <div>
+          <strong>设备环境：</strong>
+          <button id="envInstalled" class="btn on-g">📱 已安装 StarMall App</button>
+          <button id="envFresh" class="btn">🌐 未安装 App（浏览器环境）</button>
+        </div>
+        <div style="margin-top:8px">
+          <strong>点击测试外部链接：</strong>
+          <button id="linkScheme" class="btn">starmall://item/8848</button>
+          <button id="linkUniv" class="btn">https://starmall.com/item/8848</button>
+          <button id="linkEvil" class="btn">🚨 starmall://webview?url=https://evil.test</button>
+        </div>
+        <div id="dlResult" class="box"></div>
+        <pre id="dlCode" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🔐 2. 多端凭证持久化与免登同步沙盒</h3>
+        <div>
+          <strong>H5 WebView 鉴权方式：</strong>
+          <button id="authBridge" class="btn on-g">✅ JSBridge 签名换取短时 Ticket</button>
+          <button id="authQuery" class="btn">🚨 URL 明文拼接 ?token=xxx</button>
+        </div>
+        <div id="authResult" class="box"></div>
+        <div class="qr-card">
+          <div class="qr-mock" id="qrBox">QR<br>待扫码</div>
+          <div style="flex:1">
+            <div style="font-weight:800;font-size:14px">🖥️ 门店桌面收银台 · 扫码确认登录</div>
+            <div id="qrStatus" style="font-size:13px;color:var(--ink-soft);margin:4px 0">状态：等待门店员工使用手机 App 扫码确认</div>
+            <button id="btnGenQr" class="btn">生成新二维码</button>
+            <button id="btnScanQr" class="btn on-g">📱 手机 App 扫码并确认授权</button>
+          </div>
+        </div>
+        <pre id="authCode" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const st = { installed: true, linkType: 'scheme', authSafe: true, qrState: 'waiting', qrCode: 'QR-9401' };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderDeepLink() {
+      document.getElementById('envInstalled').className = 'btn' + (st.installed ? ' on-g' : '');
+      document.getElementById('envFresh').className = 'btn' + (!st.installed ? ' on-a' : '');
+      const res = document.getElementById('dlResult');
+
+      if (st.linkType === 'evil') {
+        res.className = 'box bad';
+        res.innerHTML = [
+          '<strong>🛡️ 白名单校验拦截：高危外部跳转已阻断</strong>',
+          '<div>路由守卫发现目标域名 <code>evil.test</code> 不在 <code>*.starmall.com</code> 允许列表，拒绝拉起内部 WebView，防止钓鱼劫持。</div>'
+        ].join('');
+      } else if (st.installed) {
+        const proto = st.linkType === 'scheme' ? 'Custom URL Scheme' : 'Universal Links / App Links';
+        res.className = 'box ok';
+        res.innerHTML = [
+          `<strong>✅ 已通过 ${esc(proto)} 直达原生详情页</strong>`,
+          '<div>系统直接拉起 StarMall App 并压入 <code>ItemDetailRoute(skuId: "8848")</code>，跳过首页广告闪屏，耗时约 180ms。</div>'
+        ].join('');
+      } else if (st.linkType === 'scheme') {
+        res.className = 'box bad';
+        res.innerHTML = [
+          '<strong>⚠️ Scheme 在未安装端无响应风险</strong>',
+          '<div>未装 App 时 <code>starmall://</code> 无法被浏览器直接解析；需在 1.5s 超时后降级至应用商店或 H5 商品页。</div>'
+        ].join('');
+      } else {
+        res.className = 'box ok';
+        res.innerHTML = [
+          '<strong>✅ Universal Links 自动平滑降级为 H5 商品页</strong>',
+          '<div>系统检测到本地未安装 App，自动在浏览器打开 <code>https://starmall.com/item/8848</code> 展示商品并引导下载。</div>'
+        ].join('');
+      }
+
+      document.getElementById('dlCode').textContent = [
+        '// 统一路由解析与白名单校验（iOS / Android / RN / Flutter 共用逻辑）',
+        'function dispatchDeepLink(rawUrl: string) {',
+        '  const u = new URL(rawUrl);',
+        "  if (u.pathname.startsWith('/item/')) return openItemPage(u.pathname.slice(6));",
+        "  if (u.host && !u.host.endsWith('starmall.com')) throw new Error('Blocked host');",
+        '}'
+      ].join('\n');
+    }
+
+    function renderAuth() {
+      document.getElementById('authBridge').className = 'btn' + (st.authSafe ? ' on-g' : '');
+      document.getElementById('authQuery').className = 'btn' + (!st.authSafe ? ' on-r' : '');
+      const box = document.getElementById('authResult');
+
+      if (st.authSafe) {
+        box.className = 'box ok';
+        box.innerHTML = [
+          '<strong>✅ 安全同步：Keychain / Keystore 保管长凭证 + 桥接换票</strong>',
+          '<div>原生将 RefreshToken 加密存入硬件安全区，WebView 仅通过 JSBridge 请求 60 秒有效的短时 Ticket 写入 HttpOnly Cookie，URL 全程零敏感信息。</div>'
+        ].join('');
+        document.getElementById('authCode').textContent = [
+          '// JSBridge 签名换票（H5 页面无权读取原生长期 RefreshToken）',
+          "const ticket = await StarBridge.invoke('auth:exchangeWebTicket', { scope: 'h5' });",
+          "await fetch('https://api.starmall.com/auth/web-session', {",
+          "  method: 'POST', credentials: 'include', body: JSON.stringify({ ticket })",
+          '});'
+        ].join('\n');
+      } else {
+        box.className = 'box bad';
+        box.innerHTML = [
+          '<strong>🚨 高危泄露：明文 Token 暴露于 URL 查询串</strong>',
+          '<div>一旦用户截图分享链接或经第三方 Referer 外传，攻击者即可凭 URL 中的 <code>token=eyJ...</code> 永久接管账号！</div>'
+        ].join('');
+        document.getElementById('authCode').textContent = [
+          '// 反面示例：严禁将鉴权令牌拼接进 URL',
+          "webView.loadUrl('https://m.starmall.com/promo?token=' + accessToken);"
+        ].join('\n');
+      }
+
+      const qrBox = document.getElementById('qrBox');
+      const qrStatus = document.getElementById('qrStatus');
+      if (st.qrState === 'waiting') {
+        qrBox.style.background = '#2a2418';
+        qrBox.innerHTML = `${esc(st.qrCode)}<br>待扫码`;
+        qrStatus.textContent = `会话 ${st.qrCode}：等待手机 App 扫描确认...`;
+      } else {
+        qrBox.style.background = '#2d7d6e';
+        qrBox.innerHTML = `${esc(st.qrCode)}<br>已授权`;
+        qrStatus.textContent = `会话 ${st.qrCode}：手机端生物核身通过，桌面收银台已换取 POS 令牌免登上线！`;
+      }
+    }
+
+    document.getElementById('envInstalled').addEventListener('click', () => { st.installed = true; renderDeepLink(); });
+    document.getElementById('envFresh').addEventListener('click', () => { st.installed = false; renderDeepLink(); });
+    document.getElementById('linkScheme').addEventListener('click', () => { st.linkType = 'scheme'; renderDeepLink(); });
+    document.getElementById('linkUniv').addEventListener('click', () => { st.linkType = 'univ'; renderDeepLink(); });
+    document.getElementById('linkEvil').addEventListener('click', () => { st.linkType = 'evil'; renderDeepLink(); });
+    document.getElementById('authBridge').addEventListener('click', () => { st.authSafe = true; renderAuth(); });
+    document.getElementById('authQuery').addEventListener('click', () => { st.authSafe = false; renderAuth(); });
+    document.getElementById('btnGenQr').addEventListener('click', () => {
+      st.qrCode = 'QR-' + Math.floor(1000 + Math.random() * 9000);
+      st.qrState = 'waiting';
+      renderAuth();
+    });
+    document.getElementById('btnScanQr').addEventListener('click', () => {
+      st.qrState = 'authed';
+      renderAuth();
+    });
+
+    renderDeepLink();
+    renderAuth();
+  </script>
+</body>
+</html>

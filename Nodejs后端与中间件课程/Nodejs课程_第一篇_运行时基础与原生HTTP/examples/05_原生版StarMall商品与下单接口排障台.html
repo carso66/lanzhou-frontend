@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：原生版 StarMall 商品与下单接口排障台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .case-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: var(--red-soft); border-color: var(--red); color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .resp-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); font-size: 13px; }
+    .resp-box.bad { border-color: #8f3520; background: var(--red-soft); }
+    .resp-box.good { border-color: #2d7d6e; background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 原生版 StarMall 商品与下单接口排障台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_CPU密集阻塞主线程与worker_threads分流演练.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/20">返回 PPT 第 20 页</a>
+      <a class="nav-btn" href="06_第一篇随堂闯关自测_运行时与原生HTTP10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>原生 HTTP 版 StarMall 接口常见故障诊断与修复演练</h1>
+    <p class="sub">逐个排查原生服务最容易出现的 4 类生产故障：对比故障代码与修复代码，并直接发起模拟请求验收响应结果。</p>
+
+    <div id="caseTabs" class="case-tabs"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <strong id="caseTitle" style="font-size:15.5px"></strong>
+          <div style="display:flex;gap:8px">
+            <button id="toggleFixBtn" class="btn amber"></button>
+            <button id="sendReqBtn" class="btn">📡 发送模拟请求测试</button>
+          </div>
+        </div>
+        <pre id="codeView" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <strong style="font-size:15.5px">🔍 请求报文与服务端运行结果</strong>
+        <div id="reqPreview" style="margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--bg);border:1px solid var(--border);font-family:ui-monospace,Menlo,monospace;font-size:12.5px"></div>
+        <div id="respOut" class="resp-box">点击「发送模拟请求测试」查看服务端响应与日志...</div>
+        <div id="fixExplain" style="margin-top:12px;padding:11px 14px;border-radius:10px;background:var(--amber-soft);border-left:4px solid #a45b16;font-size:13.5px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CASES = {
+      headersSent: {
+        tab: '故障 1：ERR_HTTP_HEADERS_SENT',
+        title: '下单接口校验失败后忘记 return，重复写头报错',
+        req: 'POST /api/c/orders\n{"skuId": 999, "qty": 1}',
+        bugCode: [
+          "if (!sku) {",
+          "  res.writeHead(404);",
+          "  res.end(JSON.stringify({ message: '商品不存在' }));",
+          "  // ❌ 漏写 return，代码继续向下穿透",
+          "}",
+          "res.writeHead(201, { 'Content-Type': 'application/json' });",
+          "res.end(JSON.stringify({ code: 0 }));"
+        ].join('\n'),
+        fixCode: [
+          "if (!sku) {",
+          "  res.writeHead(404, { 'Content-Type': 'application/json' });",
+          "  return res.end(JSON.stringify({ code: 4004, message: '商品不存在' }));",
+          "}",
+          "res.writeHead(201, { 'Content-Type': 'application/json' });",
+          "return res.end(JSON.stringify({ code: 0, data: { totalCent } }));"
+        ].join('\n'),
+        bugResp: { ok: false, status: '进程异常报错', body: 'Error [ERR_HTTP_HEADERS_SENT]: Cannot set headers after they are sent to the client' },
+        fixResp: { ok: true, status: 'HTTP 404 Not Found', body: '{"code":4004,"message":"商品不存在"}' },
+        why: '调用 res.end() 只是结束 HTTP 响应流，并不会中止当前 JS 函数的继续执行，错误分支后务必加上 return。'
+      },
+      hangEnd: {
+        tab: '故障 2：接口挂起无响应',
+        title: '未知路由或异常分支漏调 res.end() 导致连接永久挂起',
+        req: 'GET /api/c/coupons?user=101\n(未定义该路由)',
+        bugCode: [
+          "if (pathname === '/api/c/products') {",
+          "  res.writeHead(200);",
+          "  return res.end(JSON.stringify(catalog));",
+          "}",
+          "// ❌ 其余路由既没匹配也不调用 res.end()，请求永远转圈"
+        ].join('\n'),
+        fixCode: [
+          "if (pathname === '/api/c/products') {",
+          "  res.writeHead(200, { 'Content-Type': 'application/json' });",
+          "  return res.end(JSON.stringify({ code: 0, data: catalog }));",
+          "}",
+          "res.writeHead(404, { 'Content-Type': 'application/json' });",
+          "return res.end(JSON.stringify({ code: 4040, message: '接口不存在' }));"
+        ].join('\n'),
+        bugResp: { ok: false, status: '连接超时 (Pending 120s)', body: '客户端 socket 一直等待服务端发送结束帧，直到网关 504 超时断开。' },
+        fixResp: { ok: true, status: 'HTTP 404 Not Found', body: '{"code":4040,"message":"接口不存在"}' },
+        why: '原生 http 服务必须保证每条执行路径最终都能到达一次 res.end()，包括末尾的 404 兜底与 catch 异常块。'
+      },
+      traversal: {
+        tab: '故障 3：静态文件目录穿越',
+        title: '拼接静态资源路径未做安全前缀校验，暴露系统文件',
+        req: 'GET /static/../../etc/passwd HTTP/1.1',
+        bugCode: [
+          "// ❌ 直接字符串拼接，../ 可跳出 public 目录边界",
+          "const target = path.join('./public', pathname.replace('/static', ''));",
+          "fs.createReadStream(target).pipe(res);"
+        ].join('\n'),
+        fixCode: [
+          "const PUBLIC_DIR = path.resolve('./public');",
+          "const rel = pathname.replace(/^\\/static\\/?/, '');",
+          "const safePath = path.resolve(PUBLIC_DIR, rel);",
+          "if (!safePath.startsWith(PUBLIC_DIR + path.sep)) {",
+          "  res.writeHead(403); return res.end('403 Forbidden');",
+          "}",
+          "fs.createReadStream(safePath).pipe(res);"
+        ].join('\n'),
+        bugResp: { ok: false, status: '高危漏洞：越权读取', body: 'root:x:0:0:root:/root:/bin/bash ... (敏感系统配置文件泄露)' },
+        fixResp: { ok: true, status: 'HTTP 403 Forbidden', body: '403 Forbidden (已拦截目录越界访问请求)' },
+        why: '用户可控 URL 必须经过 path.resolve 归一化后校验是否仍处于 PUBLIC_DIR 目录前缀内部。'
+      },
+      priceTamper: {
+        tab: '故障 4：轻信前端传价漏洞',
+        title: '服务端直接使用请求体里的 totalCent，遭恶意 1 分钱下单',
+        req: 'POST /api/c/orders\n{"skuId": 101, "qty": 2, "totalCent": 1}',
+        bugCode: [
+          "const { skuId, qty, totalCent } = await readJsonBody(req);",
+          "// ❌ 直接信任客户端提交的 totalCent = 1 分钱",
+          "await createOrder({ skuId, qty, payCent: totalCent });",
+          "return sendJson(res, 201, { code: 0, data: { payCent: totalCent } });"
+        ].join('\n'),
+        fixCode: [
+          "const { skuId, qty } = await readJsonBody(req);",
+          "const sku = catalog.find(s => s.id === skuId);",
+          "// ✅ 忽略前端金额，后端按商品表整数分 priceCent 重算",
+          "const serverTotalCent = sku.priceCent * qty;",
+          "return sendJson(res, 201, { code: 0, data: { payCent: serverTotalCent } });"
+        ].join('\n'),
+        bugResp: { ok: false, status: '资损告警：HTTP 201', body: '{"code":0,"data":{"payCent":1}} (原价 ¥299.00 的商品被 1 分钱买走)' },
+        fixResp: { ok: true, status: 'HTTP 201 Created', body: '{"code":0,"data":{"payCent":59800}} (服务端按 29900 * 2 重新核价)' },
+        why: '任何金额、折扣与库存扣减都属于服务端核心职责，绝不采信前端提交的总价字段。'
+      }
+    };
+
+    let cur = 'headersSent';
+    let fixed = false;
+    let tested = false;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      const c = CASES[cur];
+      document.getElementById('caseTabs').innerHTML = Object.entries(CASES).map(([k, v]) => {
+        const cls = 'btn' + (k === cur ? ' active' : '');
+        return `<button class="${cls}" onclick="pickCase('${k}')">${esc(v.tab)}</button>`;
+      }).join('');
+
+      document.getElementById('caseTitle').textContent = c.title;
+      document.getElementById('toggleFixBtn').textContent = fixed ? '↩ 切回故障版本对比' : '🛠 一键应用修复补丁';
+      document.getElementById('codeView').textContent = fixed ? c.fixCode : c.bugCode;
+      document.getElementById('reqPreview').textContent = c.req;
+      document.getElementById('fixExplain').innerHTML = '<strong>排障原理：</strong>' + esc(c.why);
+
+      const respBox = document.getElementById('respOut');
+      if (!tested) {
+        respBox.className = 'resp-box';
+        respBox.textContent = '请点击「发送模拟请求测试」验证当前版本运行结果...';
+      } else {
+        const r = fixed ? c.fixResp : c.bugResp;
+        respBox.className = 'resp-box ' + (r.ok ? 'good' : 'bad');
+        respBox.innerHTML = `<strong>${esc(r.status)}</strong><div style="margin-top:6px;font-family:ui-monospace,Menlo,monospace">${esc(r.body)}</div>`;
+      }
+    }
+
+    window.pickCase = (k) => { cur = k; fixed = false; tested = false; render(); };
+    document.getElementById('toggleFixBtn').addEventListener('click', () => { fixed = !fixed; tested = true; render(); });
+    document.getElementById('sendReqBtn').addEventListener('click', () => { tested = true; render(); });
+    render();
+  </script>
+</body>
+</html>

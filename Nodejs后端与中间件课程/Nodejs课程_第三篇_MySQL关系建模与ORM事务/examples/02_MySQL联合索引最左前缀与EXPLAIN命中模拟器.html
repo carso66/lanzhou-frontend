@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：MySQL 联合索引最左前缀与 EXPLAIN 命中模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .chk-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .btn { padding: 8px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: #ffffff; color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.amber.active, .btn.amber.active:hover { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .idx-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+    .idx-col { padding: 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); text-align: center; }
+    .idx-col.hit { border-color: #2d7d6e; background: var(--accent-soft); color: #195348; }
+    .idx-col.range { border-color: #a45b16; background: var(--gold-soft); color: #7a410b; }
+    .idx-col.miss { border-color: #c4593f; background: var(--red-soft); color: var(--red); }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 13px; white-space: pre-wrap; line-height: 1.55; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13.5px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; font-family: ui-monospace, Menlo, monospace; }
+    th { background: var(--surface); font-family: "PingFang SC", sans-serif; color: var(--ink-soft); }
+    .diag-note { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; border-left: 4px solid var(--accent); background: var(--surface); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· 联合索引最左前缀与 EXPLAIN 命中模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_SQL注入攻击复现与预编译参数化防御台.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/11">返回 PPT 第 11 页</a>
+      <a class="nav-btn" href="03_ORM_N加1查询风暴复现与批量预加载优化对比.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>联合索引 <code>idx_cat_status_price (category_id, status, price_cent)</code> 命中分析</h1>
+    <p class="sub">表 <code>products</code> 共有 100,000 行商品数据。自由开关 WHERE 条件、函数干扰与 SELECT 列，实时观测 EXPLAIN 诊断面板。</p>
+
+    <div class="panel">
+      <div style="font-weight:700;font-size:14px;margin-bottom:8px">1. 组合 WHERE 与 ORDER BY 查询条件（可点击切换）：</div>
+      <div id="condBtns" class="chk-row"></div>
+      <div style="font-weight:700;font-size:14px;margin:10px 0 8px">2. 选择 SELECT 返回列（验证覆盖索引与回表）：</div>
+      <div id="projBtns" class="chk-row" style="margin-bottom:0"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 6px">🌲 B+ 树联合索引三列命中状态</h3>
+        <div id="idxVisual" class="idx-cols"></div>
+        <pre id="sqlPreview" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">🔎 MySQL EXPLAIN 执行计划输出</h3>
+        <table>
+          <thead><tr><th>type</th><th>key</th><th>rows</th><th>Extra</th></tr></thead>
+          <tbody id="explainRow"></tbody>
+        </table>
+        <div id="diagBox" class="diag-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      useCat: true,
+      catFunc: false,
+      useStatus: true,
+      priceMode: 'eq', // 'none' | 'eq' | 'range'
+      orderByPrice: false,
+      selectStar: false
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderControls() {
+      const conds = [
+        { id: 'cat', label: 'category_id = 3', on: state.useCat },
+        { id: 'catFunc', label: '干扰：category_id + 0 = 3', on: state.catFunc, amber: true },
+        { id: 'status', label: "status = 'ACTIVE'", on: state.useStatus },
+        { id: 'pEq', label: 'price_cent = 19900', on: state.priceMode === 'eq' },
+        { id: 'pRange', label: 'price_cent > 9900 (范围)', on: state.priceMode === 'range', amber: true },
+        { id: 'order', label: 'ORDER BY price_cent', on: state.orderByPrice }
+      ];
+      document.getElementById('condBtns').innerHTML = conds.map((c) => {
+        const cls = 'btn' + (c.amber ? ' amber' : '') + (c.on ? ' active' : '');
+        return `<button class="${cls}" onclick="toggleCond('${c.id}')">${esc(c.label)}</button>`;
+      }).join('');
+
+      document.getElementById('projBtns').innerHTML = [
+        `<button class="btn ${!state.selectStar ? 'active' : ''}" onclick="setStar(false)">SELECT id, category_id, status, price_cent（索引内列）</button>`,
+        `<button class="btn amber ${state.selectStar ? 'active' : ''}" onclick="setStar(true)">SELECT *（含 title/detail 需回表）</button>`
+      ].join('');
+    }
+
+    function analyze() {
+      const whereParts = [];
+      if (state.useCat) whereParts.push(state.catFunc ? 'category_id + 0 = 3' : 'category_id = 3');
+      if (state.useStatus) whereParts.push("status = 'ACTIVE'");
+      if (state.priceMode === 'eq') whereParts.push('price_cent = 19900');
+      if (state.priceMode === 'range') whereParts.push('price_cent > 9900');
+
+      const cols = state.selectStar ? '*' : 'id, category_id, status, price_cent';
+      const sqlLines = [
+        `EXPLAIN SELECT ${cols}`,
+        `FROM products`,
+        whereParts.length ? `WHERE ${whereParts.join(' AND ')}` : '-- 无 WHERE 筛选条件',
+        state.orderByPrice ? 'ORDER BY price_cent ASC;' : ';'
+      ];
+      document.getElementById('sqlPreview').textContent = sqlLines.join('\n');
+
+      const colStates = [
+        { name: '1. category_id', status: 'miss', txt: '未用到' },
+        { name: '2. status', status: 'miss', txt: '未用到' },
+        { name: '3. price_cent', status: 'miss', txt: '未用到' }
+      ];
+
+      let type = 'ALL';
+      let key = 'NULL';
+      let rows = 100000;
+      let extra = [];
+      let reason = '';
+
+      const catOk = state.useCat && !state.catFunc;
+      if (!catOk) {
+        if (!state.selectStar && !state.orderByPrice) {
+          type = 'index';
+          key = 'idx_cat_status_price';
+          rows = 100000;
+          extra = ['Using where', 'Using index'];
+          reason = state.catFunc
+            ? '索引列 category_id 参与了算术运算，破坏最左有序性，无法定位起点；但因仅查索引列走了全索引扫描。'
+            : '缺少最左前导列 category_id，无法在 B+ 树二分定位，只能遍历整棵二级索引树。';
+        } else {
+          type = 'ALL';
+          key = 'NULL';
+          rows = 100000;
+          if (whereParts.length) extra.push('Using where');
+          if (state.orderByPrice) extra.push('Using filesort');
+          reason = state.catFunc
+            ? 'category_id + 0 使最左列索引失效，直接退化为 10 万行全表扫描！'
+            : '缺少最左列 category_id 导致无法命中联合索引，直接触发 10 万行全表扫描（ALL）。';
+        }
+      } else {
+        key = 'idx_cat_status_price';
+        colStates[0] = { name: '1. category_id', status: 'hit', txt: '等值命中' };
+        rows = 8200;
+        type = 'ref';
+
+        if (state.useStatus) {
+          colStates[1] = { name: '2. status', status: 'hit', txt: '等值命中' };
+          rows = 3400;
+          if (state.priceMode === 'eq') {
+            colStates[2] = { name: '3. price_cent', status: 'hit', txt: '等值命中' };
+            rows = 45;
+            reason = '完整命中联合索引全部 3 列，扫描行数降至约 45 行！';
+          } else if (state.priceMode === 'range') {
+            colStates[2] = { name: '3. price_cent', status: 'range', txt: '范围扫描' };
+            type = 'range';
+            rows = 620;
+            reason = '前两列等值命中后，第 3 列 price_cent 利用索引有序性执行范围扫描（range）。';
+          } else {
+            reason = '命中前两列 (category_id, status)；若按 price_cent 排序可直接利用第 3 列天然有序性。';
+          }
+        } else {
+          if (state.priceMode !== 'none') {
+            colStates[2] = { name: '3. price_cent', status: 'miss', txt: '跳过第2列断链' };
+          }
+          reason = '命中第 1 列 category_id；由于跳过了中间列 status，price_cent 无法直接走索引有序定位，只能用索引条件下推过滤。';
+          if (state.orderByPrice) extra.push('Using filesort');
+        }
+
+        if (!state.selectStar) {
+          extra.push('Using index');
+          reason += ' 且 SELECT 列全部在索引树内，触发覆盖索引零回表！';
+        } else {
+          extra.push('Using index condition');
+          reason += ' 因使用 SELECT *，拿到主键后仍需回表读取 title 等字段。';
+        }
+      }
+
+      document.getElementById('idxVisual').innerHTML = colStates.map((c) => {
+        return `<div class="idx-col ${c.status}"><strong>${esc(c.name)}</strong><div>${esc(c.txt)}</div></div>`;
+      }).join('');
+
+      const badType = type === 'ALL' || type === 'index';
+      const typeColor = badType ? 'color:var(--red);font-weight:800' : 'color:var(--accent);font-weight:800';
+      document.getElementById('explainRow').innerHTML = [
+        '<tr>',
+        `<td style="${typeColor}">${esc(type)}</td>`,
+        `<td>${esc(key)}</td>`,
+        `<td>${esc(rows)}</td>`,
+        `<td>${esc(extra.join('; ') || '-')}</td>`,
+        '</tr>'
+      ].join('');
+      document.getElementById('diagBox').textContent = '诊断结论：' + reason;
+    }
+
+    window.toggleCond = (id) => {
+      if (id === 'cat') { state.useCat = !state.useCat; if (!state.useCat) state.catFunc = false; }
+      if (id === 'catFunc') { state.catFunc = !state.catFunc; if (state.catFunc) state.useCat = true; }
+      if (id === 'status') state.useStatus = !state.useStatus;
+      if (id === 'pEq') state.priceMode = state.priceMode === 'eq' ? 'none' : 'eq';
+      if (id === 'pRange') state.priceMode = state.priceMode === 'range' ? 'none' : 'range';
+      if (id === 'order') state.orderByPrice = !state.orderByPrice;
+      renderControls();
+      analyze();
+    };
+
+    window.setStar = (flag) => {
+      state.selectStar = flag;
+      renderControls();
+      analyze();
+    };
+
+    renderControls();
+    analyze();
+  </script>
+</body>
+</html>

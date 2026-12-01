@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：JSBridge 双向通信抓包台（H5 扫码与生物支付模拟）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .ctrl-group { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .ctrl-title { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; margin: 3px 4px 3px 0; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .log-box { background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .pkt { border-radius: 9px; padding: 10px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; border: 1px solid var(--border); background: var(--card); }
+    .pkt.req { border-left: 4px solid var(--gold); }
+    .pkt.ok { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .pkt.err { border-left: 4px solid var(--red); background: var(--red-soft); }
+    pre.code { margin: 12px 0 0; padding: 13px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· JSBridge 双向通信抓包台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_四代跨端渲染路线对比台_原生_WebView_RN与Flutter管线透视.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/14">返回 PPT 第 14 页</a>
+      <a class="nav-btn" href="03_小程序双线程与setData性能实验室_全量传输vs增量路径更新.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>JSBridge 双向通信抓包台：H5 调用原生扫码、FaceID 支付与域名白名单校验</h1>
+    <p class="sub">调整网页来源域名与系统权限开关，点击业务动作观察 <code>callbackId</code> 异步配对过程及安全拒绝对策。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="ctrl-group">
+          <div class="ctrl-title">1. 当前 WebView 页面来源（域名白名单检验）</div>
+          <div id="originBtns"></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-title">2. 系统硬件授权与版本开关</div>
+          <div id="permBtns"></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-title">3. 从 H5 发起原生能力调用</div>
+          <button class="btn primary" onclick="triggerBridge('scanCode')">📷 调起原生扫码购</button>
+          <button class="btn primary" onclick="triggerBridge('facePay')">🔐 FaceID 支付 ¥299</button>
+          <button class="btn" onclick="triggerBridge('shareGoods')">🔗 分享商品卡片</button>
+          <button class="btn" onclick="triggerBridge('getAuthToken')">🪪 读取加密登录 Token</button>
+        </div>
+
+        <div id="h5Toast" style="padding:11px 14px;border-radius:10px;background:var(--surface);font-size:13.5px;font-weight:700">
+          等待 H5 触发桥接请求...
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0">📡 双向通信报文抓包记录</h3>
+          <button id="clearLogBtn" class="btn">清空抓包</button>
+        </div>
+        <div id="pktLog" class="log-box"></div>
+        <pre class="code">// Native 安全校验与回调核心链路
+function handleBridgeCall(origin, payload) {
+  if (PRIVILEGED.includes(payload.action) && !ALLOW_HOSTS.test(origin)) {
+    return evalJS(payload.cbId, { code: 403, msg: '非白名单域名禁止调用' });
+  }
+  if (payload.action === 'facePay' && !hasBioCapability) {
+    return evalJS(payload.cbId, { code: 404, msg: '退回密码键盘降级' });
+  }
+  evalJS(payload.cbId, { code: 0, data: executeNative(payload) });
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      origin: 'https://m.starmall.com',
+      camOk: true,
+      bioOk: true,
+      seq: 1,
+      logs: []
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderControls() {
+      const origins = [
+        ['https://m.starmall.com', '✅ 官方域名 https://m.starmall.com'],
+        ['https://ad-partner.example', '⚠️ 三方外链 https://ad-partner.example']
+      ];
+      document.getElementById('originBtns').innerHTML = origins.map(([val, lbl]) => {
+        const cls = state.origin === val ? (val.includes('starmall') ? 'btn on-g' : 'btn on-r') : 'btn';
+        return `<button class="${cls}" onclick="setOrigin('${val}')">${esc(lbl)}</button>`;
+      }).join('');
+
+      document.getElementById('permBtns').innerHTML = [
+        `<button class="btn ${state.camOk ? 'on-g' : 'on-r'}" onclick="toggleCam()">`,
+        `相机权限: ${state.camOk ? '已允许' : '用户拒绝'}</button>`,
+        `<button class="btn ${state.bioOk ? 'on-g' : 'on-r'}" onclick="toggleBio()">`,
+        `FaceID 生物认证: ${state.bioOk ? '可用' : '不可用/降级'}</button>`
+      ].join('');
+    }
+
+    function renderLogs() {
+      const el = document.getElementById('pktLog');
+      if (!state.logs.length) {
+        el.innerHTML = '<div style="color:var(--muted);font-size:13px">暂无抓包记录，请点击左侧按钮发起调用。</div>';
+        return;
+      }
+      el.innerHTML = state.logs.map((item) => {
+        return `<div class="pkt ${item.type}"><strong>${esc(item.dir)}</strong><br>${esc(item.body)}</div>`;
+      }).join('');
+    }
+
+    window.setOrigin = (val) => { state.origin = val; renderControls(); };
+    window.toggleCam = () => { state.camOk = !state.camOk; renderControls(); };
+    window.toggleBio = () => { state.bioOk = !state.bioOk; renderControls(); };
+
+    window.triggerBridge = (action) => {
+      const cbId = 'cb_' + String(state.seq++).padStart(3, '0');
+      const req = { action, cbId, origin: state.origin, params: action === 'facePay' ? { cent: 29900 } : {} };
+      state.logs.unshift({ type: 'req', dir: `H5 → Native [${cbId}]`, body: JSON.stringify(req) });
+      renderLogs();
+
+      setTimeout(() => {
+        const isSafe = state.origin === 'https://m.starmall.com';
+        const privileged = ['facePay', 'getAuthToken'];
+        let res;
+        if (privileged.includes(action) && !isSafe) {
+          res = { cbId, code: 403, msg: '域名不在 *.starmall.com 白名单内，已拦截特权调用' };
+        } else if (action === 'scanCode' && !state.camOk) {
+          res = { cbId, code: 401, msg: '相机权限被拒绝，前端请引导开启或手工输入条码' };
+        } else if (action === 'facePay' && !state.bioOk) {
+          res = { cbId, code: 404, msg: '生物认证不可用，已降级拉起 6 位支付密码弹窗' };
+        } else {
+          const payloads = {
+            scanCode: { skuBarcode: 'SM-690123488', title: '星选降噪蓝牙耳机' },
+            facePay: { paid: true, tradeNo: 'PAY_20261129_091' },
+            shareGoods: { sharedChannel: 'wechat_session' },
+            getAuthToken: { token: 'st_live_88f9a1...masked' }
+          };
+          res = { cbId, code: 0, data: payloads[action], msg: 'ok' };
+        }
+        const ok = res.code === 0;
+        state.logs.unshift({ type: ok ? 'ok' : 'err', dir: `Native → H5 [${cbId}]`, body: JSON.stringify(res) });
+        const toast = document.getElementById('h5Toast');
+        toast.style.background = ok ? 'var(--accent-soft)' : 'var(--red-soft)';
+        toast.style.color = ok ? '#1f5c50' : '#8c3420';
+        toast.textContent = ok
+          ? `✅ [${cbId}] Promise resolved: ${JSON.stringify(res.data)}`
+          : `⚠️ [${cbId}] Promise rejected (${res.code}): ${res.msg}`;
+        renderLogs();
+      }, 180);
+    };
+
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      state.logs = [];
+      renderLogs();
+    });
+
+    renderControls();
+    renderLogs();
+  </script>
+</body>
+</html>

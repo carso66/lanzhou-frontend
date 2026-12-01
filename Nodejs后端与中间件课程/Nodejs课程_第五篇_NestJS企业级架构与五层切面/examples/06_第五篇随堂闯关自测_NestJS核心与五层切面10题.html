@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第五篇随堂闯关自测（NestJS 核心与五层切面 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --red: #8f3520; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第五篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_NestJS模块依赖图与Swagger契约实时预览沙盒.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/28">返回 PPT 第 28 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">Node.js 服务端框架与数据库中间件 · 第五篇 NestJS 企业级架构与五层切面自测</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · HttpAdapter 适配器模式',
+        q: 'StarMall 希望在不改写 Controller 与 Service 业务代码的前提下，将底层 HTTP 引擎从 Express 替换为 Fastify，正确的做法是？',
+        opts: [
+          'A. 重写全部路由文件为 fastify.get() 风格',
+          'B. 在 main.ts 调用 NestFactory.create(AppModule, new FastifyAdapter()) 并注意监听 0.0.0.0',
+          'C. 在每个 Controller 注入 @Res() 并手写 Express 响应方法',
+          'D. 删掉所有 @Module 装饰器'
+        ],
+        ans: 1,
+        why: 'NestJS 通过 HttpAdapter 抽象层隔离底层引擎，业务层只需避免强绑定底层 req/res 即可零改写切换 FastifyAdapter。',
+        lab: '01_Express_Koa_NestJS同题商品模块工程结构对比台.html'
+      },
+      {
+        tag: 'Q02 · 装饰器与反射元数据',
+        q: 'NestJS 能自动识别构造函数参数中的 ProductsService 类型并完成注入，依赖哪项 TypeScript 编译配置与运行时库？',
+        opts: [
+          'A. 开启 emitDecoratorMetadata 并引入 reflect-metadata',
+          'B. 必须把所有类都改写成普通函数',
+          'C. 必须在 tsconfig.json 关闭 strict 模式',
+          'D. 只依赖浏览器的 DOMParser'
+        ],
+        ans: 0,
+        why: 'TypeScript 开启 experimentalDecorators 与 emitDecoratorMetadata 后会在编译产物写入设计期类型元数据供 reflect-metadata 读取。',
+        lab: '../slides/index.html#/7'
+      },
+      {
+        tag: 'Q03 · @Module 封装边界',
+        q: 'OrdersModule 已经在 imports 中引入了 ProductsModule，但启动时仍提示无法解析 ProductsService 依赖，最常见原因是什么？',
+        opts: [
+          'A. ProductsService 文件名没有大写',
+          'B. ProductsModule 没有把 ProductsService 列入 exports 导出数组',
+          'C. OrdersController 没有写 @ApiTags',
+          'D. 没有安装 FastifyAdapter'
+        ],
+        ans: 1,
+        why: 'NestJS 模块内注册的 Provider 默认严格私有，跨模块注入必须先由提供方在 @Module.exports 中显式公开。',
+        lab: '02_IoC容器与DI依赖注入解耦及单测Mock模拟器.html'
+      },
+      {
+        tag: 'Q04 · DI 与无数据库单测',
+        q: '在单元测试中，如何在不启动真实 MySQL 与 Redis 服务的情况下快速验证 OrdersService 的扣库存逻辑？',
+        opts: [
+          'A. 修改 OrdersService 源码增加 if (NODE_ENV === "test") 分支',
+          'B. 在 Test.createTestingModule 中使用 { provide: PrismaService, useValue: mockPrisma } 替换依赖',
+          'C. 每次跑单测都在本地拉起全套 Docker 数据库集群',
+          'D. 删除所有数据库调用语句'
+        ],
+        ans: 1,
+        why: '构造函数注入配合 TestingModule 的 useValue 可以将真实 DB 客户端替换为内存桩对象，实现毫秒级隔离单测。',
+        lab: '02_IoC容器与DI依赖注入解耦及单测Mock模拟器.html'
+      },
+      {
+        tag: 'Q05 · 五层切面执行顺序',
+        q: '当一个合法的 POST /api/orders 请求进入 NestJS 并成功返回数据时，五层切面的正确执行顺序是？',
+        opts: [
+          'A. Pipe → Guard → Middleware → Interceptor → Controller',
+          'B. Middleware → Guard → Interceptor(前) → Pipe → Controller → Interceptor(后)',
+          'C. Guard → Middleware → Pipe → Controller → Exception Filter',
+          'D. Interceptor → Middleware → Pipe → Guard → Controller'
+        ],
+        ans: 1,
+        why: '请求先经 Middleware 预处理，再过 Guard 鉴权，随后进入 Interceptor 前置与 Pipe 入参安检，最后经 Interceptor 后置包装返回。',
+        lab: '03_NestJS请求五层切面执行顺序与异常中断追踪器.html'
+      },
+      {
+        tag: 'Q06 · Guard 与 Reflector 鉴权',
+        q: '为什么角色鉴权逻辑应该放在 Guard 中实现，而不是放在 Middleware 里？',
+        opts: [
+          'A. Middleware 不能读取 HTTP 请求头',
+          'B. Guard 拥有 ExecutionContext 上下文，可通过 Reflector 读取接口方法上的 @SetMetadata 权限标签',
+          'C. Guard 比 Middleware 执行得更早',
+          'D. Middleware 不支持异步函数'
+        ],
+        ans: 1,
+        why: 'Middleware 运行在路由反射匹配之前；Guard 具备 ExecutionContext，能配合 Reflector.getAllAndOverride 读取目标处理器元数据。',
+        lab: '../slides/index.html#/15'
+      },
+      {
+        tag: 'Q07 · Interceptor 与 RxJS',
+        q: '在 NestInterceptor 中需要对 Controller 返回结果统一包裹 { code: 0, data } 并记录请求耗时，应分别使用哪个 RxJS 操作符？',
+        opts: [
+          'A. 用 tap() 统计耗时副作用，用 map() 转换包装响应体',
+          'B. 用 map() 打印日志，用 filter() 删除返回值',
+          'C. 用 catchError() 修改正常状态码',
+          'D. 直接把 Observable 转成布尔值'
+        ],
+        ans: 0,
+        why: 'tap 适合执行日志或监控等不改动数据的旁路操作，map 则把流中的业务返回值映射成统一响应格式。',
+        lab: '03_NestJS请求五层切面执行顺序与异常中断追踪器.html'
+      },
+      {
+        tag: 'Q08 · ValidationPipe 安全配置',
+        q: '配置全局 ValidationPipe({ whitelist: true, transform: true }) 后，若客户端在下单请求中恶意多传了 "role": "admin" 字段，会发生什么？',
+        opts: [
+          'A. role 字段会被原样保留并写入数据库',
+          'B. DTO 中未声明的 role 字段会被自动剥离（若配 forbidNonWhitelisted 则直接返回 400）',
+          'C. 服务进程会直接退出',
+          'D. transform 会把 role 自动改成超级管理员'
+        ],
+        ans: 1,
+        why: 'whitelist: true 只保留 DTO 上带有校验装饰器的属性，能有效防止批量赋值与越权字段注入；DTO 必须定义为 class 而非 interface。',
+        lab: '04_DTO装饰器class_validator入参安检排雷室.html'
+      },
+      {
+        tag: 'Q09 · 多数据库模块启停与异步注册',
+        q: '关于 StarMall 中 @Global() PrismaModule 与异步 RedisModule 的设计，下列哪项说法正确？',
+        opts: [
+          'A. PrismaService 实现 OnModuleDestroy 并配合 enableShutdownHooks() 可在停机时优雅释放连接',
+          'B. RedisModule.forRootAsync 应禁止注入 ConfigService 而直接读取未加载的 process.env',
+          'C. @Global() 模块必须在每个子模块的 imports 中重复导入十次',
+          'D. OnModuleInit 会在 HTTP 端口关闭之后才触发'
+        ],
+        ans: 0,
+        why: '全局基础设施模块配合 OnModuleInit/OnModuleDestroy 与 enableShutdownHooks() 确保连接安全预热与停机释放；Redis 应通过 useFactory 注入 ConfigService。',
+        lab: '05_NestJS模块依赖图与Swagger契约实时预览沙盒.html'
+      },
+      {
+        tag: 'Q10 · Swagger 与前后端契约同步',
+        q: '在 NestJS 中引入 @nestjs/swagger 并为 DTO 标注 @ApiProperty 后，对前后端跨团队协作带来的最大工程收益是？',
+        opts: [
+          'A. 不需要再写任何业务 Service 代码',
+          'B. 可由生成的 OpenAPI JSON 自动产出前端 TypeScript 类型，将字段不匹配问题提前到编译期拦截',
+          'C. Swagger 会替代 MySQL 存储商品数据',
+          'D. 可以省略所有 Guard 与 Pipe 校验'
+        ],
+        ans: 1,
+        why: '代码即契约：/docs-json 输出标准 OpenAPI 3.0 Schema，前端借助 openapi-typescript 等工具即可与后端 DTO 保持编译期同步。',
+        lab: '05_NestJS模块依赖图与Swagger契约实时预览沙盒.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked)
+        .filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

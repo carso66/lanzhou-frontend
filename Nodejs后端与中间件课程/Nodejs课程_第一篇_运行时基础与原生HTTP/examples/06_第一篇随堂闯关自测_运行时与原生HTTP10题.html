@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第一篇随堂闯关自测（运行时与原生 HTTP 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --red: #8f3520; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--amber); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: #2a2418; font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8f3520; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: #2a2418; cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第一篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_原生版StarMall商品与下单接口排障台.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/24">返回 PPT 第 24 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">Node.js 服务端框架与数据库中间件全栈课程 · 第一篇运行时基础与原生 HTTP 自测</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · 服务端信任边界与金额校验',
+        q: '在 StarMall 买家下单接口 POST /api/c/orders 中，为什么后端绝不能直接采信前端传入的订单 totalCent 总价？',
+        opts: [
+          'A. 因为客户端请求报文完全可控且可被篡改，必须由服务端查库取整数分 priceCent 乘以数量重算',
+          'B. 因为 JSON 格式无法传输大于 100 的整数',
+          'C. 因为 Node.js 只能处理字符串，不能计算乘法',
+          'D. 因为 HTTP POST 协议不允许携带数字字段'
+        ],
+        ans: 0,
+        why: '任何由客户端提交的价格、权限字段都不可信任，金额核算与库存校验必须收归服务端进程执行。',
+        lab: '05_原生版StarMall商品与下单接口排障台.html'
+      },
+      {
+        tag: 'Q02 · libuv 架构分工',
+        q: 'Node.js 底层 libuv 在处理高并发网络 HTTP 请求与本地 fs 文件读写时，分别依赖什么机制？',
+        opts: [
+          'A. 网络请求和文件读写全部在 JS 单线程同步排队执行',
+          'B. 网络 I/O 依托操作系统多路复用内核（epoll/kqueue），而 fs 文件操作交由固定大小的 uv_threadpool 线程池',
+          'C. 网络请求每连接开一条系统线程，文件读写不经过操作系统',
+          'D. 两者均完全交由 V8 引擎直接操作硬盘扇区'
+        ],
+        ans: 1,
+        why: '理解网络内核事件复用与默认 4 线程 uv_threadpool 的差异，是合理调节并发文件与加密任务的关键。',
+        lab: '../slides/index.html#/5'
+      },
+      {
+        tag: 'Q03 · Event Loop 阶段顺序',
+        q: '在 fs.readFile 的回调函数内部同时调用 setTimeout(fn1, 0) 与 setImmediate(fn2)，谁会先执行？',
+        opts: [
+          'A. setTimeout(fn1, 0) 永远先执行',
+          'B. 两者随机决定，完全无法预测',
+          'C. setImmediate(fn2) 先执行，因为 I/O 回调处于 poll 阶段，下一阶段紧接着就是 check',
+          'D. 两者都不会进入事件循环'
+        ],
+        ans: 2,
+        why: 'I/O 回调执行于 poll 阶段，离开 poll 后立即进入 check 阶段执行 setImmediate，timers 要等下一轮才会到达。',
+        lab: '01_事件循环6阶段与微任务步进模拟器.html'
+      },
+      {
+        tag: 'Q04 · 微任务插队优先级',
+        q: '在一次回调执行结束准备进入下一 Event Loop 阶段前，process.nextTick 与 Promise.then 的执行顺序是怎样的？',
+        opts: [
+          'A. 先完全清空 Promise.then，再执行 process.nextTick',
+          'B. 先完全清空 process.nextTick 队列，再清空 Promise.then 微任务队列',
+          'C. 与 setTimeout 交替穿插执行',
+          'D. 等六个宏任务阶段全部转完一圈再执行'
+        ],
+        ans: 1,
+        why: 'process.nextTick 拥有独立且最高优先级的微任务队列，随后才是标准的 Promise 微任务队列。',
+        lab: '01_事件循环6阶段与微任务步进模拟器.html'
+      },
+      {
+        tag: 'Q05 · CPU 密集阻塞治理',
+        q: 'B 端商家导出十万行账单并执行同步重计算耗时 1.2 秒时，导致同期 C 端商品接口全部卡顿超时的根本原因与解法是？',
+        opts: [
+          'A. 主线程被重计算独占无法推进 Event Loop；应将耗时计算剥离到 node:worker_threads 工作线程',
+          'B. 因为 Node.js 不支持 HTTP/1.1 长连接；应改用 UDP',
+          'C. 因为 JSON.stringify 不支持数组；应改用 XML',
+          'D. 只需在重计算前加一条 process.nextTick 即可并发'
+        ],
+        ans: 0,
+        why: 'worker_threads 提供独立 V8 实例与事件循环运行在多核线程中，可彻底解放主线程继续处理并发 I/O。',
+        lab: '04_CPU密集阻塞主线程与worker_threads分流演练.html'
+      },
+      {
+        tag: 'Q06 · CommonJS 与 ESM 差异',
+        q: '在 package.json 声明 "type": "module" 启用 ES Module 后，关于模块导出与引用说法正确的是？',
+        opts: [
+          'A. ESM 支持编译期静态分析与顶层 await，导出为只读实时绑定，内置模块推荐加 node: 前缀',
+          'B. ESM 会同步拷贝导出基础变量的值，原模块后续修改互不可见',
+          'C. ESM 文件内依然全局默认注入 __dirname 和 require 函数',
+          'D. ESM 无法导入任何 JSON 或系统内置模块'
+        ],
+        ans: 0,
+        why: 'ESM 的静态依赖图支持 Tree-Shaking，使用 import.meta.dirname 获取目录，与 CJS 的运行时值拷贝有本质差异。',
+        lab: '../slides/index.html#/11'
+      },
+      {
+        tag: 'Q07 · Buffer 与 UTF-8 多字节切片',
+        q: '网络分片传输中文商品名「星选优品」时，若直接对按 5 字节切分的半截 Buffer 调用 toString("utf8") 会发生什么？',
+        opts: [
+          'A. 自动向网络请求方补齐剩余字节',
+          'B. UTF-8 中文占 3 字节，被腰斩的字符会产生替换乱码符，应先用 Buffer.concat 或 StringDecoder 处理',
+          'C. 自动转为拼音输出',
+          'D. 触发 V8 语法错误并立即退出进程'
+        ],
+        ans: 1,
+        why: '常用汉字在 UTF-8 中占 3 个字节，跨边界切断会丢失有效码点，用 StringDecoder 可安全暂存半截字符。',
+        lab: '03_原生HTTP报文分片组装与路由匹配沙盒.html'
+      },
+      {
+        tag: 'Q08 · Stream 与 Backpressure 背压',
+        q: '使用 Stream 流传输 200MB 账单文件给弱网买家时，Backpressure 背压机制是如何保护服务器内存不溢出的？',
+        opts: [
+          'A. 把文件全部读入堆内存压缩成字符串再发送',
+          'B. 当下游 write() 缓冲区达到 highWaterMark 返回 false 时通知上游 pause() 降速，待排空触发 drain 后再 resume()',
+          'C. 直接丢弃超出网速的文件数据包',
+          'D. 强制要求买家升级宽带后才开始读盘'
+        ],
+        ans: 1,
+        why: '背压自动平衡了高速磁盘读取与慢速网络写入之间的速率差，使服务端内存始终稳定在极低水平。',
+        lab: '02_全量读文件爆内存vs_Stream流式背压对比台.html'
+      },
+      {
+        tag: 'Q09 · 原生 HTTP 接口排障',
+        q: '在原生 createServer 回调中，校验商品不存在后写了 res.writeHead(404); res.end(...) 却忘记写 return，最可能触发什么报错？',
+        opts: [
+          'A. EADDRINUSE 端口占用',
+          'B. ERR_HTTP_HEADERS_SENT（无法在响应头发送后再次设置或修改响应头）',
+          'C. ENOENT 找不到文件',
+          'D. JSON.parse 语法异常'
+        ],
+        ans: 1,
+        why: '调用 res.end() 不会中断后续 JS 代码执行，若继续跑到后续成功分支再次写入响应头就会抛出 ERR_HTTP_HEADERS_SENT。',
+        lab: '05_原生版StarMall商品与下单接口排障台.html'
+      },
+      {
+        tag: 'Q10 · 原生 http 工程局限',
+        q: '当 StarMall 扩充到数十个 C 端与 B 端接口时，原生 http 模块暴露出的三大工程局限不包括哪一项？',
+        opts: [
+          'A. 手写 if-else 与正则路由快速膨胀，维护困难',
+          'B. 缺少标准化的切面中间件机制复用鉴权、日志与异常处理',
+          'C. 未捕获异步异常易波及整个 Node.js 进程退出',
+          'D. 原生 http 模块不支持监听 3000 以上端口号或返回 JSON'
+        ],
+        ans: 3,
+        why: '原生 http 协议能力完备，真正促使团队引入 Express/Koa 等框架的是路由管理、中间件切面复用与错误隔离需求。',
+        lab: '../slides/index.html#/21'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

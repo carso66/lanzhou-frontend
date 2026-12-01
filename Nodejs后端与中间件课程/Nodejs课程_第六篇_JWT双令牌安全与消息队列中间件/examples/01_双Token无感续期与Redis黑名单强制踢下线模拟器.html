@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：双 Token 无感续期与 Redis 黑名单强制踢下线模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: rgba(196,89,63,0.4); color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .status-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+    .stat-box b { display: block; font-size: 16px; color: var(--accent); margin-top: 2px; font-family: ui-monospace, Menlo, monospace; }
+    .stat-box.bad b { color: var(--red); }
+    .stat-box.warn b { color: var(--amber); }
+    .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; margin-top: 10px; }
+    .log-item { padding: 10px 12px; border-radius: 9px; font-size: 13px; border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .log-item.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+    .log-item.bad { border-left-color: var(--red); background: var(--red-soft); color: #6e2414; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· 双 Token 无感续期与 Redis 黑名单强制踢下线</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/6">返回 PPT 第 06 页</a>
+      <a class="nav-btn" href="02_垂直越权RBAC与水平越权IDOR改单号攻防演练台.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>JWT 双令牌生命周期与 Redis 主动吊销沙盒</h1>
+    <p class="sub">模拟 StarMall 登录后的时间推进：观察 15m 短效 AccessToken 过期后的并发无感续期，以及改密/黑名单如何立刻阻断未过期旧令牌。</p>
+
+    <div class="btn-row">
+      <button class="btn primary" id="btnReq1">1. 发起普通请求 (/orders)</button>
+      <button class="btn primary" id="btnBurst">2. 并发 3 个请求 (/cart + /coupon + /me)</button>
+      <button class="btn amber" id="btnAdd16m">3. 推进时钟 +16 分钟（Access 过期）</button>
+      <button class="btn danger" id="btnLogout">4. 退出登录（当前 jti 进 Redis 黑名单）</button>
+      <button class="btn danger" id="btnChgPwd">5. 修改密码（Redis tokenVersion + 1）</button>
+      <button class="btn" id="btnRelogin">↻ 重新登录重置会话</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="margin:0">🔐 客户端凭证与 Redis 实时状态</h3>
+          <span class="pill" id="clockBadge">当前时钟：+00 min</span>
+        </div>
+
+        <div class="status-grid" id="statusGrid"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:14px">📡 网关拦截与续期流水日志</strong>
+          <label style="font-size:13px;cursor:pointer">
+            <input type="checkbox" id="lockToggle" checked /> 开启前端并发刷新锁
+          </label>
+        </div>
+        <div class="log-list" id="logList"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 Redis 吊销校验 &amp; JWT 解码视野</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">对比服务端当前 Redis 键值与客户端持有的 JWT Payload（Base64URL 明文）。</p>
+        <pre class="code" id="redisView"></pre>
+        <pre class="code" id="codeRef"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      nowMin: 0,
+      redisVer: 1,
+      blacklist: new Set(),
+      access: { jti: 'acc_101', ver: 1, expMin: 15 },
+      refresh: { jti: 'ref_101', ver: 1, expMin: 10080, used: false },
+      seq: 101,
+      logs: []
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function addLog(type, msg) {
+      const t = '+' + String(state.nowMin).padStart(2, '0') + 'm';
+      state.logs.unshift({ type, msg: `[${t}] ${msg}` });
+      if (state.logs.length > 18) state.logs.pop();
+    }
+
+    function verifyAccess() {
+      const a = state.access;
+      if (state.blacklist.has(a.jti)) return { ok: false, code: 401, reason: 'jti 已在 Redis 黑名单中' };
+      if (a.ver !== state.redisVer) return { ok: false, code: 401, reason: 'ver=' + a.ver + ' != Redis ver=' + state.redisVer };
+      if (state.nowMin >= a.expMin) return { ok: false, code: 401, reason: 'AccessToken 已过期（>= 15m）' };
+      return { ok: true, code: 200, reason: '验签与状态通过' };
+    }
+
+    function doRefresh(fromConcurrent) {
+      const r = state.refresh;
+      if (r.used) {
+        addLog('bad', '并发刷新未加锁导致旧 RefreshToken(' + r.jti + ') 已被轮转作废，触发 401 强制重登！');
+        return false;
+      }
+      if (r.ver !== state.redisVer || state.nowMin >= r.expMin) {
+        addLog('bad', 'RefreshToken 校验失败（版本失效或 7 天过期），必须跳转登录页重新输密码。');
+        return false;
+      }
+      r.used = true;
+      state.seq += 1;
+      state.access = { jti: 'acc_' + state.seq, ver: state.redisVer, expMin: state.nowMin + 15 };
+      state.refresh = { jti: 'ref_' + state.seq, ver: state.redisVer, expMin: state.nowMin + 10080, used: false };
+      const tag = fromConcurrent ? '并发请求共享单次刷新 Promise' : '单请求触发无感续期';
+      addLog('ok', tag + ' → 轮转签发新票 acc_' + state.seq + ' 与 ref_' + state.seq);
+      return true;
+    }
+
+    function sendApi(path, silent) {
+      const res = verifyAccess();
+      if (res.ok) {
+        if (!silent) addLog('ok', 'GET ' + path + ' → 200 OK（携带 ' + state.access.jti + '）');
+        return true;
+      }
+      if (res.reason.includes('已过期')) {
+        addLog('warn', 'GET ' + path + ' → 401（' + res.reason + '），拦截器自动调 /auth/refresh...');
+        return false;
+      }
+      addLog('bad', 'GET ' + path + ' → 401 强制拒绝（' + res.reason + '），不可无感续期！');
+      return null;
+    }
+
+    function render() {
+      document.getElementById('clockBadge').textContent = '当前时钟：+' + state.nowMin + ' min';
+      const accAlive = state.nowMin < state.access.expMin && !state.blacklist.has(state.access.jti) && state.access.ver === state.redisVer;
+      const accCls = accAlive ? '' : ' bad';
+      const refAlive = !state.refresh.used && state.refresh.ver === state.redisVer;
+      const cards = [
+        `<div class="stat-box${accCls}"><span>AccessToken（15m）</span><b>${esc(state.access.jti)} · ${accAlive ? '有效' : '失效'}</b></div>`,
+        `<div class="stat-box${refAlive ? '' : ' warn'}"><span>RefreshToken（7d）</span><b>${esc(state.refresh.jti)} · ${refAlive ? '可用' : '失效'}</b></div>`,
+        `<div class="stat-box"><span>Redis user:ver:1001</span><b>v${state.redisVer}（Token: v${state.access.ver}）</b></div>`,
+        `<div class="stat-box"><span>Redis 黑名单键数</span><b>${state.blacklist.size} 条 jti</b></div>`
+      ];
+      document.getElementById('statusGrid').innerHTML = cards.join('');
+      document.getElementById('logList').innerHTML = state.logs.map((x) => {
+        const c = x.type === 'bad' ? ' bad' : (x.type === 'warn' ? ' warn' : '');
+        return `<div class="log-item${c}">${esc(x.msg)}</div>`;
+      }).join('');
+
+      const blkArr = Array.from(state.blacklist);
+      document.getElementById('redisView').textContent = [
+        '// 客户端当前持有的 JWT Payload（Base64URL 明文解码）',
+        JSON.stringify({ sub: 1001, role: 'buyer', jti: state.access.jti, ver: state.access.ver, expMin: state.access.expMin }, null, 2),
+        '',
+        '// Redis 实时状态校验快照',
+        `GET user:ver:1001  => "${state.redisVer}"`,
+        `BLK jwt:blk:*      => ${JSON.stringify(blkArr)}`
+      ].join('\n');
+
+      document.getElementById('codeRef').textContent = [
+        '// NestJS JwtGuard 核心双吊销检查',
+        'const ver = await redis.get(`user:ver:${payload.sub}`);',
+        'const inBlk = await redis.exists(`jwt:blk:${payload.jti}`);',
+        'if (inBlk || Number(ver) !== payload.ver) {',
+        '  throw new UnauthorizedException("令牌已被吊销");',
+        '}'
+      ].join('\n');
+    }
+
+    document.getElementById('btnReq1').addEventListener('click', () => {
+      const r = sendApi('/orders', false);
+      if (r === false && doRefresh(false)) sendApi('/orders', false);
+      render();
+    });
+
+    document.getElementById('btnBurst').addEventListener('click', () => {
+      const useLock = document.getElementById('lockToggle').checked;
+      const paths = ['/cart', '/coupon', '/me'];
+      const r0 = sendApi(paths[0], false);
+      if (r0 === true) {
+        sendApi(paths[1], false);
+        sendApi(paths[2], false);
+      } else if (r0 === false) {
+        if (useLock) {
+          if (doRefresh(true)) {
+            paths.forEach((p) => addLog('ok', '重放队列请求 GET ' + p + ' → 200 OK（携带 ' + state.access.jti + '）'));
+          }
+        } else {
+          doRefresh(false);
+          state.refresh.used = true;
+          doRefresh(false);
+          doRefresh(false);
+        }
+      }
+      render();
+    });
+
+    document.getElementById('btnAdd16m').addEventListener('click', () => {
+      state.nowMin += 16;
+      addLog('warn', '时间向前推进 +16 分钟，旧 AccessToken 已超过 15m 有效期。');
+      render();
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      state.blacklist.add(state.access.jti);
+      addLog('bad', '用户点击退出登录：SET jwt:blk:' + state.access.jti + ' 1 EX 900');
+      render();
+    });
+
+    document.getElementById('btnChgPwd').addEventListener('click', () => {
+      state.redisVer += 1;
+      addLog('bad', '用户完成改密：INCR user:ver:1001 → 新版本号 v' + state.redisVer + '，所有旧票立即失效！');
+      render();
+    });
+
+    document.getElementById('btnRelogin').addEventListener('click', () => {
+      state.nowMin = 0;
+      state.seq += 1;
+      state.blacklist.clear();
+      state.access = { jti: 'acc_' + state.seq, ver: state.redisVer, expMin: 15 };
+      state.refresh = { jti: 'ref_' + state.seq, ver: state.redisVer, expMin: 10080, used: false };
+      addLog('ok', '重新密码登录成功，签发匹配 v' + state.redisVer + ' 的新双令牌。');
+      render();
+    });
+
+    addLog('ok', '用户 1001 登录成功：签发 15m AccessToken 与 7d RefreshToken。');
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：消息重复投递引发双倍退库 vs 消费者幂等表防护实验室</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; background: var(--card); padding: 14px 18px; border-radius: 14px; border: 1.5px solid var(--border); }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: rgba(196,89,63,0.4); color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .db-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .cell { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 10px; text-align: center; font-size: 12.5px; }
+    .cell b { display: block; font-size: 18px; color: var(--accent); }
+    .cell.err b { color: var(--red); }
+    .log { display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto; }
+    .log-row { padding: 8px 11px; border-radius: 8px; font-size: 13px; background: var(--accent-soft); border-left: 4px solid var(--accent); }
+    .log-row.bad { background: var(--red-soft); border-left-color: var(--red); color: #6e2414; }
+    .log-row.skip { background: var(--amber-soft); border-left-color: var(--amber); color: #6e3d0d; }
+    pre.code { margin: 14px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 消息重复投递双倍退库 vs 消费幂等表实验室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_RabbitMQ交换机路由模式与死信延迟关单DLX流转沙盒.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/24">返回 PPT 第 24 页</a>
+      <a class="nav-btn" href="06_第六篇随堂闯关自测_认证安全与消息队列10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>网络闪断重投下：无防护双倍退库事故 vs 幂等表 + CAS 原子防护</h1>
+    <p class="sub">假设仓库初始共 10 件商品，买家下单购买 2 件后剩余 8 件待支付；此时关单消息 <code>msg_8801</code> 到达却因网络丢包触发重复投递。</p>
+
+    <div class="toolbar">
+      <button class="btn primary" id="btnDeliver1">1. 首次投递关单消息 (Ack 丢包断网)</button>
+      <button class="btn danger" id="btnRedeliver">2. Broker 触发重投 (同一 msg_8801)</button>
+      <button class="btn amber" id="btnConcurrent">3. 并发模拟不同消息 (用户取消 + 超时关单)</button>
+      <button class="btn" id="btnReset">↻ 重置实验初始数据（库存=8, 购买=2）</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px;color:var(--red)">❌ 实验室 A：无幂等防护（直接 stock = stock + 2）</h3>
+        <div class="db-box" id="badStats"></div>
+        <div class="log" id="badLogs"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px;color:var(--accent)">✅ 实验室 B：mq_consumed_log 幂等表 + CAS 校验</h3>
+        <div class="db-box" id="goodStats"></div>
+        <div class="log" id="goodLogs"></div>
+      </div>
+    </div>
+
+    <pre class="code" id="sqlCode"></pre>
+  </div>
+
+  <script>
+    const sim = {
+      bad: { stock: 8, status: 'PENDING', count: 0, logs: [] },
+      good: { stock: 8, status: 'PENDING', consumed: new Set(), count: 0, logs: [] }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function deliverBad(msgId, tag) {
+      sim.bad.count += 1;
+      sim.bad.status = 'CLOSED';
+      sim.bad.stock += 2;
+      const err = sim.bad.stock > 10;
+      sim.bad.logs.unshift({
+        cls: err ? 'bad' : '',
+        txt: `[${tag}] 收到 ${msgId} → 无校验直接执行 stock + 2，当前库存=${sim.bad.stock}` +
+          (err ? '（账实异常！超出原始总库存 10！）' : '')
+      });
+    }
+
+    function deliverGood(msgId, tag) {
+      sim.good.count += 1;
+      if (sim.good.consumed.has(msgId)) {
+        sim.good.logs.unshift({
+          cls: 'skip',
+          txt: `[${tag}] 收到 ${msgId} → 拦截！mq_consumed_log 主键冲突，事务跳过直接 Ack`
+        });
+        return;
+      }
+      sim.good.consumed.add(msgId);
+      if (sim.good.status !== 'PENDING') {
+        sim.good.logs.unshift({
+          cls: 'skip',
+          txt: `[${tag}] 收到 ${msgId} → CAS 更新影响 0 行（status=${sim.good.status}），跳过退库`
+        });
+        return;
+      }
+      sim.good.status = 'CLOSED';
+      sim.good.stock += 2;
+      sim.good.logs.unshift({
+        cls: '',
+        txt: `[${tag}] 收到 ${msgId} → 幂等插入成功且 CAS 状态 PENDING→CLOSED 命中，退库 +2 完成`
+      });
+    }
+
+    function render() {
+      const badOver = sim.bad.stock > 10;
+      document.getElementById('badStats').innerHTML = [
+        `<div class="cell${badOver ? ' err' : ''}"><b>${sim.bad.stock} / 10</b><span>SKU 实时库存</span></div>`,
+        `<div class="cell"><b>${esc(sim.bad.status)}</b><span>订单状态</span></div>`,
+        `<div class="cell${sim.bad.count > 1 ? ' err' : ''}"><b>${sim.bad.count} 次</b><span>已执行退库次数</span></div>`
+      ].join('');
+      document.getElementById('badLogs').innerHTML = sim.bad.logs.map((x) => {
+        return `<div class="log-row ${x.cls}">${esc(x.txt)}</div>`;
+      }).join('');
+
+      document.getElementById('goodStats').innerHTML = [
+        `<div class="cell"><b>${sim.good.stock} / 10</b><span>SKU 实时库存</span></div>`,
+        `<div class="cell"><b>${esc(sim.good.status)}</b><span>订单状态</span></div>`,
+        `<div class="cell"><b>${sim.good.consumed.size} 条</b><span>mq_consumed_log</span></div>`
+      ].join('');
+      document.getElementById('goodLogs').innerHTML = sim.good.logs.map((x) => {
+        return `<div class="log-row ${x.cls}">${esc(x.txt)}</div>`;
+      }).join('');
+    }
+
+    document.getElementById('btnDeliver1').addEventListener('click', () => {
+      deliverBad('msg_8801', '首次投递');
+      deliverGood('msg_8801', '首次投递');
+      render();
+    });
+    document.getElementById('btnRedeliver').addEventListener('click', () => {
+      deliverBad('msg_8801', '断网重投');
+      deliverGood('msg_8801', '断网重投');
+      render();
+    });
+    document.getElementById('btnConcurrent').addEventListener('click', () => {
+      deliverBad('msg_cancel_99', '用户取消');
+      deliverGood('msg_cancel_99', '用户取消');
+      render();
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      sim.bad = { stock: 8, status: 'PENDING', count: 0, logs: [] };
+      sim.good = { stock: 8, status: 'PENDING', consumed: new Set(), count: 0, logs: [] };
+      render();
+    });
+
+    document.getElementById('sqlCode').textContent = [
+      '-- 同一本地事务内完成：幂等表抢占 + CAS 订单状态校验 + 退还库存',
+      'BEGIN;',
+      '  INSERT IGNORE INTO mq_consumed_log (msg_id, consumed_at) VALUES ("msg_8801", NOW());',
+      '  -- 若 ROW_COUNT() = 0 直接 COMMIT 返回 ack；否则继续校验订单状态',
+      '  UPDATE orders SET status = "CLOSED" WHERE id = "ORD_1001" AND status = "PENDING";',
+      '  -- 仅当 ROW_COUNT() = 1 时才执行：',
+      '  UPDATE sku SET stock = stock + 2 WHERE id = "SKU_55";',
+      'COMMIT;'
+    ].join('\n');
+
+    render();
+  </script>
+</body>
+</html>

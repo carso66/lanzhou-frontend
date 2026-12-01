@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第二篇随堂闯关自测（Express 与 Koa 原理 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --red: #8f3520; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: #2a2418; font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8f3520; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: #1f5c50; font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: #2a2418; cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第二篇随堂闯关自测（Express 与 Koa 原理 10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_Koa版StarMall商品与购物车内存接口工作台.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/24">返回 PPT 第 24 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">Node.js 服务端框架与数据库中间件全栈课程 · 第二篇核心原理验收自测</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · RESTful 资源与动词',
+        q: '在 StarMall RESTful 规范中，「局部修改购物车中编号为 CI-88 商品的购买数量」最恰当的接口定义是？',
+        opts: [
+          'A. POST /api/v1/updateCartItemQty',
+          'B. PATCH /api/v1/cart/items/CI-88',
+          'C. GET /api/v1/cart/items/CI-88?action=edit',
+          'D. DELETE /api/v1/cart/items/CI-88'
+        ],
+        ans: 1,
+        why: 'URI 只保留复数资源名词与资源编号，局部字段修改对应 HTTP PATCH 动词语义。',
+        lab: '01_RESTful路由设计与HTTP状态码判定器.html'
+      },
+      {
+        tag: 'Q02 · 401 vs 403 状态码',
+        q: '用户已携有效登录令牌访问 StarMall，但试图读取另一位买家的订单详情并被服务端拒绝，应当返回哪个 HTTP 状态码？',
+        opts: [
+          'A. 400 Bad Request',
+          'B. 401 Unauthorized',
+          'C. 403 Forbidden',
+          'D. 404 Not Found'
+        ],
+        ans: 2,
+        why: '401 表示未认证或凭证失效；已完成身份认证但权限/归属权不足时必须返回 403 Forbidden。',
+        lab: '01_RESTful路由设计与HTTP状态码判定器.html'
+      },
+      {
+        tag: 'Q03 · 409 Conflict 场景',
+        q: 'StarMall 下单接口在参数合法时发现当前商品剩余库存不足（或幂等订单号重复提交），规范的 HTTP 状态码应为？',
+        opts: [
+          'A. 200 OK',
+          'B. 409 Conflict',
+          'C. 500 Internal Server Error',
+          'D. 204 No Content'
+        ],
+        ans: 1,
+        why: '409 Conflict 专用于请求本身语法有效，但与服务端当前资源状态发生冲突的业务场景。',
+        lab: '01_RESTful路由设计与HTTP状态码判定器.html'
+      },
+      {
+        tag: 'Q04 · Express 队列顺序',
+        q: '在 Express 中先后注册 app.get("/products/:id", h1) 与 app.get("/products/hot", h2)，当请求 /products/hot 时会发生什么？',
+        opts: [
+          'A. 会先命中更具体的静态路由 h2',
+          'B. 会先命中先注册的 h1，且 req.params.id 的值为 "hot"',
+          'C. Express 启动时会直接报错拒绝运行',
+          'D. 两个处理器会同时被执行一遍'
+        ],
+        ans: 1,
+        why: 'Express 按注册先后顺序线性匹配 Layer，静态路径必须注册在动态参数路径之前。',
+        lab: '../slides/index.html#/7'
+      },
+      {
+        tag: 'Q05 · Express 错误中间件形参',
+        q: '为什么在 Express 中把错误处理器写成 app.use((err, req, res) => { ... }) 时，next(err) 会完全跳不到它？',
+        opts: [
+          'A. 因为错误处理器必须使用 app.post 注册',
+          'B. Express 源码检查函数形参个数 fn.length === 4 才认定为错误处理器，少写 next 会变成普通中间件',
+          'C. 因为箭头函数不能接收 err 参数',
+          'D. 因为 Express 不支持 JSON 返回'
+        ],
+        ans: 1,
+        why: '即使函数体内不调用 next，四参数签名 (err, req, res, next) 中的第 4 个形参也必须保留。',
+        lab: '02_Express线性中间件队列与next_err跳转追踪器.html'
+      },
+      {
+        tag: 'Q06 · Express 4 异步漏捕',
+        q: 'Express 4 路由中使用 async/await 发生 Promise 拒绝时，为什么四参数错误中间件默认无法接住它？',
+        opts: [
+          'A. Express 4 的 Layer 仅用同步 try/catch 包裹调用，未对返回 Promise 挂载 .catch(next)',
+          'B. Node.js 引擎不支持在 Express 中运行 async 函数',
+          'C. 因为错误中间件只能捕获 SyntaxError',
+          'D. 因为 Promise 拒绝会自动变成 HTTP 200'
+        ],
+        ans: 0,
+        why: '异步操作抛出拒绝时同步 try/catch 栈帧已退出，必须靠 asyncHandler 包装或升级到 Express 5 / Koa。',
+        lab: '04_Express异步异常漏捕vs_Koa顶层try_catch对比台.html'
+      },
+      {
+        tag: 'Q07 · Express 前后置统计局限',
+        q: '在 Express 中间件里先记录 t0，再调用 next()，紧接着用 Date.now() - t0 计算耗时，为什么遇到异步路由会显示 0ms？',
+        opts: [
+          'A. Date.now() 精度只能到秒',
+          'B. Express 的 next() 是同步普通回调而不返回 Promise，下游遇到 await 挂起时 next() 已立刻返回',
+          'C. next() 会把系统时钟重置',
+          'D. 浏览器缓存了耗时数字'
+        ],
+        ans: 1,
+        why: 'Express 需监听 res.on("finish") 才能拿到真实结束时机，但此时响应已发出无法修改响应头或正文。',
+        lab: '../slides/index.html#/12'
+      },
+      {
+        tag: 'Q08 · Koa ctx 延迟刷出',
+        q: '在 Koa 中间件或路由中执行 ctx.body = { code: 0 } 时，网络响应会立刻发送给客户端吗？',
+        opts: [
+          'A. 会立即关闭底层 socket 连接',
+          'B. 不会，ctx.body 只是暂存响应内容，等洋葱圈全部出栈完成后由 Koa 统一写出',
+          'C. 必须手动调用 ctx.res.flush() 才会发送',
+          'D. 只有状态码为 500 时才会发送'
+        ],
+        ans: 1,
+        why: '暂存机制让外层中间件在 await next() 返回后依然可以追加响应头或统一改写响应体。',
+        lab: '../slides/index.html#/14'
+      },
+      {
+        tag: 'Q09 · koa-compose 防重入',
+        q: '手写 koa-compose 源码时，dispatch(i) 开头判断 if (i <= index) return Promise.reject(...) 的目的是什么？',
+        opts: [
+          'A. 限制中间件数组最多只能有 10 个元素',
+          'B. 防止同一个中间件内部重复调用两次 next() 导致调度链混乱',
+          'C. 加快 JSON 序列化速度',
+          'D. 自动跳过 OPTIONS 请求'
+        ],
+        ans: 1,
+        why: '每次进入 dispatch(i) 会将 index 更新为 i，若同层再次调用 next() 则 i <= index 成立并立即拒绝。',
+        lab: '03_Koa洋葱圈await_next进出栈动画模拟器.html'
+      },
+      {
+        tag: 'Q10 · await next() 缺失与内存隐患',
+        q: '在 Koa 中若外层日志中间件漏写了 await（只写了 next()）且内层路由有异步查库，以及内存购物车为何不能直接上线，分别对应哪项？',
+        opts: [
+          'A. 外层提前出栈导致客户端收到 404；内存存储在进程重启后丢数据且并发下单会超卖',
+          'B. 外层会死循环；内存存储只支持最多 5 个用户',
+          'C. 客户端会收到 201；内存存储磁盘占用过大',
+          'D. 仅影响静态图片加载；内存存储不支持 JSON'
+        ],
+        ans: 0,
+        why: '遗漏 await 会导致洋葱圈断链提前发 404；内存 Map 重启丢失且缺少原子事务锁，需引入 MySQL 解决。',
+        lab: '05_Koa版StarMall商品与购物车内存接口工作台.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      const okCnt = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('okNum').textContent = okCnt;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

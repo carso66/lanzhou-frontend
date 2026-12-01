@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：Swift 可选绑定、枚举状态建模与并发沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14.5px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 3px 4px 3px 0; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .field-row { margin-bottom: 10px; font-size: 13.5px; }
+    .field-row label { display: block; font-weight: 700; margin-bottom: 4px; color: var(--ink-soft); }
+    .status-box { margin-top: 10px; padding: 11px 13px; border-radius: 10px; font-size: 13.5px; font-weight: 700; background: var(--surface); border-left: 4px solid var(--accent); }
+    .status-box.err { background: var(--red-soft); border-left-color: var(--red); color: var(--red); }
+    .state-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .sp { padding: 5px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+    .sp.cur { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .sp.cancel { background: var(--red); color: #fff; border-color: var(--red); }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· Optional 解包、枚举订单流与 Task 并发沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_ARC自动引用计数与内存泄漏排雷台_强引用环vs_weak_self演示.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/9">返回 PPT 第 09 页</a>
+      <a class="nav-btn" href="03_SwiftUI布局与状态流实验室_Modifier顺序与State_Binding联动.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1><code>guard let</code> 安全解包、5 状态枚举订单流 &amp; <code>Task</code> 主线程并发</h1>
+    <p class="sub">演练 StarMall 下单前的空值守卫拦截、5 状态关联值迁移，以及离开详情页时取消结构化并发任务。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px">1. guard let 可选值安全解包校验</h3>
+        <div class="field-row">
+          <label>收货地址 address: String?</label>
+          <div id="addrBtns"></div>
+        </div>
+        <div class="field-row">
+          <label>优惠券面额 couponCent: Int?（空值时 ?? 回退为 0）</label>
+          <div id="couponBtns"></div>
+        </div>
+        <div class="field-row">
+          <label>SKU 库存 stock: Int?</label>
+          <div id="stockBtns"></div>
+        </div>
+        <div id="guardRes" class="status-box"></div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0" />
+        <h3 style="margin:0 0 8px">2. async/await + @MainActor 并发加载与 Task 取消</h3>
+        <div id="taskBtns"></div>
+        <div id="taskRes" class="status-box" style="margin-top:8px">点击上方按钮模拟并行请求商品详情与库存。</div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">3. Swift enum 5 状态关联值订单流</h3>
+        <div class="state-pills" id="statePills"></div>
+        <div id="orderBtns"></div>
+        <div id="orderPayload" class="status-box" style="margin-bottom:10px"></div>
+        <pre id="swiftCode" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      addr: '上海市浦东新区星选大道 88 号',
+      coupon: 2000,
+      stock: 5,
+      orderStage: 'pendingPay',
+      taskRunning: false,
+      taskCancelled: false,
+      taskTimer: null,
+      taskMsg: '空闲：尚未发起商品并发请求。'
+    };
+
+    const ADDRS = [
+      { label: 'nil (未填写)', val: null },
+      { label: '"" (空字符串)', val: '' },
+      { label: '"上海市...88号"', val: '上海市浦东新区星选大道 88 号' }
+    ];
+    const COUPONS = [
+      { label: 'nil (无优惠券)', val: null },
+      { label: '2000 分 (¥20)', val: 2000 }
+    ];
+    const STOCKS = [
+      { label: 'nil (库存异常)', val: null },
+      { label: '0 (已售罄)', val: 0 },
+      { label: '5 (库存充足)', val: 5 }
+    ];
+
+    const STAGES = [
+      { id: 'pendingPay', name: '.pendingPay(expireAt:)', info: '待付款 · expireAt: 15:00 后关闭' },
+      { id: 'paid', name: '.paid(txId:)', info: '已支付 · txId: "SM_TX_20261129"' },
+      { id: 'shipped', name: '.shipped(trackingNo:)', info: '已发货 · trackingNo: "SF10293847"' },
+      { id: 'completed', name: '.completed', info: '已完成 · 交易完成，无额外关联载荷' },
+      { id: 'cancelled', name: '.cancelled(reason:)', info: '已取消 · reason: "用户主动取消"' }
+    ];
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function startAsyncLoad() {
+      if (state.taskRunning) return;
+      state.taskRunning = true;
+      state.taskCancelled = false;
+      state.taskMsg = '⏳ async let 并行请求中（fetchDetail + fetchStock）...';
+      render();
+      state.taskTimer = setTimeout(() => {
+        if (!state.taskRunning) return;
+        state.taskRunning = false;
+        state.taskMsg = '✅ 返回结果后由 @MainActor 自动切回主线程更新商品详情 UI！';
+        render();
+      }, 1400);
+    }
+
+    function cancelAsyncLoad() {
+      if (!state.taskRunning) return;
+      clearTimeout(state.taskTimer);
+      state.taskRunning = false;
+      state.taskCancelled = true;
+      state.taskMsg = '🛑 用户离开详情页：Task.checkCancellation() 拦截抛错，旧响应已丢弃。';
+      render();
+    }
+
+    function setAddr(i) { state.addr = ADDRS[i].val; render(); }
+    function setCoupon(i) { state.coupon = COUPONS[i].val; render(); }
+    function setStock(i) { state.stock = STOCKS[i].val; render(); }
+    function setStage(id) { state.orderStage = id; render(); }
+
+    function render() {
+      document.getElementById('addrBtns').innerHTML = ADDRS.map((a, i) => {
+        const cls = state.addr === a.val ? 'btn on-g' : 'btn';
+        return `<button class="${cls}" onclick="setAddr(${i})">${esc(a.label)}</button>`;
+      }).join('');
+
+      document.getElementById('couponBtns').innerHTML = COUPONS.map((c, i) => {
+        const cls = state.coupon === c.val ? 'btn on-g' : 'btn';
+        return `<button class="${cls}" onclick="setCoupon(${i})">${esc(c.label)}</button>`;
+      }).join('');
+
+      document.getElementById('stockBtns').innerHTML = STOCKS.map((s, i) => {
+        const cls = state.stock === s.val ? 'btn on-g' : 'btn';
+        return `<button class="${cls}" onclick="setStock(${i})">${esc(s.label)}</button>`;
+      }).join('');
+
+      const guardEl = document.getElementById('guardRes');
+      if (state.addr === null || state.addr === '') {
+        guardEl.className = 'status-box err';
+        guardEl.textContent = '❌ guard let address 拦截：地址为空，安全提前 return false（零闪退）';
+      } else if (state.stock === null || state.stock <= 0) {
+        guardEl.className = 'status-box err';
+        guardEl.textContent = '❌ guard let stock 拦截：库存为 nil 或 0，阻止创建订单！';
+      } else {
+        const discount = state.coupon ?? 0;
+        const payCent = Math.max(0, 29900 - discount);
+        guardEl.className = 'status-box';
+        guardEl.textContent = '✅ 校验通过！coupon ?? 0 算得实付 ¥' + (payCent / 100).toFixed(2);
+      }
+
+      document.getElementById('taskBtns').innerHTML = [
+        `<button class="btn on-g" ${state.taskRunning ? 'disabled' : ''} onclick="startAsyncLoad()">`,
+        '⚡ 发起 async let 并行请求</button>',
+        `<button class="btn on-r" ${!state.taskRunning ? 'disabled' : ''} onclick="cancelAsyncLoad()">`,
+        '🚪 模拟退出页面 (取消 Task)</button>'
+      ].join('');
+
+      const tEl = document.getElementById('taskRes');
+      tEl.className = state.taskCancelled ? 'status-box err' : 'status-box';
+      tEl.textContent = state.taskMsg;
+
+      document.getElementById('statePills').innerHTML = STAGES.map((st) => {
+        let cls = 'sp';
+        if (st.id === state.orderStage) cls += st.id === 'cancelled' ? ' cancel' : ' cur';
+        return `<span class="${cls}">${esc(st.name)}</span>`;
+      }).join('');
+
+      const nextMap = {
+        pendingPay: [{ id: 'paid', label: '💳 支付成功 → .paid' }, { id: 'cancelled', label: '✖ 取消订单' }],
+        paid: [{ id: 'shipped', label: '📦 商家发货 → .shipped' }, { id: 'cancelled', label: '✖ 退款取消' }],
+        shipped: [{ id: 'completed', label: '✅ 确认收货 → .completed' }],
+        completed: [{ id: 'pendingPay', label: '🔄 重置新订单' }],
+        cancelled: [{ id: 'pendingPay', label: '🔄 重置新订单' }]
+      };
+      document.getElementById('orderBtns').innerHTML = nextMap[state.orderStage].map((act) => {
+        const cls = act.id === 'cancelled' ? 'btn on-r' : 'btn on-g';
+        return `<button class="${cls}" onclick="setStage('${act.id}')">${esc(act.label)}</button>`;
+      }).join('');
+
+      const curObj = STAGES.find((x) => x.id === state.orderStage);
+      document.getElementById('orderPayload').textContent = '当前枚举实例：OrderState' + curObj.info;
+
+      document.getElementById('swiftCode').textContent = [
+        'enum OrderState {',
+        '  case pendingPay(expireAt: String)',
+        '  case paid(txId: String)',
+        '  case shipped(trackingNo: String)',
+        '  case completed',
+        '  case cancelled(reason: String)',
+        '}',
+        '',
+        '@MainActor func loadDetail(skuId: String) async throws {',
+        '  async let detail = api.fetchDetail(skuId)',
+        '  async let stock = api.fetchStock(skuId)',
+        '  let (d, s) = try await (detail, stock)',
+        '  try Task.checkCancellation() // 若已离页立即中止',
+        '  self.detail = d.withStock(s)',
+        '}'
+      ].join('\n');
+    }
+
+    window.setAddr = setAddr;
+    window.setCoupon = setCoupon;
+    window.setStock = setStock;
+    window.setStage = setStage;
+    window.startAsyncLoad = startAsyncLoad;
+    window.cancelAsyncLoad = cancelAsyncLoad;
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "starmall-nd-06-jwt-rotation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall Node 第六篇配套动手任务：JWT 双令牌轮换、吊销黑名单与 MQ 幂等消费",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>总控系统 06 · StarMall 后端全栈架构交互式总控制台（含四库实时透视与验收清单）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 11px 22px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 13px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none;
+      border: 1px solid var(--border); color: #2a2418; background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1480px; margin: 0 auto; padding: 14px 16px 40px; }
+    .shell { display: grid; grid-template-columns: 265px 1fr 410px; gap: 14px; align-items: start; }
+    @media (max-width: 1220px) { .shell { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 13px; margin-bottom: 12px; }
+    .panel h3 { margin: 0 0 9px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chk-card { border-top: 5px solid var(--accent); position: sticky; top: 64px; }
+    .chk-row {
+      display: flex; gap: 7px; align-items: flex-start; font-size: 12px; padding: 6px 8px;
+      border-radius: 7px; margin-bottom: 5px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .chk-row.done { background: var(--accent-soft); border-color: rgba(45,125,110,0.4); color: #1f5c50; font-weight: 700; }
+    .session-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 13px; padding: 10px 14px; margin-bottom: 12px;
+    }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .b-green { background: var(--accent-soft); color: #1f5c50; }
+    .b-amber { background: var(--gold-soft); color: #8e4c10; }
+    .b-red { background: var(--red-soft); color: #8f3520; }
+    .b-gray { background: var(--surface); color: var(--ink-soft); }
+    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      color: #2a2418; font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #eff7f5; color: #1f5c50; border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.primary:hover:not(:disabled) { background: #236457; border-color: #236457; color: #ffffff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .btn.amber:hover:not(:disabled) { background: #8e4c10; border-color: #8e4c10; color: #ffffff; }
+    .btn.red { background: #fdf3f1; border-color: rgba(143,53,32,0.4); color: #8f3520; }
+    .btn.red:hover:not(:disabled) { background: #b5472f; border-color: #b5472f; color: #ffffff; }
+    .tabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 8px 13px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card);
+      color: #2a2418; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn:hover { background: #eff7f5; color: #1f5c50; border-color: var(--accent); }
+    .tab-btn.active { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .tab-btn.adm.active { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    input.inp, select.sel {
+      padding: 6px 9px; border-radius: 7px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 12.5px;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); color: var(--ink-soft); font-weight: 800; }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #1f5c50; }
+    .sku-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--bg); margin-bottom: 8px; }
+    .ord-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--bg); margin-bottom: 8px; }
+    .log-box, pre.code {
+      background: var(--walnut); color: #f4f1e8; border-radius: 9px; padding: 10px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow: auto; margin: 0; line-height: 1.5; height: 185px;
+    }
+    .db-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--bg); margin-bottom: 10px; }
+    .db-head { font-size: 12.5px; font-weight: 800; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 后端全栈交互式总控制台 06 <span>· C/B 双端 API + 四库一队列实时透视 + 10 项验收</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_订单五状态机与支付回调竞态死信关单互斥推演台.html">← 上一设计台 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/30">返回 PPT 第 30 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="shell">
+      <aside class="panel chk-card">
+        <h3><span>✅ 10 项验收自动亮灯</span><span id="chkScore" style="color:var(--accent)">0 / 10</span></h3>
+        <div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px">操作中间控制台并观察右侧四库实时跳变，完成即自动点亮：</div>
+        <div id="chkList"></div>
+      </aside>
+
+      <main>
+        <div class="session-bar">
+          <div id="sessionInfo" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"></div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnAsBuyer">👤 切买家 (linyue)</button>
+            <button class="btn amber" id="btnAsMerch">🛠️ 切商家 (merchant01)</button>
+            <button class="btn" id="btnRefreshTk">🔄 刷新双 Token</button>
+            <button class="btn red" id="btnKick">🚫 踢下线 (DEL RT)</button>
+            <button class="btn red" id="btnResetAll">↺ 重置四库</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="shop">① C 端商品缓存与购物车下单</button>
+          <button class="tab-btn" data-tab="orders">② C 端订单支付与竞态演练</button>
+          <button class="tab-btn adm" data-tab="merch">③ B 端商家发品改价发货与压测</button>
+          <button class="tab-btn" data-tab="auth">④ 双 Token 鉴权与越权测试</button>
+        </div>
+
+        <div id="viewShop">
+          <div class="grid2">
+            <div class="panel">
+              <h3><span>🛍️ 商品货架（Redis Cache-Aside + MySQL）</span></h3>
+              <div id="shelfList"></div>
+            </div>
+            <div class="panel">
+              <h3><span>🛒 Redis Hash 购物车与整数分结算</span><button class="btn" id="btnClearCart">清空</button></h3>
+              <div id="cartView"></div>
+              <div id="cartTotal" style="margin:8px 0;padding:8px;background:var(--surface);border-radius:8px;font-size:12.5px"></div>
+              <div class="btn-row">
+                <button class="btn primary" id="btnSubmitOrder">💳 幂等下单 (扣库存 + 入延迟队列)</button>
+                <button class="btn amber" id="btnIdemReplay">🔁 同幂等键连点 3 次</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="viewOrders" style="display:none">
+          <div class="panel">
+            <h3><span>📦 我的订单与支付回调 / 15m 死信竞态演练</span></h3>
+            <div id="buyerOrders"></div>
+          </div>
+        </div>
+
+        <div id="viewMerch" style="display:none">
+          <div class="panel">
+            <h3><span>➕ B 端发布多规格商品（MySQL + MongoDB + 审计）</span></h3>
+            <div class="btn-row" style="margin-bottom:8px">
+              <input id="inpNewTitle" class="inp" value="星选便携机械键盘 Mini" style="width:200px" />
+              <input id="inpNewSpec" class="inp" value="青轴 / 无线双模" style="width:140px" />
+              <input id="inpNewPrice" class="inp" type="number" value="39900" style="width:95px" />
+              <input id="inpNewStock" class="inp" type="number" value="8" style="width:75px" />
+              <button class="btn primary" id="btnPubProd">发布并上架</button>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="panel">
+              <h3><span>✏️ 商品改价、上下架与并发秒杀压测</span></h3>
+              <div id="merchSkuList"></div>
+              <div class="btn-row" style="margin-top:8px">
+                <button class="btn amber" id="btnRushTest">⚡ 对首款 SKU 发起 20 并发抢购压测</button>
+              </div>
+            </div>
+            <div class="panel">
+              <h3><span>🚚 B 端订单录入运单发货（写 MongoDB 审计）</span></h3>
+              <div id="merchOrders"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="viewAuth" style="display:none">
+          <div class="panel">
+            <h3><span>🔐 注册、双 Token 轮转与 RBAC / IDOR 越权验证</span></h3>
+            <div class="btn-row" style="margin-bottom:10px">
+              <input id="inpRegEmail" class="inp" placeholder="新买家邮箱如 zhang@starmall.dev" style="width:230px" />
+              <button class="btn primary" id="btnRegBuyer">注册新买家并签发双 Token</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn red" id="btnTest403">🚨 用买家 Token 调用商家改价（触发 403）</button>
+              <button class="btn red" id="btnTestIdor">🚨 用买家 Token 查他人订单 SM_OTHER（触发 IDOR 403）</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="panel">
+            <h3><span>📡 API 请求与响应追踪日志</span></h3>
+            <div id="apiLog" class="log-box"></div>
+          </div>
+          <div class="panel">
+            <h3><span>📄 核心后端源码 / SQL / Lua 对照区</span></h3>
+            <div class="btn-row" id="codeTabs" style="margin-bottom:8px"></div>
+            <pre class="code" id="codeBox"></pre>
+          </div>
+        </div>
+      </main>
+
+      <aside>
+        <div class="panel">
+          <h3><span>🔭 四库一队列实时透视面板</span><span class="badge b-green">LIVE</span></h3>
+
+          <div class="db-box">
+            <div class="db-head"><span>🗄️ MySQL（skus 与 orders 核心行）</span><span class="badge b-gray">InnoDB</span></div>
+            <table><thead><tr><th>表/编号</th><th>关键字段</th><th>状态/库存</th></tr></thead><tbody id="dbMysql"></tbody></table>
+          </div>
+
+          <div class="db-box">
+            <div class="db-head"><span>⚡ Redis Key / TTL 实时监控</span><span class="badge b-amber">ioredis</span></div>
+            <table><thead><tr><th>Key 命名空间</th><th>值摘要</th><th>TTL</th></tr></thead><tbody id="dbRedis"></tbody></table>
+          </div>
+
+          <div class="db-box">
+            <div class="db-head"><span>🍃 MongoDB audit_logs 审计流</span><span class="badge b-gray">TTL 180d</span></div>
+            <div id="dbMongo" style="max-height:110px;overflow:auto;font-size:12px"></div>
+          </div>
+
+          <div class="db-box" style="margin-bottom:0">
+            <div class="db-head">
+              <span>🐇 RabbitMQ 延迟队列与消费者</span>
+              <button class="btn amber" id="btnFastFwd" style="padding:3px 8px;font-size:12px">⏩ 快进 15m 触发死信</button>
+            </div>
+            <div id="dbRmqStatus" style="font-size:12px;margin-bottom:6px;color:var(--ink-soft)"></div>
+            <table><thead><tr><th>延迟消息</th><th>剩余秒</th><th>消费者动作</th></tr></thead><tbody id="dbRmq"></tbody></table>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const CHECKS = [
+      ['auth', '1. 注册或登录并写入 Redis RefreshToken'],
+      ['rbac', '2. 买家调用商家改价触发 403 RolesGuard 拦截'],
+      ['pub', '3. 商家发布新品（落 MySQL + 写 MongoDB 审计）'],
+      ['price', '4. 商家改价（MySQL 更新 + DEL Redis 缓存）'],
+      ['cart', '5. 买家加购写 Redis Hash（含下架拦截演练）'],
+      ['order', '6. 幂等下单事务扣库存并投递 MQ 15 分钟延迟队列'],
+      ['rush', '7. 20 并发抢购压测触发条件扣库零超卖'],
+      ['race', '8. 14m59s 支付回调与 15m 死信关单 CAS 互斥'],
+      ['ship', '9. 商家录运单号发货并生成 MongoDB 审计流水'],
+      ['done', '10. 买家确认收货完成交易并提升 ZSet 热榜']
+    ];
+
+    const CODE_DOCS = {
+      sql: [
+        '-- 事务内条件扣库存 + CAS 状态机互斥',
+        'UPDATE skus SET stock = stock - :qty',
+        'WHERE id = :skuId AND stock >= :qty;',
+        '',
+        "UPDATE orders SET status = 'PAID'",
+        "WHERE order_no = :no AND status = 'PENDING_PAYMENT';",
+        '-- 若影响 0 行且订单已 CLOSED → 触发自动退款补偿'
+      ].join('\n'),
+      lua: [
+        '-- Redis Lua 滑动窗口限流与原子预扣脚本',
+        "local cur = tonumber(redis.call('GET', KEYS[1]) or '0')",
+        'if cur < tonumber(ARGV[1]) then return -1 end',
+        "return redis.call('DECRBY', KEYS[1], ARGV[1])"
+      ].join('\n'),
+      audit: [
+        '// AuditLogInterceptor 异步写入 MongoDB',
+        'return next.handle().pipe(',
+        '  tap((res) => void this.audit.recordAsync({',
+        '    traceId: req.traceId, actorId: req.user.sub,',
+        '    action, before: res.before, after: res.after',
+        '  }))',
+        ');'
+      ].join('\n')
+    };
+
+    function makeSeed() {
+      return {
+        uid: 201,
+        username: 'linyue',
+        role: 'BUYER',
+        isVip: true,
+        atVer: 1,
+        rtHash: 'rt_hash_201_v1',
+        rtTtl: 604800,
+        nextProdId: 9060,
+        nextSkuId: 906001,
+        nextOrdSeq: 6002,
+        checks: {},
+        skus: [
+          { skuId: 884801, prodId: 8848, title: '星选降噪蓝牙耳机 Pro', spec: '曜石黑/标准', priceCent: 59900, stock: 5, status: 'ON_SALE' },
+          { skuId: 902101, prodId: 9021, title: '星选矮轴机械键盘', spec: '茶轴/87键', priceCent: 42900, stock: 4, status: 'ON_SALE' }
+        ],
+        orders: [
+          { orderNo: 'SM20266001', userId: 201, skuId: 902101, payCent: 38610, status: 'PAID', trackingNo: '', qty: 1 }
+        ],
+        cacheDetail: {
+          8848: { priceCent: 59900, ttl: 325 },
+          9021: { priceCent: 42900, ttl: 318 }
+        },
+        hotZset: { 8848: 1200, 9021: 950 },
+        cartHash: { 884801: 1 },
+        idemMap: {},
+        mongoAudits: [
+          { action: 'SYSTEM_SEED', actor: 'system', target: 'init', detail: '四库初始化完成', ts: '00:00:00' }
+        ],
+        rmqDelay: [],
+        rmqStats: { acked: 0, casSkipped: 0, refunds: 0 },
+        logs: ['[READY] 全栈总控台就绪：可切换身份、操作双端接口并实时透视四库一队列。']
+      };
+    }
+
+    let db = makeSeed();
+    let curTab = 'shop';
+    let curCode = 'sql';
+
+    function trace() {
+      return 'tr-' + Math.random().toString(16).slice(2, 8);
+    }
+
+    function logApi(method, path, code, msg) {
+      const t = new Date().toTimeString().slice(0, 8);
+      db.logs.unshift(`[${t}] ${trace()} ${method} ${path} → ${code} (${msg})`);
+      if (db.logs.length > 35) db.logs.length = 35;
+    }
+
+    function mark(k) {
+      db.checks[k] = true;
+    }
+
+    function addAudit(action, target, detail) {
+      const t = new Date().toTimeString().slice(0, 8);
+      db.mongoAudits.unshift({ action, actor: db.username, target, detail, ts: t });
+      if (db.mongoAudits.length > 20) db.mongoAudits.length = 20;
+    }
+
+    function render() {
+      const doneCnt = CHECKS.filter(c => db.checks[c[0]]).length;
+      document.getElementById('chkScore').textContent = `${doneCnt} / 10`;
+      document.getElementById('chkList').innerHTML = CHECKS.map(c => {
+        const ok = !!db.checks[c[0]];
+        return `<div class="chk-row ${ok ? 'done' : ''}"><span>${ok ? '✅' : '○'}</span><span>${esc(c[1])}</span></div>`;
+      }).join('');
+
+      const rtStatus = db.rtHash ? `Redis RT 有效 (${db.rtTtl}s)` : 'Redis RT 已吊销 (被踢出)';
+      document.getElementById('sessionInfo').innerHTML =
+        `<strong>${esc(db.username)}</strong>` +
+        `<span class="badge ${db.role === 'MERCHANT' ? 'b-amber' : 'b-green'}">${esc(db.role)}</span>` +
+        `<span class="badge b-gray">AT v${db.atVer}</span>` +
+        `<span class="badge ${db.rtHash ? 'b-green' : 'b-red'}">${esc(rtStatus)}</span>`;
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === curTab));
+      document.getElementById('viewShop').style.display = curTab === 'shop' ? 'block' : 'none';
+      document.getElementById('viewOrders').style.display = curTab === 'orders' ? 'block' : 'none';
+      document.getElementById('viewMerch').style.display = curTab === 'merch' ? 'block' : 'none';
+      document.getElementById('viewAuth').style.display = curTab === 'auth' ? 'block' : 'none';
+
+      renderShop();
+      renderOrders();
+      renderMerch();
+      renderDbs();
+      document.getElementById('apiLog').innerHTML = db.logs.map(l => `<div>${esc(l)}</div>`).join('');
+
+      document.getElementById('codeTabs').innerHTML = [['sql', 'CAS 与条件扣库 SQL'], ['lua', 'Redis Lua 脚本'], ['audit', 'MongoDB 审计切面']]
+        .map(([k, lb]) => `<button class="btn ${k === curCode ? 'primary' : ''}" onclick="pickCode('${k}')">${esc(lb)}</button>`).join('');
+      document.getElementById('codeBox').textContent = CODE_DOCS[curCode];
+    }
+
+    function renderShop() {
+      document.getElementById('shelfList').innerHTML = db.skus.map(s => {
+        const hit = db.cacheDetail[s.prodId];
+        const cacheTag = hit ? `<span class="badge b-green">Redis HIT</span>` : `<span class="badge b-amber">待回源 MySQL</span>`;
+        const stTag = s.status === 'ON_SALE' ? '<span class="badge b-green">ON_SALE</span>' : '<span class="badge b-red">OFF_SHELF</span>';
+        return `<div class="sku-card"><div style="display:flex;justify-content:space-between;gap:6px">` +
+          `<strong>#${s.prodId} ${esc(s.title)}</strong>${stTag}</div>` +
+          `<div style="font-size:12px;color:var(--ink-soft)">规格：${esc(s.spec)} | 单价：${s.priceCent} 分 | 库存：${s.stock} | ${cacheTag}</div>` +
+          `<div class="btn-row" style="margin-top:6px">` +
+          `<button class="btn" onclick="readProd(${s.prodId})">查详情 (走缓存)</button>` +
+          `<button class="btn primary" onclick="addCart(${s.skuId})">+ 加入 Redis 购物车</button></div></div>`;
+      }).join('');
+
+      const cartKeys = Object.keys(db.cartHash);
+      let sumCent = 0;
+      let hasInvalid = false;
+      document.getElementById('cartView').innerHTML = cartKeys.length ? cartKeys.map(k => {
+        const sid = Number(k);
+        const qty = db.cartHash[k];
+        const sku = db.skus.find(x => x.skuId === sid);
+        const bad = !sku || sku.status !== 'ON_SALE' || sku.stock < qty;
+        if (bad) hasInvalid = true;
+        else sumCent += sku.priceCent * qty;
+        return `<div class="sku-card" style="margin-bottom:6px"><div><strong>${esc(sku ? sku.title : sid)}</strong> × ${qty} ` +
+          `${bad ? '<span class="badge b-red">已下架或库存不足</span>' : `<span class="badge b-green">${sku.priceCent * qty} 分</span>`}</div></div>`;
+      }).join('') : '<div style="font-size:12.5px;color:var(--ink-soft)">Redis Hash 购物车为空</div>';
+
+      const finalCent = db.isVip ? Math.round(sumCent * 0.9) : sumCent;
+      document.getElementById('cartTotal').innerHTML =
+        `有效商品原价：<b>${sumCent}</b> 分 | VIP 折后实付：<b>${finalCent}</b> 分` +
+        (hasInvalid ? ' | <span style="color:var(--red);font-weight:700">含失效商品已阻断结算</span>' : '');
+    }
+
+    function renderOrders() {
+      const list = db.orders.filter(o => o.userId === db.uid || db.role === 'MERCHANT');
+      document.getElementById('buyerOrders').innerHTML = list.map(o => {
+        const btns = o.status === 'PENDING_PAYMENT'
+          ? `<button class="btn primary" onclick="payOrder('${esc(o.orderNo)}')">💳 模拟支付回调</button>` +
+            `<button class="btn amber" onclick="raceOrder('${esc(o.orderNo)}')">⚔️ 演练 14m59s 竞态</button>`
+          : o.status === 'SHIPPED'
+            ? `<button class="btn primary" onclick="confirmOrder('${esc(o.orderNo)}')">✅ 确认收货</button>`
+            : '';
+        return `<div class="ord-card"><div style="display:flex;justify-content:space-between;align-items:center">` +
+          `<strong>${esc(o.orderNo)}</strong><span class="badge b-amber">${esc(o.status)}</span></div>` +
+          `<div style="font-size:12px;color:var(--ink-soft);margin:4px 0">` +
+          `SKU:${o.skuId} × ${o.qty} | 实付:${o.payCent}分 | 运单:${esc(o.trackingNo || '未发')}</div>` +
+          `<div class="btn-row">${btns}</div></div>`;
+      }).join('');
+    }
+
+    function renderMerch() {
+      document.getElementById('merchSkuList').innerHTML = db.skus.map(s =>
+        `<div class="sku-card"><div><strong>#${s.skuId} ${esc(s.title)}</strong> (${esc(s.status)})</div>` +
+        `<div style="font-size:12px;margin:4px 0">当前：${s.priceCent}分 / 库存 ${s.stock}</div>` +
+        `<div class="btn-row"><button class="btn primary" onclick="merchPrice(${s.skuId})">调价 (-2000分)</button>` +
+        `<button class="btn amber" onclick="merchToggle(${s.prodId})">切换上架/下架</button></div></div>`
+      ).join('');
+
+      const shipList = db.orders.filter(o => o.status === 'PAID');
+      document.getElementById('merchOrders').innerHTML = shipList.length ? shipList.map(o =>
+        `<div class="ord-card"><div><strong>${esc(o.orderNo)}</strong> (PAID · ${o.payCent}分)</div>` +
+        `<div class="btn-row" style="margin-top:6px">` +
+        `<button class="btn primary" onclick="merchShip('${esc(o.orderNo)}')">🚚 录运单发货</button></div></div>`
+      ).join('') : '<div style="font-size:12.5px;color:var(--ink-soft)">暂无 PAID 待发货订单</div>';
+    }
+
+    function renderDbs() {
+      const skuRows = db.skus.map(s =>
+        `<tr><td><code>skus#${s.skuId}</code></td><td>${s.priceCent}分</td><td>${s.stock} (${esc(s.status)})</td></tr>`
+      ).join('');
+      const ordRows = db.orders.slice(0, 4).map(o =>
+        `<tr><td><code>${esc(o.orderNo)}</code></td><td>${o.payCent}分</td><td>${esc(o.status)}</td></tr>`
+      ).join('');
+      document.getElementById('dbMysql').innerHTML = skuRows + ordRows;
+
+      const rRows = [];
+      rRows.push(`<tr><td><code>auth:rt:${db.uid}</code></td><td>${esc(db.rtHash || 'NIL')}</td><td>${db.rtHash ? db.rtTtl + 's' : '0s'}</td></tr>`);
+      Object.entries(db.cacheDetail).forEach(([pid, v]) => {
+        rRows.push(`<tr><td><code>prod:detail:${esc(pid)}</code></td><td>${v.priceCent}分</td><td>${v.ttl}s</td></tr>`);
+      });
+      const topZ = Object.entries(db.hotZset).sort((a, b) => b[1] - a[1]).map(([k, v]) => `#${k}:${v}`).join(' ');
+      rRows.push(`<tr><td><code>prod:hot (ZSet)</code></td><td>${esc(topZ || '空')}</td><td>常驻</td></tr>`);
+      rRows.push(`<tr><td><code>cart:${db.uid} (Hash)</code></td><td>${esc(JSON.stringify(db.cartHash))}</td><td>30d</td></tr>`);
+      document.getElementById('dbRedis').innerHTML = rRows.join('');
+
+      document.getElementById('dbMongo').innerHTML = db.mongoAudits.slice(0, 6).map(a =>
+        `<div style="padding:4px 0;border-bottom:1px dashed var(--border)"><strong>${esc(a.action)}</strong> ` +
+        `by ${esc(a.actor)} · ${esc(a.detail)}</div>`
+      ).join('');
+
+      document.getElementById('dbRmqStatus').textContent =
+        `消费者: ACTIVE | 已处理: ${db.rmqStats.acked} | CAS跳过: ${db.rmqStats.casSkipped} | 退款补偿: ${db.rmqStats.refunds}`;
+      document.getElementById('dbRmq').innerHTML = db.rmqDelay.length ? db.rmqDelay.map(m =>
+        `<tr><td><code>${esc(m.orderNo)}</code></td><td>${m.remainSec}s</td><td>${esc(m.state)}</td></tr>`
+      ).join('') : '<tr><td colspan="3">延迟队列暂无待过期订单</td></tr>';
+    }
+
+    function submitOrder(idemKey) {
+      if (!db.rtHash) { logApi('POST', '/orders', 401, '会话已踢出请重新登录'); render(); return; }
+      if (db.idemMap[idemKey]) {
+        logApi('POST', '/orders', 200, `幂等键命中，返回原单号 ${db.idemMap[idemKey]}`);
+        render();
+        return;
+      }
+      const keys = Object.keys(db.cartHash);
+      if (!keys.length) { logApi('POST', '/orders', 400, '购物车为空'); render(); return; }
+      const sid = Number(keys[0]);
+      const qty = db.cartHash[sid];
+      const sku = db.skus.find(x => x.skuId === sid);
+      if (!sku || sku.status !== 'ON_SALE' || sku.stock < qty) {
+        logApi('POST', '/orders', 409, '商品已下架或库存不足，事务整体回滚');
+        mark('cart');
+        render();
+        return;
+      }
+      sku.stock -= qty;
+      const payCent = db.isVip ? Math.round(sku.priceCent * qty * 0.9) : sku.priceCent * qty;
+      const no = 'SM2026' + (db.nextOrdSeq++);
+      db.orders.unshift({ orderNo: no, userId: db.uid, skuId: sid, payCent, status: 'PENDING_PAYMENT', trackingNo: '', qty });
+      delete db.cartHash[sid];
+      db.idemMap[idemKey] = no;
+      db.rmqDelay.unshift({ orderNo: no, remainSec: 900, state: '等待 TTL' });
+      mark('order');
+      logApi('POST', '/orders', 201, `扣库存成功创建 ${no}，已投递 RabbitMQ 15m 延迟队列`);
+      render();
+    }
+
+    window.readProd = function(pid) {
+      const prod = db.skus.find(x => x.prodId === pid);
+      if (db.cacheDetail[pid]) {
+        logApi('GET', `/products/${pid}`, 200, '命中 Redis 详情缓存');
+      } else if (prod && prod.status === 'ON_SALE') {
+        db.cacheDetail[pid] = { priceCent: prod.priceCent, ttl: 320 };
+        logApi('GET', `/products/${pid}`, 200, 'Redis 未命中 → 回源 MySQL 重建缓存');
+      } else {
+        logApi('GET', `/products/${pid}`, 404, '商品已软下架');
+      }
+      render();
+    };
+
+    window.addCart = function(skuId) {
+      const sku = db.skus.find(x => x.skuId === skuId);
+      db.cartHash[skuId] = (db.cartHash[skuId] || 0) + 1;
+      mark('cart');
+      logApi('PUT', '/cart/items', 200, `写入 Redis Hash sku=${skuId}, 现状态=${sku.status}`);
+      render();
+    };
+
+    window.payOrder = function(no) {
+      const o = db.orders.find(x => x.orderNo === no);
+      if (o && o.status === 'PENDING_PAYMENT') {
+        o.status = 'PAID';
+        const sku = db.skus.find(x => x.skuId === o.skuId);
+        if (sku) db.hotZset[sku.prodId] = (db.hotZset[sku.prodId] || 0) + 20;
+        logApi('POST', '/payments/callback', 200, `${no} CAS 更新为 PAID`);
+      }
+      render();
+    };
+
+    window.raceOrder = function(no) {
+      const o = db.orders.find(x => x.orderNo === no);
+      if (!o) return;
+      o.status = 'CLOSED';
+      const sku = db.skus.find(x => x.skuId === o.skuId);
+      if (sku) sku.stock += o.qty;
+      db.rmqStats.acked += 1;
+      db.rmqStats.refunds += 1;
+      db.rmqDelay = db.rmqDelay.filter(m => m.orderNo !== no);
+      addAudit('RACE_REFUND_COMPENSATE', no, '死信先关单退库，晚到支付回调触发原路退款补偿');
+      mark('race');
+      logApi('RACE', `/payments/callback vs DLQ`, 200, `${no} 死信先 CAS 关单退库，支付回调触发退款补偿`);
+      render();
+    };
+
+    window.confirmOrder = function(no) {
+      const o = db.orders.find(x => x.orderNo === no);
+      if (o && o.status === 'SHIPPED') {
+        o.status = 'COMPLETED';
+        const sku = db.skus.find(x => x.skuId === o.skuId);
+        if (sku && sku.status === 'ON_SALE') db.hotZset[sku.prodId] = (db.hotZset[sku.prodId] || 0) + 50;
+        mark('done');
+        logApi('POST', `/orders/${no}/confirm`, 200, '确认收货 COMPLETED 并提升 ZSet 热榜');
+      }
+      render();
+    };
+
+    window.merchPrice = function(skuId) {
+      if (db.role !== 'MERCHANT') {
+        mark('rbac');
+        logApi('PATCH', `/merchant/skus/${skuId}/price`, 403, 'RolesGuard 拦截：买家禁止改价');
+        render();
+        return;
+      }
+      const sku = db.skus.find(x => x.skuId === skuId);
+      const oldP = sku.priceCent;
+      sku.priceCent = Math.max(9900, oldP - 2000);
+      delete db.cacheDetail[sku.prodId];
+      addAudit('SKU_PRICE_UPDATE', `sku:${skuId}`, `${oldP} → ${sku.priceCent} (已删 Redis 缓存)`);
+      mark('price');
+      logApi('PATCH', `/merchant/skus/${skuId}/price`, 200, `MySQL 改价 + DEL 详情缓存 + MongoDB 审计`);
+      render();
+    };
+
+    window.merchToggle = function(prodId) {
+      if (db.role !== 'MERCHANT') {
+        mark('rbac');
+        logApi('PATCH', `/merchant/products/${prodId}/status`, 403, 'RolesGuard 拦截');
+        render();
+        return;
+      }
+      db.skus.filter(s => s.prodId === prodId).forEach(s => {
+        s.status = s.status === 'ON_SALE' ? 'OFF_SHELF' : 'ON_SALE';
+      });
+      const st = db.skus.find(s => s.prodId === prodId).status;
+      delete db.cacheDetail[prodId];
+      if (st === 'OFF_SHELF') delete db.hotZset[prodId];
+      else db.hotZset[prodId] = 800;
+      addAudit('PROD_STATUS_TOGGLE', `prod:${prodId}`, `切换为 ${st} 并联动缓存热榜`);
+      mark('cart');
+      logApi('PATCH', `/merchant/products/${prodId}/status`, 200, `已置 ${st}，已删缓存并更新 ZSet`);
+      render();
+    };
+
+    window.merchShip = function(no) {
+      if (db.role !== 'MERCHANT') {
+        mark('rbac');
+        logApi('POST', `/merchant/orders/${no}/ship`, 403, 'RolesGuard 拦截');
+        render();
+        return;
+      }
+      const o = db.orders.find(x => x.orderNo === no);
+      if (o && o.status === 'PAID') {
+        o.status = 'SHIPPED';
+        o.trackingNo = 'SF' + Math.floor(10000000 + Math.random() * 89999999);
+        addAudit('ORDER_SHIP', no, `录入运单 ${o.trackingNo}`);
+        mark('ship');
+        logApi('POST', `/merchant/orders/${no}/ship`, 200, `已发货 ${o.trackingNo}，MongoDB 审计已落库`);
+      }
+      render();
+    };
+
+    window.pickCode = function(k) { curCode = k; render(); };
+
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.onclick = () => { curTab = b.dataset.tab; render(); };
+    });
+
+    document.getElementById('btnAsBuyer').onclick = () => {
+      db.uid = 201; db.username = 'linyue'; db.role = 'BUYER'; db.isVip = true;
+      db.rtHash = 'rt_hash_201_v' + db.atVer; mark('auth'); render();
+    };
+    document.getElementById('btnAsMerch').onclick = () => {
+      db.uid = 1001; db.username = 'merchant01'; db.role = 'MERCHANT'; db.isVip = false;
+      db.rtHash = 'rt_hash_1001_v1'; mark('auth'); render();
+    };
+    document.getElementById('btnRefreshTk').onclick = () => {
+      if (!db.rtHash) { logApi('POST', '/auth/refresh', 401, 'Redis RT 已被删，刷新拒绝'); render(); return; }
+      db.atVer += 1;
+      db.rtHash = `rt_hash_${db.uid}_v${db.atVer}`;
+      mark('auth');
+      logApi('POST', '/auth/refresh', 200, `双 Token 轮转成功 AT v${db.atVer}`);
+      render();
+    };
+    document.getElementById('btnKick').onclick = () => {
+      db.rtHash = null;
+      logApi('POST', '/auth/logout', 200, '已 DEL Redis RT，强制踢下线生效');
+      render();
+    };
+    document.getElementById('btnResetAll').onclick = () => { db = makeSeed(); render(); };
+    document.getElementById('btnClearCart').onclick = () => { db.cartHash = {}; render(); };
+
+    let lastIdem = 'idem-btn-' + Date.now();
+    document.getElementById('btnSubmitOrder').onclick = () => {
+      lastIdem = 'idem-btn-' + Date.now();
+      submitOrder(lastIdem);
+    };
+    document.getElementById('btnIdemReplay').onclick = () => {
+      const k = 'idem-replay-' + Date.now();
+      submitOrder(k); submitOrder(k); submitOrder(k);
+    };
+
+    document.getElementById('btnPubProd').onclick = () => {
+      if (db.role !== 'MERCHANT') { mark('rbac'); logApi('POST', '/merchant/products', 403, 'RolesGuard 拦截'); render(); return; }
+      const title = document.getElementById('inpNewTitle').value.trim() || '星选新品';
+      const spec = document.getElementById('inpNewSpec').value.trim() || '标准款';
+      const priceCent = parseInt(document.getElementById('inpNewPrice').value || '19900', 10);
+      const stock = parseInt(document.getElementById('inpNewStock').value || '5', 10);
+      const pid = db.nextProdId++;
+      const sid = db.nextSkuId++;
+      db.skus.unshift({ skuId: sid, prodId: pid, title, spec, priceCent, stock, status: 'ON_SALE' });
+      db.hotZset[pid] = 500;
+      addAudit('PRODUCT_PUBLISH', `prod:${pid}`, `发布 ${title} (${priceCent}分, 库存${stock})`);
+      mark('pub');
+      logApi('POST', '/merchant/products', 201, `新品 #${pid} 落 MySQL + ZSet + MongoDB 审计`);
+      render();
+    };
+
+    document.getElementById('btnRushTest').onclick = () => {
+      const sku = db.skus[0];
+      if (!sku) return;
+      const before = sku.stock;
+      const okCnt = Math.min(before, 20);
+      const failCnt = 20 - okCnt;
+      sku.stock -= okCnt;
+      mark('rush');
+      logApi('LOAD_TEST', `/orders (20并发)`, 200, `原库存 ${before}：成功 ${okCnt} 单，条件拦截 ${failCnt} 单，零超卖`);
+      render();
+    };
+
+    document.getElementById('btnRegBuyer').onclick = () => {
+      const email = document.getElementById('inpRegEmail').value.trim() || 'newbuyer@starmall.dev';
+      db.uid = 209; db.username = email.split('@')[0]; db.role = 'BUYER'; db.isVip = false;
+      db.atVer = 1; db.rtHash = 'rt_hash_209_v1';
+      mark('auth');
+      logApi('POST', '/auth/register', 201, `注册 ${email} 成功，RT 已入 Redis`);
+      render();
+    };
+
+    document.getElementById('btnTest403').onclick = () => {
+      db.uid = 201; db.username = 'linyue'; db.role = 'BUYER';
+      mark('rbac');
+      logApi('PATCH', '/merchant/skus/884801/price', 403, 'RolesGuard 拦截：BUYER 禁止访问 B 端接口');
+      render();
+    };
+
+    document.getElementById('btnTestIdor').onclick = () => {
+      logApi('GET', '/orders/SM_OTHER_999', 403, 'Service IDOR 归属校验拦截：非本人订单禁止读取');
+      render();
+    };
+
+    document.getElementById('btnFastFwd').onclick = () => {
+      if (!db.rmqDelay.length) { logApi('RMQ', 'order.close.dlq', 200, '队列暂无待处理消息'); render(); return; }
+      db.rmqDelay.forEach(m => {
+        const o = db.orders.find(x => x.orderNo === m.orderNo);
+        if (o && o.status === 'PENDING_PAYMENT') {
+          o.status = 'CLOSED';
+          const sku = db.skus.find(x => x.skuId === o.skuId);
+          if (sku) sku.stock += o.qty;
+          db.rmqStats.acked += 1;
+          m.state = 'CAS 关单退库';
+        } else {
+          db.rmqStats.casSkipped += 1;
+          m.state = 'CAS 跳过 (已付)';
+        }
+        m.remainSec = 0;
+      });
+      mark('race');
+      logApi('RMQ', 'order.close.dlq', 200, '快进 15 分钟：死信消费者执行 CAS 关单与退库判定完毕');
+      db.rmqDelay = [];
+      render();
+    };
+
+    setInterval(() => {
+      let changed = false;
+      db.rmqDelay.forEach(m => {
+        if (m.remainSec > 1) { m.remainSec -= 1; changed = true; }
+      });
+      if (changed) renderDbs();
+    }, 1000);
+
+    render();
+  </script>
+</body>
+</html>

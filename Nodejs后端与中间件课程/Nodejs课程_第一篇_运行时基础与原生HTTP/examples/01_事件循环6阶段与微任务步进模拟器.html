@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：事件循环 6 阶段与微任务步进模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover:not(:disabled) { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 18px; }
+    @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .queues { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .q-box { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; min-height: 78px; transition: all 0.2s; }
+    .q-box.hot { border-color: var(--accent); background: var(--accent-soft); }
+    .q-box.vip { border-color: #a45b16; background: var(--amber-soft); }
+    .q-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--ink-soft); margin-bottom: 6px; }
+    .q-items { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); color: #2a2418; }
+    .chip.vip { border-color: #a45b16; color: #a45b16; }
+    .log-box { margin-top: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; max-height: 170px; overflow-y: auto; font-size: 13px; }
+    .log-line { padding: 3px 0; border-bottom: 1px dashed var(--border); }
+    .log-line:last-child { border-bottom: none; }
+    .step-banner { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--amber-soft); border-left: 4px solid #a45b16; font-size: 13.5px; font-weight: 600; color: #2a2418; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· 事件循环 6 阶段与微任务步进模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/9">返回 PPT 第 09 页</a>
+      <a class="nav-btn" href="02_全量读文件爆内存vs_Stream流式背压对比台.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Node.js Event Loop 6 阶段与微任务插队步进模拟器</h1>
+    <p class="sub">切换不同并发异步场景，点击「单步前进」观察同步栈、process.nextTick、Promise 微任务以及 timers / poll / check 队列如何依次出队。</p>
+
+    <div class="toolbar">
+      <div id="caseTabs" class="btn-group"></div>
+      <div class="btn-group">
+        <button id="stepBtn" class="btn primary">▶ 单步前进</button>
+        <button id="autoBtn" class="btn amber">⏩ 自动播放</button>
+        <button id="resetBtn" class="btn">↺ 重置本例</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:15px">📄 当前测试源码与说明</strong>
+          <span id="stepProg" style="font-size:12.5px;font-weight:700;color:var(--accent)"></span>
+        </div>
+        <pre id="codeView" class="code"></pre>
+        <div id="stepBanner" class="step-banner"></div>
+        <div class="log-box" id="logView"></div>
+      </div>
+
+      <div class="panel">
+        <strong style="font-size:15px">⚙️ 运行时队列实时状态（微任务 VIP 通道 + Event Loop 阶段）</strong>
+        <div class="queues" id="queuesView"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      ioNested: {
+        name: '场景 1：I/O 回调内嵌套定时器与微任务',
+        code: [
+          "import fs from 'node:fs';",
+          "console.log('1. 同步启动 StarMall 配置加载');",
+          "fs.readFile('./sku.json', () => {",
+          "  setTimeout(() => console.log('6. timers: setTimeout(0)'), 0);",
+          "  setImmediate(() => console.log('5. check: setImmediate'));",
+          "  Promise.resolve().then(() => console.log('4. Promise.then'));",
+          "  process.nextTick(() => console.log('3. process.nextTick'));",
+          "  console.log('2. poll: fs.readFile 回调完成');",
+          "});"
+        ].join('\n'),
+        frames: [
+          {
+            active: 'sync',
+            msg: '执行同步主模块：打印日志 1，向 libuv 线程池发起 fs.readFile 异步读盘。',
+            logs: ['1. 同步启动 StarMall 配置加载'],
+            q: { sync: ['主模块'], nextTick: [], promise: [], timers: [], poll: ['fs.readFile(待就绪)'], check: [], close: [] }
+          },
+          {
+            active: 'poll',
+            msg: '进入 poll 阶段：磁盘文件读取就绪，执行 fs.readFile 回调并一次性登记四个异步任务。',
+            logs: ['1. 同步启动 StarMall 配置加载', '2. poll: fs.readFile 回调完成'],
+            q: { sync: [], nextTick: ['nextTick回调'], promise: ['Promise.then'], timers: ['setTimeout(0)'], poll: [], check: ['setImmediate'] }
+          },
+          {
+            active: 'nextTick',
+            msg: '当前 poll 回调结束，切换阶段前先检查微任务：清空 process.nextTick 队列！',
+            logs: ['1. 同步启动 StarMall 配置加载', '2. poll: fs.readFile 回调完成', '3. process.nextTick'],
+            q: { sync: [], nextTick: [], promise: ['Promise.then'], timers: ['setTimeout(0)'], poll: [], check: ['setImmediate'] }
+          },
+          {
+            active: 'promise',
+            msg: 'nextTick 清空后，继续排空同一微任务边界内的 Promise.then 队列。',
+            logs: ['1. 同步启动 StarMall 配置加载', '2. poll: fs.readFile 回调完成', '3. process.nextTick', '4. Promise.then'],
+            q: { sync: [], nextTick: [], promise: [], timers: ['setTimeout(0)'], poll: [], check: ['setImmediate'] }
+          },
+          {
+            active: 'check',
+            msg: '微任务排空，离开 poll 紧接着进入第 5 阶段 check，setImmediate 必先执行。',
+            logs: [
+              '1. 同步启动 StarMall 配置加载', '2. poll: fs.readFile 回调完成',
+              '3. process.nextTick', '4. Promise.then', '5. check: setImmediate'
+            ],
+            q: { sync: [], nextTick: [], promise: [], timers: ['setTimeout(0)'], poll: [], check: [] }
+          },
+          {
+            active: 'timers',
+            msg: '经过 close 进入下一轮 Event Loop 起点 timers 阶段，执行到期的 setTimeout(0)。',
+            logs: [
+              '1. 同步启动 StarMall 配置加载', '2. poll: fs.readFile 回调完成',
+              '3. process.nextTick', '4. Promise.then',
+              '5. check: setImmediate', '6. timers: setTimeout(0)'
+            ],
+            q: { sync: [], nextTick: [], promise: [], timers: [], poll: [], check: [] }
+          }
+        ]
+      },
+      microChain: {
+        name: '场景 2：定时器间微任务插队与链式触发',
+        code: [
+          "setTimeout(() => {",
+          "  console.log('1. timer A');",
+          "  Promise.resolve().then(() => console.log('2. timer A 微任务插队'));",
+          "}, 0);",
+          "setTimeout(() => {",
+          "  console.log('3. timer B');",
+          "  process.nextTick(() => console.log('4. timer B nextTick'));",
+          "}, 0);"
+        ].join('\n'),
+        frames: [
+          {
+            active: 'sync',
+            msg: '同步脚本执行完毕，将两个 timer 放入 timers 最小堆队列，准备进入首轮事件循环。',
+            logs: [],
+            q: { sync: [], nextTick: [], promise: [], timers: ['timer A', 'timer B'], poll: [], check: [] }
+          },
+          {
+            active: 'timers',
+            msg: '进入 timers 阶段：取出 timer A 执行，它在内部登记了一条 Promise.then 微任务。',
+            logs: ['1. timer A'],
+            q: { sync: [], nextTick: [], promise: ['timer A 微任务'], timers: ['timer B'], poll: [], check: [] }
+          },
+          {
+            active: 'promise',
+            msg: 'Node 11+ 与现代标准一致：单个宏任务回调一结束就立刻清空微任务，不等待 timer B！',
+            logs: ['1. timer A', '2. timer A 微任务插队'],
+            q: { sync: [], nextTick: [], promise: [], timers: ['timer B'], poll: [], check: [] }
+          },
+          {
+            active: 'timers',
+            msg: '微任务清空后回到 timers 阶段，继续取出 timer B 执行并登记一条 nextTick。',
+            logs: ['1. timer A', '2. timer A 微任务插队', '3. timer B'],
+            q: { sync: [], nextTick: ['timer B nextTick'], promise: [], timers: [], poll: [], check: [] }
+          },
+          {
+            active: 'nextTick',
+            msg: 'timer B 执行完毕，立即排空 nextTick 队列，本轮全部任务结束。',
+            logs: ['1. timer A', '2. timer A 微任务插队', '3. timer B', '4. timer B nextTick'],
+            q: { sync: [], nextTick: [], promise: [], timers: [], poll: [], check: [] }
+          }
+        ]
+      },
+      starve: {
+        name: '场景 3：nextTick 递归导致的 I/O 饥饿警告',
+        code: [
+          "import http from 'node:http';",
+          "let count = 0;",
+          "function badLoop() {",
+          "  if (++count <= 4) process.nextTick(badLoop);",
+          "  console.log('nextTick 占用第 ' + count + ' 次');",
+          "}",
+          "setImmediate(() => console.log('买家 HTTP 请求回调终于进入 check'));",
+          "badLoop();"
+        ].join('\n'),
+        frames: [
+          {
+            active: 'sync',
+            msg: '注册了一个 check 阶段的请求收尾回调，并调用 badLoop 触发首次 nextTick 登记。',
+            logs: ['nextTick 占用第 1 次'],
+            q: { sync: [], nextTick: ['badLoop#2'], promise: [], timers: [], poll: ['待处理网络包'], check: ['HTTP收尾'] }
+          },
+          {
+            active: 'nextTick',
+            msg: '引擎试图离开当前执行栈时发现 nextTick 不为空：执行 #2，但它又往队尾塞入 #3！',
+            logs: ['nextTick 占用第 1 次', 'nextTick 占用第 2 次'],
+            q: { sync: [], nextTick: ['badLoop#3'], promise: [], timers: [], poll: ['待处理网络包'], check: ['HTTP收尾'] }
+          },
+          {
+            active: 'nextTick',
+            msg: 'nextTick 队列仍未清空：执行 #3 又追加 #4，poll 与 check 阶段被迫持续滞留等待。',
+            logs: ['nextTick 占用第 1 次', 'nextTick 占用第 2 次', 'nextTick 占用第 3 次'],
+            q: { sync: [], nextTick: ['badLoop#4'], promise: [], timers: [], poll: ['待处理网络包'], check: ['HTTP收尾'] }
+          },
+          {
+            active: 'nextTick',
+            msg: '执行 #4 终于停止递归，nextTick 队列正式归零（若不设上限则发生永久 I/O 饥饿）。',
+            logs: ['nextTick 占用第 1 次', 'nextTick 占用第 2 次', 'nextTick 占用第 3 次', 'nextTick 占用第 4 次'],
+            q: { sync: [], nextTick: [], promise: [], timers: [], poll: ['待处理网络包'], check: ['HTTP收尾'] }
+          },
+          {
+            active: 'check',
+            msg: 'Event Loop 得以继续流转至 poll/check，积压的业务回调才终于被执行。',
+            logs: [
+              'nextTick 占用第 1 次', 'nextTick 占用第 2 次',
+              'nextTick 占用第 3 次', 'nextTick 占用第 4 次',
+              '买家 HTTP 请求回调终于进入 check'
+            ],
+            q: { sync: [], nextTick: [], promise: [], timers: [], poll: [], check: [] }
+          }
+        ]
+      }
+    };
+
+    const Q_META = [
+      ['sync', '0. 同步调用栈 (Call Stack)', false],
+      ['nextTick', 'VIP-1. process.nextTick 队列', true],
+      ['promise', 'VIP-2. Promise 微任务队列', true],
+      ['timers', '阶段 1. timers (setTimeout)', false],
+      ['poll', '阶段 4. poll (I/O 轮询)', false],
+      ['check', '阶段 5. check (setImmediate)', false]
+    ];
+
+    let curKey = 'ioNested';
+    let stepIdx = 0;
+    let timer = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function stopAuto() {
+      if (timer) { clearInterval(timer); timer = null; }
+      document.getElementById('autoBtn').textContent = '⏩ 自动播放';
+    }
+
+    function render() {
+      const sc = SCENARIOS[curKey];
+      const frames = sc.frames;
+      const fr = frames[stepIdx];
+
+      document.getElementById('caseTabs').innerHTML = Object.entries(SCENARIOS).map(([k, v]) => {
+        const cls = 'btn' + (k === curKey ? ' active' : '');
+        return `<button class="${cls}" onclick="pickCase('${k}')">${esc(v.name)}</button>`;
+      }).join('');
+
+      document.getElementById('codeView').textContent = sc.code;
+      document.getElementById('stepProg').textContent = `步骤 ${stepIdx + 1} / ${frames.length}`;
+      document.getElementById('stepBanner').textContent = fr.msg;
+      document.getElementById('stepBtn').disabled = stepIdx >= frames.length - 1;
+
+      const logEl = document.getElementById('logView');
+      logEl.innerHTML = fr.logs.length
+        ? fr.logs.map((l, i) => `<div class="log-line"><strong>#${i + 1}</strong> ${esc(l)}</div>`).join('')
+        : '<div style="color:var(--muted)">控制台尚无输出，请点击单步前进...</div>';
+
+      document.getElementById('queuesView').innerHTML = Q_META.map(([key, title, isVip]) => {
+        const items = fr.q[key] || [];
+        const isActive = fr.active === key;
+        const boxCls = 'q-box' + (isActive ? (isVip ? ' vip' : ' hot') : '');
+        const chips = items.length
+          ? items.map(it => `<span class="chip${isVip ? ' vip' : ''}">${esc(it)}</span>`).join('')
+          : '<span style="font-size:12px;color:var(--muted)">空</span>';
+        return [
+          `<div class="${boxCls}">`,
+          `<div class="q-head"><span>${esc(title)}</span><span>${isActive ? '● 执行中' : ''}</span></div>`,
+          `<div class="q-items">${chips}</div></div>`
+        ].join('');
+      }).join('');
+    }
+
+    window.pickCase = (k) => { stopAuto(); curKey = k; stepIdx = 0; render(); };
+
+    document.getElementById('stepBtn').addEventListener('click', () => {
+      const max = SCENARIOS[curKey].frames.length - 1;
+      if (stepIdx < max) { stepIdx++; render(); }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      stopAuto(); stepIdx = 0; render();
+    });
+
+    document.getElementById('autoBtn').addEventListener('click', () => {
+      if (timer) { stopAuto(); return; }
+      const max = SCENARIOS[curKey].frames.length - 1;
+      if (stepIdx >= max) { stepIdx = 0; render(); }
+      document.getElementById('autoBtn').textContent = '⏸ 暂停播放';
+      timer = setInterval(() => {
+        if (stepIdx < SCENARIOS[curKey].frames.length - 1) {
+          stepIdx++; render();
+        } else {
+          stopAuto();
+        }
+      }, 1150);
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：前端技术选型决策器（按项目真实需求推荐方案）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 18px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .q-group { margin-bottom: 16px; }
+    .q-group label { display: block; font-weight: 800; font-size: 14px; margin-bottom: 8px; }
+    .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .opt { padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); cursor: pointer; font-weight: 700; font-size: 13px; }
+    .opt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .res-box { padding: 18px; border-radius: 14px; background: var(--accent-soft); border: 2px solid var(--accent); }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--border); font-size: 12.5px; font-weight: 700; margin: 4px 4px 4px 0; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· 前端技术选型决策器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_前端安全攻防演练_XSS评价注入与转义防护.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/17">返回 PPT 第 17 页</a>
+      <a class="nav-btn" href="05_StarMall全链路架构演进互动全景图.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>新项目技术选型决策器：按真实业务需求匹配推荐方案</h1>
+    <p class="sub">挑选下方三个项目的真实约束条件，系统立刻给出最务实的前端架构搭配方案和选型理由。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="q-group">
+          <label>1. 项目主要形态与交互复杂度？</label>
+          <div class="opts" id="g-type">
+            <button class="opt on" data-v="static">简单宣传单页 / 活动页</button>
+            <button class="opt" data-v="admin">登录后商家后台 / OA 工具</button>
+            <button class="opt" data-v="mall">大型 C 端商用官网商城</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <label>2. 是否强依赖搜索引擎 SEO 收录与首屏秒开？</label>
+          <div class="opts" id="g-seo">
+            <button class="opt" data-v="yes">需要强 SEO 与弱网秒开</button>
+            <button class="opt on" data-v="no">不需要 SEO（登录后使用）</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <label>3. 团队更熟悉哪套技术体系？</label>
+          <div class="opts" id="g-team">
+            <button class="opt on" data-v="react">熟悉 React / 偏工程规范</button>
+            <button class="opt" data-v="vue">熟悉 Vue 3 / 追求极速交付</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 12px">🎯 推荐架构与技术选型组合</h3>
+        <div id="recOut" class="res-box"></div>
+        <div style="margin-top:14px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink-soft)">📄 对应脚手架初始化命令摘要</div>
+          <pre id="cliSample" style="margin:0;background:#282219;color:#f4f1e8;padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">npm create vite@latest my-app -- --template react-ts
+# 或 C 端混合渲染全栈商城：
+npx create-next-app@latest starmall-web</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sel = { type: 'static', seo: 'no', team: 'react' };
+
+    function recommend() {
+      let title = '', stack = [], reason = '', deploy = '';
+
+      if (sel.type === 'static' && sel.seo === 'no') {
+        title = '原生 HTML5 + CSS3 + ES6 模块（极简零框架方案）';
+        stack = ['原生三件套', 'Fetch API', 'Nginx / OSS 静态托管'];
+        reason = '界面简单、状态联动很少时，上重型工程框架反而增加了打包编译成本。直接写清晰干净的原生代码，打开即用且加载极快。';
+        deploy = '无需 Node 常驻进程，直接传上静态空间或 CDN 即可。';
+      } else if (sel.type === 'mall' || sel.seo === 'yes') {
+        if (sel.team === 'react') {
+          title = 'Next.js (App Router) 混合全栈方案';
+          stack = ['Next.js', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'Zustand', 'ISR + revalidateTag'];
+          reason = '公开商城与强 SEO 项目必须首屏服务端直出 HTML。用 RSC 减前端体积，商品详情页走 ISR 抗大促高并发并兼顾改价秒刷，后台管理下单用 Server Actions。';
+          deploy = 'Node 容器 / Serverless / Vercel 部署，静态资源配 CDN。';
+        } else {
+          title = 'Nuxt 3 (Vue 全栈元框架) 混合渲染方案';
+          stack = ['Nuxt 3', 'TypeScript', 'Vue 3', 'Pinia', 'Tailwind CSS'];
+          reason = '团队熟悉 Vue 时无需硬切 React，Nuxt 提供与 Next.js 对等的 SSR/ISR 混合渲染、约定式文件夹路由及服务端 API 能力。';
+          deploy = 'Node / Nitro 服务端部署并配 CDN 加速。';
+        }
+      } else {
+        if (sel.team === 'react') {
+          title = 'React 18 + Vite 企业级单页方案';
+          stack = ['React 18', 'Vite', 'TypeScript', 'Ant Design', 'Zustand', 'TanStack Query', 'Axios 拦截器'];
+          reason = '登录后使用的后台中台无需搜索引擎收录，使用纯单页切页零刷新体验最好！AntD 表格表单生态极强，搭配 Zustand 与 TS 护栏极其稳固。';
+          deploy = 'npm run build 打成 dist/ 扔上 Nginx（配好 try_files 防刷新 404）。';
+        } else {
+          title = 'Vue 3 + Vite 敏捷中台单页方案';
+          stack = ['Vue 3', 'Vite', 'TypeScript', 'Element Plus', 'Pinia', 'Axios 拦截器'];
+          reason = '后台管理、商家平台不需要 SEO。Vue 3 的 SFC 与 v-model 指令写多字段大表单速度飞快，Pinia 轻量易维护，开发交付效率最高。';
+          deploy = 'dist/ 放 Nginx + try_files $uri $uri/ /index.html 静态托管。';
+        }
+      }
+
+      document.getElementById('recOut').innerHTML = `
+        <div style="font-size:19px;font-weight:800;color:var(--accent);margin-bottom:8px">🏆 ${title}</div>
+        <div style="margin-bottom:10px">${stack.map(s => `<span class="pill">${s}</span>`).join('')}</div>
+        <p style="font-size:14px;color:var(--ink);margin:8px 0"><strong>选型依据：</strong>${reason}</p>
+        <p style="font-size:13.5px;color:var(--ink-soft);margin:8px 0 0"><strong>上线部署建议：</strong>${deploy}</p>
+      `;
+    }
+
+    ['type', 'seo', 'team'].forEach(k => {
+      document.querySelectorAll(`#g-${k} .opt`).forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll(`#g-${k} .opt`).forEach(b => b.classList.remove('on'));
+          btn.classList.add('on');
+          sel[k] = btn.dataset.v;
+          recommend();
+        });
+      });
+    });
+
+    recommend();
+  </script>
+</body>
+</html>

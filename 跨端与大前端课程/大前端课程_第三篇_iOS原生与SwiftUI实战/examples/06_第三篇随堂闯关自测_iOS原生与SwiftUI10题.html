@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第三篇随堂闯关自测（iOS 原生与 SwiftUI 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #fff; color: var(--accent); }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第三篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_SwiftUI对比Compose双原生同题工作台_StarMall详情页实现对照.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">跨端与大前端全景指南 · 第三篇：iOS 原生与 SwiftUI 实战验收</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · iOS 沙盒存储分区',
+        q: '在 StarMall iOS 客户端中，从网络下载且支持重新拉取的商品高清缓存图应当存入哪个沙盒目录？',
+        opts: [
+          'A. Library/Caches/（不参与 iCloud 备份，空间紧张时可由系统清理）',
+          'B. Documents/（默认同步至 iCloud 备份）',
+          'C. App Bundle 根目录只读资源包',
+          'D. 其他应用的共享路径下'
+        ],
+        ans: 0,
+        why: 'Documents 仅放用户重要文档；海量网络商品缓存放入 Library/Caches 可避免占用 iCloud 配额导致审核被拒。',
+        lab: '../slides/index.html#/4'
+      },
+      {
+        tag: 'Q02 · 工程配置与权限声明',
+        q: '真机运行 StarMall 点击扫描条码或 FaceID 按钮瞬间退出并报 TCC 权限缺失，最可能漏改了什么文件？',
+        opts: [
+          'A. 漏在 Info.plist 添加 NSCameraUsageDescription 或 NSFaceIDUsageDescription 描述文案',
+          'B. 忘记在 Package.swift 里声明 Swift 版本',
+          'C. 没有把图片放到 Assets.xcassets',
+          'D. 没有把设备连到同一个 Wi-Fi'
+        ],
+        ans: 0,
+        why: 'iOS 访问相机、相册、面容等敏感权限必须在 Info.plist 提供明确用途说明，否则真机直接终止进程。',
+        lab: '../slides/index.html#/3'
+      },
+      {
+        tag: 'Q03 · ScenePhase 生命周期',
+        q: 'SwiftUI 中通过 @Environment(\\.scenePhase) 监听状态，应在哪个状态切入瞬间保存未提交购物车草稿？',
+        opts: [
+          'A. .background（已切到后台，仅剩数秒收尾时间）',
+          'B. .active（前台正常点击期间）',
+          'C. 每次 Text 刷新时同步写磁盘',
+          'D. 仅在手机彻底关机时'
+        ],
+        ans: 0,
+        why: '切入 .background 后进程很快被挂起，此时落盘未提交草稿最为稳妥；.active 适合恢复定时器与拉新数据。',
+        lab: '../slides/index.html#/5'
+      },
+      {
+        tag: 'Q04 · ARC 内存管理',
+        q: 'OrderViewModel 保存了一个逃逸回调闭包并在闭包内引用 self，退出订单页后 deinit 未被触发，原因与解法是？',
+        opts: [
+          'A. 形成强引用环路导致 count 滞留在 1；使用 [weak self] 弱引用捕获并配合 guard let self',
+          'B. Swift 垃圾回收器尚未定时启动扫描',
+          'C. 需要手动调用 free(self) 销毁内存',
+          'D. 把闭包改成全局变量即可释放'
+        ],
+        ans: 0,
+        why: 'ARC 依赖编译期计数归零触发 deinit；[weak self] 不增加强引用计数，可破除互指环路。',
+        lab: '01_ARC自动引用计数与内存泄漏排雷台_强引用环vs_weak_self演示.html'
+      },
+      {
+        tag: 'Q05 · 值类型 vs 引用类型',
+        q: '为什么 SwiftUI 视图与商品 SKU 快照优先使用 struct 值类型，而非全部写成 class？',
+        opts: [
+          'A. struct 赋值传递独立副本并有写时复制优化，避免多处引用互相篡改与线程竞态',
+          'B. struct 支持多重继承和 deinit 析构',
+          'C. class 无法在 Swift 编译器中通过编译',
+          'D. struct 必须依赖 ARC 计数才能存在'
+        ],
+        ans: 0,
+        why: 'struct 隔离共享修改风险且无需堆上 ARC 争夺，仅在需要全局共享同一身份（如 CartStore）时使用 class。',
+        lab: '../slides/index.html#/7'
+      },
+      {
+        tag: 'Q06 · Optional 与枚举订单流',
+        q: '在校验下单地址（address: String?）时，以下哪种写法最符合 Swift 空安全与提前退出规范？',
+        opts: [
+          'A. guard let addr = address, !addr.isEmpty else { return false }',
+          'B. let addr = address! 直接强制解包读取',
+          'C. 把所有字段类型全部改成空字符串默认占位',
+          'D. 用 try/catch 捕获空指针异常'
+        ],
+        ans: 0,
+        why: 'guard let 在函数入口安全拦截 nil 与空值并提前返回；使用 ! 强制解包在字段为 nil 时会直接闪退。',
+        lab: '02_Swift可选绑定与枚举状态建模沙盒_guard_let与关联值订单流.html'
+      },
+      {
+        tag: 'Q07 · Swift Concurrency 主线程隔离',
+        q: '网络异步请求返回后更新商品详情状态时，如何从编译器层面保证一定回到主线程刷新界面？',
+        opts: [
+          'A. 给 ViewModel 标记 @MainActor，配合 async/await 自动切回主执行器',
+          'B. 在后台线程直接修改 SwiftUI 绑定变量',
+          'C. 用 while 循环在主线程阻塞等待网络返回',
+          'D. 把请求改成同步堵塞主线程超过 20 秒'
+        ],
+        ans: 0,
+        why: '@MainActor 确保所有 UI 状态读写在主线程串行执行，避免在主线程同步阻塞触发 Watchdog 0x8badf00d 强杀。',
+        lab: '02_Swift可选绑定与枚举状态建模沙盒_guard_let与关联值订单流.html'
+      },
+      {
+        tag: 'Q08 · SwiftUI Modifier 与状态流',
+        q: '给 StarMall 购买按钮设置内边距和青绿背景，且把数量控制交给子步进器双向修改，正确搭配是？',
+        opts: [
+          'A. 先写 .padding() 再写 .background()；父持 @State，子收 @Binding var qty',
+          'B. 先写 .background() 再写 .padding()；子组件用普通 let 接收',
+          'C. 所有局部开关全写进全局变量',
+          'D. 每次点击新建一个独立的 CartStore 实例'
+        ],
+        ans: 0,
+        why: '修饰符逐层包裹视图，先留白再着色可涂满热区；@Binding 让子组件直接同步改写父视图源状态。',
+        lab: '03_SwiftUI布局与状态流实验室_Modifier顺序与State_Binding联动.html'
+      },
+      {
+        tag: 'Q09 · 列表复用与 UIKit 桥接',
+        q: '展示上千条商品列表并把底层 WKWebView 活动页嵌入 SwiftUI，分别应当选用什么组件与协议？',
+        opts: [
+          'A. LazyVStack 按屏惰性加载 + UIViewRepresentable 配合 Coordinator 桥接',
+          'B. 普通 VStack 一次性创建千条视图 + 强行重写浏览器引擎',
+          'C. ScrollView 内嵌套固定数组下标渲染',
+          'D. 禁用导航栈直接覆盖视图'
+        ],
+        ans: 0,
+        why: 'LazyVStack 避免一次耗尽内存；UIViewRepresentable 通过 makeUIView/updateUIView 与 Coordinator 无缝接入 UIKit。',
+        lab: '../slides/index.html#/15'
+      },
+      {
+        tag: 'Q10 · 安全凭证、签名链与上架审核',
+        q: '关于用户支付令牌存储、Development 描述文件与 App Store 上架合规，哪一项描述完全正确？',
+        opts: [
+          'A. 令牌存 Keychain；Development Profile 须匹配证书、Bundle ID 与真机 UDID；支持注册须提供删号入口',
+          'B. 令牌存明文 UserDefaults；测试机无需登记 UDID 即可用开发证书直装',
+          'C. 只要开启 TestFlight 就不需要在 Info.plist 写权限描述',
+          'D. 主线程读写大文件阻塞超 20 秒系统会自动放行'
+        ],
+        ans: 0,
+        why: 'Keychain 提供安全隔区加密存储；开发签名缺 UDID 即拒装；支持账号体系的应用上架必须内置可验证删号流程。',
+        lab: '04_iOS证书签名链与FaceID支付模拟器_Provisioning校验与核身流.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      const okCnt = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('okNum').textContent = okCnt;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：AsyncLocalStorage 全链路 traceId 日志追踪排障模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; background: var(--card); border: 1.5px solid var(--border); padding: 14px 16px; border-radius: 14px; }
+    .btn { padding: 8px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: #8f3520; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.active { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; }
+    @media (max-width: 940px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .req-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+    .log-box { background: var(--walnut); color: #f4f1e8; border-radius: 12px; padding: 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 330px; max-height: 410px; overflow-y: auto; line-height: 1.65; }
+    .log-line { padding: 4px 8px; border-radius: 6px; margin-bottom: 4px; border-left: 3px solid transparent; word-break: break-all; }
+    .log-line.err { background: rgba(181,71,47,0.22); border-left-color: #ef8a7a; color: #ffd9d2; }
+    .log-line.warn { background: rgba(216,138,58,0.18); border-left-color: #e8a770; }
+    .log-line.hl { border-left-color: #8ec6b2; background: rgba(45,125,110,0.22); }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: #1f5c50; }
+    .summary-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--gold-soft); border-left: 4px solid var(--gold); font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· AsyncLocalStorage 全链路 traceId 日志追踪排障模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/5">返回 PPT 第 05 页</a>
+      <a class="nav-btn" href="02_暴力强杀丢单坏账vs_SIGTERM优雅停机排空连接对比台.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>并发请求交错下的日志排障：无 traceId 混杂输出 vs AsyncLocalStorage 精准溯源</h1>
+    <p class="sub">模拟 StarMall 大促期间 3 笔并发请求同时进入后端（其中 1 笔发生数据库乐观锁或库存异常），对比开启与关闭链路追踪后的排障效率。</p>
+
+    <div class="ctrl-bar">
+      <button id="toggleAlsBtn" class="btn primary">✅ 已开启 AsyncLocalStorage traceId（点击切换关闭）</button>
+      <button id="burstBtn" class="btn amber">⚡ 模拟 3 笔并发请求交错执行（含 1 笔报错）</button>
+      <button id="clearBtn" class="btn danger">🗑️ 清空日志流</button>
+      <span id="alsStatusBadge" class="badge">当前：Pino JSON 携带 traceId</span>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h3 style="margin:0">📜 服务端实时输出日志流（点击下方 traceId 即可过滤）</h3>
+          <span id="logCount" style="font-size:13px;color:var(--ink-soft)">共 0 条日志</span>
+        </div>
+        <div id="traceFilters" class="req-chips"></div>
+        <div id="logBox" class="log-box"></div>
+        <div id="diagSummary" class="summary-box"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 核心中间件与 Pino 混入源码</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">通过 <code>als.run()</code> 为每条异步分支绑定独立存储空间，深层日志自动读取。</p>
+        <pre id="codeView" class="code"></pre>
+        <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--accent-soft);border-left:4px solid var(--accent);font-size:13.5px">
+          <strong>排障观察要点：</strong>
+          <div style="margin-top:4px">1. 关闭 <code>AsyncLocalStorage</code> 时，3 笔请求的中间件、SQL 与 Redis 日志时间交错，报错行无法辨别属于哪位买家。<br>2. 开启并点选报错对应的 <code>traceId</code> 后，瞬时屏蔽无关请求杂音，完整呈现该请求的跨层执行链路。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENARIOS = [
+      {
+        traceId: 'tr-8a19c201',
+        user: 'u_1024',
+        path: 'POST /api/orders',
+        fail: false,
+        steps: [
+          ['info', 'Guard', 'JWT 鉴权通过，解析出买家 u_1024'],
+          ['info', 'RedisLock', '获取 sku:8801 分布式锁成功'],
+          ['info', 'PrismaSQL', 'UPDATE sku SET stock = stock - 1 WHERE id = 8801'],
+          ['info', 'RabbitMQ', '投递延迟关单消息 orderId=SM9001 (携带 x-trace-id)']
+        ]
+      },
+      {
+        traceId: 'tr-5f77e904',
+        user: 'u_2048',
+        path: 'POST /api/orders',
+        fail: true,
+        steps: [
+          ['info', 'Guard', 'JWT 鉴权通过，解析出买家 u_2048'],
+          ['info', 'RedisLock', '获取 sku:8802 分布式锁成功'],
+          ['error', 'PrismaSQL', 'ERR_STOCK_ZERO: sku:8802 可售库存为 0，事务回滚'],
+          ['warn', 'ExceptionFilter', '释放锁并向客户端返回 409 Conflict']
+        ]
+      },
+      {
+        traceId: 'tr-3d40b118',
+        user: 'u_3072',
+        path: 'POST /api/pay/callback',
+        fail: false,
+        steps: [
+          ['info', 'PayGuard', '验签通过，准备更新订单 SM8990 状态'],
+          ['info', 'PrismaSQL', 'UPDATE orders SET status = PAID WHERE id = SM8990'],
+          ['info', 'RedisCache', '清理订单缓存并更新销量 ZSet 排行'],
+          ['info', 'Controller', '返回 SUCCESS 给第三方支付网关']
+        ]
+      }
+    ];
+
+    let alsEnabled = true;
+    let activeTrace = 'ALL';
+    let logs = [];
+    let reqCounter = 0;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function runBurst() {
+      reqCounter += 1;
+      const suffix = reqCounter > 1 ? `-${reqCounter}` : '';
+      const roundTraces = SCENARIOS.map((sc) => ({
+        ...sc,
+        tid: sc.traceId + suffix,
+      }));
+      const maxSteps = 4;
+      for (let stepIdx = 0; stepIdx < maxSteps; stepIdx++) {
+        const order = [0, 1, 2].sort(() => Math.random() - 0.5);
+        for (const rIdx of order) {
+          const item = roundTraces[rIdx];
+          const [lvl, layer, msg] = item.steps[stepIdx];
+          const ts = new Date(Date.now() + stepIdx * 12 + rIdx * 3).toISOString().slice(11, 23);
+          logs.push({
+            tid: item.tid,
+            user: item.user,
+            path: item.path,
+            fail: item.fail,
+            lvl,
+            layer,
+            msg,
+            ts,
+            hasTrace: alsEnabled,
+          });
+        }
+      }
+      render();
+    }
+
+    function render() {
+      const alsBtn = document.getElementById('toggleAlsBtn');
+      const badge = document.getElementById('alsStatusBadge');
+      alsBtn.textContent = alsEnabled
+        ? '✅ 已开启 AsyncLocalStorage traceId（点击关闭体验混杂）'
+        : '⚠️ 当前已关闭 traceId（点击开启链路追踪）';
+      alsBtn.className = alsEnabled ? 'btn primary' : 'btn danger';
+      badge.textContent = alsEnabled ? '当前：Pino JSON 携带 traceId' : '当前：console.log 裸文本（无 traceId）';
+
+      const uniqueTraces = [];
+      const seen = new Set();
+      for (const l of logs) {
+        if (l.hasTrace && !seen.has(l.tid)) {
+          seen.add(l.tid);
+          uniqueTraces.push({ tid: l.tid, fail: l.fail, path: l.path });
+        }
+      }
+
+      const filtersEl = document.getElementById('traceFilters');
+      if (!alsEnabled || uniqueTraces.length === 0) {
+        activeTrace = 'ALL';
+        filtersEl.innerHTML = '<span style="font-size:13px;color:var(--muted)">'
+          + (alsEnabled ? '点击「模拟 3 笔并发请求」生成可过滤的 traceId 标签' : '关闭 AsyncLocalStorage 后无法按 traceId 过滤日志')
+          + '</span>';
+      } else {
+        const chips = [`<button class="btn ${activeTrace === 'ALL' ? 'active' : ''}" onclick="pickTrace('ALL')">全部并发日志 (${logs.length})</button>`];
+        for (const t of uniqueTraces) {
+          const mark = t.fail ? '❌ ' : '✓ ';
+          const cls = 'btn ' + (activeTrace === t.tid ? 'active' : (t.fail ? 'danger' : ''));
+          chips.push(`<button class="${cls}" onclick="pickTrace('${esc(t.tid)}')">${esc(mark + t.tid)}</button>`);
+        }
+        filtersEl.innerHTML = chips.join('');
+      }
+
+      const shown = (alsEnabled && activeTrace !== 'ALL')
+        ? logs.filter((l) => l.tid === activeTrace)
+        : logs;
+
+      document.getElementById('logCount').textContent = `显示 ${shown.length} / 共 ${logs.length} 条日志`;
+      const logBox = document.getElementById('logBox');
+      if (shown.length === 0) {
+        logBox.innerHTML = '<div style="color:#b7ac96">暂无日志，请点击上方按钮发起 3 笔并发请求。</div>';
+      } else {
+        logBox.innerHTML = shown.map((l) => {
+          const cls = 'log-line ' + (l.lvl === 'error' ? 'err' : (l.lvl === 'warn' ? 'warn' : (activeTrace !== 'ALL' ? 'hl' : '')));
+          const payload = l.hasTrace
+            ? JSON.stringify({ t: l.ts, lvl: l.lvl, traceId: l.tid, layer: l.layer, msg: l.msg })
+            : `[${l.ts}] [${l.lvl.toUpperCase()}] [${l.layer}] ${l.msg}`;
+          return `<div class="${cls}">${esc(payload)}</div>`;
+        }).join('');
+      }
+
+      const diag = document.getElementById('diagSummary');
+      if (!alsEnabled) {
+        diag.innerHTML = '<strong>排障诊断：</strong> 并发请求日志交织在一起且缺少 <code>traceId</code>，报错行 <code>ERR_STOCK_ZERO</code> 无法关联前置鉴权与后续回滚是哪笔订单。';
+      } else if (activeTrace === 'ALL') {
+        diag.innerHTML = '<strong>排障诊断：</strong> 请点击上方红色标记的报错 <code>traceId</code> 芯片，即可过滤出该请求完整的 4 层执行记录。';
+      } else {
+        const hasErr = shown.some((l) => l.lvl === 'error');
+        diag.innerHTML = hasErr
+          ? `<strong>已锁定故障链路 (${esc(activeTrace)})：</strong> 共 ${shown.length} 步日志，清晰还原了从 Guard → RedisLock → PrismaSQL 库存归零回滚的全过程。`
+          : `<strong>已过滤正常链路 (${esc(activeTrace)})：</strong> 共 ${shown.length} 步日志全部顺利执行，可安全排除故障嫌疑。`;
+      }
+
+      document.getElementById('codeView').textContent = [
+        "import { AsyncLocalStorage } from 'node:async_hooks';",
+        "export const traceAls = new AsyncLocalStorage<{ traceId: string }>();",
+        "",
+        "export function traceMiddleware(req, res, next) {",
+        "  const traceId = req.headers['x-trace-id'] || randomUUID();",
+        "  res.setHeader('x-trace-id', traceId);",
+        "  traceAls.run({ traceId }, () => next());",
+        "}",
+        "",
+        "// Pino mixin 自动读取异步上下文，无需改动 Service 参数",
+        "pino({",
+        "  mixin() { return { traceId: traceAls.getStore()?.traceId }; }",
+        "});"
+      ].join('\n');
+    }
+
+    window.pickTrace = (tid) => { activeTrace = tid; render(); };
+    document.getElementById('toggleAlsBtn').addEventListener('click', () => {
+      alsEnabled = !alsEnabled;
+      activeTrace = 'ALL';
+      logs = [];
+      runBurst();
+    });
+    document.getElementById('burstBtn').addEventListener('click', runBurst);
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      logs = [];
+      activeTrace = 'ALL';
+      render();
+    });
+    runBurst();
+  </script>
+</body>
+</html>

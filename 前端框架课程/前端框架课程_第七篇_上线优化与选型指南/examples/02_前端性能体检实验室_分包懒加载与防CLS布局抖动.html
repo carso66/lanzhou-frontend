@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：前端性能体检实验室（分包懒加载与防 CLS 抖动）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .chk { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; background: var(--bg); font-size: 14px; cursor: pointer; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .m-card { padding: 12px; border-radius: 10px; border: 1px solid var(--border); text-align: center; background: var(--bg); }
+    .m-card strong { display: block; font-size: 20px; }
+    .cls-stage { border: 1.5px dashed var(--gold); border-radius: 12px; padding: 14px; background: var(--bg); min-height: 220px; position: relative; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: none; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn:hover:not(.btn-cls-pay) { background: #236457; color: #fff; }
+    .btn-cls-pay { background: #b5472f; color: #fff; }
+    .btn-cls-pay:hover { background: #993923; color: #fff; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· Core Web Vitals 性能体检实验室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_上线发布与Nginx排错台_SPA刷新404与环境变量模拟.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/8">返回 PPT 第 08 页</a>
+      <a class="nav-btn" href="03_前端安全攻防演练_XSS评价注入与转义防护.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>勾选 4 项前端优化开关，观察首屏下载与 CLS 防抖变化</h1>
+    <p class="sub">右边可以点击「模拟慢网加载商品海报」，亲自观察未提前占位时下方「立即付款」按钮如何突然往下跳导致误点！</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 12px">⚙️ 1. 开启优化策略</h3>
+        <label class="chk"><input type="checkbox" id="optSplit" /> ✂️ 启用路由懒加载（首屏剔除商家后台与大图表库 -420KB）</label>
+        <label class="chk"><input type="checkbox" id="optWebp" /> 🖼️ 商品图转 WebP + 屏外 loading="lazy"（体积缩减 75%）</label>
+        <label class="chk"><input type="checkbox" id="optBrotli" /> 🗜️ Nginx 开启 Brotli 文本传输压缩（JS/CSS 再打 3 折）</label>
+        <label class="chk"><input type="checkbox" id="optRatio" /> 📐 提前给海报写死 aspect-ratio / 高度占位（根治 CLS 跳动）</label>
+
+        <div id="vitals" class="metrics"></div>
+        <div id="scoreSummary" style="padding:12px;border-radius:10px;font-weight:800;font-size:15px;text-align:center"></div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0">📐 2. 布局偏移（CLS）现场模拟</h3>
+          <button id="simLoadBtn" class="btn">▶ 模拟加载 1.2 秒后大图到货</button>
+        </div>
+        <div class="cls-stage">
+          <div id="posterSlot" style="background:var(--surface);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);transition:height 0.2s"></div>
+          <div style="margin-top:10px;padding:10px;background:#fff;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center">
+            <span>🎧 星选降噪耳机 · ¥599</span>
+            <button class="btn btn-cls-pay">立即支付</button>
+          </div>
+        </div>
+        <p id="clsExplain" style="font-size:13px;color:var(--ink-soft);margin-top:10px"></p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--ink-soft)">📄 对应前端代码写法：路由懒加载 + 图片懒加载 + aspect-ratio 固定占位</div>
+      <pre style="margin:0;background:#282219;color:#f4f1e8;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">// 1. 路由分包懒加载（减少首屏 JS 体积）
+const OrdersPage = lazy(() =&gt; import('./pages/Orders'));
+
+// 2. 商品图预先占位防 CLS 布局偏移，并使用 WebP 与懒加载
+&lt;img src="/sku-8848.webp" loading="lazy" style={{ width: '100%', aspectRatio: '16 / 9' }} alt="降噪耳机" /&gt;</pre>
+    </div>
+  </div>
+
+  <script>
+    function calc() {
+      const split = document.getElementById('optSplit').checked;
+      const webp = document.getElementById('optWebp').checked;
+      const brotli = document.getElementById('optBrotli').checked;
+      const ratio = document.getElementById('optRatio').checked;
+
+      let lcp = 4.2;
+      if (split) lcp -= 1.1;
+      if (webp) lcp -= 1.2;
+      if (brotli) lcp -= 0.7;
+      lcp = Math.max(0.8, Number(lcp.toFixed(1)));
+
+      const cls = ratio ? 0.01 : 0.38;
+      const score = Math.min(100, Math.round(48 + (split?14:0) + (webp?14:0) + (brotli?10:0) + (ratio?14:0)));
+
+      document.getElementById('vitals').innerHTML = `
+        <div class="m-card"><span>LCP 首屏加载</span><strong style="color:${lcp<=2.5?'var(--accent)':'var(--red)'}">${lcp}s</strong></div>
+        <div class="m-card"><span>CLS 布局偏移</span><strong style="color:${cls<=0.1?'var(--accent)':'var(--red)'}">${cls}</strong></div>
+        <div class="m-card"><span>Lighthouse 分</span><strong style="color:${score>=90?'var(--accent)':'var(--gold)'}">${score} 分</strong></div>
+      `;
+
+      const ss = document.getElementById('scoreSummary');
+      ss.style.background = score >= 90 ? 'var(--accent-soft)' : 'var(--red-soft)';
+      ss.style.color = score >= 90 ? 'var(--accent)' : 'var(--red)';
+      ss.textContent = score >= 90 ? '🏆 体检全部绿灯优秀！LCP ≤ 2.5s 且零布局乱跳' : '⚠️ 还有优化项未开启，请勾选上方选项将分数刷到 90+';
+
+      resetPoster();
+    }
+
+    function resetPoster() {
+      const ratio = document.getElementById('optRatio').checked;
+      const slot = document.getElementById('posterSlot');
+      if (ratio) {
+        slot.style.height = '130px';
+        slot.textContent = '📐 已用 aspect-ratio 撑住 130px 骨架占位（等待图片）';
+        document.getElementById('clsExplain').textContent = '✅ 已固定占位高度：等会大图进来后，下面的「立即支付」按钮位置保持原地不会发生移位！';
+      } else {
+        slot.style.height = '24px';
+        slot.textContent = '未设高度，初始塌陷为 24px...';
+        document.getElementById('clsExplain').textContent = '❌ 危险状态：未设固定宽高！点一下右上角加载按钮，看下方支付按钮如何被顶飞！';
+      }
+    }
+
+    document.getElementById('simLoadBtn').addEventListener('click', () => {
+      resetPoster();
+      const slot = document.getElementById('posterSlot');
+      setTimeout(() => {
+        slot.style.height = '130px';
+        slot.style.background = '#e6f2ef';
+        slot.style.color = '#2d7d6e';
+        slot.textContent = '🎧 高清主图加载完成（130px 展示）';
+      }, 650);
+    });
+
+    ['optSplit','optWebp','optBrotli','optRatio'].forEach(id => document.getElementById(id).addEventListener('change', calc));
+    calc();
+  </script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Node.js 服务端框架与数据库中间件实战 · 全 8 篇课程总导航（StarMall API 后端）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1240px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .brand { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .sub-pill { font-size: 13px; color: var(--ink-soft); background: var(--surface); padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); font-weight: 600; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 6px solid var(--accent); border-radius: 18px; padding: 30px 34px; margin-bottom: 28px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero h1 { margin: 0 0 10px; font-size: 31px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 16px; max-width: 84ch; }
+    .stats { display: flex; gap: 14px; flex-wrap: wrap; }
+    .stat-pill { padding: 8px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 14px; font-weight: 700; color: #1f5c50; }
+
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card.full-span { grid-column: 1 / -1; border-color: var(--accent); border-width: 2px; background: linear-gradient(135deg, #ffffff 60%, #eff7f5 100%); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mod-tag { font-size: 12.5px; font-weight: 800; padding: 4px 11px; border-radius: 6px; background: var(--accent-soft); color: #1f5c50; }
+    .pages-tag { font-size: 12.5px; font-weight: 700; color: #8e4c10; background: var(--gold-soft); padding: 4px 10px; border-radius: 999px; }
+    .card h2 { margin: 8px 0; font-size: 22px; }
+    .card p { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn-amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.btn-amber:hover, .btn-amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ Node.js 服务端框架与数据库中间件全栈课程 · 全 8 篇总导航</div>
+      <div class="sub-pill">贯穿项目：星选优品 StarMall API 服务端（C 端买家交易 + B 端商家管理）</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>从原生 HTTP、Express / Koa / NestJS 到 MySQL / Redis / MongoDB / RabbitMQ：完整 8 篇服务端工程课程</h1>
+      <p>独立成套的 Node.js 后端架构课程，围绕「星选优品 StarMall」商业电商双端接口（金额统一整数分 <code>priceCent</code>）循序渐进演进，每篇均配备 PPT 课件（按 <code>S</code> 键查看讲稿）与 6 个零依赖浏览器互动实验室，并在第八篇汇聚为四库一队列高并发实战总控台。</p>
+      <div class="stats">
+        <span class="stat-pill">📚 共 8 大篇章（第一篇至第八篇）</span>
+        <span class="stat-pill">📽️ 合计 208 页课程 PPT</span>
+        <span class="stat-pill">🧪 合计 48 个互动实验与全栈后端总控系统</span>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 01 · 第一篇</span><span class="pages-tag">24 页 PPT · 6 个实验</span></div>
+          <h2>Node.js 运行时基础与原生 HTTP 服务</h2>
+          <p>V8 内存堆栈与 libuv 事件驱动、Event Loop 6 阶段与微任务优先级、worker_threads 分流、Buffer 与 Stream 背压控制、原生 http 报文分片解析与三大工程局限。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="Nodejs课程_第一篇_运行时基础与原生HTTP/slides/index.html" target="_blank">📽️ 打开第 1 篇 PPT</a>
+          <a class="btn" href="Nodejs课程_第一篇_运行时基础与原生HTTP/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 02 · 第二篇</span><span class="pages-tag">25 页 PPT · 6 个实验</span></div>
+          <h2>Web 框架与中间件演进（Express vs Koa）</h2>
+          <p>RESTful 契约与状态码规范、Express Router 与线性 next 管道、Express 4 异步异常漏捕局限、Koa ctx 代理与洋葱圈递归源码、通用生产中间件手写实战。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="Nodejs课程_第二篇_Express与Koa中间件演进/slides/index.html" target="_blank">📽️ 打开第 2 篇 PPT</a>
+          <a class="btn" href="Nodejs课程_第二篇_Express与Koa中间件演进/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 03 · 第三篇</span><span class="pages-tag">26 页 PPT · 6 个实验</span></div>
+          <h2>MySQL 关系建模、ORM 与并发事务锁</h2>
+          <p>InnoDB 与连接池、电商 5 表 ER 建模与订单快照、预编译防注入、联合索引最左前缀与 EXPLAIN 调优、Prisma vs TypeORM、消除 N+1 查询与事务乐观锁防超卖。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="Nodejs课程_第三篇_MySQL关系建模与ORM事务/slides/index.html" target="_blank">📽️ 打开第 3 篇 PPT</a>
+          <a class="btn" href="Nodejs课程_第三篇_MySQL关系建模与ORM事务/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 04 · 第四篇</span><span class="pages-tag">26 页 PPT · 6 个实验</span></div>
+          <h2>Redis 高性能缓存限流锁与 MongoDB</h2>
+          <p>ioredis 五大结构与 ZSet 热榜、Cache-Aside 先改库再删缓存、穿透/击穿/雪崩三防、Lua 滑动窗口限流与分布式锁、MongoDB 与 Mongoose 聚合管道建模。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="Nodejs课程_第四篇_Redis高性能中间件与MongoDB/slides/index.html" target="_blank">📽️ 打开第 4 篇 PPT</a>
+          <a class="btn" href="Nodejs课程_第四篇_Redis高性能中间件与MongoDB/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 05 · 第五篇</span><span class="pages-tag">28 页 PPT · 6 个实验</span></div>
+          <h2>NestJS 企业级架构与请求五层切面</h2>
+          <p>Express/Koa/NestJS 定位与 Fastify 适配、TS 装饰器与 IoC/DI 单测 Mock、Middleware → Guard → Interceptor → Pipe DTO 安检 → Filter 五层切面、多库编排与 Swagger。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="Nodejs课程_第五篇_NestJS企业级架构与五层切面/slides/index.html" target="_blank">📽️ 打开第 5 篇 PPT</a>
+          <a class="btn" href="Nodejs课程_第五篇_NestJS企业级架构与五层切面/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 06 · 第六篇</span><span class="pages-tag">26 页 PPT · 6 个实验</span></div>
+          <h2>认证安全与异步消息队列（BullMQ / RabbitMQ）</h2>
+          <p>argon2/bcrypt 加盐与双 Token 无感续期、Redis 强制踢下线、RBAC 与 IDOR 越权防护、BullMQ 指数退避重试、RabbitMQ 死信延迟关单退库存与消费者幂等防护。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件/slides/index.html" target="_blank">📽️ 打开第 6 篇 PPT</a>
+          <a class="btn" href="Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 07 · 第七篇</span><span class="pages-tag">24 页 PPT · 6 个实验</span></div>
+          <h2>可观测运维、Docker 编排与全景架构选型</h2>
+          <p>环境变量强校验与 AsyncLocalStorage traceId 链路日志、Helmet/脱敏防护、PM2 多核与 SIGTERM 优雅停机、Docker Compose 多容器集群、Jest 测试与技术选型矩阵。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="Nodejs课程_第七篇_Docker容器编排与高可用运维/slides/index.html" target="_blank">📽️ 打开第 7 篇 PPT</a>
+          <a class="btn" href="Nodejs课程_第七篇_Docker容器编排与高可用运维/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card full-span">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 08 · 第八篇（全栈综合大作业）</span><span class="pages-tag">30 页 PPT · 6 个设计台与全栈总控系统</span></div>
+          <h2>从 0 到 1 构建高并发电商后端实战（NestJS + MySQL + Redis + MongoDB + RabbitMQ）</h2>
+          <p>完整拆解 C 端买家与 B 端商家双端 API 需求边界、四库一队列字段字典、改价删缓存与 ZSet 热榜联动、幂等加分布式锁防超卖下单、「支付回调与死信超时关单」竞态 CAS 防护、18 项接口联调验收及实时四库透视总控台。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="Nodejs课程_第八篇_从0到1高并发电商后端实战大作业/slides/index.html" target="_blank">📽️ 打开第 8 篇 PPT（30 页）</a>
+          <a class="btn" href="Nodejs课程_第八篇_从0到1高并发电商后端实战大作业/examples/index.html" target="_blank">🧪 打开第 8 篇设计实验大厅</a>
+          <a class="btn btn-amber" href="Nodejs课程_第八篇_从0到1高并发电商后端实战大作业/examples/06_StarMall后端全栈架构交互式总控制台_含四库实时透视与验收清单.html" target="_blank">🚀 直接启动后端全栈总控制台</a>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

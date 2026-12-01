@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：并发下单超卖现场 vs 数据库事务与乐观锁排错沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .grid2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--border); background: #ffffff; color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .btn.danger { background: #fdf3f1; border-color: #c4593f; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #ffffff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #ffffff; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .metric .num { font-size: 22px; font-weight: 800; }
+    .metric .lbl { font-size: 12px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); color: var(--ink-soft); }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 并发下单超卖现场 vs 事务锁排错沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_Prisma对比TypeORM双栈同题CRUD与关联查询对照台.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/24">返回 PPT 第 24 页</a>
+      <a class="nav-btn" href="06_第三篇随堂闯关自测_MySQL与ORM事务10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>高并发秒杀压测：SKU #108（降噪耳机 · 初始库存 3 件）同时收到 10 笔下单</h1>
+    <p class="sub">选择不同的数据库并发控制策略，点击发射 10 个并发请求，观测最终剩余库存、成交订单数与事务日志。</p>
+
+    <div class="panel">
+      <div class="controls" style="justify-content:space-between">
+        <div id="modeBtns" class="controls"></div>
+        <div class="controls">
+          <button id="fireBtn" class="btn primary">⚡ 发射 10 个并发下单请求</button>
+          <button id="resetBtn" class="btn">🔄 重置库存为 3</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="metricsBox" class="metrics"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">📋 10 笔并发请求的数据库执行流水</h3>
+        <table>
+          <thead><tr><th>请求</th><th>读取/判定阶段</th><th>写库存结果</th><th>订单表状态</th></tr></thead>
+          <tbody id="logRows"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3 id="codeTitle" style="margin:0 0 6px"></h3>
+        <pre id="codeView" class="code"></pre>
+        <div id="verdictBox" style="margin-top:12px;padding:12px;border-radius:10px;font-size:13.5px;background:var(--surface)"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      none: {
+        label: '1. 无锁先查后改（超卖漏洞）',
+        title: '❌ 错误写法：先 SELECT 判断，再无条件扣减',
+        code: [
+          'const [rows] = await pool.execute("SELECT stock FROM skus WHERE id = ?", [108]);',
+          'if (rows[0].stock >= 1) {',
+          '  // 多个并发请求在同一毫秒都通过了上面这行判断！',
+          '  await pool.execute("UPDATE skus SET stock = stock - 1 WHERE id = ?", [108]);',
+          '  await pool.execute("INSERT INTO orders (...) VALUES (...)");',
+          '}'
+        ].join('\n'),
+        verdict: '由于普通 SELECT 在并发窗口里全部读到 stock >= 1，10 笔请求有大量越过检查，库存直接跌成负数！'
+      },
+      pessimistic: {
+        label: '2. 悲观锁 SELECT FOR UPDATE',
+        title: '🔒 悲观排他锁：事务内 FOR UPDATE 强制排队',
+        code: [
+          'await conn.beginTransaction();',
+          'const [rows] = await conn.execute(',
+          '  "SELECT stock FROM skus WHERE id = ? FOR UPDATE", [108]',
+          ');',
+          'if (rows[0].stock < 1) throw new Error("STOCK_EMPTY");',
+          'await conn.execute("UPDATE skus SET stock = stock - 1 WHERE id = ?", [108]);',
+          'await conn.commit();'
+        ].join('\n'),
+        verdict: '事务内 FOR UPDATE 持有排他行锁，10 笔请求严格串行执行，前 3 笔成交，后 7 笔读到 stock = 0 后滚回，零超卖。'
+      },
+      optimistic: {
+        label: '3. 乐观锁条件原子扣减 (推荐)',
+        title: '✅ 高并发首选：WHERE stock >= ? 原子条件更新',
+        code: [
+          'await prisma.$transaction(async (tx) => {',
+          '  const res = await tx.sku.updateMany({',
+          '    where: { id: 108, stock: { gte: 1 } },',
+          '    data: { stock: { decrement: 1 } }',
+          '  });',
+          '  if (res.count === 0) throw new Error("STOCK_EMPTY");',
+          '  await tx.order.create({ data: { skuId: 108, priceCent: 19900 } });',
+          '});'
+        ].join('\n'),
+        verdict: '不需要在读取期提前占锁，InnoDB 在执行 UPDATE 行锁的瞬间判定 stock >= 1：前 3 笔返回 affectedRows=1 成交，其余返回 0 安全回滚。'
+      }
+    };
+
+    let mode = 'none';
+    let stock = 3;
+    let sold = 0;
+    let rejected = 0;
+    let logs = [];
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function simulateBurst() {
+      stock = 3;
+      sold = 0;
+      rejected = 0;
+      logs = [];
+
+      if (mode === 'none') {
+        // 模拟并发波次：前 7 个同时读到有库存（其中 3 个读到 3，4 个读到 1）并全数落库扣减
+        for (let i = 1; i <= 10; i++) {
+          if (i <= 7) {
+            const seen = i <= 3 ? 3 : 1;
+            stock -= 1;
+            sold += 1;
+            logs.push({
+              req: `REQ-${String(i).padStart(2, '0')}`,
+              read: `普通读 stock = ${seen} (>= 1 通过)`,
+              write: `扣 1 后库内 stock = ${stock}`,
+              order: stock < 0 ? '🚨 超卖成单！' : '✅ 成交落库'
+            });
+          } else {
+            rejected += 1;
+            logs.push({
+              req: `REQ-${String(i).padStart(2, '0')}`,
+              read: `普通读 stock = ${stock} (< 1 拦截)`,
+              write: '未执行 UPDATE',
+              order: '已拦截'
+            });
+          }
+        }
+      } else {
+        for (let i = 1; i <= 10; i++) {
+          if (stock >= 1) {
+            const before = stock;
+            stock -= 1;
+            sold += 1;
+            const stage = mode === 'pessimistic'
+              ? `获取 X 锁读 stock = ${before}`
+              : `原子条件 stock >= 1 命中 (原 ${before})`;
+            const wMsg = mode === 'pessimistic'
+              ? `COMMIT 后 stock = ${stock}`
+              : `affectedRows = 1 → stock = ${stock}`;
+            logs.push({
+              req: `REQ-${String(i).padStart(2, '0')}`,
+              read: stage,
+              write: wMsg,
+              order: '✅ 事务提交成单'
+            });
+          } else {
+            rejected += 1;
+            const stage = mode === 'pessimistic'
+              ? '等待锁释放后读 stock = 0'
+              : 'UPDATE 条件 stock >= 1 不满足';
+            const wMsg = mode === 'pessimistic'
+              ? 'THROW & ROLLBACK'
+              : 'affectedRows = 0 → ROLLBACK';
+            logs.push({
+              req: `REQ-${String(i).padStart(2, '0')}`,
+              read: stage,
+              write: wMsg,
+              order: '🛡️ 拦截库存不足'
+            });
+          }
+        }
+      }
+      render();
+    }
+
+    function render() {
+      document.getElementById('modeBtns').innerHTML = Object.entries(MODES).map(([k, v]) => {
+        const cls = 'btn' + (k === mode ? ' active' : '');
+        return `<button class="${cls}" onclick="pickMode('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      const oversold = stock < 0 || sold > 3;
+      const stockColor = stock < 0 ? 'var(--red)' : 'var(--accent)';
+      const soldColor = sold > 3 ? 'var(--red)' : 'var(--accent)';
+
+      const statusColor = oversold ? 'var(--red)' : 'var(--accent)';
+      const statusText = oversold ? '严重超卖' : '账实一致';
+
+      document.getElementById('metricsBox').innerHTML = [
+        `<div class="metric"><div class="num" style="color:${stockColor}">${stock}</div><div class="lbl">最终库存 (初值 3)</div></div>`,
+        `<div class="metric"><div class="num" style="color:${soldColor}">${sold} 笔</div><div class="lbl">成功生成订单数</div></div>`,
+        `<div class="metric"><div class="num">${rejected} 笔</div><div class="lbl">安全拦截请求数</div></div>`,
+        `<div class="metric"><div class="num" style="color:${statusColor}">${statusText}</div><div class="lbl">一致性判定</div></div>`
+      ].join('');
+
+      const rowsHtml = logs.length
+        ? logs.map((l) => [
+            '<tr>',
+            `<td><strong>${esc(l.req)}</strong></td>`,
+            `<td>${esc(l.read)}</td>`,
+            `<td>${esc(l.write)}</td>`,
+            `<td>${esc(l.order)}</td>`,
+            '</tr>'
+          ].join('')).join('')
+        : '<tr><td colspan="4" style="color:var(--muted)">点击右上角「发射 10 个并发下单请求」开始测试</td></tr>';
+      document.getElementById('logRows').innerHTML = rowsHtml;
+
+      const m = MODES[mode];
+      document.getElementById('codeTitle').textContent = m.title;
+      document.getElementById('codeView').textContent = m.code;
+      document.getElementById('verdictBox').textContent = '机制说明：' + m.verdict;
+    }
+
+    window.pickMode = (k) => {
+      mode = k;
+      stock = 3;
+      sold = 0;
+      rejected = 0;
+      logs = [];
+      render();
+    };
+    document.getElementById('fireBtn').addEventListener('click', simulateBurst);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      stock = 3;
+      sold = 0;
+      rejected = 0;
+      logs = [];
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

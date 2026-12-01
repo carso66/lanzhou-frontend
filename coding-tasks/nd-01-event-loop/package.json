@@ -1,0 +1,10 @@
+{
+  "name": "starmall-nd-01-event-loop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall Node 第一篇配套动手任务：事件循环执行顺序预测器",
+  "scripts": {
+    "test": "node --test"
+  }
+}

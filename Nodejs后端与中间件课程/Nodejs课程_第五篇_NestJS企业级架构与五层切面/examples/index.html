@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第五篇 NestJS 企业级架构与五层切面实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(164,91,22,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 76ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #8e4c10; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第五篇实验大厅 <small>NestJS 企业级架构与五层切面</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第五篇 PPT 课件（28 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 05 LABS · 框架适配、IoC/DI 单测、五层切面、DTO 安检与 Swagger 契约</div>
+      <h1>围绕「星选优品 StarMall」的 NestJS 企业架构 6 个互动实验</h1>
+      <p>在浏览器中对比 Express/Koa/NestJS 同题工程骨架、演练 IoC 容器依赖装配与无库单测 Mock、单步追踪请求五层切面与异常短路、测试 ValidationPipe 越权拦截，并实时预览 OpenAPI 契约与前端类型同步。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 结构对比</b>Express / Koa / NestJS</div>
+        <div class="pipe-step"><b>② 容器注入</b>IoC 装配与 useValue Mock</div>
+        <div class="pipe-step"><b>③ 五层链路</b>Middleware 到 Filter 中断</div>
+        <div class="pipe-step"><b>④ 入参安检</b>whitelist 与 transform 排雷</div>
+        <div class="pipe-step"><b>⑤ 契约同步</b>模块依赖图与 Swagger TS</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P06</span></div>
+          <span class="module-pill">框架选型：结构与适配器</span>
+          <h2>同题商品模块工程结构对比台</h2>
+          <p>切换 Express、Koa 与 NestJS，对照实现 StarMall 商品查询与创建接口的目录树、分层源码及 FastifyAdapter 切换。</p>
+          <div class="watch-box"><strong>观察要点：</strong>NestJS 将文件边界固定为 Module、Controller、Service 与 DTO，并支持零改写切换底层 HTTP 适配器。</div>
+        </div>
+        <a class="btn btn-outline" href="01_Express_Koa_NestJS同题商品模块工程结构对比台.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P12</span></div>
+          <span class="module-pill">核心容器：IoC 与 DI</span>
+          <h2>IoC 容器与 DI 单测 Mock 模拟器</h2>
+          <p>对比紧耦合导入与构造函数注入，开关模块 exports 边界与 useValue 内存替换，查看容器依赖解析日志与单测耗时。</p>
+          <div class="watch-box"><strong>观察要点：</strong>未将 Service 写入 exports 时容器启动即报错；Test.createTestingModule 可脱离真实 MySQL 秒跑单测。</div>
+        </div>
+        <a class="btn btn-outline" href="02_IoC容器与DI依赖注入解耦及单测Mock模拟器.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P19</span></div>
+          <span class="module-pill">生命周期：五层切面</span>
+          <h2>请求五层切面与异常中断追踪器</h2>
+          <p>单步追踪 POST /orders 在正常流与 Middleware、Guard、Pipe、Service 各自抛出异常时的跳转路径与响应 JSON。</p>
+          <div class="watch-box"><strong>观察要点：</strong>任意一层抛出异常都会跳过后续切面及 Interceptor 后置包装，直接落入 Exception Filter。</div>
+        </div>
+        <a class="btn btn-outline" href="03_NestJS请求五层切面执行顺序与异常中断追踪器.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P18</span></div>
+          <span class="module-pill">入参安检：Pipe 与 DTO</span>
+          <h2>DTO 装饰器入参安检排雷室</h2>
+          <p>注入含越权字段、字符串数量或残缺字段的 JSON 请求体，开关 whitelist、forbidNonWhitelisted 与 transform 查看安检结果。</p>
+          <div class="watch-box"><strong>观察要点：</strong>开启 whitelist 可剥离 DTO 未声明字段，防止批量赋值篡改权限或商品价格。</div>
+        </div>
+        <a class="btn btn-outline" href="04_DTO装饰器class_validator入参安检排雷室.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P25</span></div>
+          <span class="module-pill">工程契约：Swagger 与模块图</span>
+          <h2>模块依赖图与 Swagger 契约沙盒</h2>
+          <p>点击查看 @Global PrismaModule 与异步 RedisModule 的注入拓扑，并增改 DTO 字段实时预览 OpenAPI 3.0 与前端 TS 类型。</p>
+          <div class="watch-box"><strong>观察要点：</strong>把 DTO 校验装饰器与 @ApiProperty 绑定后，前端可由 /docs-json 自动生成强类型客户端。</div>
+        </div>
+        <a class="btn btn-outline" href="05_NestJS模块依赖图与Swagger契约实时预览沙盒.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P28</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第五篇随堂 10 题自测</h2>
+          <p>涵盖 Adapter 模式、TS 装饰器反射、@Module 导出边界、IoC 单测、五层切面、多库模块及 Swagger 契约的 10 道单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时判分并附完整解析，每题支持直达对应 PPT 页面或互动实验复盘。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第五篇随堂闯关自测_NestJS核心与五层切面10题.html">开始本篇 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

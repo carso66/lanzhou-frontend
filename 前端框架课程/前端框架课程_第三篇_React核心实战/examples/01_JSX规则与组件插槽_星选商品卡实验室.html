@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：JSX 规则与组件插槽（StarMall 商品卡与 Modal）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 22px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink);
+    }
+    .btn.on, .btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* 模拟 Modal 外壳 */
+    .modal-shell {
+      border: 2px solid var(--accent); border-radius: 14px; padding: 16px; background: var(--bg);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 10px; border-bottom: 1px dashed var(--border); margin-bottom: 12px; font-weight: 800;
+    }
+    .slot-area {
+      background: var(--card); border: 1.5px dashed var(--gold); border-radius: 10px; padding: 14px;
+    }
+    .slot-badge {
+      display: inline-block; font-size: 12.5px; font-weight: 700; color: #9c5b17;
+      background: var(--gold-soft); padding: 2px 8px; border-radius: 999px; margin-bottom: 8px;
+    }
+    pre.code {
+      margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--walnut); color: #f4f1e8;
+      font-family: ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.58; overflow-x: auto; white-space: pre-wrap;
+    }
+    .err-line { color: #ffaba0; text-decoration: wavy underline #ff6b57; font-weight: 700; }
+    .ok-line { color: #8ec6b2; font-weight: 700; border-bottom: 2px solid #2d7d6e; padding-bottom: 1px; }
+    .btn.wrong, .btn.wrong:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+
+    /* 4 道 JSX 纠错 */
+    .fix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .fix-grid { grid-template-columns: 1fr; } }
+    .fix-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .fix-card.done { border-color: var(--accent); background: var(--accent-soft); }
+    .opt-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· JSX 规则与组件插槽实验室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/5">返回 PPT 第 05 页</a>
+      <a class="nav-btn" href="02_useState不可变更新_购物车增删改排错台.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>1. 体验通用 <code>&lt;Modal&gt;</code> 的 <code>children</code> 插槽与 JSX 编译结果</h1>
+    <p class="sub">点击下面按钮切换塞进 <code>&lt;Modal&gt;</code> 肚子里的新内容，同时观察右边 React 底层真正生成的 JS 对象结构。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3>🧩 页面呈现效果（复用同一个弹窗外壳）</h3>
+        <div class="controls">
+          <button class="btn on" data-slot="login">插槽 1：放 &lt;LoginForm /&gt;</button>
+          <button class="btn" data-slot="coupon">插槽 2：放 &lt;CouponList /&gt;</button>
+          <button class="btn" data-slot="sku">插槽 3：放 &lt;SkuCard /&gt;</button>
+        </div>
+        <div class="modal-shell">
+          <div class="modal-head">
+            <span id="modalTitle">星选会员快捷登录</span>
+            <span style="font-size:12px;color:var(--muted)">&lt;Modal title="..."&gt; 外壳不动</span>
+          </div>
+          <div class="slot-area">
+            <span class="slot-badge">以下由 props.children 动态注入</span>
+            <div id="slotRender"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>⚙️ 对应的 JSX 写法 &amp; 编译后的 JS 对象</h3>
+        <pre id="codeView" class="code"></pre>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px">
+      <h1 style="font-size:22px;margin:0">2. 课堂速练：点击修复下面 4 段报错的 JSX 代码</h1>
+      <button id="resetFixesBtn" class="btn">重置 4 题</button>
+    </div>
+    <p class="sub">逐题选出正确的改法，上方代码块会即时切换到修复后的合法 JSX。</p>
+    <div id="fixWrap" class="fix-grid"></div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const SLOTS = {
+      login: {
+        title: '星选会员快捷登录',
+        html: `<div style="display:flex;flex-direction:column;gap:8px">
+          <input value="13800138000" readonly style="padding:7px 10px;border:1px solid #d5cebe;border-radius:6px" />
+          <button class="btn on" style="width:fit-content">立即登录并领 VIP 券</button>
+        </div>`,
+        code: `// 你写的 JSX：
+<Modal title="星选会员快捷登录">
+  <LoginForm />
+</Modal>
+
+// Vite 编译给浏览器的真正 JS 对象：
+jsx(Modal, {
+  title: "星选会员快捷登录",
+  children: jsx(LoginForm, {})
+})`
+      },
+      coupon: {
+        title: '选择交易台满减优惠券',
+        html: `<div style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+          <div>🎟️ 满 300 减 40 元（全品类可用）</div>
+          <div>🎟️ VIP 专属满 500 减 80 元</div>
+        </div>`,
+        code: `// 你写的 JSX：
+<Modal title="选择交易台满减优惠券">
+  <CouponList items={myCoupons} />
+</Modal>
+
+// Vite 编译给浏览器的真正 JS 对象：
+jsx(Modal, {
+  title: "选择交易台满减优惠券",
+  children: jsx(CouponList, { items: myCoupons })
+})`
+      },
+      sku: {
+        title: '热销商品快速预览',
+        html: `<div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>🎧 星选降噪蓝牙耳机 Pro</strong><div style="font-size:13px;color:#5a5140">折后价：¥539</div></div>
+          <button class="btn on">加入购物车</button>
+        </div>`,
+        code: `// 你写的 JSX：
+<Modal title="热销商品快速预览">
+  <SkuCard title="降噪耳机" price={599} isVip={true} />
+</Modal>
+
+// Vite 编译给浏览器的真正 JS 对象：
+jsx(Modal, {
+  title: "热销商品快速预览",
+  children: jsx(SkuCard, { title: "降噪耳机", price: 599, isVip: true })
+})`
+      }
+    };
+
+    function setSlot(key) {
+      document.querySelectorAll('[data-slot]').forEach(b => b.classList.toggle('on', b.dataset.slot === key));
+      document.getElementById('modalTitle').textContent = SLOTS[key].title;
+      document.getElementById('slotRender').innerHTML = SLOTS[key].html;
+      document.getElementById('codeView').textContent = SLOTS[key].code;
+    }
+    document.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => setSlot(b.dataset.slot)));
+    setSlot('login');
+
+    const FIXES = [
+      {
+        title: '纠错 ①：并排返回两个兄弟标签报错',
+        bad: `return (\n  <span class="err-line">&lt;h1&gt;星选优品&lt;/h1&gt;\n  &lt;p&gt;全场包邮&lt;/p&gt;</span>\n);`,
+        optCodes: [
+          [
+            'return (',
+            '  <span class="ok-line">&lt;&gt;</span>',
+            '    &lt;h1&gt;星选优品&lt;/h1&gt;',
+            '    &lt;p&gt;全场包邮&lt;/p&gt;',
+            '  <span class="ok-line">&lt;/&gt;</span>',
+            '); // ✅ 单根节点合法'
+          ].join('\n'),
+          `return (\n  &lt;h1&gt;星选优品&lt;/h1&gt;<span class="err-line">;</span>\n  &lt;p&gt;全场包邮&lt;/p&gt;\n); // ❌ 依然报语法错误`,
+          `function <span class="err-line">html</span>() { return &lt;h1&gt;...&lt;/h1&gt;&lt;p&gt;...&lt;/p&gt;; } // ❌ 依然多根报错`
+        ],
+        opts: ['包一层 <>...</> Fragment', '在中间加分号 ;', '改名叫 html()'],
+        ans: 0,
+        tip: '函数只能 return 1 个总根元素，用 <>...</> 包住最轻便。'
+      },
+      {
+        title: '纠错 ②：写 CSS 样式类名报警告',
+        bad: `&lt;div <span class="err-line">class</span>="sku-card"&gt;耳机&lt;/div&gt;`,
+        optCodes: [
+          `&lt;div <span class="ok-line">className</span>="sku-card"&gt;耳机&lt;/div&gt; // ✅ 符合 JSX 规范`,
+          `&lt;div <span class="err-line">css</span>="sku-card"&gt;耳机&lt;/div&gt; // ❌ 浏览器不认识 css 属性`,
+          `&lt;div class=<span class="err-line">sku-card</span>&gt;耳机&lt;/div&gt; // ❌ 会被当作变量 sku 减去 card`
+        ],
+        opts: ['改写 className="sku-card"', '改写 css="sku-card"', '去掉引号'],
+        ans: 0,
+        tip: 'class 是 JS 关键字，JSX 里统一写成小驼峰 className。'
+      },
+      {
+        title: '纠错 ③：商品图片标签编译报错',
+        bad: `&lt;img src="earphone.png" alt="耳机"<span class="err-line">&gt;</span>`,
+        optCodes: [
+          `&lt;img src="earphone.png" alt="耳机" <span class="ok-line">/&gt;</span> // ✅ 自闭合通过编译`,
+          `&lt;img <span class="err-line">href</span>="earphone.png" alt="耳机"&gt; // ❌ 未闭合且图片地址属性应为 src`,
+          `&lt;img src="earphone.png"<span class="err-line">&gt;</span> // ❌ 依然缺少闭合斜杠 /`
+        ],
+        opts: ['加上闭合斜杠 <img ... />', '把 src 改成 href', '删掉 alt'],
+        ans: 0,
+        tip: 'JSX 中所有单标签必须写成自闭合 <img ... /> 或 <input />。'
+      },
+      {
+        title: '纠错 ④：花括号里直接写 if 语句报错',
+        bad: `&lt;span&gt;{ <span class="err-line">if (isVip) { "9折" }</span> }&lt;/span&gt;`,
+        optCodes: [
+          `&lt;span&gt;{ <span class="ok-line">isVip ? "9折" : "原价"</span> }&lt;/span&gt; // ✅ 表达式返回明确结果`,
+          `{ <span class="err-line">if (isVip) { "9折" }</span> } // ❌ 花括号内仍不能写 if 语句`,
+          `&lt;span&gt;{ <span class="err-line">IF (isVip)</span> { "9折" } }&lt;/span&gt; // ❌ JSX 对大小写敏感且禁止语句`
+        ],
+        opts: ['改写三元表达式 {isVip ? "9折" : "原价"}', '去掉外层 span', '把 if 写成 IF'],
+        ans: 0,
+        tip: '{} 内只能写有结果值的表达式，不能直接放 if/for 语句。'
+      }
+    ];
+
+    const fixDone = {};
+    function renderFixes() {
+      document.getElementById('fixWrap').innerHTML = FIXES.map((item, i) => {
+        const curCode = fixDone[i] === undefined ? item.bad : item.optCodes[fixDone[i]];
+        return `
+          <div class="fix-card ${fixDone[i] === item.ans ? 'done' : ''}">
+            <strong>${esc(item.title)}</strong>
+            <pre class="code" style="margin:8px 0;font-size:12.5px;padding:10px 12px">${curCode}</pre>
+            <div class="opt-row">
+              ${item.opts.map((o, oi) => {
+                let cls = 'btn';
+                if (fixDone[i] === oi) cls += (oi === item.ans ? ' on' : ' wrong');
+                return `<button class="${cls}" onclick="pickFix(${i},${oi})">${esc(o)}</button>`;
+              }).join('')}
+            </div>
+            ${fixDone[i] !== undefined ? (() => {
+              const ok = fixDone[i] === item.ans;
+              const color = ok ? 'var(--accent)' : 'var(--red)';
+              const msg = ok ? '✅ 改对了！' + esc(item.tip) : '❌ 再想想那 4 条硬规则';
+              return `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${color}">${msg}</div>`;
+            })() : ''}
+          </div>
+        `;
+      }).join('');
+    }
+    window.pickFix = (i, oi) => { fixDone[i] = oi; renderFixes(); };
+    document.getElementById('resetFixesBtn').addEventListener('click', () => {
+      for (const k in fixDone) delete fixDone[k];
+      renderFixes();
+    });
+    renderFixes();
+  </script>
+</body>
+</html>

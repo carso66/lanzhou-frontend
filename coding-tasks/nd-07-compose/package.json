@@ -1,0 +1,11 @@
+{
+  "name": "starmall-nd-07-compose",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall Node 第七篇配套动手任务：compose.yaml 编排与静态校验",
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/check-compose.mjs"
+  }
+}

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：Vue 3 思路同题实战（StarMall 交易台与双码对照）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 20px 44px; }
+    .layout { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    .app-shell { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 14px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); }
+    .inp { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fff; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink); }
+    .btn-green { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-gold { background: var(--gold-soft); border-color: #b4651e; color: #7a430d; }
+    .btn-gold:hover:not(:disabled) { background: #f6e6cc; border-color: #9a5416; color: #633408; }
+    .btn-gold.on, .btn-gold.on:hover { background: #b4651e; border-color: #b4651e; color: #fff; }
+    .sku-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 720px) { .sku-grid { grid-template-columns: 1fr; } }
+    .sku-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .checkout-box { background: var(--bg); border: 1.5px solid var(--accent); border-radius: 12px; padding: 14px; }
+    .cart-line { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: #fff; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; font-size: 13.5px; }
+    .pk-panel { background: var(--walnut); color: #f4f1e8; border-radius: 16px; padding: 16px; position: sticky; top: 72px; }
+    .pk-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .pk-tab { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #dcd3c1; cursor: pointer; font-weight: 700; font-size: 12.5px; }
+    .pk-tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    pre.pk-code { margin: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.55; white-space: pre-wrap; background: rgba(255,255,255,0.06); padding: 12px; border-radius: 10px; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· Vue 3 同题实战交易台与双码对比</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_组件通信与插槽演示_Props_Emit与多槽位弹窗.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/26">返回 PPT 第 26 页</a>
+      <a class="nav-btn" href="06_第四篇随堂闯关自测_Vue3核心实战10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="layout">
+      <div class="app-shell">
+        <div class="header-bar">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <strong style="color:var(--accent)">v-model.trim 搜索：</strong>
+            <input id="kwInp" class="inp" placeholder="搜索耳机 / 键盘 / 音箱..." />
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button id="vipToggle" class="btn btn-gold">切换 VIP 9 折</button>
+            <strong id="topCount" style="color:var(--accent)">1 件</strong>
+          </div>
+        </div>
+
+        <div id="shelf" class="sku-grid"></div>
+
+        <div class="checkout-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+            <strong>computed 缓存结算台（秒杀库存：<span id="vStock" style="color:var(--red)">16</span> 件）</strong>
+            <select id="couponSel" class="inp">
+              <option value="0">不用满减券</option>
+              <option value="50">满 300 减 50</option>
+            </select>
+          </div>
+          <div id="cartWrap"></div>
+          <div style="margin:8px 0">
+            <input id="noteInp" class="inp" style="width:100%" placeholder="v-model 发票备注框（后台定时改库存绝不打断输入）..." />
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px dashed var(--border)">
+            <div id="payInfo"></div>
+            <button id="subBtn" class="btn btn-green">下单提交</button>
+          </div>
+        </div>
+        <div id="ordersWrap" style="font-size:13.5px"></div>
+      </div>
+
+      <aside class="pk-panel">
+        <h3 style="margin:0 0 10px;font-size:15px;color:#f4c078">⚔️ 同题双码 PK 对照查看器</h3>
+        <div class="pk-tabs">
+          <button class="pk-tab on" data-code="vue">💚 当前 Vue 3 写法</button>
+          <button class="pk-tab" data-code="react">⚛️ 对照 React 写法</button>
+        </div>
+        <pre id="codePane" class="pk-code"></pre>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const SKUS = [
+      { id: 8848, name: '🎧 星选降噪耳机', price: 599 },
+      { id: 9021, name: '⌨️ 星选机械键盘', price: 429 },
+      { id: 3305, name: '🔊 星选桌面音箱', price: 299 }
+    ];
+
+    // 使用 ES6 Proxy 模拟 Vue 3 响应式 ref().value 原地修改
+    const raw = { isVip: false, kw: '', coupon: 0, stock: 16, orders: [] };
+    const cart = [{ id: 8848, name: '🎧 星选降噪耳机', price: 599, qty: 1 }];
+
+    function render() {
+      const totalCnt = cart.reduce((s, i) => s + i.qty, 0);
+      const rawSum = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const vipSum = raw.isVip ? Math.round(rawSum * 0.9) : rawSum;
+      const cut = (raw.coupon === 50 && vipSum >= 300) ? 50 : 0;
+      const pay = Math.max(0, vipSum - cut);
+
+      document.getElementById('vipToggle').className = 'btn btn-gold' + (raw.isVip ? ' on' : '');
+      document.getElementById('vipToggle').textContent = raw.isVip ? '👑 VIP 9折已开启' : '切换 VIP 9 折';
+      document.getElementById('topCount').textContent = `${totalCnt} 件`;
+      document.getElementById('vStock').textContent = raw.stock;
+
+      const list = SKUS.filter(s => s.name.includes(raw.kw.trim()));
+      document.getElementById('shelf').innerHTML = list.map(s => `
+        <div class="sku-card">
+          <div style="font-weight:700;font-size:14px">${s.name}</div>
+          <div style="font-size:13px;color:var(--ink-soft);margin:4px 0 8px">¥${s.price}</div>
+          <button class="btn btn-green" onclick="vueAdd(${s.id})">+ 直接 push/改数</button>
+        </div>
+      `).join('');
+
+      document.getElementById('cartWrap').innerHTML = cart.map(i => `
+        <div class="cart-line">
+          <span><b>${i.name}</b> · ¥${i.price}</span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn" onclick="vueQty(${i.id}, -1)">-</button>
+            <b>${i.qty}</b>
+            <button class="btn" onclick="vueQty(${i.id}, 1)">+</button>
+          </div>
+        </div>
+      `).join('') || '<div style="color:var(--muted);padding:6px">购物车为空</div>';
+
+      document.getElementById('payInfo').innerHTML = `原价 ¥${rawSum} · VIP ¥${vipSum} · 券 -¥${cut} · <strong style="color:var(--red);font-size:18px">实付 ¥${pay}</strong>`;
+      document.getElementById('ordersWrap').innerHTML = raw.orders.map(o => [
+        '<div style="padding:6px 10px;background:var(--accent-soft);border-radius:8px;margin-top:6px">',
+        `✅ 订单 #${o.id} · 实付 ¥${o.pay} · 备注：${o.note || '无'}`,
+        '</div>'
+      ].join('')).join('');
+    }
+
+    window.vueAdd = (id) => {
+      const hit = cart.find(i => i.id === id);
+      if (hit) hit.qty += 1;
+      else cart.push({ ...SKUS.find(s => s.id === id), qty: 1 });
+      render();
+    };
+    window.vueQty = (id, d) => {
+      const idx = cart.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += d;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      render();
+    };
+
+    document.getElementById('vipToggle').addEventListener('click', () => { raw.isVip = !raw.isVip; render(); });
+    document.getElementById('kwInp').addEventListener('input', (e) => { raw.kw = e.target.value; render(); });
+    document.getElementById('couponSel').addEventListener('change', (e) => { raw.coupon = Number(e.target.value); render(); });
+    document.getElementById('subBtn').addEventListener('click', () => {
+      if (!cart.length) return;
+      const rawSum = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const vipSum = raw.isVip ? Math.round(rawSum * 0.9) : rawSum;
+      const pay = Math.max(0, vipSum - (raw.coupon === 50 && vipSum >= 300 ? 50 : 0));
+      raw.orders.unshift({ id: 2001 + raw.orders.length, pay, note: document.getElementById('noteInp').value });
+      cart.length = 0;
+      document.getElementById('noteInp').value = '';
+      render();
+    });
+
+    setInterval(() => { raw.stock = raw.stock > 2 ? raw.stock - 1 : 16; document.getElementById('vStock').textContent = raw.stock; }, 2000);
+
+    const CODE_SNIPPETS = {
+      vue: `// Vue 3 写法：Proxy 允许直接改属性 + computed 自动缓存
+const cart = ref([]);
+const isVip = ref(false);
+const keyword = ref('');
+
+function addToCart(sku) {
+  const hit = cart.value.find(i => i.id === sku.id);
+  if (hit) hit.qty++;     // ✅ 原地 +1，Proxy 自动刷新
+  else cart.value.push({ ...sku, qty: 1 });
+}
+
+const finalPay = computed(() => {
+  const sum = cart.value.reduce((s, i) => s + i.price * i.qty, 0);
+  return isVip.value ? Math.round(sum * 0.9) : sum;
+});`,
+      react: `// React 写法：不可变生成全新引用 + 渲染现场派生
+const [cart, setCart] = useState([]);
+const [isVip, setIsVip] = useState(false);
+const [keyword, setKeyword] = useState('');
+
+function addToCart(sku) {
+  setCart(prev => prev.some(i => i.id === sku.id)
+    ? prev.map(i => i.id === sku.id ? { ...i, qty: i.qty + 1 } : i)
+    : [...prev, { ...sku, qty: 1 }]
+  ); // ✅ 必须返回全新数组引用
+}
+
+const sum = cart.reduce((s, i) => s + i.price * i.qty, 0);
+const finalPay = isVip ? Math.round(sum * 0.9) : sum;`
+    };
+
+    function showCode(k) {
+      document.querySelectorAll('.pk-tab').forEach(b => b.classList.toggle('on', b.dataset.code === k));
+      document.getElementById('codePane').textContent = CODE_SNIPPETS[k];
+    }
+    document.querySelectorAll('.pk-tab').forEach(b => b.addEventListener('click', () => showCode(b.dataset.code)));
+    showCode('vue');
+    render();
+  </script>
+</body>
+</html>

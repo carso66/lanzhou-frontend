@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：computed 缓存算价与 watch 防竞态实验室</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink); margin: 4px 4px 4px 0; }
+    .btn-green { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-red { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn-red:hover:not(:disabled) { background: #993923; border-color: #993923; color: #fff; }
+    .stat-card { padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); margin: 10px 0; font-size: 14px; }
+    .log-box { background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 150px; max-height: 200px; overflow-y: auto; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· computed 缓存与 watch 防串台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_指令与v-model实验室_登录表单与搜索过滤.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/16">返回 PPT 第 16 页</a>
+      <a class="nav-btn" href="04_组件通信与插槽演示_Props_Emit与多槽位弹窗.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1><code>computed</code> 算价缓存计次 &amp; <code>watch onCleanup</code> 详情页防串台</h1>
+    <p class="sub">左边观察当页内有 3 处地方同时显示总价且无关时钟跳动时，<code>computed</code> 怎样省下无用计算；右边测试快慢请求切换。</p>
+
+    <div class="grid2">
+      <div class="panel" style="border-top:5px solid var(--accent)">
+        <h2 style="margin:0 0 8px;font-size:19px">🧮 场景 A：computed 自动缓存 vs 普通函数</h2>
+        <p style="margin:0 0 10px;font-size:13.5px;color:var(--ink-soft)">页面顶栏、清单、底部共 <strong>3 处</strong>引用实付总额。点「无关时钟 +1s」触发重绘，看计算次数！</p>
+        <div>
+          <button id="unrelatedBtn" class="btn">⏰ 无关的秒杀计时刷新（不改价格）</button>
+          <button id="addQtyBtn" class="btn btn-green">➕ 耳机数量 +1（依赖真正变化）</button>
+        </div>
+
+        <div class="stat-card">
+          <div>页面显示 3 处总额：¥<b id="pay1"></b> / ¥<b id="pay2"></b> / ¥<b id="pay3"></b></div>
+          <div style="margin-top:6px">无关状态计时器：<b id="clockNum">60</b>s</div>
+        </div>
+
+        <div class="stat-card" style="background:var(--red-soft)">
+          ❌ 若模板里直接调用普通函数 <code>calcPay()</code>，累计执行次数：<strong id="fnRuns" style="font-size:20px;color:var(--red)">3</strong> 次
+        </div>
+        <div class="stat-card" style="background:var(--accent-soft)">
+          ✅ 使用 <code>computed</code> 计算属性缓存，累计真算次数：<strong id="compRuns" style="font-size:20px;color:var(--accent)">1</strong> 次
+        </div>
+      </div>
+
+      <div class="panel" style="border-top:5px solid var(--gold)">
+        <h2 style="margin:0 0 8px;font-size:19px">📡 场景 B：watch(skuId, (id, old, onCleanup)) 防串台</h2>
+        <div style="margin-bottom:10px">
+          <button id="wBad" class="btn btn-red">❌ 不写 onCleanup</button>
+          <button id="wGood" class="btn">✅ 带 onCleanup</button>
+        </div>
+        <div style="margin-bottom:10px">
+          <button id="go8848" class="btn">🎧 8848 耳机（慢接口 2.2s）</button>
+          <button id="go9021" class="btn">⌨️ 9021 键盘（快接口 0.3s）</button>
+        </div>
+        <div class="stat-card">
+          <div>当前选中：<b id="curSku" style="color:var(--accent)">/item/8848</b></div>
+          <div id="wView" style="margin-top:6px">等待切换商品...</div>
+        </div>
+        <div id="wLog" class="log-box"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--ink-soft)">📄 对应 Vue 3 核心源码对照：computed 缓存 vs watch onCleanup</div>
+      <pre style="margin:0;background:#1f1a13;color:#f5efdf;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">// 1. computed 只在 qty 变动时重新计算，模板引用 3 次也仅算 1 次
+const finalPay = computed(() =&gt; qty.value * 599);
+
+// 2. watch 监听 skuId，利用 onCleanup 作废过时请求结果
+watch(skuId, async (newId, _old, onCleanup) =&gt; {
+  let stale = false;
+  onCleanup(() =&gt; { stale = true; });
+  const data = await fetchSku(newId);
+  if (!stale) detail.value = data;
+});</pre>
+    </div>
+  </div>
+
+  <script>
+    let qty = 1;
+    let clock = 60;
+    let fnRunCount = 3;
+    let compRunCount = 1;
+
+    function renderCalc(changedDep) {
+      const pay = qty * 599;
+      fnRunCount += 3; // 每次页面渲染重跑 3 次
+      if (changedDep) compRunCount += 1; // 仅依赖变了才真重算 1 次
+      document.getElementById('pay1').textContent = pay;
+      document.getElementById('pay2').textContent = pay;
+      document.getElementById('pay3').textContent = pay;
+      document.getElementById('clockNum').textContent = clock;
+      document.getElementById('fnRuns').textContent = fnRunCount;
+      document.getElementById('compRuns').textContent = compRunCount;
+    }
+
+    document.getElementById('unrelatedBtn').addEventListener('click', () => { clock--; renderCalc(false); });
+    document.getElementById('addQtyBtn').addEventListener('click', () => { qty++; renderCalc(true); });
+    renderCalc(false);
+    // 修正首次显示计数
+    fnRunCount = 3; compRunCount = 1;
+    document.getElementById('fnRuns').textContent = 3;
+    document.getElementById('compRuns').textContent = 1;
+
+    // watch 演示
+    let watchMode = 'bad';
+    let curId = '8848';
+    let cleanupFn = null;
+    const DB = { '8848': { n: '🎧 8848 降噪耳机 ¥599', ms: 2200 }, '9021': { n: '⌨️ 9021 机械键盘 ¥429', ms: 300 } };
+
+    function logW(t) {
+      const d = document.createElement('div');
+      d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${t}`;
+      document.getElementById('wLog').prepend(d);
+    }
+
+    function runWatch(id) {
+      if (cleanupFn) cleanupFn();
+      curId = id;
+      document.getElementById('curSku').textContent = `/item/${id}`;
+      document.getElementById('wView').textContent = `⏳ 正在请求 ${id}（耗时 ${DB[id].ms}ms）...`;
+      let cancelled = false;
+      cleanupFn = () => {
+        if (watchMode === 'good') {
+          cancelled = true;
+          logW(`onCleanup() 触发 → 作废对 ${id} 的过时响应`);
+        }
+      };
+      setTimeout(() => {
+        if (watchMode === 'good' && cancelled) {
+          logW(`🛡️ 已丢弃延迟到达的 ${id} 数据，页面稳稳保持为 ${curId}`);
+          return;
+        }
+        const stale = id !== curId;
+        const color = stale ? 'var(--red)' : 'var(--accent)';
+        const tip = stale ? '💥 已被旧请求串台覆盖！' : '✅ 显示准确';
+        document.getElementById('wView').innerHTML =
+          `<strong style="color:${color}">${DB[id].n}</strong> ${tip}`;
+        logW(stale ? `💥 串台：页面被慢接口 ${id} 盖掉` : `✅ 渲染完成：${DB[id].n}`);
+      }, DB[id].ms);
+    }
+
+    document.getElementById('wBad').addEventListener('click', () => {
+      watchMode = 'bad';
+      document.getElementById('wBad').className = 'btn btn-red';
+      document.getElementById('wGood').className = 'btn';
+      logW('切换为 ❌ 不带 onCleanup：先点 8848，紧接着点 9021 看覆盖！');
+    });
+    document.getElementById('wGood').addEventListener('click', () => {
+      watchMode = 'good';
+      document.getElementById('wGood').className = 'btn btn-green';
+      document.getElementById('wBad').className = 'btn';
+      logW('切换为 ✅ 带 onCleanup：再次连点 8848 → 9021 观察防护！');
+    });
+    document.getElementById('go8848').addEventListener('click', () => runWatch('8848'));
+    document.getElementById('go9021').addEventListener('click', () => runWatch('9021'));
+    logW('提示：先点 8848，紧接着点 9021！');
+  </script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：离线包拦截加速器（远程弱网白屏 vs 本地沙盒命中）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; margin-right: 6px; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .wf-row { display: grid; grid-template-columns: 135px 1fr 70px; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+    .wf-track { height: 18px; border-radius: 6px; background: var(--surface); position: relative; overflow: hidden; border: 1px solid var(--border); }
+    .wf-bar { position: absolute; top: 0; bottom: 0; border-radius: 5px; transition: all 0.3s ease; }
+    .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .sum-card { padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); text-align: center; }
+    .sum-card strong { display: block; font-size: 22px; }
+    .hit-row { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); margin-top: 8px; font-size: 12.5px; font-family: ui-monospace, Menlo, monospace; }
+    pre.code { margin: 12px 0 0; padding: 13px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· 离线包拦截加速器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_小程序双线程与setData性能实验室_全量传输vs增量路径更新.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="05_移动端刘海屏SafeArea与软键盘适配沙盒_StarMall结算底栏.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Hybrid 离线包拦截加速器：远程弱网白屏 vs 预热池 + 本地沙盒命中</h1>
+    <p class="sub">自由组合网络环境与加速开关，对比 StarMall 618 专题页从点击到首屏渲染的真实瀑布流耗时。</p>
+
+    <div class="ctrl-bar">
+      <div id="netBtns"></div>
+      <div id="optBtns"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 12px">⏱️ 活动页加载五步瀑布流（单位：ms）</h3>
+        <div id="waterfall"></div>
+        <div id="summary" class="summary"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">📦 容器请求拦截日志（shouldInterceptRequest）</h3>
+        <div id="hitList"></div>
+        <pre class="code">// Hybrid 容器本地离线包匹配逻辑
+function onInterceptRequest(url) {
+  const entry = offlineManifest[url];
+  if (entry &amp;&amp; verifySha256(entry.localFile)) {
+    return readSandboxStream(entry.localFile); // 本地命中 0ms 网络
+  }
+  return fetchFromNetwork(url); // 未命中回源网络
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { net: 'weak', pool: false, offline: false };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function computeTimeline() {
+      const slow = state.net === 'weak';
+      const cold = state.pool ? 25 : 320;
+      const dns = state.offline ? 0 : (slow ? 420 : 120);
+      const html = state.offline ? 12 : (slow ? 380 : 95);
+      const bundle = state.offline ? 38 : (slow ? 1450 : 340);
+      const api = slow ? 520 : 180;
+      const steps = [
+        { name: '1. WebView 初始化', ms: cold, start: 0, color: '#d88a3a' },
+        { name: '2. DNS + TLS 建连', ms: dns, start: cold, color: '#c4593f' },
+        { name: '3. 获取 index.html', ms: html, start: cold + dns, color: '#c4593f' },
+        { name: '4. 下载与执行 JS/CSS', ms: bundle, start: cold + dns + html, color: '#2d7d6e' },
+        { name: '5. 拉取商品价格 API', ms: api, start: cold + dns + html + bundle, color: '#4ea893' }
+      ];
+      const fcp = cold + dns + html + bundle;
+      const total = fcp + api;
+      return { steps, fcp, total };
+    }
+
+    function render() {
+      document.getElementById('netBtns').innerHTML = [
+        `<button class="btn ${state.net === 'fast' ? 'on-g' : ''}" onclick="setNet('fast')">📶 良好 4G/Wi-Fi</button>`,
+        `<button class="btn ${state.net === 'weak' ? 'on-r' : ''}" onclick="setNet('weak')">🚇 地铁 3G 弱网</button>`
+      ].join('');
+
+      document.getElementById('optBtns').innerHTML = [
+        `<button class="btn ${state.pool ? 'on-g' : ''}" onclick="toggleOpt('pool')">`,
+        `WebView 预热池: ${state.pool ? '已开启' : '未开启'}</button>`,
+        `<button class="btn ${state.offline ? 'on-g' : ''}" onclick="toggleOpt('offline')">`,
+        `本地离线包拦截: ${state.offline ? '已开启' : '未开启'}</button>`
+      ].join('');
+
+      const { steps, fcp, total } = computeTimeline();
+      const maxScale = Math.max(total, 2600);
+      document.getElementById('waterfall').innerHTML = steps.map((st) => {
+        const leftPct = Math.round((st.start / maxScale) * 100);
+        const wPct = st.ms === 0 ? 0 : Math.max(2, Math.round((st.ms / maxScale) * 100));
+        return [
+          `<div class="wf-row">`,
+          `<div><strong>${esc(st.name)}</strong></div>`,
+          `<div class="wf-track"><div class="wf-bar" style="left:${leftPct}%;width:${wPct}%;background:${st.color}"></div></div>`,
+          `<div style="text-align:right;font-weight:700">${st.ms} ms</div>`,
+          `</div>`
+        ].join('');
+      }).join('');
+
+      const fcpColor = fcp > 1000 ? 'var(--red)' : 'var(--accent)';
+      document.getElementById('summary').innerHTML = [
+        `<div class="sum-card"><strong style="color:${fcpColor}">${fcp} ms</strong><span>纯白屏结束时间</span></div>`,
+        `<div class="sum-card"><strong>${total} ms</strong><span>商品接口呈现完成</span></div>`
+      ].join('');
+
+      const assets = [
+        ['https://h5.starmall.com/promo/index.html', state.offline ? 'LOCAL_ZIP (12ms)' : 'CDN_NET'],
+        ['https://h5.starmall.com/promo/vendor.js', state.offline ? 'LOCAL_ZIP (24ms)' : 'CDN_NET'],
+        ['https://h5.starmall.com/promo/main.css', state.offline ? 'LOCAL_ZIP (14ms)' : 'CDN_NET'],
+        ['https://api.starmall.com/v1/promo/skus', 'API_LIVE (实时商品库存与价格)']
+      ];
+      document.getElementById('hitList').innerHTML = assets.map(([url, tag]) => {
+        const hit = tag.startsWith('LOCAL');
+        const col = hit ? 'var(--accent)' : 'var(--muted)';
+        return `<div class="hit-row"><span>${esc(url)}</span><strong style="color:${col}">${esc(tag)}</strong></div>`;
+      }).join('');
+    }
+
+    window.setNet = (n) => { state.net = n; render(); };
+    window.toggleOpt = (k) => { state[k] = !state[k]; render(); };
+    render();
+  </script>
+</body>
+</html>

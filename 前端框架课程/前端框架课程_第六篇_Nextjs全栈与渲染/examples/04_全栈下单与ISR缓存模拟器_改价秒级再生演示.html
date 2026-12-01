@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：全栈下单与 ISR 缓存再生模拟器（revalidateTag 演示）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .inp { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; width: 130px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; }
+    .btn-g { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-g:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-a { background: #b4651e; border-color: #b4651e; color: #fff; }
+    .btn-a:hover:not(:disabled) { background: #9a5416; border-color: #9a5416; color: #fff; }
+    .cache-card { padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .cache-card.stale { border-color: var(--red); background: #fdf3f1; }
+    .log-box { background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 150px; max-height: 210px; overflow-y: auto; margin-top: 10px; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· ISR 增量再生与按需清缓存</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_RSC边界划分实验室_服务端与客户端组件拆解.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/21">返回 PPT 第 21 页</a>
+      <a class="nav-btn" href="05_StarMall混合渲染全栈模拟器_从SEO直出到登录下单.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>运营改价不重打包整站：体验 <code>revalidateTag('sku-8848')</code> 按需清缓存</h1>
+    <p class="sub">左边是运营后台改价 Server Action（可直接改数据库价格，选择是否清理对应 Tag）；右边是 CDN 边缘节点上的商品静态缓存！</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px">💼 1. 星选运营后台（Server Action 调价）</h3>
+        <div style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);margin-bottom:12px">
+          <div>当前数据库耳机（8848）真实底价：<strong id="dbPrice" style="font-size:20px;color:var(--accent)">¥599</strong></div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input id="newPriceInp" class="inp" type="number" value="499" />
+            <button id="saveNoTag" class="btn">仅改数据库（不调 revalidateTag）</button>
+            <button id="saveWithTag" class="btn btn-g">改库 + 调 revalidateTag('sku-8848')</button>
+          </div>
+        </div>
+
+        <h3 style="margin:12px 0 8px">🛍️ 2. 前台买家刷新查看商品详情</h3>
+        <button id="visit8848" class="btn btn-a">👤 买家访问 /item/8848（耳机）</button>
+        <button id="visit9021" class="btn">👤 买家访问 /item/9021（键盘）</button>
+        <div id="buyerView" style="margin-top:10px;padding:12px;border-radius:10px;border:1px dashed var(--accent);background:var(--accent-soft);font-weight:700"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">⚡ 边缘 CDN 静态缓存池（ISR Snapshots）</h3>
+        <div id="cache8848" class="cache-card"></div>
+        <div id="cache9021" class="cache-card"></div>
+        <div id="isrLog" class="log-box"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--ink-soft)">📄 对应 Next.js 标签缓存 + Server Action revalidateTag 代码</div>
+      <pre style="margin:0;background:var(--walnut);color:#f4f1e8;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">// 1. 商品页读取数据时声明缓存标签：
+await fetch(`https://api.../sku/${id}`, { next: { revalidate: 60, tags: [`sku-${id}`] } });
+
+// 2. 后台调价完成后立即作废单品缓存：
+'use server';
+import { revalidateTag } from 'next/cache';
+export async function updatePrice(id: string, price: number) {
+  await db.sku.update({ where: { id }, data: { price } });
+  revalidateTag(`sku-${id}`); // 只再生该单品静态页，其他商品继续命中缓存
+}</pre>
+    </div>
+  </div>
+
+  <script>
+    const DB = { '8848': 599, '9021': 429 };
+    const CDN_CACHE = {
+      '8848': { price: 599, ver: 1, tag: 'sku-8848', valid: true },
+      '9021': { price: 429, ver: 1, tag: 'sku-9021', valid: true }
+    };
+
+    function logIsr(t) {
+      const d = document.createElement('div');
+      d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${t}`;
+      document.getElementById('isrLog').prepend(d);
+    }
+
+    function renderCache() {
+      document.getElementById('dbPrice').textContent = '¥' + DB['8848'];
+      const c1 = CDN_CACHE['8848'];
+      const stale1 = c1.price !== DB['8848'];
+      document.getElementById('cache8848').className = 'cache-card' + (stale1 ? ' stale' : '');
+      document.getElementById('cache8848').innerHTML = [
+        `<div><strong>/item/8848 快照 v${c1.ver}</strong>`,
+        `<div style="font-size:12.5px;color:var(--ink-soft)">Tag: <code>${c1.tag}</code> · 缓存展示价：<b>¥${c1.price}</b></div></div>`,
+        `<span style="font-size:12.5px;font-weight:800;color:${stale1 ? 'var(--red)' : 'var(--accent)'}">`,
+        `${stale1 ? '⚠️ 与库不同步(旧缓存)' : '✅ 命中有效缓存'}</span>`
+      ].join('');
+      const c2 = CDN_CACHE['9021'];
+      document.getElementById('cache9021').innerHTML = [
+        `<div><strong>/item/9021 快照 v${c2.ver}</strong>`,
+        `<div style="font-size:12.5px;color:var(--ink-soft)">Tag: <code>${c2.tag}</code> · 缓存展示价：<b>¥${c2.price}</b></div></div>`,
+        `<span style="font-size:12.5px;font-weight:800;color:var(--accent)">✅ 保持快速直出未受干扰</span>`
+      ].join('');
+    }
+
+    document.getElementById('saveNoTag').addEventListener('click', () => {
+      const val = Number(document.getElementById('newPriceInp').value) || 499;
+      DB['8848'] = val;
+      logIsr(`运营改库价为 ¥${val}（未调 revalidateTag）→ CDN 仍保留旧快照！`);
+      renderCache();
+    });
+
+    document.getElementById('saveWithTag').addEventListener('click', () => {
+      const val = Number(document.getElementById('newPriceInp').value) || 499;
+      DB['8848'] = val;
+      CDN_CACHE['8848'].valid = false;
+      logIsr(`✅ 改库价 ¥${val} + revalidateTag('sku-8848') → 精准作废 8848 缓存（9021 不受影响）`);
+      renderCache();
+    });
+
+    document.getElementById('visit8848').addEventListener('click', () => {
+      const c = CDN_CACHE['8848'];
+      if (c.valid) {
+        document.getElementById('buyerView').textContent = `⚡ 直接命中 ISR 边缘缓存（0 数据库查询）：星选降噪耳机 ¥${c.price}`;
+        logIsr(`买家访问 /item/8848 → 命中快照 v${c.ver}（展示 ¥${c.price}）`);
+      } else {
+        c.price = DB['8848']; c.ver += 1; c.valid = true;
+        document.getElementById('buyerView').textContent = `🔄 触发单页 ISR 再生！最新快照 v${c.ver} 已生成并缓存：¥${c.price}`;
+        logIsr(`🔄 8848 标签曾被作废 → 回源查新价 ¥${c.price} 并生成新缓存快照 v${c.ver}！`);
+        renderCache();
+      }
+    });
+
+    document.getElementById('visit9021').addEventListener('click', () => {
+      const c = CDN_CACHE['9021'];
+      document.getElementById('buyerView').textContent = `⚡ 键盘页面丝毫不受 8848 调价影响，继续 0ms 命中缓存：¥${c.price}`;
+      logIsr(`买家访问 /item/9021 → 稳稳命中原有快照 v${c.ver}`);
+    });
+
+    renderCache();
+    logIsr('实验就绪：先试「仅改库不调Tag」再访问8848看旧价陷阱；再点「改库+revalidateTag」看精准再生！');
+  </script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：敏感字段脱敏与后端 8 项安全漏洞体检室</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 18px; background: var(--card); border: 1.5px solid var(--border); padding: 14px 16px; border-radius: 14px; }
+    .btn { padding: 8px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: #8f3520; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .check-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .check-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 13.5px; }
+    .check-item.ok { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .check-item.bad { border-left: 4px solid var(--red); background: var(--red-soft); }
+    .score-pill { font-size: 18px; font-weight: 800; color: var(--accent); }
+    .score-pill.bad { color: var(--red); }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· 敏感字段脱敏与后端 8 项安全漏洞体检室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_DockerCompose多容器网络拓扑与healthcheck编排沙盒.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/10">返回 PPT 第 10 页</a>
+      <a class="nav-btn" href="05_Nodejs框架与数据库中间件组合选型决策器.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>生产安全防线体检室：8 项合规加固与 HTTP 响应报文泄漏实时核查</h1>
+    <p class="sub">逐项点击开关下方 8 项服务端安全策略，观察右侧真实 API 响应头、用户资料接口 JSON 与异常堆栈是否暴露高危信息。</p>
+
+    <div class="ctrl-bar">
+      <div class="score-pill" id="scoreLabel">安全体检得分：0 / 100</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="hardenAllBtn" class="btn primary">🛡️ 一键启用全部 8 项加固</button>
+        <button id="exposeAllBtn" class="btn danger">⚠️ 恢复默认裸奔隐患状态</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 6px">🔍 后端 8 项生产安全基线核查开关</h3>
+        <div id="checkList" class="check-list"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📡 模拟接口抓包：GET /api/users/me 与异常响应</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">实时检测响应头、<code>passwordHash / secret</code> 脱敏与生产堆栈隐藏情况。</p>
+        <pre id="httpDump" class="code"></pre>
+        <h4 style="margin:14px 0 6px">📄 @Exclude() 与全局安全配置代码</h4>
+        <pre id="codeView" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ITEMS = [
+      { id: 'env', title: '1. 启动期环境变量 Joi 强校验', risk: '缺失 JWT_SECRET 导致弱密钥运行' },
+      { id: 'helmet', title: '2. Helmet 注入安全响应头', risk: '暴露 X-Powered-By 且缺少防劫持头' },
+      { id: 'cors', title: '3. CORS 严格白名单校验', risk: 'origin: "*" + credentials 允许恶意站跨域' },
+      { id: 'pipe', title: '4. ValidationPipe whitelist 过滤', risk: '客户端可注入 role: "ADMIN" 篡改权限' },
+      { id: 'limit', title: '5. Body limit=1mb 与 Throttler 限流', risk: '超大 JSON 或高频撞库耗尽内存连接' },
+      { id: 'exclude', title: '6. ClassSerializer + @Exclude() 脱敏', risk: '接口直接返回 passwordHash 与 mfaSecret' },
+      { id: 'stack', title: '7. ExceptionFilter 屏蔽生产堆栈', risk: '报错吐出源码绝对路径与 SQL 表结构' },
+      { id: 'audit', title: '8. npm audit 依赖漏洞扫描', risk: '包含已知高危 CVE 的第三方库上线' }
+    ];
+
+    let flags = {
+      env: true, helmet: false, cors: false, pipe: true,
+      limit: false, exclude: false, stack: false, audit: true
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      const okCount = ITEMS.filter((it) => flags[it.id]).length;
+      const score = Math.round((okCount / ITEMS.length) * 100);
+      const sl = document.getElementById('scoreLabel');
+      sl.textContent = `安全体检得分：${score} / 100（已通过 ${okCount} / 8 项）`;
+      sl.className = 'score-pill' + (score < 100 ? ' bad' : '');
+
+      document.getElementById('checkList').innerHTML = ITEMS.map((it) => {
+        const on = flags[it.id];
+        const btnCls = on ? 'btn primary' : 'btn danger';
+        const btnTxt = on ? '已加固 (点击关闭)' : '存在风险 (点击修复)';
+        return [
+          `<div class="check-item ${on ? 'ok' : 'bad'}">`,
+          `<div><strong>${esc(it.title)}</strong>`,
+          `<div style="font-size:12px;color:var(--ink-soft)">${esc(on ? '检测通过' : '隐患：' + it.risk)}</div></div>`,
+          `<button class="${btnCls}" onclick="toggleItem('${it.id}')">${esc(btnTxt)}</button>`,
+          `</div>`
+        ].join('');
+      }).join('');
+
+      const headers = flags.helmet
+        ? [
+          'HTTP/1.1 200 OK',
+          'X-Content-Type-Options: nosniff',
+          'X-Frame-Options: SAMEORIGIN',
+          'Strict-Transport-Security: max-age=15552000',
+          flags.cors ? 'Access-Control-Allow-Origin: https://mall.starmall.com' : 'Access-Control-Allow-Origin: * (危险)',
+          flags.limit ? 'X-RateLimit-Remaining: 99' : 'X-RateLimit: 未开启 (不限频)'
+        ]
+        : [
+          'HTTP/1.1 200 OK',
+          'X-Powered-By: Express (暴露框架指纹)',
+          flags.cors ? 'Access-Control-Allow-Origin: https://mall.starmall.com' : 'Access-Control-Allow-Origin: * (危险)',
+          flags.limit ? 'X-RateLimit-Remaining: 99' : 'X-RateLimit: 未开启 (不限频)'
+        ];
+
+      const userPayload = flags.exclude
+        ? { id: 1024, phone: '138****8801', nickname: 'StarBuyer' }
+        : {
+          id: 1024,
+          phone: '13800138801',
+          passwordHash: '$argon2id$v=19$m=65536$secretHash...',
+          twoFactorSecret: 'JBSWY3DPEHPK3PXP'
+        };
+
+      const errPayload = flags.stack
+        ? { code: 'ORDER_CONFLICT', message: '请求参数或业务状态冲突' }
+        : {
+          statusCode: 500,
+          stack: 'Error: PrismaClientKnownRequestError at /app/src/orders/order.service.ts:84'
+        };
+
+      document.getElementById('httpDump').textContent = [
+        headers.join('\n'),
+        '',
+        '// GET /api/users/me 响应体：',
+        JSON.stringify(userPayload, null, 2),
+        '',
+        '// 异常发生时响应体：',
+        JSON.stringify(errPayload, null, 2)
+      ].join('\n');
+
+      document.getElementById('codeView').textContent = [
+        "app.use(helmet());",
+        "app.use(json({ limit: '1mb' }));",
+        "app.useGlobalInterceptors(new ClassSerializerInterceptor(reflector));",
+        "app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));",
+        "",
+        "export class UserEntity {",
+        "  id: number;",
+        "  phone: string;",
+        "  @Exclude() passwordHash: string;",
+        "  @Exclude() twoFactorSecret?: string;",
+        "}"
+      ].join('\n');
+    }
+
+    window.toggleItem = (id) => { flags[id] = !flags[id]; render(); };
+    document.getElementById('hardenAllBtn').addEventListener('click', () => {
+      ITEMS.forEach((it) => { flags[it.id] = true; });
+      render();
+    });
+    document.getElementById('exposeAllBtn').addEventListener('click', () => {
+      ITEMS.forEach((it) => { flags[it.id] = false; });
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第三篇 React 核心实战互动实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar {
+      background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px);
+    }
+    .topbar-inner {
+      max-width: 1200px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px;
+      font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border);
+      color: var(--ink); background: var(--card); transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero {
+      background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent);
+      border-radius: 18px; padding: 28px 32px; margin-bottom: 26px;
+      box-shadow: 0 10px 26px rgba(60,45,20,0.06);
+    }
+    .hero-tag {
+      display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em;
+      color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(216,138,58,0.3);
+      padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 76ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft);
+    }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+      box-shadow: 0 8px 20px rgba(60,45,20,0.045);
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id {
+      font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill {
+      display: inline-block; font-size: 12px; font-weight: 700; color: #9c5b17;
+      background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box {
+      background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px;
+      padding: 9px 12px; font-size: 13px; color: var(--ink-soft);
+    }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第三篇实验大厅 <small>React 核心原理与电商实战</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第三篇 PPT 课件（26 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 03 LABS · React 核心原理与状态更新</div>
+      <h1>围绕「星选优品 StarMall」的 React 核心原理 6 个互动实验</h1>
+      <p>直接在浏览器里对比 JSX 转译对象与 children 插槽、不可变引用地址检测、index 当 key 备注错位、useEffect 定时器泄漏与接口竞态覆盖，并操作完整的 StarMall 交易台。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① JSX 与插槽</b>看清对象本质与 Modal 复用</div>
+        <div class="pipe-step"><b>② 不可变更新</b>为什么 push 不触发刷新</div>
+        <div class="pipe-step"><b>③ Key 陷阱现场</b>顶部插队备注错位复现</div>
+        <div class="pipe-step"><b>④ Effect 清理</b>防定时器加速与请求串台</div>
+        <div class="pipe-step"><b>⑤ 完整交易台</b>登录搜索加购下单完整流程</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P02–P05</span></div>
+          <span class="module-pill">电商模块：商品卡与通用弹窗</span>
+          <h2>JSX 规则与组件插槽实验室</h2>
+          <p>切换传入通用 <code>&lt;Modal&gt;</code> 的 <code>children</code>（登录表单 vs 优惠券列表），查看实时转译后的 <code>jsx()</code> 对象，并完成 4 条语法纠错。</p>
+          <div class="watch-box"><strong>观察要点：</strong>同一套弹窗外壳，不用复制代码即可装载任意子模块内容。</div>
+        </div>
+        <a class="btn btn-outline" href="01_JSX规则与组件插槽_星选商品卡实验室.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P08–P09</span></div>
+          <span class="module-pill">电商模块：购物车增删改</span>
+          <h2>useState 不可变更新排错台</h2>
+          <p>左侧用 <code>cart.push()</code> 直接改原数组，右侧用扩展运算符与 <code>.map/.filter</code> 生成新引用，实时显示内存地址 <code>#ref</code> 变化。</p>
+          <div class="watch-box"><strong>观察要点：</strong>只要内存地址编号不变，React 的 Object.is 检查就会直接跳过界面刷新。</div>
+        </div>
+        <a class="btn btn-outline" href="02_useState不可变更新_购物车增删改排错台.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P12</span></div>
+          <span class="module-pill">电商模块：购物车商品备注</span>
+          <h2>列表 Key 陷阱演示现场</h2>
+          <p>先在耳机备注框里输入「发顺丰加急」，再点「顶部插入秒杀商品」，对比 <code>key={index}</code> 与 <code>key={skuId}</code> 的区别。</p>
+          <div class="watch-box"><strong>观察要点：</strong>使用 index 时，新插进来的第 0 行商品会直接抢走耳机的备注输入框！</div>
+        </div>
+        <a class="btn btn-outline" href="03_列表Key陷阱演示_购物车备注错位现场.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P18</span></div>
+          <span class="module-pill">电商模块：秒杀与详情切页</span>
+          <h2>useEffect 清理与防竞态串台</h2>
+          <p>包含两个实操场景：反复开关弹窗导致秒杀定时器翻倍加速，以及快慢接口交叉返回导致详情页内容错乱。</p>
+          <div class="watch-box"><strong>观察要点：</strong>加上 cleanup 清理函数与 cancelled 标记后，定时器稳如钟表且旧响应自动作废。</div>
+        </div>
+        <a class="btn btn-outline" href="04_useEffect生命周期与清理_秒杀倒计时与拉取防串台.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P23</span></div>
+          <span class="module-pill">全链路综合实战</span>
+          <h2>React 思路星选一体化交易台</h2>
+          <p>登录 VIP + 搜索过滤 + 不可变加购 + 满减算价 + 受控发票不丢焦 + 提交生成订单流水，右侧透视完整 State。</p>
+          <div class="watch-box"><strong>观察要点：</strong>秒杀定时器每秒跳动刷新库存时，右侧发票备注框的输入光标丝毫不会打断。</div>
+        </div>
+        <a class="btn btn-outline" href="05_React思路完整实战_星选优品一体化交易台.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P26</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第三篇 10 题闯关自测</h2>
+          <p>10 道涵盖 JSX、快照、不可变更新、Hook 规矩、Key 错位与 useEffect 清理的星选电商实战单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时判分与详尽解析，答错可一键直达对应 PPT 页或实验室复现。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第三篇随堂闯关自测_React核心实战10题.html">开始 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

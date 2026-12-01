@@ -1,0 +1,10 @@
+{
+  "name": "starmall-nd-03-mysql-tx",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall Node 第三篇配套动手任务：库存扣减事务与乐观锁重试",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第七篇结业综合闯关自测（上线优化与全课 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第七篇结业综合闯关（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_StarMall全链路架构演进互动全景图.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/23">返回 PPT 第 23 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">现代前端框架全景指南 · 前 7 篇核心技术验收测试（衔接第八篇大作业）</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · Nginx SPA 部署',
+        q: 'Vite 单页电商打包后放上 Nginx，从首页点进 /item/8848 正常，为什么直接按 F5 刷新却报 404，如何修复？',
+        opts: [
+          'A. 硬盘上没有 /item/8848 真实目录；在 Nginx 配置中加入 try_files $uri $uri/ /index.html;',
+          'B. 因为 Nginx 不支持数字编号网址',
+          'C. 把 dist 目录里的 JS 改名成 html',
+          'D. 重新关闭浏览器隐私模式'
+        ],
+        ans: 0,
+        why: 'SPA 全站只有一个 index.html，刷新二级路径时需通过 try_files 兜底回 index.html 让前端路由器接管。',
+        lab: '01_上线发布与Nginx排错台_SPA刷新404与环境变量模拟.html'
+      },
+      {
+        tag: 'Q02 · 环境变量保密红线',
+        q: '下列哪种环境变量写法会把敏感私钥泄露给所有打开网站 F12 的访客？',
+        opts: [
+          'A. 仅在服务端 Node 代码读取 process.env.ALIPAY_SECRET',
+          'B. 在前端 .env.production 里写成 VITE_ALIPAY_SECRET=sk_live_xxx',
+          'C. 把 .env.local 写入 .gitignore 不进 Git',
+          'D. 只用 VITE_API_BASE 存放公开接口域名'
+        ],
+        ans: 1,
+        why: '带 VITE_ 或 NEXT_PUBLIC_ 前缀的变量在构建时会明文打入前端 JS 产物，机密密钥绝不能加此缀。',
+        lab: '01_上线发布与Nginx排错台_SPA刷新404与环境变量模拟.html'
+      },
+      {
+        tag: 'Q03 · 线上静态缓存策略',
+        q: '配合第二篇学过的构建哈希（如 index.a8f31c.js），线上静态资源合理的 HTTP 缓存头配置是？',
+        opts: [
+          'A. index.html 设 1 年强缓存，JS/CSS 不缓存',
+          'B. index.html 设 no-cache 每次协商核对，带内容哈希的 JS/CSS 设为 1 年强缓存',
+          'C. 全部设为永不缓存',
+          'D. 全部设为 1 年强缓存'
+        ],
+        ans: 1,
+        why: 'index.html 名字固定所以不能死缓存，带指纹哈希的 JS/CSS 每次改版文件名必换新，可放心长缓存。',
+        lab: '../slides/index.html#/5'
+      },
+      {
+        tag: 'Q04 · Core Web Vitals 优化',
+        q: '用户在商品页正准备点按钮时，顶部广告图迟迟加载出来把页面往下顶飞导致误点（CLS 过高），怎么根治？',
+        opts: [
+          'A. 提前给图片容器写死 aspect-ratio 或固定宽高占位，撑稳页面空间',
+          'B. 把网页所有图片全部删掉',
+          'C. 禁用用户鼠标点击',
+          'D. 在按钮上面写 important'
+        ],
+        ans: 0,
+        why: '预留占位空间（aspect-ratio + 骨架屏）可让图像下载前后页面布局零跳动，把 CLS 压至 0.1 以下。',
+        lab: '02_前端性能体检实验室_分包懒加载与防CLS布局抖动.html'
+      },
+      {
+        tag: 'Q05 · 长列表性能',
+        q: '商家后台需要在同一页滚动展示 1 万条历史交易流水且不卡死浏览器，最标准的前端优化策略是？',
+        opts: [
+          'A. 一次性向 DOM 树插入 1 万个复杂节点',
+          'B. 后端分页加载，或采用虚拟滚动只渲染屏幕可见的十几行真实 DOM',
+          'C. 把字体缩小到 1px',
+          'D. 关闭所有 CSS 样式'
+        ],
+        ans: 1,
+        why: '虚拟滚动只维持视口附近十几行真实节点，随滚动动态替换内容，万条数据照样流畅 60 帧。',
+        lab: '../slides/index.html#/9'
+      },
+      {
+        tag: 'Q06 · 白屏隔离兜底',
+        q: '为了防止「猜你喜欢」推荐卡片偶发渲染异常拖垮整个结算页一起白屏，React 工程里应该用什么包住它？',
+        opts: [
+          'A. ErrorBoundary 错误边界组件提供局部降级重试卡片',
+          'B. while(true) 循环重试',
+          'C. console.clear()',
+          'D. 用 index 当 key'
+        ],
+        ans: 0,
+        why: 'ErrorBoundary 捕获子树渲染错误并渲染安全备用 UI，隔离故障保证核心交易正常进行。',
+        lab: '../slides/index.html#/10'
+      },
+      {
+        tag: 'Q07 · XSS 安全防御',
+        q: '防止恶意买家在评价里写 <img onerror="..."> 窃取其他用户数据，下面哪条安全红线最核心？',
+        opts: [
+          'A. 直接对所有评价使用 div.innerHTML / v-html 原样插入',
+          'B. 默认使用框架文本插值自动转义，若必须渲染富文本须先经过 DOMPurify 清洗消毒',
+          'C. 把评价字体颜色改成白色',
+          'D. 禁止买家输入中文标点'
+        ],
+        ans: 1,
+        why: 'React {} 与 Vue {{}} 默认把尖括号转为普通字符实体，从源头杜绝脚本被浏览器当代码执行。',
+        lab: '03_前端安全攻防演练_XSS评价注入与转义防护.html'
+      },
+      {
+        tag: 'Q08 · 防抖与防重复下单',
+        q: '实现「搜索框停打 300ms 才发联想请求」以及「点提交下单瞬间锁死按钮防连点扣两笔」，分别应用了什么？',
+        opts: [
+          'A. 防抖（Debounce）+ 提交状态锁（isSubmitting）与后端幂等校验',
+          'B. 节流 + 强缓存',
+          'C. 水合 + 摇树优化',
+          'D. 泛型 + 联合类型'
+        ],
+        ans: 0,
+        why: '防抖合并高频输入省流量，提交锁防连击误触发重复扣款。',
+        lab: '../slides/index.html#/15'
+      },
+      {
+        tag: 'Q09 · 技术选型决策',
+        q: '立项一个主要供公司内部运营人员登录使用的「商品订单后台系统（不需百度 SEO）」，下列哪套选型最务实高效？',
+        opts: [
+          'A. React/Vue 3 + Vite + TS + AntD/Element Plus 纯单页方案',
+          'B. 必须全页改成手写静态 HTML 文件',
+          'C. 为了内部表单强行引入繁重的全栈 SSR 缓存集群',
+          'D. 不使用构建工具直接双击 file:// 打开'
+        ],
+        ans: 0,
+        why: '内部系统无 SEO 诉求，纯单页搭配成熟表格组件库（AntD/Element Plus）开发效率与切换流畅度最高。',
+        lab: '04_前端技术选型决策器_按真实项目需求推荐方案.html'
+      },
+      {
+        tag: 'Q10 · 全课跨框架核心思想',
+        q: '纵览前 7 篇核心技术课程，下列哪条设计原则无论在 React、Vue 还是 Next.js 里都同样适用？',
+        opts: [
+          'A. 状态只存最小源头、能算出来的现场派生；组件通信遵循单向数据流；列表必用唯一稳定 ID 作 key',
+          'B. 所有接口返回数据全用 any 类型最省事',
+          'C. 把所有弹窗展开布尔值全塞进全局 Store',
+          'D. 尽量在组件函数外层直接发异步 fetch'
+        ],
+        ans: 0,
+        why: '最小状态、单向数据流与稳定唯一身份是跨框架长期有效的工程根基。',
+        lab: '05_StarMall全链路架构演进互动全景图.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => { state.picked = {}; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    render();
+  </script>
+</body>
+</html>

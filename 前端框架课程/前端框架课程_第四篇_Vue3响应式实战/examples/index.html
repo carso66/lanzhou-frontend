@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第四篇 Vue 3 互动实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(216,138,58,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 76ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #9c5b17; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第四篇实验大厅 <small>Vue 3 响应式核心与同题实战</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第四篇 PPT 课件（28 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 04 LABS · Vue 3 响应式与组件通信</div>
+      <h1>围绕「星选优品 StarMall」的 Vue 3 核心原理 6 个互动实验</h1>
+      <p>直接用浏览器真实原生 ES6 <code>Proxy</code> 演示依赖追踪、指令与 <code>v-model.trim</code>、<code>computed</code> 缓存次数对比、多槽位具名插槽以及 React vs Vue 3 同题双码交易台。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① Proxy 门卫</b>get 登记与局部刷新</div>
+        <div class="pipe-step"><b>② v-model 指令</b>v-if vs v-show 节点对比</div>
+        <div class="pipe-step"><b>③ computed/watch</b>缓存计次与防竞态</div>
+        <div class="pipe-step"><b>④ Props/Emit/Slot</b>父子报信与多槽位弹窗</div>
+        <div class="pipe-step"><b>⑤ 同题交易台</b>React vs Vue 源码对照</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P03–P06</span></div>
+          <span class="module-pill">电商模块：库存与会员实时刷新</span>
+          <h2>Proxy 响应式原理实验室</h2>
+          <p>真实运行 ES6 <code>Proxy</code> 拦截器，改动库存或 VIP 开关，观察右栏仅更新受影响节点的脉冲高亮。</p>
+          <div class="watch-box"><strong>观察要点：</strong>改 stock 只唤醒秒杀区域，结算算价与顶栏头像不会触发重绘。</div>
+        </div>
+        <a class="btn btn-outline" href="01_Proxy响应式原理_自动追踪与精准刷新实验室.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P07–P12</span></div>
+          <span class="module-pill">电商模块：搜索与登录认证</span>
+          <h2>指令与 v-model 实验室</h2>
+          <p>亲手切换 <code>v-if</code>（真删节点）与 <code>v-show</code>（CSS 隐身），并用 <code>v-model.trim</code> 过滤商品与校验手机号。</p>
+          <div class="watch-box"><strong>观察要点：</strong>打开实时 DOM 节点监视器，对比 v-if 与 v-show 是否保留节点。</div>
+        </div>
+        <a class="btn btn-outline" href="02_指令与v-model实验室_登录表单与搜索过滤.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P13–P17</span></div>
+          <span class="module-pill">电商模块：算价缓存与详情切页</span>
+          <h2>computed 缓存与 watch 防串台</h2>
+          <p>对比普通方法重算多次 vs <code>computed</code> 缓存只算 1 次，并演练 <code>watch</code> <code>onCleanup</code> 拦截慢接口覆盖。</p>
+          <div class="watch-box"><strong>观察要点：</strong>点无关按钮刷新页面时，普通方法计次持续累加，computed 次数保持不变。</div>
+        </div>
+        <a class="btn btn-outline" href="03_computed缓存与watch防串台_算价与详情实验室.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P18–P23</span></div>
+          <span class="module-pill">电商模块：BaseModal 多槽位弹窗</span>
+          <h2>组件通信与具名插槽演示</h2>
+          <p>体验 <code>#header</code>、默认主体与 <code>#footer</code> 三槽位动态拼装弹窗，追踪子组件 <code>emit</code> 向上通知。</p>
+          <div class="watch-box"><strong>观察要点：</strong>同一套弹窗外壳，分别装入「下单确认」与「售后申请」两套头尾按钮。</div>
+        </div>
+        <a class="btn btn-outline" href="04_组件通信与插槽演示_Props_Emit与多槽位弹窗.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P24–P26</span></div>
+          <span class="module-pill">全链路综合实战</span>
+          <h2>Vue 3 同题交易台与双码对照</h2>
+          <p>运行完整的 Vue 思路 StarMall 交易台，并随时切换查看「不可变 React 写法」与「Proxy Vue 写法」逐行对照。</p>
+          <div class="watch-box"><strong>观察要点：</strong>对比点击加购时，两边内部状态操作代码的本质差异。</div>
+        </div>
+        <a class="btn btn-outline" href="05_Vue3思路同题实战_星选优品交易台与双码对比.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P28</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第四篇 10 题闯关自测</h2>
+          <p>10 道覆盖 Proxy、ref/reactive、v-if/v-show、computed、watch 及 React/Vue 对照的实战单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>每道题附带详尽解析与直达对应 PPT 页或实验室链接。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第四篇随堂闯关自测_Vue3核心实战10题.html">开始 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

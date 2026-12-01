@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：大前端多端技术选型决策器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 18px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .q-group { margin-bottom: 16px; }
+    .q-group label { display: block; font-weight: 800; font-size: 14px; margin-bottom: 8px; }
+    .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .opt { padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .opt:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .opt.on, .opt.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .res-box { padding: 18px; border-radius: 14px; background: var(--accent-soft); border: 2px solid var(--accent); }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--border); font-size: 12.5px; font-weight: 700; margin: 4px 4px 4px 0; color: var(--accent); }
+    pre.code { margin: 12px 0 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· 大前端多端技术选型决策器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_四端同题源码实时对照台_SwiftUI_Compose_RN与Flutter同步驱动商品卡.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/11">返回 PPT 第 11 页</a>
+      <a class="nav-btn" href="04_DeepLink统一路由与免登同步沙盒_Scheme唤起App详情与WebView凭证桥接.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>大前端多端技术选型决策器：按团队背景与终端诉求生成架构方案</h1>
+    <p class="sub">选择目标终端范围、团队主力技能与核心工程约束，系统即时推导出架构选型结论与共享契约示例。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="q-group">
+          <label>1. 目标覆盖终端形态？</label>
+          <div class="opts" id="g-target">
+            <button class="opt on" data-v="mobile">仅 iOS + Android 双端移动 App</button>
+            <button class="opt" data-v="pos">门店桌面收银终端（Win / macOS）</button>
+            <button class="opt" data-v="omni">全终端（移动 + 小程序 + 桌面收银）</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <label>2. 团队主力技术背景？</label>
+          <div class="opts" id="g-team">
+            <button class="opt on" data-v="web">熟悉 React / TypeScript 大前端团队</button>
+            <button class="opt" data-v="dart">已掌握 Dart 或追求双端像素级一致</button>
+            <button class="opt" data-v="native">资深 iOS / Android 双原生团队</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <label>3. 最核心的工程约束？</label>
+          <div class="opts" id="g-prio">
+            <button class="opt on" data-v="perf">高帧动效、相机硬件与离线算力</button>
+            <button class="opt" data-v="size">轻量安装包体积与极低内存占用</button>
+            <button class="opt" data-v="speed">高频运营活动与快速多端交付</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 12px">🎯 推荐多端架构方案</h3>
+        <div id="recOut" class="res-box"></div>
+        <pre id="archCode" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sel = { target: 'mobile', team: 'web', prio: 'perf' };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function recommend() {
+      let title = '';
+      let stack = [];
+      let reason = '';
+      let snippet = '';
+
+      if (sel.target === 'pos') {
+        if (sel.prio === 'size' || sel.team === 'web') {
+          title = 'Tauri 2 + TypeScript 前端 + Rust 原生指令层';
+          stack = ['Tauri 2', 'Rust Command', 'TypeScript UI', 'SQLite 离线库', 'USB 热敏打印'];
+          reason = '门店收银机配置普遍偏低，Tauri 复用系统 WebView 让安装包压缩至 5 MB 级，Rust 层安全直连热敏打印机与扫码枪。';
+          snippet = [
+            '// src-tauri/capabilities/default.json',
+            '{ "permissions": ["core:default", "pos:print-receipt"] }',
+            '// 前端调用：await invoke("print_receipt", { orderId });'
+          ].join('\n');
+        } else {
+          title = 'Electron 双进程架构（Main Node.js + Renderer）';
+          stack = ['Electron', 'contextBridge', 'Node.js 串口库', 'React/Vue'];
+          reason = '若门店高度依赖现成 Node.js 硬件生态或必须消除不同系统 WebView 渲染差异，Electron 是成熟稳妥的选择。';
+          snippet = [
+            '// preload.ts',
+            "contextBridge.exposeInMainWorld('pos', {",
+            "  print: (id: string) => ipcRenderer.invoke('pos:print', id)",
+            '});'
+          ].join('\n');
+        }
+      } else if (sel.target === 'omni') {
+        title = 'StarMall 全终端混合架构（Flutter/RN + 小程序 + Tauri 收银）';
+        stack = ['Flutter / RN 移动端', 'Tauri 桌面收银', 'Taro/原生小程序', '同源 RESTful 契约', 'Deep Link'];
+        reason = '全终端不强求单一框架包打天下，而是按终端特性分工：移动端跨端提效、桌面端 Tauri 轻量化、全部端共用 5 状态订单模型与整数分算价。';
+        snippet = [
+          '// 跨端共享订单状态机契约（TypeScript / Dart / Rust 对齐）',
+          "type OrderStatus = 'pending' | 'paid' | 'shipped' | 'done' | 'cancelled';",
+          'interface OrderDTO { id: string; totalCents: number; status: OrderStatus; }'
+        ].join('\n');
+      } else {
+        if (sel.team === 'native') {
+          title = 'SwiftUI + Jetpack Compose 双原生 + KMP 共享逻辑层';
+          stack = ['SwiftUI', 'Jetpack Compose', 'Kotlin Multiplatform', 'Keychain/Keystore'];
+          reason = '双原生团队保留最高系统体验与 FaceID/CameraX 新特性跟进速度，同时用 KMP 共享网络请求、整数分算价与缓存模型。';
+          snippet = [
+            '// shared/commonMain/PriceCalc.kt (KMP 共享)',
+            'fun calcTotalCents(unitCents: Int, qty: Int): Int {',
+            '  return unitCents * qty // 整数分算价跨端完全一致',
+            '}'
+          ].join('\n');
+        } else if (sel.team === 'dart' || sel.prio === 'perf') {
+          title = 'Flutter 自绘引擎（Impeller/Skia）+ Platform Channel';
+          stack = ['Flutter', 'Dart AOT', 'Impeller', 'MethodChannel 硬件桥接'];
+          reason = '需要 120Hz 高帧动效、双端像素级视觉一致且不依赖 OEM 原生控件时，Flutter 自绘引擎表现最稳健。';
+          snippet = [
+            '// Dart MethodChannel 调用原生扫码与生物核身',
+            "const channel = MethodChannel('com.starmall/hardware');",
+            "final token = await channel.invokeMethod('verifyBiometric');"
+          ].join('\n');
+        } else {
+          title = 'React Native 新架构（JSI + Fabric + Hermes + Expo）';
+          stack = ['React Native', 'TypeScript', 'JSI / Fabric', 'Hermes', 'WebView 活动页'];
+          reason = 'Web/React 团队上手最快，活动页可搭配混合容器热更新，核心交易页走 RN 原生视图映射与 JSI 同步调用。';
+          snippet = [
+            '// React Native 新架构原生模块调用',
+            "import NativeScanner from './specs/NativeScanner';",
+            'const skuCode = NativeScanner.decodeSync(frameBuffer);'
+          ].join('\n');
+        }
+      }
+
+      document.getElementById('recOut').innerHTML = [
+        `<div style="font-size:18px;font-weight:800;color:var(--accent);margin-bottom:8px">🏆 ${esc(title)}</div>`,
+        `<div style="margin-bottom:10px">${stack.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}</div>`,
+        `<p style="font-size:14px;margin:6px 0"><strong>决策依据：</strong>${esc(reason)}</p>`
+      ].join('');
+      document.getElementById('archCode').textContent = snippet;
+    }
+
+    ['target', 'team', 'prio'].forEach((k) => {
+      document.querySelectorAll(`#g-${k} .opt`).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll(`#g-${k} .opt`).forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          sel[k] = btn.dataset.v;
+          recommend();
+        });
+      });
+    });
+
+    recommend();
+  </script>
+</body>
+</html>

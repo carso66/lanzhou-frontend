@@ -1,0 +1,4 @@
+/* html-ppt :: 本机字体栈（不再请求 Google Fonts，断网零外部请求）
+ * 字体族名保留在 base.css 的 --font-sans / --font-serif / --font-mono 中。
+ * 想换展示字体：把 .woff2 放进本目录，再用 @font-face 在此声明即可。
+ */

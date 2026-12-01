@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第四篇 Redis 高性能中间件与 MongoDB 实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(164,91,22,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 78ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #8e4c10; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第四篇实验大厅 <small>Redis 高性能中间件与 MongoDB</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第四篇 PPT 课件（26 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 04 LABS · 旁路缓存、高并发三防、Lua 限流锁与 MongoDB 文档聚合</div>
+      <h1>围绕「星选优品 StarMall」的 Redis 与 MongoDB 6 个互动实验</h1>
+      <p>在浏览器本地亲手模拟大促高并发缓存一致性、开关三防策略观察 MySQL 连接池水位、触发 Lua 滑动窗口 429 拦截与分布式锁防重单、动态演练 ZSet 实时热销榜，并调度 Mongoose 聚合管道完成日志统计。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 数据结构</b>ZSet 实时热销计分器</div>
+        <div class="pipe-step"><b>② 旁路缓存</b>改价删缓存并发推演</div>
+        <div class="pipe-step"><b>③ 缓存三防</b>穿透 / 击穿 / 雪崩压测</div>
+        <div class="pipe-step"><b>④ Lua 与锁</b>429 限流与 uuid 防误删</div>
+        <div class="pipe-step"><b>⑤ 文档聚合</b>MySQL 选型与管道查询</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P10</span></div>
+          <span class="module-pill">旁路缓存：一致性</span>
+          <h2>Cache-Aside 一致性模拟器</h2>
+          <p>切换先删缓存再改库、先改库再删缓存与延迟双删，单步推演并发读写时序并观测脏数据驻留。</p>
+          <div class="watch-box"><strong>观察要点：</strong>先删再改时，读请求回源旧库值回填会导致 Redis 长期留存错价。</div>
+        </div>
+        <a class="btn btn-outline" href="01_CacheAside旁路缓存与改价删缓存一致性模拟器.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P15</span></div>
+          <span class="module-pill">高并发防线：缓存三防</span>
+          <h2>缓存穿透击穿与雪崩演练台</h2>
+          <p>分别注入恶意空 ID 穿透、爆款失效击穿与集体过期雪崩冲击，开关三防措施观测 MySQL 水位变化。</p>
+          <div class="watch-box"><strong>观察要点：</strong>布隆过滤器挡穿透、互斥锁挡击穿、TTL 随机抖动散开雪崩高峰。</div>
+        </div>
+        <a class="btn btn-outline" href="02_缓存穿透击穿与雪崩故障复现及三防开关演练台.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P20</span></div>
+          <span class="module-pill">原子协调：Lua 与分布式锁</span>
+          <h2>Lua 限流与分布式锁防重单沙盒</h2>
+          <p>触发高频连点测试 ZSet 滑动窗口 429 拦截，并在超时场景下对比普通 DEL 与 Lua 核验 uuid 释放。</p>
+          <div class="watch-box"><strong>观察要点：</strong>释放锁必须用 Lua 原子校验 uuid 归属，否则会误删他人新获取的锁。</div>
+        </div>
+        <a class="btn btn-outline" href="03_Redis_Lua滑动窗口限流与分布式锁防并发重单沙盒.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P06</span></div>
+          <span class="module-pill">核心结构：ZSet 排行榜</span>
+          <h2>ZSet 实时热销榜动态计分器</h2>
+          <p>点击商品模拟普通下单、团购与直播爆单触发 ZINCRBY，观察跳表驱动的 ZREVRANGE 榜单实时重排。</p>
+          <div class="watch-box"><strong>观察要点：</strong>ZSet 以对数复杂度维持分数有序，避免每次打开榜单都在数据库全表排序。</div>
+        </div>
+        <a class="btn btn-outline" href="04_Redis_ZSet实时商品热销排行榜动态计分器.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P24</span></div>
+          <span class="module-pill">文档存储：MongoDB</span>
+          <h2>MySQL 对比 MongoDB 与聚合工作台</h2>
+          <p>裁决多类电商数据存储归属，并自由搭配 $match / $group / $sort 管道阶段实时预览聚合统计结果。</p>
+          <div class="watch-box"><strong>观察要点：</strong>订单资金守 MySQL 强事务；异构商品规格与海量日志交由 MongoDB。</div>
+        </div>
+        <a class="btn btn-outline" href="05_MySQL对比MongoDB选型与Mongoose聚合查询工作台.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P26</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第四篇随堂 10 题自测</h2>
+          <p>覆盖 ioredis 数据结构、Cache-Aside 一致性、三防策略、Lua 限流锁与 Mongoose 聚合的 10 道单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>提交即评分并附带工程解析，支持直接跳回对应 PPT 或沙盒复习。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第四篇随堂闯关自测_Redis与MongoDB实战10题.html">开始本篇 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

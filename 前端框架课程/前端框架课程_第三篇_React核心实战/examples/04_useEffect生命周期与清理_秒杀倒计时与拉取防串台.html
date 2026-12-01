@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：useEffect 生命周期与清理（秒杀倒计时 &amp; 防竞态串台）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .card.t1 { border-top: 5px solid var(--gold); }
+    .card.t2 { border-top: 5px solid var(--accent); }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink);
+    }
+    .btn.on-red, .btn.on-red:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.on-green, .btn.on-green:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-gold, .btn.on-gold:hover { background: #b4651e; border-color: #b4651e; color: #fff; }
+
+    .box {
+      padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); margin-bottom: 12px;
+    }
+    .timer-num { font-size: 36px; font-weight: 800; font-family: ui-monospace, Menlo, monospace; color: var(--red); }
+    .log {
+      background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 150px; max-height: 210px; overflow-y: auto;
+    }
+    .log div { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· useEffect 清理函数与防接口竞态串台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_列表Key陷阱演示_购物车备注错位现场.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="05_React思路完整实战_星选优品一体化交易台.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1><code>useEffect</code> 两大实战排雷现场</h1>
+    <p class="sub">左边演练「忘记清理定时器导致倒计时速度翻倍」；右边演练「先点慢商品、秒点快商品导致页面被旧请求反杀覆盖」。</p>
+
+    <div class="grid2">
+      <!-- 实验 A：秒杀定时器泄漏 -->
+      <div class="card t1">
+        <h2 style="margin:0 0 6px;font-size:19px">⏱️ 场景 A：秒杀弹窗开关与定时器清理</h2>
+        <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">试试在❌漏清理模式下，<strong>连续点「开关弹窗」3 次</strong>，看后台开了多少个定时器一起狂扣倒计时！</p>
+
+        <div class="controls">
+          <button id="modeBadTimer" class="btn on-red">❌ 漏写 clearInterval</button>
+          <button id="modeGoodTimer" class="btn">✅ 带 return () =&gt; clearInterval</button>
+        </div>
+        <div class="controls">
+          <button id="toggleModalBtn" class="btn on-gold">打开秒杀倒计时弹窗</button>
+          <button id="resetTimerBtn" class="btn">重置倒计时为 60s</button>
+        </div>
+
+        <div id="modalArea" class="box" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>🔥 星选限时秒杀剩余</strong>
+              <div style="font-size:13px;color:var(--ink-soft)">当前正在运行的定时器数：<strong id="activeTimers">0</strong> 个</div>
+            </div>
+            <div class="timer-num"><span id="secNum">60</span>s</div>
+          </div>
+        </div>
+        <div id="timerLog" class="log"></div>
+      </div>
+
+      <!-- 实验 B：接口竞态防串台 -->
+      <div class="card t2">
+        <h2 style="margin:0 0 6px;font-size:19px">⚡ 场景 B：切换商品详情的快慢请求防串台</h2>
+        <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">先点 <strong>8848（故意慢 2.2 秒）</strong>，紧接着在 1 秒内点击 <strong>9021（0.3 秒秒出）</strong>，看 2.2 秒后谁赢！</p>
+
+        <div class="controls">
+          <button id="modeBadRace" class="btn on-red">❌ 不做 cleanup（允许旧请求覆盖）</button>
+          <button id="modeGoodRace" class="btn">✅ 带 cancelled 作废标记</button>
+        </div>
+        <div class="controls">
+          <button id="pick8848" class="btn">🎧 点看 8848 降噪耳机（慢接口 2.2s）</button>
+          <button id="pick9021" class="btn">⌨️ 点看 9021 矮轴键盘（快接口 0.3s）</button>
+        </div>
+
+        <div class="box">
+          <div style="font-size:13px;color:var(--muted)">当前地址栏实际选中的商品：<strong id="curUrlSku" style="color:var(--accent)">/item/8848</strong></div>
+          <div id="detailPanel" style="margin-top:8px;padding:10px;border-radius:8px;background:#fff;border:1px solid var(--border)">
+            等待点击商品...
+          </div>
+        </div>
+        <div id="raceLog" class="log"></div>
+      </div>
+    </div>
+    <pre style="margin:18px 0 0;padding:14px 16px;border-radius:12px;background:#282219;color:#f4f1e8;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.58;white-space:pre-wrap">// 正确写法：useEffect 返回 cleanup 清理函数（下轮触发前或卸载时自动执行）
+useEffect(() =&gt; {
+  let cancelled = false; // 竞态守卫标记
+  const timer = setInterval(() =&gt; setSec((s) =&gt; s - 1), 1000);
+  fetchSkuDetail(skuId).then((data) =&gt; {
+    if (!cancelled) setDetail(data); // 仅允许最新一次请求写入界面
+  });
+  return () =&gt; { cancelled = true; clearInterval(timer); };
+}, [skuId]);</pre>
+  </div>
+
+  <script>
+    // -------- 场景 A：定时器清理 --------
+    let timerMode = 'bad';
+    let modalOpen = false;
+    let sec = 60;
+    const leakedIds = [];
+    let cleanTimerId = null;
+
+    function logA(msg) {
+      const d = document.createElement('div');
+      d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${msg}`;
+      document.getElementById('timerLog').prepend(d);
+    }
+
+    function renderTimer() {
+      document.getElementById('modeBadTimer').className = 'btn' + (timerMode === 'bad' ? ' on-red' : '');
+      document.getElementById('modeGoodTimer').className = 'btn' + (timerMode === 'good' ? ' on-green' : '');
+      document.getElementById('modalArea').style.display = modalOpen ? 'block' : 'none';
+      document.getElementById('toggleModalBtn').textContent = modalOpen ? '关闭秒杀弹窗（模拟组件卸载）' : '打开秒杀倒计时弹窗';
+      document.getElementById('secNum').textContent = sec;
+      document.getElementById('activeTimers').textContent = timerMode === 'bad' ? leakedIds.length : (cleanTimerId ? 1 : 0);
+    }
+
+    function clearAllTimers() {
+      while (leakedIds.length) clearInterval(leakedIds.pop());
+      if (cleanTimerId) { clearInterval(cleanTimerId); cleanTimerId = null; }
+    }
+
+    document.getElementById('toggleModalBtn').addEventListener('click', () => {
+      modalOpen = !modalOpen;
+      if (modalOpen) {
+        const id = setInterval(() => {
+          sec = sec > 0 ? sec - 1 : 60;
+          document.getElementById('secNum').textContent = sec;
+        }, 1000);
+        if (timerMode === 'bad') {
+          leakedIds.push(id);
+          logA(`打开弹窗 → 新建定时器 #${id}（当前共 ${leakedIds.length} 个在并行扣秒！）`);
+        } else {
+          cleanTimerId = id;
+          logA(`打开弹窗 → 开启唯一定时器 #${id}`);
+        }
+      } else {
+        if (timerMode === 'bad') {
+          logA(`关闭弹窗 → ⚠️ 漏写 cleanup！旧定时器 #${leakedIds[leakedIds.length - 1]} 仍在后台残留运行`);
+        } else if (cleanTimerId) {
+          clearInterval(cleanTimerId);
+          logA(`关闭弹窗 → ✅ 执行 cleanup：clearInterval(#${cleanTimerId})，干干净净！`);
+          cleanTimerId = null;
+        }
+      }
+      renderTimer();
+    });
+
+    document.getElementById('modeBadTimer').addEventListener('click', () => {
+      clearAllTimers(); modalOpen = false; sec = 60; timerMode = 'bad';
+      logA('切换至 ❌ 漏写 cleanup 模式：请连续开关弹窗 3 次观察倍速跳秒！');
+      renderTimer();
+    });
+    document.getElementById('modeGoodTimer').addEventListener('click', () => {
+      clearAllTimers(); modalOpen = false; sec = 60; timerMode = 'good';
+      logA('切换至 ✅ 带 cleanup 模式：不管开关多少次，永远只有 1 个定时器');
+      renderTimer();
+    });
+    document.getElementById('resetTimerBtn').addEventListener('click', () => {
+      clearAllTimers(); modalOpen = false; sec = 60; renderTimer(); logA('已重置倒计时并清空全部后台定时器');
+    });
+
+    // -------- 场景 B：竞态防串台 --------
+    let raceMode = 'bad';
+    let currentSkuId = '8848';
+    let lastCleanup = null;
+
+    const SKU_DATA = {
+      '8848': { name: '🎧 8848 · 星选降噪耳机 Pro', price: 599, delay: 2200 },
+      '9021': { name: '⌨️ 9021 · 星选矮轴机械键盘', price: 429, delay: 300 }
+    };
+
+    function logB(msg) {
+      const d = document.createElement('div');
+      d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${msg}`;
+      document.getElementById('raceLog').prepend(d);
+    }
+
+    function simulateEffect(skuId) {
+      if (lastCleanup) lastCleanup();
+      currentSkuId = skuId;
+      document.getElementById('curUrlSku').textContent = `/item/${skuId}`;
+      document.getElementById('detailPanel').innerHTML = `<span style="color:var(--muted)">⏳ 正在请求 /api/sku/${skuId}（耗时 ${SKU_DATA[skuId].delay}ms）...</span>`;
+      logB(`发出请求 /api/sku/${skuId}（预计 ${SKU_DATA[skuId].delay}ms 返回）`);
+
+      let cancelled = false;
+      lastCleanup = () => {
+        if (raceMode === 'good') {
+          cancelled = true;
+          logB(`cleanup 触发 → 作废上一轮 /api/sku/${skuId} 的返回权`);
+        }
+      };
+
+      const target = SKU_DATA[skuId];
+      setTimeout(() => {
+        if (raceMode === 'good' && cancelled) {
+          logB(`🛡️ 已拦截过期响应 /api/sku/${skuId}！界面不会被旧耳机覆盖`);
+          return;
+        }
+        const mismatched = skuId !== currentSkuId;
+        document.getElementById('detailPanel').innerHTML = `
+          <strong style="color:${mismatched ? 'var(--red)' : 'var(--accent)'}">${target.name}（¥${target.price}）</strong>
+          <div style="font-size:12.5px;margin-top:4px;color:${mismatched ? 'var(--red)' : 'var(--ink-soft)'}">
+            ${mismatched ? '💥 串台 BUG：上面网址明明是 /item/' + currentSkuId + '，页面内容却被慢来的 ' + skuId + ' 盖掉了！' : '✅ 商品名称与当前 URL 完全一致'}
+          </div>
+        `;
+        logB(`${mismatched ? '💥 发生串台覆盖！' : '✅ 收到响应并渲染：'}/api/sku/${skuId}`);
+      }, target.delay);
+    }
+
+    document.getElementById('modeBadRace').addEventListener('click', () => {
+      raceMode = 'bad';
+      document.getElementById('modeBadRace').className = 'btn on-red';
+      document.getElementById('modeGoodRace').className = 'btn';
+      logB('已切至 ❌ 无保护模式：先点 8848，立刻点 9021，等 2 秒看结果');
+    });
+    document.getElementById('modeGoodRace').addEventListener('click', () => {
+      raceMode = 'good';
+      document.getElementById('modeGoodRace').className = 'btn on-green';
+      document.getElementById('modeBadRace').className = 'btn';
+      logB('已切至 ✅ cancelled 防串台模式：再试一次快速连点 8848 → 9021');
+    });
+    document.getElementById('pick8848').addEventListener('click', () => simulateEffect('8848'));
+    document.getElementById('pick9021').addEventListener('click', () => simulateEffect('9021'));
+
+    renderTimer();
+    logA('提示：先在 ❌ 模式下点开弹窗→关掉→再点开 3 次，观察倒计时变快！');
+    logB('提示：快速先点 8848 再点 9021，体验异步竞态覆盖！');
+  </script>
+</body>
+</html>

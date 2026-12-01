@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：App Router 目录映射与特殊文件模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 18px; align-items: start; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .tree-btn { width: 100%; text-align: left; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); margin-bottom: 7px; cursor: pointer; font-family: ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; }
+    .tree-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tree-btn.on, .tree-btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .outer-layout { border: 2px solid var(--accent); border-radius: 14px; padding: 12px; background: var(--accent-soft); }
+    .inner-layout { border: 2px dashed var(--gold); border-radius: 10px; padding: 12px; background: var(--gold-soft); margin-top: 10px; }
+    .page-slot { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 8px; min-height: 110px; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 12.5px; margin-right: 6px; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· App Router 目录映射模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_四大渲染模式对比台_CSR_SSR_SSG_ISR首屏与SEO模拟.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/11">返回 PPT 第 11 页</a>
+      <a class="nav-btn" href="03_RSC边界划分实验室_服务端与客户端组件拆解.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>文件夹路径 = 网址：点击 <code>src/app/</code> 看嵌套 Layout 与特殊文件</h1>
+    <p class="sub">左边选择目录文件，右边即时展示 URL 映射、嵌套套娃外框、以及同级 <code>loading.tsx</code> 和 <code>error.tsx</code> 怎么局部护航。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 12px">📂 点击 src/app/ 中的不同页面文件</h3>
+        <button class="tree-btn on" data-r="/"><span>app/page.tsx</span><span>→ /</span></button>
+        <button class="tree-btn" data-r="/item/8848"><span>app/item/[id]/page.tsx (id=8848)</span><span>→ /item/8848</span></button>
+        <button class="tree-btn" data-r="/item/9021"><span>app/item/[id]/page.tsx (id=9021)</span><span>→ /item/9021</span></button>
+        <button class="tree-btn" data-r="/account/orders"><span>app/account/orders/page.tsx</span><span>→ /account/orders</span></button>
+        <button class="tree-btn" data-r="/account/address"><span>app/account/address/page.tsx</span><span>→ /account/address</span></button>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)">
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px">🧪 测试约定特殊文件效果：</div>
+          <button id="simLoad" class="btn">⏳ 触发同级 loading.tsx</button>
+          <button id="simErr" class="btn">🩹 触发局部 error.tsx</button>
+          <button id="simOk" class="btn">✅ 恢复正常页面</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="margin-bottom:10px;font-family:ui-monospace,Menlo,monospace;font-size:13.5px">
+          浏览器网址：<strong id="urlBar" style="color:var(--accent)">https://starmall.com/</strong>
+        </div>
+
+        <div class="outer-layout">
+          <div style="font-size:12px;font-weight:800;color:var(--accent)">🖼️ 根级 app/layout.tsx（顶栏常驻，切任何子页都不重刷）</div>
+          <div id="nestedShell"></div>
+        </div>
+
+        <div style="margin-top:14px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink-soft)">📄 App Router 目录结构与约定文件对应源码</div>
+          <pre style="margin:0;background:#282219;color:#f4f1e8;padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">src/app/
+├─ layout.tsx          // 公共外壳（包含顶栏、导航和 &lt;Link prefetch&gt;）
+├─ page.tsx            // 对应 /
+├─ item/[id]/page.tsx  // 对应 /item/8848（接收 params.id）
+└─ account/
+   ├─ layout.tsx       // 个人中心专属侧栏，切订单/地址时不重载
+   ├─ loading.tsx      // 加载等待时局部显示骨架屏
+   └─ error.tsx        // 接口报错时局部显示重试卡片</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let curRoute = '/';
+    let viewMode = 'ok'; // ok | loading | error
+
+    const PAGES = {
+      '/': {
+        nested: false,
+        html: '<strong>🏠 星选商城首页 (app/page.tsx)</strong><p style="margin:6px 0 0;font-size:13.5px">展示活动横幅、精选商品卡（点击左边 item/[id] 进入动态详情）。</p>'
+      },
+      '/item/8848': {
+        nested: false,
+        html: [
+          '<strong>🎧 共用商品详情 (app/item/[id]/page.tsx)</strong>',
+          '<p style="margin:6px 0 0;font-size:13.5px">收到动态参数 <code>params.id = "8848"</code> → 星选降噪耳机 ¥599</p>'
+        ].join('')
+      },
+      '/item/9021': {
+        nested: false,
+        html: [
+          '<strong>⌨️ 共用商品详情 (app/item/[id]/page.tsx)</strong>',
+          '<p style="margin:6px 0 0;font-size:13.5px">收到动态参数 <code>params.id = "9021"</code> → 星选矮轴机械键盘 ¥429</p>'
+        ].join('')
+      },
+      '/account/orders': {
+        nested: true,
+        html: [
+          '<strong>📦 我的历史订单 (app/account/orders/page.tsx)</strong>',
+          '<p style="margin:6px 0 0;font-size:13.5px">仅中间订单内容变了，外层两个 Layout 均保留原状！</p>'
+        ].join('')
+      },
+      '/account/address': {
+        nested: true,
+        html: [
+          '<strong>📍 收货地址管理 (app/account/address/page.tsx)</strong>',
+          '<p style="margin:6px 0 0;font-size:13.5px">保留顶栏 + 个人中心侧栏，无缝切换收货地址列表。</p>'
+        ].join('')
+      }
+    };
+
+    function render() {
+      document.getElementById('urlBar').textContent = 'https://starmall.com' + curRoute;
+      document.querySelectorAll('.tree-btn').forEach(b => b.classList.toggle('on', b.dataset.r === curRoute));
+
+      const info = PAGES[curRoute];
+      let innerHtml = '';
+      if (viewMode === 'loading') {
+        innerHtml = `<div style="color:var(--gold);font-weight:800">⏳ 自动展示 loading.tsx 骨架屏：正在从服务端拉取数据，顶栏外框正常可点！</div>`;
+      } else if (viewMode === 'error') {
+        innerHtml = `<div style="color:var(--red);font-weight:800">🩹 error.tsx 安全网已接管：当前子页面接口异常，但顶栏和导航栏完好未白屏！</div>`;
+      } else {
+        innerHtml = info.html;
+      }
+
+      const slot = `<div class="page-slot">${innerHtml}</div>`;
+      document.getElementById('nestedShell').innerHTML = info.nested
+        ? `<div class="inner-layout"><div style="font-size:12px;font-weight:800;color:#9c5b17">📂 二级嵌套 app/account/layout.tsx（个人中心专属侧栏）</div>${slot}</div>`
+        : slot;
+    }
+
+    document.querySelectorAll('.tree-btn').forEach(b => b.addEventListener('click', () => { curRoute = b.dataset.r; viewMode = 'ok'; render(); }));
+    document.getElementById('simLoad').addEventListener('click', () => { viewMode = 'loading'; render(); });
+    document.getElementById('simErr').addEventListener('click', () => { viewMode = 'error'; render(); });
+    document.getElementById('simOk').addEventListener('click', () => { viewMode = 'ok'; render(); });
+
+    render();
+  </script>
+</body>
+</html>

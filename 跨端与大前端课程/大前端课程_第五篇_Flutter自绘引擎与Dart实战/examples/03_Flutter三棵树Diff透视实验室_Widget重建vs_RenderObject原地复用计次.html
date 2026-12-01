@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：Flutter 三棵树 Diff 透视实验室</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    .counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .cnt { background: var(--surface); border-radius: 10px; padding: 10px; text-align: center; font-size: 12.5px; }
+    .cnt b { display: block; font-size: 20px; color: var(--accent); }
+    .row-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: var(--bg); font-size: 13.5px; }
+    .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+    pre.code { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· 三棵树 Diff 透视实验室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/13">返回 PPT 第 13 页</a>
+      <a class="nav-btn" href="04_PlatformChannel原生通信沙盒_MethodChannel调用生物支付与蓝牙流.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Widget 重建 vs RenderObject 原地复用计次（ValueKey &amp; const 实验）</h1>
+    <p class="sub">先点击勾选某件商品的「待核对」状态，然后删除第一行或插入新商品，观察有无 ValueKey(skuId) 时三棵树复用差异。</p>
+
+    <div class="grid2">
+      <section class="panel">
+        <h3 style="margin:0 0 8px">🌳 1. 购物车列表操作与状态错位对比</h3>
+        <div>
+          <button id="useKeyBtn" class="btn on-g">✅ 启用 ValueKey(skuId) + const</button>
+          <button id="noKeyBtn" class="btn">❌ 省略 Key（按位置匹配）</button>
+        </div>
+        <div style="margin-top:6px">
+          <button id="prependBtn" class="btn">➕ 头部插入新商品</button>
+          <button id="removeFirstBtn" class="btn">🗑️ 删除第 1 行</button>
+          <button id="resetBtn" class="btn">🔄 重置列表</button>
+        </div>
+        <div class="counters" id="counters"></div>
+        <div id="listArea"></div>
+      </section>
+
+      <section class="panel">
+        <h3 style="margin:0 0 8px">🔬 2. Element.canUpdate() 比对日志与源码</h3>
+        <div id="diffExplain" style="padding:12px;border-radius:10px;font-size:13.5px;font-weight:700"></div>
+        <pre id="treeCode" class="code"></pre>
+        <div id="logList" style="margin-top:12px;font-size:13px;color:var(--ink-soft)"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const INIT_ITEMS = [
+      { skuId: 'SKU-101', name: '降噪蓝牙耳机 Pro', roId: 'RO#01' },
+      { skuId: 'SKU-205', name: '氮化镓 65W 快充头', roId: 'RO#02' },
+      { skuId: 'SKU-309', name: 'Type-C 编织快充线', roId: 'RO#03' }
+    ];
+
+    let withKey = true;
+    let items = INIT_ITEMS.map((x) => ({ ...x }));
+    // 无 Key 时状态挂在下标 slot 0/1/2；有 Key 时状态挂在 skuId
+    let stateBySlot = [false, true, false];
+    let stateBySku = { 'SKU-101': false, 'SKU-205': true, 'SKU-309': false };
+    let widgetBuildCount = 0;
+    let roReuseCount = 0;
+    let roCreateCount = 3;
+    let nextNewId = 400;
+    let lastEvent = '初始化完成：第 2 行「氮化镓快充头」默认勾选为待核对。';
+
+    function render() {
+      document.getElementById('useKeyBtn').className = 'btn' + (withKey ? ' on-g' : '');
+      document.getElementById('noKeyBtn').className = 'btn' + (!withKey ? ' on-r' : '');
+
+      document.getElementById('counters').innerHTML = [
+        `<div class="cnt"><b>${widgetBuildCount}</b>Widget 新建次</div>`,
+        `<div class="cnt"><b>${roReuseCount}</b>RenderObject 复用次</div>`,
+        `<div class="cnt"><b>${roCreateCount}</b>RenderObject 重建次</div>`
+      ].join('');
+
+      document.getElementById('listArea').innerHTML = items.map((it, idx) => {
+        const checked = withKey ? !!stateBySku[it.skuId] : !!stateBySlot[idx];
+        const keyTxt = withKey ? `ValueKey('${it.skuId}')` : `Key: null (slot#${idx})`;
+        const btnTxt = checked ? '☑ 已勾选' : '☐ 未勾选';
+        return [
+          '<div class="row-card">',
+          `  <div><strong>${esc(it.name)}</strong><div style="font-size:12px;color:var(--muted)">${esc(keyTxt)} · 复用 ${esc(it.roId)}</div></div>`,
+          `  <button class="btn ${checked ? 'on-g' : ''}" onclick="toggleCheck(${idx})">${esc(btnTxt)}</button>`,
+          '</div>'
+        ].join('');
+      }).join('');
+
+      const exp = document.getElementById('diffExplain');
+      exp.style.background = withKey ? 'var(--accent-soft)' : 'var(--red-soft)';
+      exp.style.color = withKey ? 'var(--accent)' : 'var(--red)';
+      exp.textContent = lastEvent;
+
+      document.getElementById('treeCode').textContent = withKey
+        ? [
+            'ListView.builder(',
+            '  itemCount: cartItems.length,',
+            '  itemBuilder: (ctx, i) => CartRow(',
+            '    key: ValueKey(cartItems[i].skuId), // ✅ 凭唯一标识认出原节点',
+            '    item: cartItems[i],',
+            '    icon: const Icon(Icons.shopping_bag), // ✅ const 跳过 Diff',
+            '  ),',
+            ')'
+          ].join('\n')
+        : [
+            'ListView.builder(',
+            '  itemCount: cartItems.length,',
+            '  itemBuilder: (ctx, i) => CartRow(',
+            '    // ❌ 缺少 key：Element 只按下标 slot 比对 runtimeType',
+            '    item: cartItems[i],',
+            '  ),',
+            ')'
+          ].join('\n');
+
+      document.getElementById('logList').innerHTML = withKey
+        ? '📌 <b>观察结果：</b>删去第 1 行后，SKU-205 连同它的 RenderObject 与勾选状态整体上移，const 图标全程跳过比对。'
+        : '🚨 <b>观察结果：</b>删去第 1 行后，第 2 个位置上的勾选状态被留在了原地 slot#1，错戴到原本未勾选的第 3 件商品头上！';
+    }
+
+    window.toggleCheck = (idx) => {
+      const sku = items[idx].skuId;
+      if (withKey) {
+        stateBySku[sku] = !stateBySku[sku];
+      } else {
+        stateBySlot[idx] = !stateBySlot[idx];
+      }
+      widgetBuildCount += items.length;
+      roReuseCount += items.length;
+      lastEvent = `局部刷新：${items.length} 个轻量 Widget 重建，${items.length} 个 RenderObject 原地复用。`;
+      render();
+    };
+
+    document.getElementById('removeFirstBtn').addEventListener('click', () => {
+      if (items.length <= 1) return;
+      const removed = items.shift();
+      widgetBuildCount += items.length;
+      if (withKey) {
+        roReuseCount += items.length;
+        lastEvent = `删除 ${removed.skuId}：Element 凭 ValueKey 精准复用剩余 ${items.length} 个 RenderObject，勾选态不乱！`;
+      } else {
+        stateBySlot = stateBySlot.slice(0, items.length);
+        roReuseCount += items.length;
+        lastEvent = `删除 ${removed.skuId}：因无 Key 按下标 slot 对齐，原 slot#1 勾选态错配给了新移上来的商品！`;
+      }
+      render();
+    });
+
+    document.getElementById('prependBtn').addEventListener('click', () => {
+      nextNewId += 1;
+      const newSku = `SKU-${nextNewId}`;
+      const newRo = `RO#0${roCreateCount + 1}`;
+      items.unshift({ skuId: newSku, name: `无线机械键盘 K${nextNewId}`, roId: newRo });
+      widgetBuildCount += items.length;
+      roCreateCount += 1;
+      if (withKey) {
+        stateBySku[newSku] = false;
+        roReuseCount += items.length - 1;
+        lastEvent = `头部插入 ${newSku}：新增 1 个 RenderObject，其余 ${items.length - 1} 行凭 ValueKey 原地复用！`;
+      } else {
+        stateBySlot.push(false);
+        roReuseCount += items.length - 1;
+        lastEvent = `头部插入 ${newSku}：列表数据全下移一位，但没有 Key 导致原有勾选状态停留在旧下标位置！`;
+      }
+      render();
+    });
+
+    function resetAll() {
+      items = INIT_ITEMS.map((x) => ({ ...x }));
+      stateBySlot = [false, true, false];
+      stateBySku = { 'SKU-101': false, 'SKU-205': true, 'SKU-309': false };
+      widgetBuildCount = 0;
+      roReuseCount = 0;
+      roCreateCount = 3;
+      lastEvent = '已重置：第 2 行「氮化镓快充头」处于勾选态，可尝试删除第 1 行对比效果。';
+      render();
+    }
+
+    document.getElementById('useKeyBtn').addEventListener('click', () => { withKey = true; resetAll(); });
+    document.getElementById('noKeyBtn').addEventListener('click', () => { withKey = false; resetAll(); });
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+    resetAll();
+  </script>
+</body>
+</html>

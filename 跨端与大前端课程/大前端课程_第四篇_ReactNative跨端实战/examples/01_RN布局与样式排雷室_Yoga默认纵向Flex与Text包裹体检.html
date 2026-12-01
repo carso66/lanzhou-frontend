@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：RN 布局与样式排雷室（Yoga 纵向 Flex &amp; Text 包裹）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; color: var(--ink); }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    pre.code { margin: 10px 0 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .phone { max-width: 360px; margin: 12px auto 0; border: 6px solid #2a2418; border-radius: 28px; background: #f8f6f0; overflow: hidden; box-shadow: 0 12px 26px rgba(42,36,24,0.12); }
+    .phone-bar { background: #2a2418; color: #fff; text-align: center; padding: 6px 12px; font-size: 12px; font-weight: 700; }
+    .phone-body { padding: 14px; min-height: 220px; position: relative; }
+    .redbox { background: #a8201a; color: #fff; border-radius: 12px; padding: 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+    .rn-card { background: #fff; border: 1px solid rgba(60,45,20,0.14); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: center; }
+    .rn-thumb { width: 68px; height: 68px; border-radius: 10px; background: #e8f1ef; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+    .status-box { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· RN 布局与样式排雷室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/4">返回 PPT 第 04 页</a>
+      <a class="nav-btn" href="02_RN架构演进模拟器_异步JSON_Bridge排队vs_JSI_C++同步直调.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Yoga 引擎排版与样式排雷：修复 StarMall 商品横卡的 3 项隐患</h1>
+    <p class="sub">逐项点击下方修复开关，观察手机预览画面如何从 RedBox 报错与纵向错位恢复为标准跨端商品卡片。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🛠️ 1. 开关修复项（对照 TSX 源码变化）</h3>
+        <div id="ctrlWrap"></div>
+        <pre id="codePreview" class="code"></pre>
+        <div id="diagBox" class="status-box"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px;text-align:center">📱 2. StarMall 移动端真机预览</h3>
+        <div class="phone">
+          <div class="phone-bar">StarMall · iOS / Android Yoga 视图</div>
+          <div id="phoneBody" class="phone-body"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      wrapText: false,
+      flexRow: false,
+      textStyle: false,
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function toggleFix(key) {
+      state[key] = !state[key];
+      render();
+    }
+
+    function render() {
+      const items = [
+        { k: 'wrapText', ok: '✅ 已包裹 <Text>', bad: '❌ View 内直接写文字' },
+        { k: 'flexRow', ok: "✅ flexDirection: 'row'", bad: '❌ 默认 column 竖排' },
+        { k: 'textStyle', ok: '✅ color/fontSize 写在 Text', bad: '❌ 错把 color 写在父 View' },
+      ];
+      document.getElementById('ctrlWrap').innerHTML = items.map((it) => {
+        const cls = state[it.k] ? 'btn on-g' : 'btn on-r';
+        const label = state[it.k] ? it.ok : it.bad;
+        return `<button class="${cls}" onclick="toggleFix('${it.k}')">${esc(label)}</button>`;
+      }).join('');
+
+      const dir = state.flexRow ? "flexDirection: 'row'" : "/* 默认 flexDirection: 'column' */";
+      const priceNode = state.wrapText
+        ? (state.textStyle
+            ? `<Text style={{ color: '#2d7d6e', fontSize: 18 }}>¥199</Text>`
+            : `<Text>¥199</Text> {/* 没继承父 View 的绿色与字号 */}`)
+        : `{/* 💥 裸文本直接放进 View */} ¥199`;
+      const viewColor = state.textStyle ? '' : ", color: '#2d7d6e', fontSize: 18";
+
+      const lines = [
+        `// StarMall 商品横卡组件（Yoga 排版）`,
+        `<View style={{ ${dir}, padding: 12${viewColor} }}>`,
+        `  <Image source={cover} style={{ width: 68, height: 68 }} />`,
+        `  <View style={{ flex: 1, marginLeft: 10 }}>`,
+        `    <Text style={{ fontWeight: '700' }}>降噪无线耳机 Pro</Text>`,
+        `    ${priceNode}`,
+        `  </View>`,
+        `</View>`,
+      ];
+      document.getElementById('codePreview').textContent = lines.join('\n');
+
+      const body = document.getElementById('phoneBody');
+      const diag = document.getElementById('diagBox');
+      if (!state.wrapText) {
+        body.innerHTML = [
+          '<div class="redbox">',
+          '<strong>Invariant Violation (RedBox):</strong><br>',
+          'Text strings must be rendered within a &lt;Text&gt; component.<br><br>',
+          'at ProductCard (ProductCard.tsx:5)<br>',
+          '异常原因：&lt;View&gt; 中直接包含裸文本 "¥199"。',
+          '</div>',
+        ].join('');
+        diag.style.background = 'var(--red-soft)';
+        diag.style.color = 'var(--red)';
+        diag.textContent = '🚨 运行期红屏阻断：请点击第 1 个按钮将价格包裹进 <Text> 组件！';
+        return;
+      }
+
+      const cardDir = state.flexRow ? 'row' : 'column';
+      const cardAlign = state.flexRow ? 'center' : 'flex-start';
+      const priceColor = state.textStyle ? '#2d7d6e' : '#2a2418';
+      const priceSize = state.textStyle ? '18px' : '14px';
+      const priceWeight = state.textStyle ? '800' : '400';
+
+      body.innerHTML = [
+        `<div class="rn-card" style="flex-direction:${cardDir};align-items:${cardAlign}">`,
+        '  <div class="rn-thumb">🎧</div>',
+        '  <div style="flex:1">',
+        '    <div style="font-weight:700;font-size:15px">降噪无线耳机 Pro</div>',
+        `    <div style="color:${priceColor};font-size:${priceSize};font-weight:${priceWeight};margin-top:4px">¥199</div>`,
+        '  </div>',
+        '  <div style="background:#2d7d6e;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700">+ 加购</div>',
+        '</div>',
+      ].join('');
+
+      if (state.flexRow && state.textStyle) {
+        diag.style.background = 'var(--accent-soft)';
+        diag.style.color = 'var(--accent)';
+        diag.textContent = '✅ 全部排雷完成：Yoga 横向 Flex 对齐准确，Text 独立承接文字颜色与字号！';
+      } else {
+        diag.style.background = '#fff8ed';
+        diag.style.color = '#9c5b17';
+        const hints = [];
+        if (!state.flexRow) hints.push("未设 flexDirection: 'row'，卡片被竖向拉长");
+        if (!state.textStyle) hints.push('父 View 写的 color/fontSize 未能继承给价格文字');
+        diag.textContent = '⚠️ 界面虽未报错但排版仍异常：' + hints.join('；') + '。';
+      }
+    }
+
+    window.toggleFix = toggleFix;
+    render();
+  </script>
+</body>
+</html>

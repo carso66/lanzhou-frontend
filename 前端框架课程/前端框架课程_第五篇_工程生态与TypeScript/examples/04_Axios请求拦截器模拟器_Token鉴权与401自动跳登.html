@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：Axios 请求拦截器模拟器（Token 鉴权与 401 自动跳登）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.on-a, .btn.on-a:hover { background: #b4651e; border-color: #b4651e; color: #fff; }
+    .page-view { padding: 14px; border-radius: 12px; border: 1.5px dashed var(--accent); background: var(--bg); margin-top: 12px; }
+    .log-box { background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 240px; white-space: pre-wrap; line-height: 1.6; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· Axios 请求/响应拦截器与 401 鉴权</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_TypeScript静态排雷室_电商接口与价格字段体检.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/20">返回 PPT 第 20 页</a>
+      <a class="nav-btn" href="05_中大型工程全景沙盒_登录Token与全局购物车联动.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Axios 双重安检门：请求统一注入 Token 与捕获 401 自动重定向登录</h1>
+    <p class="sub">先选定当前本地存储里的登录凭证状态，再点击「查询我的订单」，右侧完整抓包显示请求头与响应拦截全过程。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px">1. 模拟客户端当前凭证状态（useAuthStore）</h3>
+        <div>
+          <button id="stValid" class="btn on-g">🟢 有效登录态（Token 正常）</button>
+          <button id="stExpired" class="btn">🟡 Token 已过期（后端返回 401）</button>
+          <button id="stNone" class="btn">🔴 未登录（无 Token）</button>
+          <button id="stBuyerAdmin" class="btn">🟠 买家越权调后台发货（403）</button>
+        </div>
+
+        <h3 style="margin:16px 0 8px">2. 在业务页面点击发接口</h3>
+        <button id="fetchOrders" class="btn on-g">📦 发起受拦截器保护的接口请求</button>
+
+        <div class="page-view">
+          <div style="font-size:12.5px;color:var(--muted)">当前浏览器路由页面：<strong id="curRoute" style="color:var(--accent)">/orders（我的订单页）</strong></div>
+          <div id="uiResult" style="margin-top:8px;font-size:14px">等待发起请求...</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">🔬 request.ts 拦截器抓包日志</h3>
+        <div id="netTrace" class="log-box">点击左侧按钮发起一次受拦截器保护的网络请求...</div>
+        <div style="margin-top:12px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink-soft)">📄 对应 src/utils/request.ts 核心拦截代码</div>
+          <pre style="margin:0;background:var(--walnut);color:#f4f1e8;padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">request.interceptors.request.use((cfg) =&gt; {
+  const token = useAuthStore.getState().token;
+  if (token) cfg.headers.Authorization = `Bearer ${token}`;
+  return cfg;
+});
+request.interceptors.response.use(
+  (res) =&gt; res.data.data,
+  (err) =&gt; {
+    const code = err.response?.status;
+    if (code === 401 &amp;&amp; location.pathname !== '/login') {
+      useAuthStore.getState().logout(); location.href = '/login';
+    } else if (code === 403) {
+      showNotice('403 越权访问：需管理员身份'); // 保留正常登录态
+    }
+    return Promise.reject(err);
+  }
+);</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let tokenState = 'valid'; // valid | expired | none | buyer_admin
+    let currentRoute = '/orders';
+
+    function setTokenMode(m) {
+      tokenState = m;
+      currentRoute = m === 'buyer_admin' ? '/admin/orders' : '/orders';
+      document.getElementById('stValid').className = 'btn' + (m === 'valid' ? ' on-g' : '');
+      document.getElementById('stExpired').className = 'btn' + (m === 'expired' ? ' on-a' : '');
+      document.getElementById('stNone').className = 'btn' + (m === 'none' ? ' on-r' : '');
+      document.getElementById('stBuyerAdmin').className = 'btn' + (m === 'buyer_admin' ? ' on-a' : '');
+      document.getElementById('curRoute').textContent = m === 'buyer_admin'
+        ? '/admin/orders（尝试访问管理台）'
+        : '/orders（我的订单页）';
+      document.getElementById('uiResult').textContent = '已切换凭证状态，点击上方发起接口测试';
+    }
+
+    document.getElementById('stValid').addEventListener('click', () => setTokenMode('valid'));
+    document.getElementById('stExpired').addEventListener('click', () => setTokenMode('expired'));
+    document.getElementById('stNone').addEventListener('click', () => setTokenMode('none'));
+    document.getElementById('stBuyerAdmin').addEventListener('click', () => setTokenMode('buyer_admin'));
+
+    document.getElementById('fetchOrders').addEventListener('click', () => {
+      const tokenMap = {
+        valid: 'eyJ_starmall_live_8848',
+        expired: 'eyJ_old_expired_0001',
+        none: '',
+        buyer_admin: 'eyJ_buyer_role_3301'
+      };
+      const tk = tokenMap[tokenState];
+      const trace = [];
+      const apiPath = tokenState === 'buyer_admin'
+        ? "request.post('/admin/orders/ship')"
+        : "request.get('/orders')";
+      trace.push(`① [业务调用] 触发 ${apiPath}`);
+      if (tk) {
+        const prefix = '② [请求拦截器] 检测到 Store.token → 自动注入 Header:\n';
+        trace.push(`${prefix}   Authorization: Bearer ${tk}`);
+      } else {
+        trace.push(`② [请求拦截器] Store.token 为空 → 未附带 Authorization 请求头`);
+      }
+
+      if (tokenState === 'valid') {
+        trace.push('③ [服务端响应] HTTP 200 OK · 返回 { code: 0, data: [...] }');
+        trace.push('④ [响应拦截器] 自动剥去外层 { code, data } 外壳，交还订单数组！');
+        document.getElementById('curRoute').textContent = '/orders（我的订单页）';
+        document.getElementById('uiResult').innerHTML = [
+          '<strong style="color:var(--accent)">✅ 加载成功：',
+          '订单 #SM2026 · 星选降噪耳机 ¥539（配送中）</strong>'
+        ].join('');
+      } else if (tokenState === 'buyer_admin') {
+        trace.push('③ [服务端响应] ⛔ HTTP 403 Forbidden（role="buyer"，需 admin）');
+        trace.push('④ [响应拦截器] 捕获 403 → 拒绝访问但保留买家登录态，拦截至 /403');
+        document.getElementById('curRoute').textContent = '/403（无权访问管理后台，买家登录态已保留）';
+        document.getElementById('uiResult').innerHTML = [
+          '<strong style="color:#b4651e">⛔ 越权拦截（403）：',
+          '当前账号为买家角色，无法调用后台发货接口！</strong>'
+        ].join('');
+      } else {
+        trace.push('③ [服务端响应] ❌ HTTP 401 Unauthorized（令牌无效或已过期）');
+        if (currentRoute !== '/login') {
+          currentRoute = '/login';
+          trace.push('④ [响应拦截器] 捕获 401 → 清空 Token → 安全跳转至 /login');
+        } else {
+          trace.push('④ [响应拦截器] 捕获 401 → 当前已在 /login，仅提示不重复跳转');
+        }
+        document.getElementById('curRoute').textContent = '/login（已由拦截器自动跳转登录页）';
+        document.getElementById('uiResult').innerHTML = [
+          '<strong style="color:var(--red)">🔒 登录已失效（401），',
+          '已清空旧 Token 并自动跳转登录认证页！</strong>'
+        ].join('');
+      }
+      document.getElementById('netTrace').textContent = trace.join('\n\n');
+    });
+  </script>
+</body>
+</html>

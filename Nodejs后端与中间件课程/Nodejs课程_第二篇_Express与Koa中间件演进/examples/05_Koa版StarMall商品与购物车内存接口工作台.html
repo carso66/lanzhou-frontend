@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：Koa 版 StarMall 商品与购物车内存接口工作台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 22px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 16px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 940px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .btn { padding: 8px 13px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: rgba(143,53,32,0.35); color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .row-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 8px; font-size: 13.5px; gap: 8px; }
+    .tag { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px; font-family: ui-monospace, Menlo, monospace; }
+    .tag.ok { background: var(--accent-soft); color: #1f5c50; }
+    .tag.bad { background: var(--red-soft); color: #8f3520; }
+    .form-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 13px; }
+    select, input { padding: 7px 10px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 13px; background: #fff; color: var(--ink); }
+    pre.code { margin: 8px 0 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; line-height: 1.55; }
+    .alert-box { padding: 11px 14px; border-radius: 10px; background: var(--red-soft); border-left: 4px solid var(--red); color: #8f3520; font-size: 13px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· Koa 版 StarMall 商品与购物车内存接口工作台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_Express异步异常漏捕vs_Koa顶层try_catch对比台.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/21">返回 PPT 第 21 页</a>
+      <a class="nav-btn" href="06_第二篇随堂闯关自测_Express与Koa原理10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Koa 版 StarMall 商品与购物车内存接口工作台</h1>
+    <p class="sub">浏览器内置完整 <code>koa-compose</code> 调度器与四大中间件（异常兜底、耗时日志、CORS 预检、入参校验），可发送真实请求并复现内存数据丢失与并发超卖。</p>
+
+    <div class="grid2">
+      <div>
+        <div class="panel">
+          <h3 style="margin:0 0 10px">🚀 发送 API 请求穿过 Koa 洋葱圈</h3>
+          <div class="form-line">
+            <label>SKU：</label>
+            <select id="skuSel">
+              <option value="SM-101">SM-101 · 降噪耳机 Pro</option>
+              <option value="SM-102">SM-102 · 机械键盘 Mini</option>
+              <option value="SM-103">SM-103 · 显示器支架（低库存）</option>
+              <option value="SM-999">SM-999 · 不存在的商品(测404)</option>
+            </select>
+            <label>数量 qty：</label>
+            <input id="qtyInp" type="number" value="1" style="width:76px" />
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" onclick="sendReq('GET','/api/v1/products')">GET 商品列表</button>
+            <button class="btn primary" onclick="sendCartReq('POST')">POST 加入购物车</button>
+            <button class="btn" onclick="sendCartReq('PATCH')">PATCH 改购物车数量</button>
+            <button class="btn" onclick="sendCartReq('DELETE')">DELETE 移除条目</button>
+            <button class="btn" onclick="sendReq('OPTIONS','/api/v1/cart/items')">OPTIONS 预检(204)</button>
+            <button class="btn amber" onclick="checkoutOnce()">POST 提交下单扣库存</button>
+          </div>
+
+          <h4 style="margin:12px 0 6px;font-size:13.5px">⚠️ 内存存储生产隐患实验开关：</h4>
+          <div class="btn-row">
+            <button class="btn danger" onclick="simulateRace()">⚡ 并发抢购 SM-103（同时发 3 笔 qty=1）</button>
+            <button class="btn danger" onclick="restartServer()">🔄 模拟 Node 进程重启（内存清零）</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin:0 0 10px">🗄️ 当前进程内存 Store 实时状态</h3>
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px">商品库存表 (productsMap)：</div>
+          <div id="prodView"></div>
+          <div style="font-size:13px;font-weight:700;margin:10px 0 6px">购物车与订单 (cartMap / orders)：</div>
+          <div id="cartView"></div>
+          <div class="alert-box">
+            <strong>架构演进提示：</strong>点击「模拟 Node 进程重启」或「并发抢购」，即可亲眼见证纯内存存储的数据丢失与负库存超卖现象——这正是第三篇引入 MySQL 事务的直接动因。
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3 style="margin:0 0 8px">📡 HTTP 响应结果与洋葱圈中间件轨迹</h3>
+          <div id="resMeta" style="font-size:13.5px;font-weight:700;margin-bottom:6px">等待请求...</div>
+          <pre id="resHeaders" class="code" style="margin-bottom:10px"></pre>
+          <pre id="resBody" class="code" style="margin-bottom:10px"></pre>
+          <div style="font-size:13px;font-weight:700;margin-top:8px">洋葱圈执行日志 &amp; Koa 核心中间件装配代码：</div>
+          <pre id="mwLog" class="code"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_PRODUCTS = [
+      { skuId: 'SM-101', title: '降噪耳机 Pro', priceCent: 69900, stock: 5 },
+      { skuId: 'SM-102', title: '机械键盘 Mini', priceCent: 45900, stock: 3 },
+      { skuId: 'SM-103', title: '显示器支架', priceCent: 19900, stock: 2 }
+    ];
+
+    let products = new Map();
+    let cart = new Map();
+    let orders = [];
+    let reqSeq = 100;
+
+    function initMemoryStore() {
+      products = new Map(INITIAL_PRODUCTS.map((p) => [p.skuId, { ...p }]));
+      cart = new Map();
+      orders = [];
+    }
+    initMemoryStore();
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function compose(middlewares) {
+      return function (ctx) {
+        let index = -1;
+        return dispatch(0);
+        function dispatch(i) {
+          if (i <= index) return Promise.reject(new Error('next() called multiple times'));
+          index = i;
+          const fn = middlewares[i];
+          if (!fn) return Promise.resolve();
+          try {
+            return Promise.resolve(fn(ctx, dispatch.bind(null, i + 1)));
+          } catch (err) {
+            return Promise.reject(err);
+          }
+        }
+      };
+    }
+
+    function createHttpErr(status, code, message) {
+      const e = new Error(message);
+      e.status = status;
+      e.code = code;
+      e.expose = true;
+      return e;
+    }
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    const middlewares = [
+      async (ctx, next) => {
+        const traceId = 'tr-' + (++reqSeq);
+        ctx.state.traceId = traceId;
+        ctx.headersOut['X-Trace-Id'] = traceId;
+        ctx.logs.push('[L1 errorHandler IN] traceId=' + traceId);
+        try {
+          await next();
+        } catch (err) {
+          ctx.status = err.status || 500;
+          ctx.body = {
+            code: err.code || ctx.status * 100,
+            message: err.expose ? err.message : '服务内部错误',
+            data: null,
+            traceId
+          };
+          ctx.logs.push('[L1 errorHandler CATCH] 捕获 ' + ctx.status + ': ' + err.message);
+        }
+        ctx.logs.push('[L1 errorHandler OUT] 刷出 HTTP ' + ctx.status);
+      },
+      async (ctx, next) => {
+        const t0 = performance.now();
+        ctx.logs.push('[L2 accessLogger IN] ' + ctx.method + ' ' + ctx.path);
+        try {
+          await next();
+        } finally {
+          const ms = (performance.now() - t0).toFixed(1) + 'ms';
+          ctx.headersOut['X-Response-Time'] = ms;
+          ctx.logs.push('[L2 accessLogger OUT] 耗时 ' + ms);
+        }
+      },
+      async (ctx, next) => {
+        ctx.headersOut['Access-Control-Allow-Origin'] = 'https://m.starmall.com';
+        ctx.headersOut['Access-Control-Allow-Methods'] = 'GET,POST,PATCH,DELETE,OPTIONS';
+        if (ctx.method === 'OPTIONS') {
+          ctx.status = 204;
+          ctx.body = null;
+          ctx.logs.push('[L3 corsGuard] OPTIONS 预检短路返回 204');
+          return;
+        }
+        await next();
+      },
+      async (ctx) => {
+        const { method, path, body } = ctx;
+        if (method === 'GET' && path === '/api/v1/products') {
+          ctx.status = 200;
+          ctx.body = {
+            code: 0, message: 'ok',
+            data: Array.from(products.values()),
+            traceId: ctx.state.traceId
+          };
+          return;
+        }
+        if (path.startsWith('/api/v1/cart/items')) {
+          const skuId = body.skuId || path.split('/').pop();
+          if (method === 'POST' || method === 'PATCH') {
+            if (!Number.isInteger(body.qty) || body.qty < 1 || body.qty > 99) {
+              throw createHttpErr(400, 40002, '入参校验拦截：qty 须为 1~99 整数');
+            }
+          }
+          const prod = products.get(skuId);
+          if (!prod) throw createHttpErr(404, 40401, '商品 ' + skuId + ' 不存在');
+          if (method === 'POST') {
+            if (prod.stock < body.qty) throw createHttpErr(409, 40901, '库存不足，无法加购');
+            const prev = cart.get(skuId) || { skuId, title: prod.title, qty: 0 };
+            prev.qty += body.qty;
+            cart.set(skuId, prev);
+            ctx.status = 201;
+            ctx.body = { code: 0, message: 'added', data: prev, traceId: ctx.state.traceId };
+            return;
+          }
+          if (method === 'PATCH') {
+            if (!cart.has(skuId)) throw createHttpErr(404, 40402, '购物车内无此商品');
+            const item = cart.get(skuId);
+            item.qty = body.qty;
+            ctx.status = 200;
+            ctx.body = { code: 0, message: 'updated', data: item, traceId: ctx.state.traceId };
+            return;
+          }
+          if (method === 'DELETE') {
+            if (!cart.delete(skuId)) throw createHttpErr(404, 40402, '购物车内无此商品');
+            ctx.status = 200;
+            ctx.body = { code: 0, message: 'removed', data: { skuId }, traceId: ctx.state.traceId };
+            return;
+          }
+        }
+        if (method === 'POST' && path === '/api/v1/orders') {
+          const prod = products.get(body.skuId);
+          if (!prod) throw createHttpErr(404, 40401, '商品不存在');
+          if (prod.stock < body.qty) throw createHttpErr(409, 40901, '库存不足，下单失败');
+          await sleep(25);
+          prod.stock -= body.qty;
+          const ord = { orderNo: 'ORD-' + (orders.length + 1), skuId: prod.skuId, qty: body.qty };
+          orders.push(ord);
+          ctx.status = 201;
+          ctx.body = { code: 0, message: 'created', data: ord, traceId: ctx.state.traceId };
+          return;
+        }
+        throw createHttpErr(404, 40400, '路由未匹配');
+      }
+    ];
+
+    const appRunner = compose(middlewares);
+
+    async function dispatchRequest(method, path, body = {}) {
+      const ctx = { method, path, body, state: {}, status: 404, body: null, headersOut: {}, logs: [] };
+      await appRunner(ctx);
+      return ctx;
+    }
+
+    function renderStore() {
+      document.getElementById('prodView').innerHTML = Array.from(products.values()).map((p) => {
+        const cls = p.stock < 0 ? 'tag bad' : 'tag ok';
+        return `<div class="row-item"><span><b>${esc(p.skuId)}</b> ${esc(p.title)}</span><span class="${cls}">库存: ${esc(p.stock)}</span></div>`;
+      }).join('');
+      const cItems = Array.from(cart.values());
+      const cartTxt = cItems.length
+        ? cItems.map((c) => `${c.skuId}×${c.qty}`).join(' | ')
+        : '购物车为空';
+      document.getElementById('cartView').innerHTML =
+        `<div class="row-item"><span>🛒 ${esc(cartTxt)}</span><span class="tag ok">订单数: ${orders.length}</span></div>`;
+    }
+
+    function showResult(ctx) {
+      renderStore();
+      document.getElementById('resMeta').textContent = `${ctx.method} ${ctx.path} -> HTTP ${ctx.status}`;
+      document.getElementById('resHeaders').textContent = '// 响应头\n' + JSON.stringify(ctx.headersOut, null, 2);
+      document.getElementById('resBody').textContent = '// 响应体 JSON 包壳\n' + JSON.stringify(ctx.body, null, 2);
+      document.getElementById('mwLog').textContent = ctx.logs.join('\n');
+    }
+
+    window.sendReq = async (method, path) => {
+      const ctx = await dispatchRequest(method, path, {});
+      showResult(ctx);
+    };
+
+    window.sendCartReq = async (method) => {
+      const skuId = document.getElementById('skuSel').value;
+      const qty = Number(document.getElementById('qtyInp').value);
+      const path = method === 'POST' ? '/api/v1/cart/items' : '/api/v1/cart/items/' + skuId;
+      const ctx = await dispatchRequest(method, path, { skuId, qty });
+      showResult(ctx);
+    };
+
+    window.checkoutOnce = async () => {
+      const skuId = document.getElementById('skuSel').value;
+      const qty = Number(document.getElementById('qtyInp').value);
+      const ctx = await dispatchRequest('POST', '/api/v1/orders', { skuId, qty });
+      showResult(ctx);
+    };
+
+    window.simulateRace = async () => {
+      const skuId = 'SM-103';
+      const results = await Promise.all([
+        dispatchRequest('POST', '/api/v1/orders', { skuId, qty: 1 }),
+        dispatchRequest('POST', '/api/v1/orders', { skuId, qty: 1 }),
+        dispatchRequest('POST', '/api/v1/orders', { skuId, qty: 1 })
+      ]);
+      const last = results[results.length - 1];
+      last.logs.push('⚠️ 3 笔并发请求同时读到库存>=1 并等待异步 I/O 后扣减，若剩余<=2则出现负库存超卖！');
+      showResult(last);
+    };
+
+    window.restartServer = () => {
+      initMemoryStore();
+      renderStore();
+      document.getElementById('resMeta').textContent = '🔄 服务进程已重启：所有购物车与订单内存数据已清空！';
+      document.getElementById('resHeaders').textContent = '// 进程重启，商品回到初始硬编码状态';
+      document.getElementById('resBody').textContent = JSON.stringify({ event: 'process_restarted', cartSize: 0, orders: 0 }, null, 2);
+      document.getElementById('mwLog').textContent = '内存 Map 随进程销毁而丢失，必须借助 MySQL 持久化存储。';
+    };
+
+    renderStore();
+    sendReq('GET', '/api/v1/products');
+  </script>
+</body>
+</html>

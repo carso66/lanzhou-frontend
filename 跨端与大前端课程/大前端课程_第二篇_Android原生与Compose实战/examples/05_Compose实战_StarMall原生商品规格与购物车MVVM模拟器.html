@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：Compose 实战（StarMall 原生商品规格与购物车 MVVM 模拟器）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.55;
+    }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding: 12px 24px;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      text-decoration: none; border: 1px solid var(--border);
+      color: var(--ink-soft); background: var(--bg); transition: all 0.15s;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      font-weight: 700; font-size: 13px; margin: 4px 6px 4px 0; transition: all 0.15s;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+    }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-a { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.on-a:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn-del {
+      padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(196,89,63,0.4);
+      background: var(--red-soft); color: #8f3520; cursor: pointer; font-weight: 700; font-size: 12px;
+    }
+    .btn-del:hover { background: #b5472f; color: #fff; border-color: #b5472f; }
+    .sku-card {
+      padding: 14px; border-radius: 12px; background: var(--bg);
+      border: 1px solid var(--border); margin-top: 10px;
+    }
+    .cart-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); margin-top: 8px; font-size: 13.5px;
+    }
+    .total-bar {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+      background: var(--accent-soft); border: 1px solid rgba(45,125,110,0.3);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 800;
+    }
+    pre.code {
+      margin: 12px 0 0; padding: 13px; border-radius: 10px;
+      background: var(--walnut); color: #f4f1e8;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+      line-height: 1.5; overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· Compose 商品规格与购物车 MVVM</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_Android运行时权限与Keystore安全沙盒_扫码授权状态流转.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/19">返回 PPT 第 19 页</a>
+      <a class="nav-btn" href="06_第二篇随堂闯关自测_Android原生与Compose10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>StarMall 原生商品规格选择与 <code>LazyColumn</code> 购物车 MVVM 模拟</h1>
+    <p class="sub">左面板选择商品规格（整数分 priceCent 派生价格）并加购；右面板查看绑定唯一 <code>key = { it.skuId }</code> 的购物车并测试屏幕旋转。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🛍️ 1. @Composable 多规格商品选型台</h3>
+        <div style="font-size:13px;font-weight:700;color:var(--ink-soft)">选择配色（FilterChip）：</div>
+        <div id="colorChips"></div>
+        <div style="font-size:13px;font-weight:700;color:var(--ink-soft);margin-top:8px">选择版本（FilterChip）：</div>
+        <div id="editionChips"></div>
+
+        <div id="skuPreview" class="sku-card"></div>
+        <div style="margin-top:10px">
+          <button id="addCartBtn" class="btn on-g">➕ 加入 ViewModel 购物车</button>
+          <button id="rotateScreenBtn" class="btn on-a">🔄 模拟屏幕旋转重建 Activity</button>
+        </div>
+        <div id="rotateNotice" style="margin-top:8px;font-size:13px;color:var(--accent);font-weight:700"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">🛒 2. LazyColumn(key = { it.skuId }) 购物车</h3>
+        <div style="font-size:12.5px;color:var(--muted)">删除任意一行时，其余条目保留原有稳定 key 身份而不发生状态错位。</div>
+        <div id="cartList"></div>
+        <div class="total-bar">
+          <span>派生总计（整数分求和转元）</span>
+          <span id="totalText" style="font-size:18px;color:var(--accent)">¥0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <div style="font-size:13.5px;font-weight:700;color:var(--ink-soft)">📄 ShopViewModel StateFlow 与 LazyColumn 唯一 key 源码对照</div>
+      <pre class="code">class ShopViewModel : ViewModel() {
+  private val _uiState = MutableStateFlow(ShopUiState())
+  val uiState: StateFlow&lt;ShopUiState&gt; = _uiState.asStateFlow()
+  fun addToCart(sku: ProductSku) = _uiState.update { it.copy(cart = mergeSku(it.cart, sku)) }
+}
+// Compose 列表渲染：必传稳定业务主键 skuId，防止删除或排序串行
+LazyColumn { items(items = state.cart, key = { it.skuId }) { row -&gt; CartItemCard(row) } }</pre>
+    </div>
+  </div>
+
+  <script>
+    const SKUS = [
+      { skuId: 'SKU_8848_BLK_STD', color: '曜石黑', edition: '标准版', priceCent: 29900 },
+      { skuId: 'SKU_8848_BLK_PRO', color: '曜石黑', edition: '主动降噪 Pro', priceCent: 45900 },
+      { skuId: 'SKU_8848_SLT_STD', color: '海盐白', edition: '标准版', priceCent: 29900 },
+      { skuId: 'SKU_8848_SLT_PRO', color: '海盐白', edition: '主动降噪 Pro', priceCent: 45900 }
+    ];
+    const vmState = {
+      color: '曜石黑',
+      edition: '标准版',
+      rotations: 0,
+      cart: [
+        { skuId: 'SKU_8848_BLK_STD', title: '星选蓝牙耳机 · 曜石黑 / 标准版', priceCent: 29900, qty: 1 }
+      ]
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function fmtYuan(cent) {
+      return `¥${Math.floor(cent / 100)}.${String(cent % 100).padStart(2, '0')}`;
+    }
+
+    function pickColor(c) { vmState.color = c; render(); }
+    function pickEdition(e) { vmState.edition = e; render(); }
+
+    function addSku() {
+      const sku = SKUS.find(x => x.color === vmState.color && x.edition === vmState.edition);
+      const exist = vmState.cart.find(c => c.skuId === sku.skuId);
+      if (exist) {
+        exist.qty += 1;
+      } else {
+        vmState.cart.push({
+          skuId: sku.skuId,
+          title: `星选蓝牙耳机 · ${sku.color} / ${sku.edition}`,
+          priceCent: sku.priceCent,
+          qty: 1
+        });
+      }
+      render();
+    }
+
+    function removeSku(id) {
+      vmState.cart = vmState.cart.filter(c => c.skuId !== id);
+      render();
+    }
+
+    function changeQty(id, delta) {
+      const target = vmState.cart.find(c => c.skuId === id);
+      if (!target) return;
+      target.qty = Math.max(1, target.qty + delta);
+      render();
+    }
+
+    function render() {
+      const colors = ['曜石黑', '海盐白'];
+      const eds = ['标准版', '主动降噪 Pro'];
+      document.getElementById('colorChips').innerHTML = colors.map(c => {
+        const cls = 'btn' + (vmState.color === c ? ' on-g' : '');
+        return `<button class="${cls}" onclick="pickColor('${c}')">${esc(c)}</button>`;
+      }).join('');
+      document.getElementById('editionChips').innerHTML = eds.map(e => {
+        const cls = 'btn' + (vmState.edition === e ? ' on-g' : '');
+        return `<button class="${cls}" onclick="pickEdition('${e}')">${esc(e)}</button>`;
+      }).join('');
+
+      const curSku = SKUS.find(x => x.color === vmState.color && x.edition === vmState.edition);
+      document.getElementById('skuPreview').innerHTML = [
+        `<div><strong>当前选中 SKU：</strong><code>${esc(curSku.skuId)}</code></div>`,
+        `<div style="margin-top:6px"><strong>单价（priceCent = ${curSku.priceCent}）：</strong>` +
+          `<span style="color:var(--accent);font-size:18px;font-weight:800">${fmtYuan(curSku.priceCent)}</span></div>`
+      ].join('');
+
+      const listEl = document.getElementById('cartList');
+      if (vmState.cart.length === 0) {
+        listEl.innerHTML = '<div style="padding:18px;color:var(--muted);text-align:center">购物车为空，请在左侧加购商品</div>';
+      } else {
+        listEl.innerHTML = vmState.cart.map(row => [
+          '<div class="cart-row">',
+          `  <div><strong>${esc(row.title)}</strong>`,
+          `    <div style="font-size:12px;color:var(--muted)">key = ${esc(row.skuId)} · 单价 ${fmtYuan(row.priceCent)}</div></div>`,
+          '  <div style="display:flex;align-items:center;gap:6px">',
+          `    <button class="btn" style="margin:0;padding:4px 9px" onclick="changeQty('${row.skuId}',-1)">-</button>`,
+          `    <strong>${row.qty}</strong>`,
+          `    <button class="btn" style="margin:0;padding:4px 9px" onclick="changeQty('${row.skuId}',1)">+</button>`,
+          `    <button class="btn-del" onclick="removeSku('${row.skuId}')">删除</button>`,
+          '  </div>',
+          '</div>'
+        ].join('')).join('');
+      }
+
+      const totalCent = vmState.cart.reduce((s, r) => s + r.priceCent * r.qty, 0);
+      document.getElementById('totalText').textContent = fmtYuan(totalCent);
+    }
+
+    document.getElementById('addCartBtn').addEventListener('click', addSku);
+    document.getElementById('rotateScreenBtn').addEventListener('click', () => {
+      vmState.rotations += 1;
+      const msg = `✅ 已完成第 ${vmState.rotations} 次旋转重建 Activity：由于状态托管在 ViewModel + StateFlow，规格与购物车完好无损！`;
+      document.getElementById('rotateNotice').textContent = msg;
+    });
+    window.pickColor = pickColor;
+    window.pickEdition = pickEdition;
+    window.removeSku = removeSku;
+    window.changeQty = changeQty;
+    render();
+  </script>
+</body>
+</html>

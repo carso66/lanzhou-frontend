@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大作业 06：StarMall 从 0 到 1 双端全流程完整参考系统（含验收自检）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1360px; margin: 0 auto; padding: 20px 20px 56px; }
+    .main-shell { display: grid; grid-template-columns: 290px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 1020px) { .main-shell { grid-template-columns: 1fr; } }
+
+    .checklist-card {
+      background: var(--card); border: 1.5px solid var(--border); border-top: 5px solid var(--accent);
+      border-radius: 14px; padding: 16px; position: sticky; top: 68px;
+    }
+    .chk-row {
+      display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; padding: 7px 8px;
+      border-radius: 8px; margin-bottom: 5px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .chk-row.done { background: var(--accent-soft); border-color: rgba(45,125,110,0.35); color: #1a5449; font-weight: 700; }
+
+    .session-bar {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 18px;
+      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .role-badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .role-guest { background: var(--surface); color: var(--muted); }
+    .role-buyer { background: var(--accent-soft); color: var(--accent); }
+    .role-admin { background: var(--gold-soft); color: #9c5b17; }
+    .vip-tag { background: #282219; color: #f6ead4; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--ink); font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-g { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-g:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-gold { background: var(--gold-soft); border-color: rgba(180,101,30,0.45); color: #7a430d; }
+    .btn-gold:hover:not(:disabled) { background: #f6e6cc; border-color: #b4651e; color: #633408; }
+    .btn-red { background: var(--red-soft); border-color: rgba(166,61,36,0.45); color: #a63d24; }
+    .btn-red:hover:not(:disabled) { background: #fbe5e0; border-color: #a63d24; color: #8e311b; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 9px 16px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card);
+      color: var(--ink-soft); font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tab-btn.active, .tab-btn.active:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tab-btn.adm:hover { border-color: #9c5b17; color: #7a430d; }
+    .tab-btn.adm.active, .tab-btn.adm.active:hover { background: #9c5b17; border-color: #9c5b17; color: #fff; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-shop { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .grid2, .grid-shop, .grid4 { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .form-row { margin-bottom: 10px; }
+    .form-row label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-bottom: 4px; }
+    .inp, .sel {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--bg); font-size: 13px; color: var(--ink);
+    }
+    .msg-tip { margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; display: none; }
+    .msg-tip.ok { display: block; background: var(--accent-soft); color: var(--accent); }
+    .msg-tip.err { display: block; background: var(--red-soft); color: var(--red); }
+
+    .sku-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 680px) { .sku-grid { grid-template-columns: 1fr; } }
+    .sku-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 13px; background: var(--bg);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .spec-btn {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: #fff;
+      font-size: 12px; cursor: pointer; margin: 2px 4px 2px 0;
+    }
+    .spec-btn:hover { border-color: var(--accent); }
+    .spec-btn.on { border-color: var(--accent); background: var(--accent-soft); color: #1d574c; font-weight: 700; }
+
+    .order-card { border: 1.5px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 10px; background: var(--bg); }
+    .st-pill { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .st-pending_pay { background: #f4f1e8; color: #5a5140; }
+    .st-pending_ship { background: var(--gold-soft); color: #9c5b17; }
+    .st-shipped { background: #e8f1fb; color: #1f5c9c; }
+    .st-completed { background: var(--accent-soft); color: var(--accent); }
+    .st-cancelled { background: var(--red-soft); color: var(--red); }
+
+    .kpi { background: var(--card); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 12px; }
+    .kpi b { display: block; font-size: 22px; color: var(--accent); margin-top: 4px; }
+    .kpi span { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); font-weight: 800; color: var(--ink-soft); }
+    .log-box, pre.code {
+      background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; height: 210px; overflow: auto; margin: 0; line-height: 1.5;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 旗舰参考系统 06 <span>· 从 0 到 1 双端全流程电商系统（含验收自检）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_订单状态机与库存事务模拟器_并发防超卖与取消回滚.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/32">返回 PPT 第 32 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="main-shell">
+      <aside class="checklist-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong style="font-size:15px">✅ 10 项验收自动打卡</strong>
+          <span id="chkScore" style="font-size:13px;font-weight:800;color:var(--accent)">0 / 10</span>
+        </div>
+        <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px">在右侧系统中操作完下面全链路动作，对应条目自动变绿点亮：</div>
+        <div id="chkList"></div>
+      </aside>
+
+      <div>
+        <div class="session-bar">
+          <div id="sessionInfo" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px"></div>
+          <div class="btn-row">
+            <button id="btnGoAuth" class="btn">🔑 登录 / 注册</button>
+            <button id="btnQuickBuyer" class="btn">👤 切买家 (linyue)</button>
+            <button id="btnQuickAdmin" class="btn btn-gold">🛠️ 切管理员 (admin)</button>
+            <button id="btnLogout" class="btn">退出</button>
+            <button id="btnResetAll" class="btn btn-red">↺ 重置全站</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="shop">② 买家货架与结算</button>
+          <button class="tab-btn" data-tab="orders">③ 我的订单（支付/收货/取消）</button>
+          <button class="tab-btn" data-tab="auth">① 注册 / 登录 / 地址簿</button>
+          <button class="tab-btn adm" data-tab="admin">④ 管理员后台（发品 / 发货 / 用户）</button>
+        </div>
+
+        <div id="viewAuth" class="grid2" style="display:none">
+          <div class="panel">
+            <h3>📝 新用户注册（自动登录）</h3>
+            <div class="form-row"><label>账号</label><input id="inpRegName" class="inp" placeholder="如：zhangsan" /></div>
+            <div class="form-row"><label>密码（>= 6 位）</label><input id="inpRegPwd" class="inp" type="password" placeholder="至少 6 位" /></div>
+            <div class="form-row"><label>默认收货地址</label><input id="inpRegAddr" class="inp" placeholder="如：杭州市西湖区学院路 8 号" /></div>
+            <button id="btnRegister" class="btn btn-g">注册新买家并登录</button>
+            <div id="regMsg" class="msg-tip"></div>
+          </div>
+          <div class="panel">
+            <h3>🔐 账号登录与收货地址簿</h3>
+            <div class="form-row"><label>账号</label><input id="inpLoginName" class="inp" value="linyue" /></div>
+            <div class="form-row"><label>密码</label><input id="inpLoginPwd" class="inp" type="password" value="123456" /></div>
+            <button id="btnLogin" class="btn btn-g">登录校验</button>
+            <div id="loginMsg" class="msg-tip"></div>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border)">
+              <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">📍 当前账号地址簿（新增地址同步下单）：</div>
+              <div style="display:flex;gap:6px">
+                <input id="inpNewAddr" class="inp" placeholder="新增收货地址（姓名+地址）" />
+                <button id="btnAddAddr" class="btn">新增地址</button>
+              </div>
+              <div id="addrListBox" style="margin-top:8px;font-size:12.5px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="viewShop" class="grid-shop">
+          <div class="panel">
+            <h3><span>🛍️ 在售多规格商品货架</span><span id="shelfCount" style="font-size:12.5px;color:var(--muted)"></span></h3>
+            <div style="display:grid;grid-template-columns:1fr 140px;gap:8px;margin-bottom:12px">
+              <input id="inpSearch" class="inp" placeholder="搜索商品名或规格..." />
+              <select id="selCat" class="sel">
+                <option value="ALL">全部分类</option>
+                <option value="音频数码">音频数码</option>
+                <option value="外设办公">外设办公</option>
+                <option value="生活好物">生活好物</option>
+              </select>
+            </div>
+            <div id="skuShelf" class="sku-grid"></div>
+          </div>
+          <div class="panel">
+            <h3><span>🛒 购物车与分步算价引擎</span><button id="btnClearCart" class="btn">清空</button></h3>
+            <div id="cartBox"></div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-top:8px;cursor:pointer">
+              <input type="checkbox" id="chkCoupon" /> 🎟️ 使用满 500 减 50 优惠券
+            </label>
+            <div id="cartSummary" style="background:var(--surface);padding:10px;border-radius:9px;margin-top:8px;font-size:13px"></div>
+            <div class="form-row" style="margin-top:8px">
+              <label>收货地址快照</label>
+              <input id="inpOrderAddr" class="inp" placeholder="请先登录或填写收货地址" />
+            </div>
+            <button id="btnCheckout" class="btn btn-g" style="width:100%;padding:10px">💳 提交订单并锁定库存</button>
+            <div id="checkoutMsg" class="msg-tip"></div>
+          </div>
+        </div>
+
+        <div id="viewOrders" style="display:none">
+          <div class="panel">
+            <h3><span>📦 我的订单与物流跟踪</span><span id="buyerOrderMeta" style="font-size:12.5px;color:var(--muted)"></span></h3>
+            <div id="buyerOrders"></div>
+          </div>
+        </div>
+
+        <div id="viewAdmin" style="display:none">
+          <div id="adminGuard" class="panel" style="display:none;border:2px dashed var(--red);background:var(--red-soft);text-align:center">
+            <h3 style="justify-content:center;color:var(--red)">🔒 403 Forbidden · RequireAdmin 权限拦截</h3>
+            <p style="font-size:13.5px;color:var(--ink-soft)">非管理员账号禁止访问运营后台，请先切换为管理员账号 (admin)。</p>
+            <button id="btnGuardSwitchAdmin" class="btn btn-gold">🛠️ 切换管理员 (admin)</button>
+          </div>
+          <div id="adminContent" style="display:none">
+            <div class="grid4">
+              <div class="kpi"><span>注册用户数</span><b id="statUsers">0</b></div>
+              <div class="kpi"><span>上架 SPU 数</span><b id="statOnSale">0</b></div>
+              <div class="kpi"><span>有效订单数</span><b id="statOrders">0</b></div>
+              <div class="kpi"><span>已确认/已付 GMV</span><b id="statGmv">¥0</b></div>
+            </div>
+            <div class="grid2" style="margin-bottom:14px">
+              <div class="panel">
+                <h3>➕ 发布新多规格商品（即时同步买家货架）</h3>
+                <div class="form-row"><label>商品名称</label><input id="inpTitle" class="inp" placeholder="如：星选无线充电底座" /></div>
+                <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-bottom:8px">
+                  <div>
+                    <label style="font-size:12px;font-weight:700">分类</label>
+                    <select id="inpCat" class="sel"><option>外设办公</option><option>音频数码</option><option>生活好物</option></select>
+                  </div>
+                  <div><label style="font-size:12px;font-weight:700">首条规格名</label><input id="inpSpec" class="inp" value="标准版 15W" /></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+                  <div><label style="font-size:12px;font-weight:700">单价 (¥)</label><input id="inpPrice" class="inp" type="number" value="199" /></div>
+                  <div><label style="font-size:12px;font-weight:700">初始库存</label><input id="inpStock" class="inp" type="number" value="10" /></div>
+                </div>
+                <button id="btnPublishSku" class="btn btn-g">🚀 发布新品并上架</button>
+                <div id="pubMsg" class="msg-tip"></div>
+              </div>
+              <div class="panel">
+                <h3>👥 注册用户与 VIP 账号管理</h3>
+                <table><thead><tr><th>账号</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody id="adminUsersTbl"></tbody></table>
+              </div>
+            </div>
+            <div class="panel" style="margin-bottom:14px">
+              <h3>📦 商品与 SKU 库存上下架管理</h3>
+              <table><thead><tr><th>商品 &amp; SKU</th><th>单价</th><th>库存</th><th>状态</th><th>操作</th></tr></thead><tbody id="adminSkuTbl"></tbody></table>
+            </div>
+            <div class="panel">
+              <h3>🚚 全站订单履约与录入运单号发货</h3>
+              <div id="adminOrdersBox"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-top:14px">
+          <div class="panel">
+            <h3>🔬 全流程事件追踪日志</h3>
+            <div id="opLog" class="log-box"></div>
+          </div>
+          <div class="panel">
+            <h3>📄 五表核心结构与状态流转模型参考</h3>
+            <pre class="code">interface Product { id: number; title: string; cat: string; status: 'on_sale'|'off_shelf'; }
+interface SkuItem { skuId: number; productId: number; spec: string; priceCent: number; stock: number; }
+type OrderStatus = 'pending_pay' | 'pending_ship' | 'shipped' | 'completed' | 'cancelled';
+// 完整流转：
+// 买家注册/登录 → 管理员发多规格商品 → 买家选规格加购 → 下单锁库存(pending_pay)
+// → 买家支付(pending_ship) → 管理员填运单发货(shipped) → 买家确认收货(completed)</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'starmall_capstone_v2';
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    const CHECK_ITEMS = [
+      ['reg', '1. 注册一名新买家账号'],
+      ['guard', '2. 买家访问管理员后台触发 403 拦截'],
+      ['pub', '3. 管理员发布 1 件多规格新品上架'],
+      ['spec', '4. 买家切换商品规格并加入购物车'],
+      ['order', '5. 买家提交订单并原子扣减 SKU 库存'],
+      ['pay', '6. 买家完成订单模拟支付（→ 待发货）'],
+      ['ship', '7. 管理员为订单录入单号确认发货'],
+      ['confirm', '8. 买家核对物流并点击确认收货'],
+      ['cancel', '9. 测试待支付/待发货取消订单回滚库存'],
+      ['offshelf', '10. 后台下架已加购商品触发购物车失效拦截']
+    ];
+    function initSeed() {
+      return {
+        nextProdId: 9030, nextSkuId: 903001, nextOrderNo: 2002,
+        currentUser: 'linyue',
+        checks: {},
+        selectedSpecByProd: { 8848: 884801, 9021: 902101 },
+        cart: [{ skuId: 884801, qty: 1 }],
+        users: [
+          { username: 'linyue', pwd: '123456', role: 'buyer', isVip: true, active: true, addrs: ['北京市海淀区中关村 18 号'] },
+          { username: 'admin', pwd: '123456', role: 'admin', isVip: false, active: true, addrs: ['杭州市余杭区仓前运营中心'] }
+        ],
+        products: [
+          { id: 8848, title: '🎧 星选降噪蓝牙耳机 Pro', cat: '音频数码', status: 'on_sale' },
+          { id: 9021, title: '⌨️ 星选矮轴机械键盘', cat: '外设办公', status: 'on_sale' }
+        ],
+        skus: [
+          { skuId: 884801, productId: 8848, spec: '曜石黑 / 标准版', priceCent: 59900, stock: 8 },
+          { skuId: 884802, productId: 8848, spec: '远山白 / 礼盒版', priceCent: 69900, stock: 3 },
+          { skuId: 902101, productId: 9021, spec: '茶轴 / 87键', priceCent: 42900, stock: 6 }
+        ],
+        orders: [
+          {
+            id: 'SM20262001', buyer: 'linyue',
+            items: [{ skuId: 902101, title: '⌨️ 星选矮轴机械键盘', spec: '茶轴 / 87键', priceCent: 42900, qty: 1 }],
+            payCent: 38610, status: 'pending_ship', address: '北京市海淀区中关村 18 号', carrier: '', trackingNo: ''
+          }
+        ],
+        logs: ['系统就绪：可按照左侧 10 项验收清单逐一体验双端全流程。']
+      };
+    }
+    let db = initSeed();
+    try { const raw = localStorage.getItem(KEY); if (raw) db = JSON.parse(raw); } catch {}
+    let activeTab = 'shop';
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} }
+    function markCheck(k) { db.checks[k] = true; save(); }
+    function addLog(m) {
+      db.logs.unshift(`[${new Date().toTimeString().slice(0, 8)}] ${m}`);
+      if (db.logs.length > 40) db.logs.length = 40;
+      save();
+    }
+    function getUsr() { return db.users.find(u => u.username === db.currentUser) || null; }
+    function tip(id, ok, t) {
+      const el = document.getElementById(id);
+      el.className = 'msg-tip ' + (ok ? 'ok' : 'err');
+      el.textContent = t;
+    }
+    function stText(s) {
+      return { pending_pay: '待支付', pending_ship: '待发货', shipped: '已发货', completed: '已完成', cancelled: '已取消' }[s] || s;
+    }
+
+    function render() {
+      const u = getUsr();
+      const doneCnt = CHECK_ITEMS.filter(x => db.checks[x[0]]).length;
+      document.getElementById('chkScore').textContent = `${doneCnt} / 10`;
+      document.getElementById('chkList').innerHTML = CHECK_ITEMS.map(x => {
+        const ok = !!db.checks[x[0]];
+        return `<div class="chk-row ${ok ? 'done' : ''}"><span>${ok ? '✅' : '○'}</span><span>${esc(x[1])}</span></div>`;
+      }).join('');
+
+      const sEl = document.getElementById('sessionInfo');
+      if (!u) {
+        sEl.innerHTML = '<span class="role-badge role-guest">未登录访客</span><span>登录或注册后体验下单</span>';
+      } else {
+        const rc = u.role === 'admin' ? 'role-admin' : 'role-buyer';
+        const rn = u.role === 'admin' ? '管理员 Admin' : '买家 Buyer';
+        const vip = u.isVip ? '<span class="vip-tag">VIP 9折</span>' : '';
+        sEl.innerHTML = `<strong>当前：${esc(u.username)}</strong><span class="role-badge ${rc}">${rn}</span>${vip}`;
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+      document.getElementById('viewAuth').style.display = activeTab === 'auth' ? 'grid' : 'none';
+      document.getElementById('viewShop').style.display = activeTab === 'shop' ? 'grid' : 'none';
+      document.getElementById('viewOrders').style.display = activeTab === 'orders' ? 'block' : 'none';
+      document.getElementById('viewAdmin').style.display = activeTab === 'admin' ? 'block' : 'none';
+
+      renderAuth(u);
+      renderShop(u);
+      renderOrders(u);
+      renderAdmin(u);
+      document.getElementById('opLog').innerHTML = db.logs.map(l => `<div>${esc(l)}</div>`).join('');
+    }
+
+    function renderAuth(u) {
+      const box = document.getElementById('addrListBox');
+      if (!u) { box.innerHTML = '请先登录'; return; }
+      box.innerHTML = u.addrs.map(a => `<div>• ${esc(a)}</div>`).join('');
+    }
+
+    function renderShop(u) {
+      const kw = (document.getElementById('inpSearch').value || '').trim().toLowerCase();
+      const cat = document.getElementById('selCat').value;
+      const prods = db.products.filter(p => p.status === 'on_sale' && (cat === 'ALL' || p.cat === cat) && (!kw || p.title.toLowerCase().includes(kw)));
+      document.getElementById('shelfCount').textContent = `在售 ${prods.length} 个商品`;
+
+      document.getElementById('skuShelf').innerHTML = prods.map(p => {
+        const pSkus = db.skus.filter(s => s.productId === p.id);
+        const selId = db.selectedSpecByProd[p.id] || (pSkus[0] && pSkus[0].skuId);
+        const curSku = pSkus.find(s => s.skuId === selId) || pSkus[0];
+        if (!curSku) return '';
+        const chips = pSkus.map(s => {
+          const cls = `spec-btn ${s.skuId === curSku.skuId ? 'on' : ''}`;
+          return `<button class="${cls}" onclick="pickProdSpec(${p.id},${s.skuId})">${esc(s.spec)}</button>`;
+        }).join('');
+        const soldOut = curSku.stock <= 0;
+        const pYuan = (curSku.priceCent / 100).toFixed(0);
+        return `
+          <div class="sku-card">
+            <div>
+              <div style="font-size:12px;color:var(--accent);font-weight:700">${esc(p.cat)} · #${p.id}</div>
+              <div style="font-weight:800;margin:4px 0">${esc(p.title)}</div>
+              <div>${chips}</div>
+              <div style="margin-top:6px">
+                <strong style="font-size:17px;color:var(--red)">¥${pYuan}</strong>
+                <span style="font-size:12px;color:var(--ink-soft)">库存 ${curSku.stock}</span>
+              </div>
+            </div>
+            <button class="btn btn-g" ${soldOut ? 'disabled' : ''} onclick="addCart(${curSku.skuId})">${esc(soldOut ? '已售罄' : '+ 加入购物车')}</button>
+          </div>
+        `;
+      }).join('') || '<div style="color:var(--muted)">暂无匹配在售商品</div>';
+
+      let rawCent = 0;
+      let hasInvalid = false;
+      document.getElementById('cartBox').innerHTML = db.cart.map(c => {
+        const sku = db.skus.find(x => x.skuId === c.skuId);
+        const prod = sku ? db.products.find(p => p.id === sku.productId) : null;
+        const bad = !prod || prod.status !== 'on_sale' || sku.stock < c.qty;
+        if (bad) { hasInvalid = true; if (prod && prod.status !== 'on_sale') markCheck('offshelf'); }
+        else rawCent += sku.priceCent * c.qty;
+        const badge = bad ? '<span style="color:var(--red);font-weight:800">[已下架/超库存]</span>' : '';
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;
+            padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12.5px">
+            <div><b>${esc(prod ? prod.title : c.skuId)}</b> (${esc(sku ? sku.spec : '')}) ${badge}<div>¥${sku ? (sku.priceCent/100).toFixed(0) : 0} × ${c.qty}</div></div>
+            <div style="display:flex;gap:4px">
+              <button class="btn" onclick="chgCart(${c.skuId},-1)">-</button>
+              <button class="btn" onclick="chgCart(${c.skuId},1)">+</button>
+              <button class="btn btn-red" onclick="delCart(${c.skuId})">×</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div style="color:var(--muted);font-size:12.5px">购物车为空</div>';
+
+      const afterVip = Math.round(rawCent * (u && u.isVip ? 0.9 : 1));
+      const useCpn = document.getElementById('chkCoupon').checked && afterVip >= 50000;
+      const payCent = Math.max(0, afterVip - (useCpn ? 5000 : 0));
+      document.getElementById('cartSummary').innerHTML = hasInvalid
+        ? '<span style="color:var(--red);font-weight:800">⚠️ 购物车含已下架或超库存商品，已拦截结算，请先移除。</span>'
+        : `原价：¥${(rawCent/100).toFixed(0)} | VIP折后：¥${(afterVip/100).toFixed(0)} | 实付：<b style="color:var(--red)">¥${(payCent/100).toFixed(0)}</b>`;
+      const addrEl = document.getElementById('inpOrderAddr');
+      if (u && !addrEl.value && u.addrs.length) addrEl.value = u.addrs[0];
+    }
+
+    function renderOrders(u) {
+      const box = document.getElementById('buyerOrders');
+      const meta = document.getElementById('buyerOrderMeta');
+      if (!u) { meta.textContent = ''; box.innerHTML = '请先登录查看订单'; return; }
+      const list = db.orders.filter(o => o.buyer === u.username);
+      meta.textContent = `${u.username} 共 ${list.length} 笔`;
+      box.innerHTML = list.map(o => {
+        const itemsTxt = o.items.map(i => `${esc(i.title)}(${esc(i.spec)}) × ${i.qty}`).join('，');
+        const trk = o.trackingNo ? ` | 物流：${esc(o.carrier)} ${esc(o.trackingNo)}` : '';
+        let btns = '';
+        if (o.status === 'pending_pay') {
+          btns = `<button class="btn btn-g btn-pay" onclick="payOrder('${esc(o.id)}')">💳 立即支付</button>
+                  <button class="btn btn-red btn-cancel" onclick="cancelOrder('${esc(o.id)}')">取消退库存</button>`;
+        } else if (o.status === 'pending_ship') {
+          btns = `<button class="btn btn-red btn-cancel" onclick="cancelOrder('${esc(o.id)}')">取消退库存</button>`;
+        } else if (o.status === 'shipped') {
+          btns = `<button class="btn btn-g btn-confirm" onclick="confirmOrder('${esc(o.id)}')">✅ 确认收货</button>`;
+        }
+        return `
+          <div class="order-card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>${esc(o.id)}</strong>
+              <span class="st-pill st-${esc(o.status)}">${stText(o.status)}</span>
+            </div>
+            <div style="font-size:12.5px;margin:6px 0">${itemsTxt}</div>
+            <div style="font-size:12px;color:var(--ink-soft)">地址：${esc(o.address)}${trk}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+              <strong style="color:var(--red)">实付 ¥${(o.payCent / 100).toFixed(0)}</strong>
+              <div class="btn-row">${btns}</div>
+            </div>
+          </div>
+        `;
+      }).join('') || '暂无订单';
+    }
+
+    function renderAdmin(u) {
+      const ok = u && u.role === 'admin';
+      document.getElementById('adminGuard').style.display = ok ? 'none' : 'block';
+      document.getElementById('adminContent').style.display = ok ? 'block' : 'none';
+      if (activeTab === 'admin' && !ok) markCheck('guard');
+      if (!ok) return;
+
+      document.getElementById('statUsers').textContent = db.users.length;
+      document.getElementById('statOnSale').textContent = db.products.filter(p => p.status === 'on_sale').length;
+      const effOrders = db.orders.filter(o => o.status !== 'cancelled' && o.status !== 'pending_pay');
+      document.getElementById('statOrders').textContent = effOrders.length;
+      const gmvCent = effOrders.reduce((s, o) => s + o.payCent, 0);
+      document.getElementById('statGmv').textContent = '¥' + (gmvCent / 100).toFixed(0);
+
+      document.getElementById('adminUsersTbl').innerHTML = db.users.map(usr => `
+        <tr>
+          <td><b>${esc(usr.username)}</b> ${usr.isVip ? '<span class="vip-tag">VIP</span>' : ''}</td>
+          <td>${usr.role === 'admin' ? '管理员' : '买家'}</td>
+          <td>${usr.active ? '正常' : '已停用'}</td>
+          <td><button class="btn" onclick="toggleVip('${esc(usr.username)}')">${esc(usr.isVip ? '去VIP' : '设VIP')}</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('adminSkuTbl').innerHTML = db.skus.map(s => {
+        const p = db.products.find(x => x.id === s.productId);
+        if (!p) return '';
+        const on = p.status === 'on_sale';
+        return `
+          <tr>
+            <td><b>${esc(p.title)}</b><div style="color:var(--muted)">${esc(s.spec)} #${s.skuId}</div></td>
+            <td>¥${(s.priceCent / 100).toFixed(0)}</td>
+            <td><b>${s.stock}</b></td>
+            <td>${on ? '<span style="color:var(--accent)">上架</span>' : '<span style="color:var(--red)">下架</span>'}</td>
+            <td class="btn-row">
+              <button class="btn" onclick="toggleProd(${p.id})">${esc(on ? '下架' : '上架')}</button>
+              <button class="btn btn-g" onclick="restock(${s.skuId})">+5</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('adminOrdersBox').innerHTML = db.orders.map(o => {
+        const ship = o.status === 'pending_ship'
+          ? `<div class="btn-row" style="margin-top:6px">
+               <input id="trk_${esc(o.id)}" class="inp" style="max-width:200px" value="SF${esc(o.id.slice(-4))}99" />
+               <button class="btn btn-g btn-ship" onclick="shipOrder('${esc(o.id)}')">🚚 录入单号发货</button>
+             </div>`
+          : '';
+        return `
+          <div class="order-card">
+            <div style="display:flex;justify-content:space-between">
+              <span><b>${esc(o.id)}</b> · 买家 ${esc(o.buyer)} · ¥${(o.payCent / 100).toFixed(0)}</span>
+              <span class="st-pill st-${esc(o.status)}">${stText(o.status)}</span>
+            </div>
+            ${ship}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.pickProdSpec = (pid, sid) => { db.selectedSpecByProd[pid] = sid; markCheck('spec'); save(); render(); };
+    window.addCart = (sid) => {
+      const s = db.skus.find(x => x.skuId === sid);
+      if (!s || s.stock <= 0) return;
+      const ex = db.cart.find(c => c.skuId === sid);
+      if (ex) { if (ex.qty < s.stock) ex.qty += 1; } else { db.cart.push({ skuId: sid, qty: 1 }); }
+      markCheck('spec');
+      addLog(`将 SKU #${sid} (${s.spec}) 加入购物车`);
+      render();
+    };
+    window.chgCart = (sid, d) => {
+      const s = db.skus.find(x => x.skuId === sid);
+      const ex = db.cart.find(c => c.skuId === sid);
+      if (!ex) return;
+      if (ex.qty + d <= 0) db.cart = db.cart.filter(c => c.skuId !== sid);
+      else if (s && ex.qty + d <= s.stock) ex.qty += d;
+      save(); render();
+    };
+    window.delCart = (sid) => { db.cart = db.cart.filter(c => c.skuId !== sid); save(); render(); };
+    window.payOrder = (oid) => {
+      const o = db.orders.find(x => x.id === oid);
+      if (!o || o.status !== 'pending_pay') return;
+      o.status = 'pending_ship';
+      markCheck('pay');
+      addLog(`买家支付订单 ${oid}，流转为待发货`);
+      render();
+    };
+    window.cancelOrder = (oid) => {
+      const o = db.orders.find(x => x.id === oid);
+      if (!o || (o.status !== 'pending_pay' && o.status !== 'pending_ship')) return;
+      o.status = 'cancelled';
+      o.items.forEach(it => { const s = db.skus.find(x => x.skuId === it.skuId); if (s) s.stock += it.qty; });
+      markCheck('cancel');
+      addLog(`订单 ${oid} 已取消并原路回滚库存`);
+      render();
+    };
+    window.confirmOrder = (oid) => {
+      const o = db.orders.find(x => x.id === oid);
+      if (!o || o.status !== 'shipped') return;
+      o.status = 'completed';
+      markCheck('confirm');
+      addLog(`买家确认收货，订单 ${oid} 完成`);
+      render();
+    };
+    window.shipOrder = (oid) => {
+      const o = db.orders.find(x => x.id === oid);
+      if (!o || o.status !== 'pending_ship') return;
+      o.status = 'shipped';
+      o.carrier = '顺丰速运';
+      o.trackingNo = (document.getElementById('trk_' + oid)?.value || '').trim() || 'SF123456';
+      markCheck('ship');
+      addLog(`管理员发货 ${oid}，运单号 ${o.trackingNo}`);
+      render();
+    };
+    window.toggleProd = (pid) => {
+      const p = db.products.find(x => x.id === pid);
+      if (!p) return;
+      p.status = p.status === 'on_sale' ? 'off_shelf' : 'on_sale';
+      addLog(`管理员调整商品「${p.title}」为 ${p.status}`);
+      render();
+    };
+    window.restock = (sid) => {
+      const s = db.skus.find(x => x.skuId === sid);
+      if (s) { s.stock += 5; addLog(`SKU #${sid} 补货 +5`); render(); }
+    };
+    window.toggleVip = (uname) => {
+      const u = db.users.find(x => x.username === uname);
+      if (u) { u.isVip = !u.isVip; addLog(`调整 ${uname} VIP=${u.isVip}`); render(); }
+    };
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.tab; render(); }));
+    document.getElementById('btnGoAuth').addEventListener('click', () => { activeTab = 'auth'; render(); });
+    document.getElementById('btnQuickBuyer').addEventListener('click', () => { db.currentUser = 'linyue'; addLog('切至买家 linyue'); render(); });
+    const goAdmin = () => { db.currentUser = 'admin'; activeTab = 'admin'; addLog('切至管理员 admin'); render(); };
+    document.getElementById('btnQuickAdmin').addEventListener('click', goAdmin);
+    document.getElementById('btnGuardSwitchAdmin').addEventListener('click', goAdmin);
+    document.getElementById('btnLogout').addEventListener('click', () => { db.currentUser = null; addLog('已退出登录'); render(); });
+    document.getElementById('btnResetAll').addEventListener('click', () => { db = initSeed(); save(); activeTab = 'shop'; render(); });
+
+    document.getElementById('btnRegister').addEventListener('click', () => {
+      const n = document.getElementById('inpRegName').value.trim();
+      const pwd = document.getElementById('inpRegPwd').value.trim();
+      const addr = document.getElementById('inpRegAddr').value.trim() || '默认收货地址';
+      if (!n || pwd.length < 6) return tip('regMsg', false, '请填写账号与至少 6 位密码');
+      if (db.users.some(u => u.username === n)) return tip('regMsg', false, '账号已存在');
+      db.users.push({ username: n, pwd, role: 'buyer', isVip: false, active: true, addrs: [addr] });
+      db.currentUser = n;
+      document.getElementById('inpOrderAddr').value = addr;
+      markCheck('reg');
+      tip('regMsg', true, `注册成功并自动登录：${n}`);
+      addLog(`新买家注册：${n}`);
+      render();
+    });
+    document.getElementById('btnLogin').addEventListener('click', () => {
+      const n = document.getElementById('inpLoginName').value.trim();
+      const pwd = document.getElementById('inpLoginPwd').value.trim();
+      const usr = db.users.find(u => u.username === n && u.pwd === pwd);
+      if (!usr) return tip('loginMsg', false, '账号或密码错误（默认 123456）');
+      db.currentUser = usr.username;
+      document.getElementById('inpOrderAddr').value = usr.addrs[0] || '';
+      tip('loginMsg', true, `登录成功：${usr.username}`);
+      addLog(`账号登录：${usr.username}`);
+      render();
+    });
+    document.getElementById('btnAddAddr').addEventListener('click', () => {
+      const u = getUsr();
+      const v = document.getElementById('inpNewAddr').value.trim();
+      if (!u || !v) return;
+      u.addrs.unshift(v);
+      document.getElementById('inpOrderAddr').value = v;
+      document.getElementById('inpNewAddr').value = '';
+      addLog(`${u.username} 新增收货地址`);
+      render();
+    });
+    document.getElementById('btnCheckout').addEventListener('click', () => {
+      const u = getUsr();
+      if (!u) return tip('checkoutMsg', false, '请先登录或注册后再下单');
+      if (!db.cart.length) return tip('checkoutMsg', false, '购物车为空');
+      const addr = document.getElementById('inpOrderAddr').value.trim();
+      if (!addr) return tip('checkoutMsg', false, '请填写收货地址');
+      let rawCent = 0;
+      const items = [];
+      for (const c of db.cart) {
+        const s = db.skus.find(x => x.skuId === c.skuId);
+        const p = s ? db.products.find(y => y.id === s.productId) : null;
+        if (!p || p.status !== 'on_sale' || s.stock < c.qty) return tip('checkoutMsg', false, '存在已下架或超库存商品，禁止下单');
+        rawCent += s.priceCent * c.qty;
+        items.push({ skuId: s.skuId, title: p.title, spec: s.spec, priceCent: s.priceCent, qty: c.qty });
+      }
+      items.forEach(it => { const s = db.skus.find(x => x.skuId === it.skuId); s.stock -= it.qty; });
+      const afterVip = Math.round(rawCent * (u.isVip ? 0.9 : 1));
+      const useCpn = document.getElementById('chkCoupon').checked && afterVip >= 50000;
+      const payCent = Math.max(0, afterVip - (useCpn ? 5000 : 0));
+      const oid = 'SM2026' + String(db.nextOrderNo++);
+      db.orders.unshift({ id: oid, buyer: u.username, items, payCent, status: 'pending_pay', address: addr, carrier: '', trackingNo: '' });
+      db.cart = [];
+      markCheck('order');
+      addLog(`买家 ${u.username} 提交订单 ${oid}，已锁定库存进入 pending_pay`);
+      activeTab = 'orders';
+      render();
+    });
+    document.getElementById('btnPublishSku').addEventListener('click', () => {
+      const title = document.getElementById('inpTitle').value.trim();
+      const cat = document.getElementById('inpCat').value;
+      const spec = document.getElementById('inpSpec').value.trim() || '标准版';
+      const price = Number(document.getElementById('inpPrice').value);
+      const stock = Number(document.getElementById('inpStock').value);
+      if (!title || price <= 0 || stock < 0) return tip('pubMsg', false, '请填写合法商品名、单价与库存');
+      const pid = db.nextProdId++;
+      const sid = db.nextSkuId++;
+      db.products.unshift({ id: pid, title, cat, status: 'on_sale' });
+      db.skus.unshift({ skuId: sid, productId: pid, spec, priceCent: Math.round(price * 100), stock });
+      db.selectedSpecByProd[pid] = sid;
+      document.getElementById('inpTitle').value = '';
+      markCheck('pub');
+      tip('pubMsg', true, `已发布「${title}」（${spec}）到买家货架`);
+      addLog(`管理员发布多规格新品「${title}」`);
+      render();
+    });
+
+    document.getElementById('inpSearch').addEventListener('input', render);
+    document.getElementById('selCat').addEventListener('change', render);
+    document.getElementById('chkCoupon').addEventListener('change', render);
+    document.getElementById('btnClearCart').addEventListener('click', () => { db.cart = []; save(); render(); });
+    render();
+  </script>
+</body>
+</html>

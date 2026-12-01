@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：中大型工程全景沙盒（Token 鉴权与全局购物车）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px 20px 44px; }
+    .layout { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; align-items: start; }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+    .shell { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 14px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); }
+    .btn { padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-weight: 700; font-size: 13px; }
+    .btn-g { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-g:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-r { background: var(--red-soft); border-color: #a63d24; color: #a63d24; }
+    .btn-r:hover:not(:disabled) { background: #fbe5e0; border-color: #8e311b; color: #8e311b; }
+    .sku-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 680px) { .sku-grid { grid-template-columns: 1fr; } }
+    .sku-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--bg); }
+    .panel-dark { background: var(--walnut); color: #f4f1e8; border-radius: 16px; padding: 16px; position: sticky; top: 72px; }
+    .json-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; margin-bottom: 12px; }
+    .log-list { max-height: 220px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 12px; display: flex; flex-direction: column; gap: 5px; }
+    .log-item { padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,0.08); border-left: 3px solid #6bd4be; }
+    .log-item.warn { border-left-color: #f08a72; color: #ffd4ca; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 中大型工程生态全景沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_Axios请求拦截器模拟器_Token鉴权与401自动跳登.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/25">返回 PPT 第 25 页</a>
+      <a class="nav-btn" href="06_第五篇随堂闯关自测_工程生态与TS10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="layout">
+      <div class="shell">
+        <div class="bar">
+          <div>
+            <strong>useAuthStore：</strong><span id="authLabel">未登录（访客）</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="loginBtn" class="btn btn-g">🔑 登录并颁发 Token</button>
+            <button id="expireBtn" class="btn btn-r">⏰ 模拟服务端让 Token 过期</button>
+            <span style="padding:7px 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:13px">CartStore: <b id="cartBadge">0</b> 件</span>
+          </div>
+        </div>
+
+        <div>
+          <strong style="display:block;margin-bottom:8px">🛍️ 商品货架（符合 <code>interface SkuItem</code> 类型契约）</strong>
+          <div id="shelf" class="sku-grid"></div>
+        </div>
+
+        <div style="border:1.5px solid var(--accent);border-radius:12px;padding:14px;background:var(--bg)">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div>
+              <strong>useCartStore 结算台：</strong> 已加购 <b id="cCount">0</b> 件 · 实付总额：<strong style="font-size:19px;color:var(--red)">¥<span id="cPay">0</span></strong>
+            </div>
+            <button id="orderBtn" class="btn btn-g">🚀 调用 request.post('/orders') 提交订单</button>
+          </div>
+          <div id="orderMsg" style="margin-top:10px;font-size:13.5px;font-weight:700"></div>
+        </div>
+      </div>
+
+      <aside class="panel-dark">
+        <h3 style="margin:0 0 8px;font-size:15px;color:#f4c078">📦 全局 Store + TS 类型 + 拦截器透视</h3>
+        <div id="storeView" class="json-box"></div>
+        <h3 style="margin:0 0 8px;font-size:14px;color:#6bd4be">📡 工程流水线事件日志</h3>
+        <div id="ecoLog" class="log-list"></div>
+        <h3 style="margin:12px 0 6px;font-size:13.5px;color:#f4c078">📄 5 层联动架构源码摘要</h3>
+        <pre style="margin:0;background:rgba(255,255,255,0.06);color:#f4f1e8;padding:10px;border-radius:10px;font-size:12px;line-height:1.45;white-space:pre-wrap">interface SkuItem { skuId: number; title: string; price: number }
+useCartStore((s) =&gt; s.addItem(sku));      // 状态仓
+request.post&lt;OrderRes&gt;('/orders', items); // 自动贴 Token，遇 401 清空登录</pre>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const SKUS = [
+      { skuId: 8848, title: '🎧 星选降噪耳机 Pro', price: 599 },
+      { skuId: 9021, title: '⌨️ 星选矮轴机械键盘', price: 429 },
+      { skuId: 3305, title: '🔊 星选桌面蓝牙音箱', price: 299 }
+    ];
+
+    const authStore = { token: '', isVip: false, tokenValidOnServer: false };
+    const cartStore = { items: [] };
+
+    function logEco(txt, isWarn = false) {
+      const d = document.createElement('div');
+      d.className = 'log-item' + (isWarn ? ' warn' : '');
+      d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${txt}`;
+      document.getElementById('ecoLog').prepend(d);
+      if (document.getElementById('ecoLog').children.length > 12) document.getElementById('ecoLog').lastChild.remove();
+    }
+
+    function render() {
+      document.getElementById('authLabel').textContent = authStore.token ? '👑 VIP 已登录（持有 Token）' : '未登录访客（无 Token）';
+      document.getElementById('cartBadge').textContent = cartStore.items.length;
+      document.getElementById('cCount').textContent = cartStore.items.length;
+      const raw = cartStore.items.reduce((s, i) => s + i.price, 0);
+      const pay = authStore.isVip ? Math.round(raw * 0.9) : raw;
+      document.getElementById('cPay').textContent = pay;
+
+      document.getElementById('shelf').innerHTML = SKUS.map(s => `
+        <div class="sku-card">
+          <div style="font-weight:700;font-size:14px">${s.title}</div>
+          <div style="font-size:12.5px;color:var(--ink-soft);margin:4px 0 8px">skuId: ${s.skuId} · ¥${s.price}</div>
+          <button class="btn btn-g" onclick="addEco(${s.skuId})">useCartStore.addItem()</button>
+        </div>
+      `).join('');
+
+      document.getElementById('storeView').textContent =
+`// useAuthStore (Zustand / Pinia)
+{
+  token: "${authStore.token || '(empty)'}",
+  isVip: ${authStore.isVip}
+}
+
+// useCartStore (items: SkuItem[])
+{
+  count: ${cartStore.items.length},
+  finalPay: ¥${pay}
+}`;
+    }
+
+    window.addEco = (skuId) => {
+      const item = SKUS.find(s => s.skuId === skuId);
+      cartStore.items.push(item);
+      logEco(`useCartStore.addItem(${skuId}) → 顶栏角标与结算台跨区同步`);
+      render();
+    };
+
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      authStore.token = 'Bearer_StarMall_9981';
+      authStore.isVip = true;
+      authStore.tokenValidOnServer = true;
+      document.getElementById('orderMsg').textContent = '';
+      logEco('登录成功：useAuthStore 写入 Token，VIP 9 折生效');
+      render();
+    });
+
+    document.getElementById('expireBtn').addEventListener('click', () => {
+      if (!authStore.token) return;
+      authStore.tokenValidOnServer = false;
+      logEco('服务端提示：当前客户端手里 Token 已设为失效，下次请求将触发 401！', true);
+    });
+
+    document.getElementById('orderBtn').addEventListener('click', () => {
+      if (!cartStore.items.length) {
+        document.getElementById('orderMsg').innerHTML = `<span style="color:var(--gold)">请先加购至少 1 件商品！</span>`;
+        return;
+      }
+      if (!authStore.token || !authStore.tokenValidOnServer) {
+        logEco('❌ 请求拦截器携带当前 Token → 服务端返回 401 → 响应拦截器清空登录并跳登录！', true);
+        authStore.token = '';
+        authStore.isVip = false;
+        document.getElementById('orderMsg').innerHTML = `<span style="color:var(--red)">🔒 401 鉴权失败！拦截器已自动清空失效登录态，请先点击「登录并颁发 Token」</span>`;
+        render();
+        return;
+      }
+      const orderId = 'SM' + Math.floor(1000 + Math.random() * 9000);
+      cartStore.items = [];
+      logEco(`✅ request.post('/orders') 自动附带 Authorization 头 → 下单成功 #${orderId}`);
+      document.getElementById('orderMsg').innerHTML = `<span style="color:var(--accent)">🎉 下单成功！订单号 #${orderId}（请求头已自动校验通过）</span>`;
+      render();
+    });
+
+    logEco('请依次测试：① 加购直接下单触发 401 拦截；② 点登录后再下单；③ 让 Token 过期后再下单！');
+    render();
+  </script>
+</body>
+</html>

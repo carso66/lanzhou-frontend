@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验 01 · 前端三件套拆解：电商登录与用户认证</title>
+  <style id="base-shell-style">
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: #f3f6fb;
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .lab-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      flex-wrap: wrap;
+    }
+    .lab-nav a {
+      color: #2563eb;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+    }
+    .lab-nav a:hover { background: #dbeafe; color: #1d4ed8; }
+    .lab-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 24px 48px;
+    }
+    .control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 16px;
+      padding: 16px 22px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .toggles {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toggle-btn.is-on {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .toggle-btn.is-locked {
+      opacity: 0.85;
+      cursor: default;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .split { grid-template-columns: 1fr; }
+    }
+    .stage-box {
+      background: #e2e8f0;
+      color: #0f172a;
+      border-radius: 18px;
+      padding: 28px;
+      min-height: 440px;
+      border: 1.5px solid #cbd5e1;
+    }
+    .explain-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .layer-card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 14px;
+      padding: 16px 18px;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .layer-card.active {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    .layer-card.off {
+      opacity: 0.52;
+      border-style: dashed;
+    }
+    .layer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+      font-weight: 700;
+    }
+    .pill.on { background: #dcfce7; color: #166534; }
+    .pill.off { background: #fee2e2; color: #b91c1c; }
+    .layer-card p { margin: 0; font-size: 13px; color: #334155; line-height: 1.6; }
+  </style>
+
+  <!-- 这段样式专门控制左侧“电商登录与用户认证模块”，开关 CSS 时会整体启用或失效 -->
+  <style id="auth-css-layer">
+    .mall-auth-card {
+      max-width: 420px;
+      margin: 12px auto;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+      border: 1px solid #e2e8f0;
+    }
+    .mall-auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .mall-auth-brand .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+    .mall-auth-card h2 { margin: 0; font-size: 20px; color: #0f172a; }
+    .mall-auth-sub { margin: 4px 0 20px 0; font-size: 13px; color: #64748b; }
+    .mall-field { margin-bottom: 14px; }
+    .mall-field label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .mall-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .mall-input:focus { border-color: #2563eb; }
+    .mall-code-row { display: flex; gap: 8px; }
+    .mall-code-btn {
+      white-space: nowrap;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #2563eb;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .mall-code-btn:hover:not(:disabled) { background: #eff6ff; border-color: #2563eb; }
+    .mall-code-btn:disabled { color: #94a3b8; cursor: not-allowed; }
+    .mall-agree {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #475569;
+      margin: 12px 0 16px;
+    }
+    .mall-submit {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mall-msg {
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+    }
+    .mall-msg.error { display: block; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .mall-msg.info { display: block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .user-profile-box {
+      text-align: center;
+    }
+    .user-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-size: 26px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .vip-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #fde047;
+      font-size: 12px;
+      font-weight: 700;
+      margin: 6px 0 14px;
+    }
+    .mall-logout {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #dc2626;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div style="display:flex;align-items:center;gap:12px">
+      <strong style="font-size:15px">🧪 实验 01 · 前端三件套拆解：星选优品登录与用户认证</strong>
+      <span style="font-size:12px;color:#64748b">对应 PPT P07</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="index.html">🏠 实验大厅</a>
+      <a href="../slides/index.html#/7">返回 PPT 第 07 页</a>
+      <a href="02_CSS盒模型与Flex_Grid布局_商城导航与商品网格.html">下一实验：盒模型与布局 →</a>
+    </div>
+  </nav>
+
+  <main class="lab-wrap">
+    <section class="control-bar">
+      <div>
+        <strong style="font-size:16px">三层开关控制台：</strong>
+        <span style="font-size:13px;color:#475569">试着分别关闭 CSS 或 JS，感受同一个电商登录模块发生了什么变化</span>
+      </div>
+      <div class="toggles">
+        <button class="toggle-btn is-on is-locked" type="button">🧱 HTML 骨架：始终开启</button>
+        <button id="toggle-css" class="toggle-btn is-on" type="button">🎨 CSS 样式皮肤：已开启</button>
+        <button id="toggle-js" class="toggle-btn is-on" type="button">⚡ JS 交互大脑：已开启</button>
+      </div>
+    </section>
+
+    <div class="split">
+      <!-- 左侧舞台：电商登录与用户认证真实 HTML 结构 -->
+      <section class="stage-box" id="stage-box">
+        <!-- 登录视图 -->
+        <div id="login-view" class="mall-auth-card">
+          <div class="mall-auth-brand">
+            <div class="logo">★</div>
+            <h2>星选优品 StarMall · 账号登录</h2>
+          </div>
+          <p class="mall-auth-sub">登录后同步购物车、黑卡 9 折权益与历史订单</p>
+
+          <div class="mall-field">
+            <label for="phone-input">手机号</label>
+            <input id="phone-input" class="mall-input" type="text" value="13800138000" placeholder="请输入 11 位手机号">
+          </div>
+
+          <div class="mall-field">
+            <label for="code-input">短信验证码（测试可用 8888）</label>
+            <div class="mall-code-row">
+              <input id="code-input" class="mall-input" type="text" value="8888" placeholder="4 位验证码">
+              <button id="send-code-btn" class="mall-code-btn" type="button">获取验证码</button>
+            </div>
+          </div>
+
+          <label class="mall-agree">
+            <input id="agree-box" type="checkbox" checked>
+            <span>我已阅读并同意《星选优品用户隐私与交易协议》</span>
+          </label>
+
+          <button id="login-btn" class="mall-submit" type="button">立即登录 / 注册</button>
+          <div id="auth-msg" class="mall-msg"></div>
+        </div>
+
+        <!-- 已登录用户视图（JS 登录成功后切换展示） -->
+        <div id="user-view" class="mall-auth-card user-profile-box" hidden>
+          <div class="user-avatar">陈</div>
+          <h2 id="user-name-title">陈默（138****8000）</h2>
+          <div><span class="vip-tag">👑 黑卡 VIP · 全场商品 9 折</span></div>
+          <p style="font-size:14px;color:#475569;margin-bottom:18px">当前账号认证已生效：待付款订单 1 笔 · 可用满减券 2 张</p>
+          <button id="logout-btn" class="mall-logout" type="button">退出当前账号</button>
+        </div>
+      </section>
+
+      <!-- 右侧三层状态实时解读 -->
+      <aside class="explain-panel">
+        <div class="layer-card active" id="card-html">
+          <div class="layer-head">
+            <span>1. HTML · 登录表单骨架</span>
+            <span class="pill on">运行中</span>
+          </div>
+          <p>由 <code>&lt;input&gt;</code>、<code>&lt;button&gt;</code>、<code>&lt;label&gt;</code> 构成。只决定页面上有手机号框、验证码框和登录按钮，完全不管居中对齐、圆角和颜色。</p>
+        </div>
+
+        <div class="layer-card active" id="card-css">
+          <div class="layer-head">
+            <span>2. CSS · 商城视觉皮肤与排版</span>
+            <span class="pill on" id="pill-css">已开启</span>
+          </div>
+          <p id="desc-css">负责把表单放进白色圆角卡片、加上蓝色渐变主按钮和报错红框。<strong>试着关掉上面“CSS 开关”：</strong>登录框瞬间被打回原生黑白毛坯房，但依然能点击登录！</p>
+        </div>
+
+        <div class="layer-card active" id="card-js">
+          <div class="layer-head">
+            <span>3. JavaScript · 校验与状态切换大脑</span>
+            <span class="pill on" id="pill-js">已开启</span>
+          </div>
+          <p id="desc-js">监听按钮点击：校验 11 位手机号、驱动 60 秒倒计时、登录成功后隐藏登录表单并切换出“已登录用户卡片”。<strong>试着关掉“JS 开关”：</strong>画面很精致，但点任何按钮都毫无反应！</p>
+        </div>
+
+        <div class="layer-card" style="background:#eff6ff;border-color:#bfdbfe">
+          <div class="layer-head">
+            <span>💻 当前运行层真实代码对照</span>
+          </div>
+          <pre id="code-preview" style="margin:6px 0 0;padding:12px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap"></pre>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const authCssLayer = document.getElementById('auth-css-layer');
+    const toggleCssBtn = document.getElementById('toggle-css');
+    const toggleJsBtn = document.getElementById('toggle-js');
+    const cardCss = document.getElementById('card-css');
+    const pillCss = document.getElementById('pill-css');
+    const cardJs = document.getElementById('card-js');
+    const pillJs = document.getElementById('pill-js');
+    const codePreview = document.getElementById('code-preview');
+
+    const loginView = document.getElementById('login-view');
+    const userView = document.getElementById('user-view');
+    const phoneInput = document.getElementById('phone-input');
+    const codeInput = document.getElementById('code-input');
+    const agreeBox = document.getElementById('agree-box');
+    const sendCodeBtn = document.getElementById('send-code-btn');
+    const loginBtn = document.getElementById('login-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+    const authMsg = document.getElementById('auth-msg');
+    const userNameTitle = document.getElementById('user-name-title');
+
+    let cssOn = true;
+    let jsOn = true;
+    let countdownTimer = null;
+
+    function updateCodePreview() {
+      const lines = [
+        '<!-- HTML 骨架始终存在 -->',
+        '<input id="phone-input" type="text" />',
+        '<button id="login-btn">立即登录 / 注册</button>',
+        '',
+        cssOn
+          ? '/* CSS 已开启：圆角白卡与品牌蓝按钮生效 */'
+          : '/* CSS 已关闭：浏览器退回默认黑白素颜排版 */',
+        jsOn
+          ? '// JS 已开启：loginBtn.addEventListener("click", verifyAndLogin)'
+          : '// JS 已关闭：点击事件监听停止，页面只看不动'
+      ];
+      codePreview.textContent = lines.join('\n');
+    }
+    updateCodePreview();
+
+    toggleCssBtn.addEventListener('click', () => {
+      cssOn = !cssOn;
+      authCssLayer.disabled = !cssOn;
+      toggleCssBtn.classList.toggle('is-on', cssOn);
+      toggleCssBtn.textContent = cssOn ? '🎨 CSS 样式皮肤：已开启' : '🎨 CSS 样式皮肤：已关闭（毛坯态）';
+      cardCss.classList.toggle('active', cssOn);
+      cardCss.classList.toggle('off', !cssOn);
+      pillCss.className = 'pill ' + (cssOn ? 'on' : 'off');
+      pillCss.textContent = cssOn ? '已开启' : '已关闭';
+      updateCodePreview();
+    });
+
+    toggleJsBtn.addEventListener('click', () => {
+      jsOn = !jsOn;
+      toggleJsBtn.classList.toggle('is-on', jsOn);
+      toggleJsBtn.textContent = jsOn ? '⚡ JS 交互大脑：已开启' : '⚡ JS 交互大脑：已关闭（死画面）';
+      cardJs.classList.toggle('active', jsOn);
+      cardJs.classList.toggle('off', !jsOn);
+      pillJs.className = 'pill ' + (jsOn ? 'on' : 'off');
+      pillJs.textContent = jsOn ? '已开启' : '已关闭';
+      if (!jsOn && countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        sendCodeBtn.disabled = false;
+        sendCodeBtn.textContent = '获取验证码';
+      }
+      updateCodePreview();
+    });
+
+    function showMsg(text, type) {
+      authMsg.textContent = text;
+      authMsg.className = 'mall-msg ' + type;
+      // 当 CSS 被关闭时用内联显示确保可见，仅用于演示 HTML 提示文本存在
+      authMsg.style.display = 'block';
+    }
+
+    sendCodeBtn.addEventListener('click', () => {
+      if (!jsOn) return;
+      const phone = phoneInput.value.trim();
+      if (!/^1\d{10}$/.test(phone)) {
+        showMsg('❌ 手机号格式不正确，请输入 11 位数字', 'error');
+        return;
+      }
+      showMsg('📩 已向 ' + phone + ' 发送短信验证码（测试可用 8888）', 'info');
+      let sec = 60;
+      sendCodeBtn.disabled = true;
+      sendCodeBtn.textContent = sec + 's 后重发';
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        sec--;
+        if (sec <= 0) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          sendCodeBtn.disabled = false;
+          sendCodeBtn.textContent = '获取验证码';
+        } else {
+          sendCodeBtn.textContent = sec + 's 后重发';
+        }
+      }, 1000);
+    });
+
+    loginBtn.addEventListener('click', () => {
+      if (!jsOn) return;
+      const phone = phoneInput.value.trim();
+      const code = codeInput.value.trim();
+      if (!/^1\d{10}$/.test(phone)) {
+        showMsg('❌ 登录拦截：请输入有效的 11 位手机号', 'error');
+        return;
+      }
+      if (code.length < 4) {
+        showMsg('❌ 登录拦截：请输入 4 位短信验证码', 'error');
+        return;
+      }
+      if (!agreeBox.checked) {
+        showMsg('❌ 请先勾选同意《星选优品用户隐私与交易协议》', 'error');
+        return;
+      }
+      authMsg.style.display = 'none';
+      const masked = phone.slice(0, 3) + '****' + phone.slice(7);
+      userNameTitle.textContent = '陈默（' + masked + '）';
+      loginView.hidden = true;
+      userView.hidden = false;
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      if (!jsOn) return;
+      userView.hidden = true;
+      loginView.hidden = false;
+      showMsg('ℹ️ 已安全退出账号，请重新登录', 'info');
+    });
+  </script>
+</body>
+</html>

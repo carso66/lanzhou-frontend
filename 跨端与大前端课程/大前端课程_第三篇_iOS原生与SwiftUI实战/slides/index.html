@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>跨端与大前端全景指南 · 第三篇：iOS 原生与 SwiftUI 实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · iOS 原生与 SwiftUI 实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">IOS NATIVE &amp; SWIFTUI MODULE 03 · 星选优品 STARMALL 客户端</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          iOS 原生开发与<br>
+          <em class="accent-em">SwiftUI 实战</em>
+        </h1>
+        <p class="lede">围绕「星选优品 StarMall iOS 客户端」展开工程实操：从 Darwin 四层系统与沙盒目录、ARC 内存引用计数、Swift 值类型与现代并发，到声明式 SwiftUI 布局、Keychain 与 FaceID 核身以及签名上架流程，构建稳健的苹果原生移动客户端。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个 iOS 原生互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 22 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">01 系统沙盒与 ARC 内存（P02–P06）</strong><div class="bm-sub">iOS 四层架构、Xcode 与 SPM、沙盒目录、ScenePhase 与 ARC</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">02 Swift 语言与结构并发（P07–P10）</strong><div class="bm-sub">struct 值类型优先、Optional 与枚举建模、async/await 与 UIKit 演进</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">03 SwiftUI 声明式视图（P11–P15）</strong><div class="bm-sub">View 协议、Stack 与修饰符顺序、Observable 状态流与 WKWebView 桥接</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">04 生物安全与签名上架（P16–P19）</strong><div class="bm-sub">Keychain 与 FaceID 核身、证书签名链、TestFlight 与双端工程对照</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">05 排障总结与本篇验收（P20–P22）</strong><div class="bm-sub">高频闪退排查、6 个互动实验清单、随堂检验与跨端衔接</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>跨端与大前端全景指南 · 第三篇：iOS 原生与 SwiftUI 实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="22"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到跨端与大前端全景指南第三篇：iOS 原生与 SwiftUI 实战。本篇围绕星选优品 StarMall 客户端，分五个阶段展开学习：先掌握 iOS 四层架构、沙盒目录与 ARC 内存管理；再梳理 Swift 值类型、安全解包与结构化并发；接着深入声明式 SwiftUI 布局与状态流；最后打通 Keychain、FaceID 核身、签名上架与真机排障，共二十二页与六个实验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：iOS 四层系统架构全景 ==================== -->
+  <section class="slide" data-title="P02 · iOS 四层系统架构全景">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统沙盒与 ARC 内存</li>
+          <li>02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Cocoa Touch</span>
+          <span class="pill-academic">Media &amp; Metal</span>
+          <span class="pill-academic">Darwin 内核</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="2" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / IOS ARCHITECTURE · 阶段一：系统沙盒与 ARC 内存</p>
+        <h2 class="h2">由上至下看懂 <em class="accent-em">iOS 四层系统架构</em></h2>
+        <p class="lede">StarMall iOS 客户端的每一次商品滑动、图片解码与支付加密，都会穿过这四层原生系统栈。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>LAYER 04</small>Cocoa Touch</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>SwiftUI &amp; UIKit 交互框架</strong><span>提供界面组件、手势识别、多窗口 Scene 与推送通知入口</span></div>
+            <div class="arch-cell"><strong>系统交互服务</strong><span>LocalAuthentication 生物核身、照片选择器与系统分享面板</span></div>
+          </div>
+        </div>
+        <div class="arch-tier">
+          <div class="arch-label"><small>LAYER 03</small>Media &amp; Metal</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Core Animation &amp; Metal GPU</strong><span>驱动高帧率列表合成、商品动效与硬件加速图形管线</span></div>
+            <div class="arch-cell"><strong>音视频与图像处理</strong><span>AVFoundation 直播带货播放、ImageIO 高效大图解码</span></div>
+          </div>
+        </div>
+        <div class="arch-tier">
+          <div class="arch-label"><small>LAYER 02</small>Core Services</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>Foundation &amp; SwiftData</strong><span>集合、日期、JSON 编解码与本地结构化数据持久化</span></div>
+            <div class="arch-cell hl"><strong>URLSession &amp; Security</strong><span>HTTPS 订单网络栈、Keychain 凭证库与加密安全服务</span></div>
+          </div>
+        </div>
+        <div class="arch-tier">
+          <div class="arch-label"><small>LAYER 01</small>Darwin (Core OS)</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>XNU 混合内核与 Mach</strong><span>线程调度、虚拟内存分页与低电量后台进程挂起管理</span></div>
+            <div class="arch-cell"><strong>BSD POSIX 与硬件隔离</strong><span>文件系统权限、沙盒边界校验与安全隔区芯片通信</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学习原生平台先要看清系统分层。苹果官方文档把 iOS 分为四层：最上层 Cocoa Touch 承载 SwiftUI 与 UIKit 界面、触控及生物核身；往下一层 Media 与 Metal 负责 GPU 渲染和音视频解码；第三层 Core Services 提供基础数据结构、URLSession 网络与 Keychain 安全库；最底层 Darwin 管控线程调度、内存与沙盒隔离。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：Xcode 工程结构与依赖管理 ==================== -->
+  <section class="slide" data-title="P03 · Xcode 工程结构、权限与依赖管理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统沙盒与 ARC 内存</li>
+          <li>02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Info.plist</span>
+          <span class="pill-academic">SwiftPM (SPM)</span>
+          <span class="pill-academic">CocoaPods</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="3" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / XCODE &amp; DEPENDENCIES · 工程文件、权限描述与包管理器</p>
+        <h2 class="h2">Xcode 工程骨架、<em class="accent-em">Info.plist</em> 与包依赖选型</h2>
+        <p class="lede">动手编写 StarMall 代码前，先读懂工程目录中各配置文件的职责以及第三方库的引入方式。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="dom-tree">
+          <div class="dom-node"><span class="dom-tag">StarMall.xcodeproj</span><span class="dom-meta">工程构建目标、编译选项与签名配置</span></div>
+          <div class="dom-node lv1"><span class="dom-tag">StarMallApp.swift</span><span class="dom-meta">@main 入口与 WindowGroup 根场景</span></div>
+          <div class="dom-node lv1"><span class="dom-tag">Assets.xcassets</span><span class="dom-meta">图标、1x/2x/3x 图片与深浅色主题色值</span></div>
+          <div class="dom-node lv2"><span class="dom-tag">Info.plist</span><span class="dom-meta">NSCameraUsageDescription / NSFaceIDUsageDescription</span></div>
+          <div class="dom-node lv2"><span class="dom-tag">Package.resolved</span><span class="dom-meta">SPM 锁定 Kingfisher、Alamofire 等版本</span></div>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>📦 Swift Package Manager（首选）</h3>
+            <p>Xcode 原生内置，通过 <code>Package.swift</code> 声明依赖与语义化版本区间，直接接入 Git 仓库，无需额外 Ruby 环境。</p>
+            <div class="note-strip green">StarMall 新模块与纯 Swift 三方库优先使用 SPM 管理</div>
+          </div>
+
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🧩 CocoaPods（存量兼容）</h3>
+            <p>通过 <code>Podfile</code> 拉取依赖并生成 <code>.xcworkspace</code> 联合工作区，适合尚未适配 SPM 的老牌商业支付或风控 SDK。</p>
+            <div class="note-strip">注意：启用 CocoaPods 后必须打开 .xcworkspace 而非 .xcodeproj</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>打开 Xcode 新建 StarMall 工程时，重点关注右侧目录与依赖方案：xcodeproj 记录编译设置与签名；StarMallApp 定义应用入口；Assets 存放图标与自适应图片；Info.plist 声明权限用途描述，调用相机或 FaceID 时漏写会在真机直接闪退。依赖管理推荐官方内置的 SPM，老旧商业 SDK 可借助 CocoaPods 工作区兼容接入。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：iOS 应用沙盒机制 ==================== -->
+  <section class="slide" data-title="P04 · iOS 应用沙盒机制与目录隔离">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统沙盒与 ARC 内存</li>
+          <li>02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">App Sandbox</span>
+          <span class="pill-academic">Documents</span>
+          <span class="pill-academic">Library/Caches</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="4" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / SANDBOX ISOLATION · 文件存储分区与系统安全边界</p>
+        <h2 class="h2">每个 App 一座独立容器：<em class="accent-em">iOS 沙盒目录分工</em></h2>
+        <p class="lede">Darwin 内核强制隔离每个应用的存储目录，StarMall 无法直接读取其他应用的文件路径。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>📁 Documents/</h3>
+          <p>保存用户主动产生的核心数据，如电子发票 PDF 或离线订单归档。</p>
+          <ul>
+            <li>默认自动同步至 iCloud 备份</li>
+            <li>严禁把海量网络图片塞进此目录，否则审核会被拒</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🗂️ Library/Caches/</h3>
+          <p>存放可重新从服务端拉取的缓存数据，如商品高清图与首页骨架 JSON。</p>
+          <ul>
+            <li>不参与 iCloud 备份，节省配额</li>
+            <li>手机磁盘空间不足时，系统可能自动清理此目录</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">⏳ tmp/ 与 Preferences</h3>
+          <p><code>tmp/</code> 仅放一次性临时下载片段，应用未运行或重启时随时由系统回收。</p>
+          <ul>
+            <li><code>UserDefaults</code> 存在 <code>Library/Preferences</code> 轻量 plist 中</li>
+            <li>仅适合存开关偏好，敏感凭证走 Keychain</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>跨应用共享边界：</b>若 StarMall 主客户端与桌面小组件（Widget）需要共享登录态，必须开启 <code>App Groups</code> 共享容器，而不能依赖外部公共存储目录。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>不同于桌面端可随意访问硬盘，iOS 为每个应用分配了独立沙盒容器。StarMall 开发中必须分清存储边界：用户电子发票等核心文档放入 Documents，会自动同步 iCloud；可重新下载的商品图放入 Library/Caches，不占备份配额且系统缺空间时可回收；临时解压片放入 tmp；UserDefaults 只存轻量偏好，绝不存放密钥。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：ScenePhase 与 UIViewController 生命周期 ==================== -->
+  <section class="slide" data-title="P05 · ScenePhase 状态与 UIViewController 生命周期">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统沙盒与 ARC 内存</li>
+          <li>02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ScenePhase</span>
+          <span class="pill-academic">active / background</span>
+          <span class="pill-academic">viewDidLoad</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="5" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / LIFECYCLE &amp; SCENEPHASE · 前后台切换与页面回调</p>
+        <h2 class="h2">响应来电与切后台：<em class="accent-em">ScenePhase</em> 与页面生命周期</h2>
+        <p class="lede">用户切换到微信确认账单或手机锁屏时，客户端必须在合适时机保存草稿并暂停定时器。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">ACTIVE</span><h4>前台交互中</h4><p>恢复秒杀倒计时、同步最新购物车数量</p></div>
+        <div class="flow-arr">⇄</div>
+        <div class="flow-step"><span class="step-no">INACTIVE</span><h4>短暂非活跃</h4><p>来电弹窗、下拉控制中心，暂停支付确认</p></div>
+        <div class="flow-arr">⇄</div>
+        <div class="flow-step hl"><span class="step-no">BACKGROUND</span><h4>退入后台</h4><p>立即落盘未提交草稿，几秒后进程进入挂起</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>SwiftUI · 监听场景状态变化</span><span>StarMallApp.swift</span></div>
+          <pre><span class="kw">@Environment</span>(\.scenePhase) <span class="kw">private var</span> phase
+<span class="kw">var</span> body: <span class="kw">some</span> Scene {
+  WindowGroup { <span class="fn">MainTabView</span>() }
+    .<span class="fn">onChange</span>(of: phase) { _, newPhase <span class="kw">in</span>
+      <span class="kw">if</span> newPhase == .background {
+        cartStore.<span class="fn">saveDraftToDisk</span>()
+      } <span class="kw">else if</span> newPhase == .active {
+        cartStore.<span class="fn">refreshStockIfNeeded</span>()
+      }
+    }
+}</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🏛️ UIKit 页面控制器核心钩子</h3>
+          <ul>
+            <li><code>viewDidLoad()</code>：视图加载进内存时仅触发一次，用于初始化布局与绑定数据。</li>
+            <li><code>viewWillAppear(_:)</code>：每次页面即将呈现都触发，适合刷新订单列表状态。</li>
+            <li><code>viewDidDisappear(_:)</code>：离开页面后触发，负责暂停商品视频播放或停止定位。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>移动端应用随时会被来电或切后台打断。SwiftUI 通过环境变量 scenePhase 感知三种状态：active 表示前台交互中，恢复秒杀计时并同步购物车；inactive 代表弹出核身框或下拉通知栏，应暂停支付点击；background 表示切到后台，须在几秒内立即落盘草稿。若仍沿用 UIKit 控制器，记住 viewDidLoad 仅执行一次，刷新数据放在 viewWillAppear。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：ARC 自动引用计数与 [weak self] ==================== -->
+  <section class="slide" data-title="P06 · ARC 自动引用计数与 [weak self] 防泄漏">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统沙盒与 ARC 内存</li>
+          <li>02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ARC 引用计数</span>
+          <span class="pill-academic">强引用环</span>
+          <span class="pill-academic">[weak self]</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="6" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / ARC MEMORY MANAGEMENT · 确定性释放与破除循环引用</p>
+        <h2 class="h2"><em class="accent-em">ARC 自动引用计数</em>与闭包 <code>[weak self]</code></h2>
+        <p class="lede">Swift 不使用定时扫描的垃圾回收器，而是在编译期自动插桩增减引用计数；一旦对象互相持有，内存便永久滞留。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>OrderViewModel.swift · 强引用环 vs 弱引用修复</span><span>Swift</span></div>
+          <pre><span class="kw">final class</span> <span class="fn">OrderViewModel</span> {
+  <span class="kw">var</span> onPaid: (() -> Void)?
+  <span class="kw">func</span> <span class="fn">bindPayment</span>() {
+    <span class="cmt">// ❌ onPaid = { self.refreshOrder() } 强捕获环</span>
+    onPaid = { [<span class="kw">weak</span> self] <span class="kw">in</span>
+      <span class="kw">guard let</span> self <span class="kw">else</span> { <span class="kw">return</span> }
+      self.<span class="fn">refreshOrder</span>()
+    }
+  }
+  <span class="kw">deinit</span> { <span class="fn">print</span>(<span class="str">"OrderViewModel 已安全释放"</span>) }
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>⚙️ ARC 如何精准管理堆内存？</h3>
+            <p>每多一个 <code>strong</code> 强引用指向类实例，计数加 1；引用离开作用域时计数减 1。计数归零的瞬间立即调用 <code>deinit</code> 回收内存，无 GC 卡顿。</p>
+          </div>
+          <div class="concept-box top-rust" style="padding:20px 24px">
+            <h3 style="color:var(--accent-3)">🔗 强引用环（Retain Cycle）成因</h3>
+            <p>页面关闭后外部引用已撤离，但 <code>ViewModel</code> 与其持有的闭包或代理互指，计数双方卡在 1 不降，导致 <code>deinit</code> 永不触发。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在内存排雷台里反复进出商品订单页，对比强捕获闭包的引用计数滞留与 [weak self] 即时回收</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_ARC自动引用计数与内存泄漏排雷台_强引用环vs_weak_self演示.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Swift 使用自动引用计数 ARC 管理类实例内存。编译器在编译期插入计数加减指令，计数归零立即调用 deinit 释放，因此没有定期扫描停顿。但如果 ViewModel 持有一个强捕获 self 的闭包，关闭页面后双方计数仍停留在 1 无法清零。在闭包捕获列表写上 weak self 并配合 guard let 即可打破循环。打开实验一亲自验证。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：Swift 值类型 struct 优先与 class ==================== -->
+  <section class="slide" data-title="P07 · Swift 值类型 struct 优先与引用语义 class">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="current">02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">值类型 struct</span>
+          <span class="pill-academic">写时复制 CoW</span>
+          <span class="pill-academic">引用类型 class</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="7" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / VALUE VS REFERENCE · 阶段二：Swift 语言与结构并发</p>
+        <h2 class="h2">Swift 首选 <em class="accent-em">struct 值类型</em>：拷贝隔离与并发安全</h2>
+        <p class="lede">在 StarMall 数据模型与 SwiftUI 视图设计中，优先用 <code>struct</code> 描述不可变值，只在需要共享唯一身份时使用 <code>class</code>。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📦 值类型（struct / enum / Array）</h3>
+          <ul>
+            <li>赋值或传参时产生独立副本，修改新变量不影响原数据。</li>
+            <li>标准库集合采用写时复制（Copy-on-Write），仅真正改动时才分配新内存。</li>
+            <li>不参与堆上 ARC 计数争夺，多线程传递天然无共享竞态风险。</li>
+          </ul>
+          <div class="note-strip green">适用：商品 SKU、价格快照、收货地址、SwiftUI View</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🔗 引用类型（class）</h3>
+          <ul>
+            <li>赋值只复制指针地址，多个页面持有同一块堆内存。</li>
+            <li>支持类继承、<code>deinit</code> 析构清理与 ARC 引用生命周期管理。</li>
+            <li>跨线程同时读写同一实例属性易产生数据竞争，需配 Actor 或锁隔离。</li>
+          </ul>
+          <div class="note-strip">适用：全局购物车 CartStore、网络会话管理器、播放器实例</div>
+        </div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>CartDiff.swift · 值拷贝与引用共享实测差异</span><span>Swift</span></div>
+        <pre><span class="kw">struct</span> <span class="fn">SkuSnapshot</span> { <span class="kw">var</span> priceCent: Int }
+<span class="kw">final class</span> <span class="fn">CartHolder</span> { <span class="kw">var</span> count = 1 }
+<span class="kw">var</span> itemA = <span class="fn">SkuSnapshot</span>(priceCent: 29900)
+<span class="kw">var</span> itemB = itemA
+itemB.priceCent = 19900   <span class="cmt">// itemA.priceCent 仍为 29900（值隔离）</span>
+<span class="kw">let</span> boxA = <span class="fn">CartHolder</span>()
+<span class="kw">let</span> boxB = boxA
+boxB.count = 5            <span class="cmt">// boxA.count 同步变为 5（共享同一实例）</span></pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在 Swift 工程中，默认优先选用 struct 值类型。结构体赋值和传参传递独立副本，修改详情页临时规格不会意外污染购物车快照。数组与字典内置写时复制机制，只在真正改动数据时才复制内存，且不参与堆上 ARC 计数争夺，多线程传递非常安全。仅当多个页面必须共享同一份可变身份（如全局 CartStore）或需析构清理时，才使用 class。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：Optional、Enum 与 Protocol ==================== -->
+  <section class="slide" data-title="P08 · Optional 安全解包、Enum 订单状态与 Protocol">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="current">02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Optional 解包</span>
+          <span class="pill-academic">guard let</span>
+          <span class="pill-academic">enum 关联值</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="8" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / OPTIONALS &amp; MODELING · 编译期空安全与状态建模</p>
+        <h2 class="h2"><code>guard let</code> 安全解包与 <em class="accent-em">枚举关联值</em> 建模订单流</h2>
+        <p class="lede">将空值校验与业务状态约束前置到 Swift 类型系统，在编译期拦截字段缺失与非法状态分支。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>OrderState.swift · 5 状态关联值与安全解包</span><span>Swift</span></div>
+          <pre><span class="kw">enum</span> <span class="fn">OrderState</span> {
+  <span class="kw">case</span> pendingPay(expireAt: Date)
+  <span class="kw">case</span> paid(txId: String), shipped(trackingNo: String)
+  <span class="kw">case</span> completed, cancelled(reason: String)
+}
+<span class="kw">func</span> <span class="fn">submitOrder</span>(address: String?, coupon: Int?) -> Bool {
+  <span class="kw">guard let</span> addr = address, !addr.isEmpty <span class="kw">else</span> { <span class="kw">return false</span> }
+  <span class="kw">let</span> discount = coupon ?? 0  <span class="cmt">// 避免 ! 强解包闪退</span>
+  <span class="kw">return</span> discount >= 0 &amp;&amp; !addr.isEmpty
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🛡️ Optional 拒绝隐式空指针</h3>
+            <p>可能缺失的值必须标为 <code>String?</code>，下单前通过 <code>guard let</code> 提前校验并返回，或用 <code>if let</code> 局部解包，禁止对用户输入直接写 <code>!</code> 强制解包。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🧩 Enum 关联值 + Protocol 组合</h3>
+            <p>订单 5 种状态只允许携带该阶段合法字段（如已发货才带单号 <code>trackingNo</code>），配合 <code>protocol Trackable</code> 让不同实体按协议复用追踪逻辑。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>传统客户端常因空指针直接闪退，Swift 用 Optional 可选类型在编译期做隔离。可能为空的字段须标为问号类型，下单校验用 guard let 提前拦截或用双问号提供默认值，避免感叹号强制解包。业务建模上，StarMall 订单五状态通过 enum 关联值精准绑定各自字段，如只有已发货态携带物流单号，配合协议组合就能优雅解耦模块。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：Swift Concurrency 现代并发 ==================== -->
+  <section class="slide" data-title="P09 · Swift Concurrency：async/await 与 @MainActor">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="current">02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">async/await</span>
+          <span class="pill-academic">Task 取消</span>
+          <span class="pill-academic">@MainActor</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="9" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / SWIFT CONCURRENCY · 异步请求并发与主线程安全隔离</p>
+        <h2 class="h2"><em class="accent-em">async/await</em>、结构化 <code>Task</code> 与 <code>@MainActor</code></h2>
+        <p class="lede">告别层层嵌套的回调闭包，用线性语法并行拉取商品数据并由编译器保障 UI 刷新回到主线程。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>ProductLoader.swift · 并行请求与主线程隔离</span><span>Swift</span></div>
+          <pre><span class="kw">@MainActor final class</span> <span class="fn">ProductLoader</span> {
+  <span class="kw">var</span> detail: ProductDetail?
+  <span class="kw">func</span> <span class="fn">loadPage</span>(skuId: String) <span class="kw">async throws</span> {
+    <span class="kw">async let</span> base = api.<span class="fn">fetchDetail</span>(skuId)
+    <span class="kw">async let</span> stock = api.<span class="fn">fetchStock</span>(skuId)
+    <span class="kw">let</span> (d, s) = <span class="kw">try await</span> (base, stock)
+    <span class="kw">try</span> Task.<span class="fn">checkCancellation</span>()
+    self.detail = d.<span class="fn">mergedWith</span>(stock: s)
+  }
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>⚡ async let 并行提速与自动取消</h3>
+            <p><code>async let</code> 同时发出详情与实时库存请求，耗时取较慢者而非相加；结合 SwiftUI <code>.task</code> 修饰符，用户退出详情页即自动取消未完成网络任务。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🛡️ @MainActor 编译期主线程保护</h3>
+            <p>ViewModel 标记 <code>@MainActor</code> 后，网络响应自动切回主队列修改界面状态，彻底消除后台线程更新 UI 的随机警告与竞态。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">实操 guard let 下单解包校验、推进 5 状态枚举订单流，并触发异步 Task 加载取消</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_Swift可选绑定与枚举状态建模沙盒_guard_let与关联值订单流.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>加载 StarMall 商品详情页需要同时拉取图文信息与实时库存。过去用嵌套闭包很容易遗漏线程切换与任务取消。现代 Swift 并发通过 async let 并行发出两个请求，再用 try await 汇总结果，有效缩短等待时间。给 ViewModel 标上 @MainActor 后，后台响应会自动切回主线程更新属性。点击实验二体验解包、状态流与任务取消。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：UIKit 到 SwiftUI 演进对比 ==================== -->
+  <section class="slide" data-title="P10 · 从 UIKit + AutoLayout 到声明式 SwiftUI 演进">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="current">02 Swift 语言与结构并发</li>
+          <li>03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">UIKit 命令式</span>
+          <span class="pill-academic">AutoLayout</span>
+          <span class="pill-academic">SwiftUI 声明式</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="10" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / UIKIT TO SWIFTUI · 界面范式的代际跨越</p>
+        <h2 class="h2">从 <em class="rust-em">UIKit 命令式</em> 到 <em class="accent-em">SwiftUI 声明式</em> 演进</h2>
+        <p class="lede">不再手动创建控件、拼接约束和逐条改写属性，而是把界面直接表达为当前状态的函数投影。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🔧 传统 UIKit + AutoLayout</h3>
+          <ul>
+            <li>手动 <code>addSubview</code> 添加按钮和标签，编写繁琐的约束数组并激活。</li>
+            <li>库存归零时必须亲自在多个回调里同步修改文案、禁用点击与换背景色。</li>
+            <li>多状态组合极易遗漏一处分支，导致界面与真实购物车数据不同步。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>✨ 现代 SwiftUI 声明式</h3>
+          <ul>
+            <li>通过 <code>VStack / HStack</code> 直接描述布局意图，自动适配各型号屏幕与动态字体。</li>
+            <li>只声明「库存为 0 时按钮呈灰色提示已售罄」，框架自动计算节点差异刷新。</li>
+            <li>支持 Xcode Canvas 实时双端预览，热重载级别调试主题色与多语言换行。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="map-row">
+        <div class="map-bad"><strong>命令式痛区：</strong>状态每多一种组合，手动修改控件属性的分支数呈指数增长</div>
+        <div style="text-align:center;font-size:26px;font-weight:800;color:var(--accent)">→</div>
+        <div class="map-good"><strong>声明式准则：</strong>维护单一数据源 <code>State</code>，界面由 <code>body</code> 自动派生，天然保持一致</div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>理解了 Swift 语言基础后，我们来看界面范式的演进。过去写 UIKit 页面需要手动创建标签按钮、列举大量 AutoLayout 约束，每次库存变化还得在各回调里逐个改写文字和颜色，状态组合一多极易遗漏同步。SwiftUI 转向声明式模式，只需维护单一数据源并在 body 描述界面与状态的对应关系，框架自动完成差异计算与刷新。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：View 协议与轻量结构体刷新 ==================== -->
+  <section class="slide" data-title="P11 · View 协议与轻量值类型结构体渲染">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="current">03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">View 协议</span>
+          <span class="pill-academic">body 属性</span>
+          <span class="pill-academic">视图标识 id</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="11" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / VIEW PROTOCOL · 阶段三：SwiftUI 声明式视图</p>
+        <h2 class="h2"><code>View</code> 是轻量图纸：<em class="accent-em">值类型结构体</em>如何高效刷新</h2>
+        <p class="lede">反复创建 <code>struct</code> 视图几乎没有开销，SwiftUI 内部通过结构位置与稳定 ID 决定真实渲染节点的复用。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>ProductRowView.swift · 轻量视图与标识</span><span>SwiftUI</span></div>
+          <pre><span class="kw">struct</span> <span class="fn">ProductRowView</span>: View {
+  <span class="kw">let</span> item: CartItem
+  <span class="kw">var</span> body: <span class="kw">some</span> View {
+    HStack {
+      Text(item.title).font(.headline)
+      Spacer()
+      Text(<span class="str">"¥\(item.priceCent / 100)"</span>)
+    }
+  }
+}
+ForEach(cartItems, id: \.skuId) { <span class="fn">ProductRowView</span>(item: $0) }</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🪶 View 结构体不等于底层图层</h3>
+            <p>每个 <code>View</code> 只是一个按值传递的配置描述（几十字节），每次状态改变重新求值 <code>body</code> 只是生成新描述树，底层真实渲染节点由引擎托管。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🆔 稳定 Identity 避免整行重建</h3>
+            <p><code>ForEach</code> 传入稳定的 <code>\.skuId</code> 后，增删购物车条目只针对变动行做平滑过渡动画，未改动的商品卡片直接跳过重绘。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多初学者会担心：每次状态变更都要重跑 body，频繁创建 View 结构体是否会影响性能？实际上 View 是极轻的 struct 值类型，仅包含几十字节的配置描述，并不直接持有厚重的底层图层。SwiftUI 引擎内部托管了真实渲染节点，结合结构位置与 ForEach 传入的唯一 skuId 标识，只会对真正变动的文本或节点做增量更新。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：VStack / HStack / ZStack 与 Modifier 顺序 ==================== -->
+  <section class="slide" data-title="P12 · Stack 容器与链式修饰符顺序">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="current">03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">V/H/ZStack</span>
+          <span class="pill-academic">Modifier 链</span>
+          <span class="pill-academic">盒模型包装</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="12" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / LAYOUT &amp; MODIFIERS · 弹性堆栈与链式包装规则</p>
+        <h2 class="h2">三大 <em class="accent-em">Stack 堆栈</em> 与决定外观的 <code>Modifier</code> 顺序</h2>
+        <p class="lede">SwiftUI 的每个修饰符都会在外层包裹一层新视图；把 <code>.padding()</code> 写在背景前还是后，视觉结果截然不同。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>BuyButton.swift · 修饰符顺序对比</span><span>SwiftUI</span></div>
+          <pre><span class="cmt">// ✅ 先撑开内边距，再填充胶囊底色</span>
+Text(<span class="str">"立即购买"</span>)
+  .padding(.horizontal, 20)
+  .padding(.vertical, 10)
+  .background(Color.teal)
+  .foregroundStyle(.white)
+  .clipShape(Capsule())
+<span class="cmt">// ⚠️ 若先涂底色再 padding，外圈留白透明</span>
+Text(<span class="str">"立即购买"</span>)
+  .background(Color.teal).padding(12)</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🧱 VStack / HStack / ZStack 分工</h3>
+            <ul>
+              <li><code>VStack</code>：纵向堆叠商品主图、标题与价格。</li>
+              <li><code>HStack</code>：横向排列原价、折扣标签与步进器，配合 <code>Spacer()</code> 两端对齐。</li>
+              <li><code>ZStack</code>：Z 轴层叠，在商品图右上角叠加「热销」角标。</li>
+            </ul>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🧅 由内而外逐层套娃机制</h3>
+            <p>调用链并非修改原对象属性，而是每加一个修饰符就生成一层包装容器。先 <code>padding</code> 再 <code>background</code>，背景色才能覆盖内边距区域。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>SwiftUI 布局主要依赖三大堆栈容器：VStack 纵向排列图文、HStack 横向排布价格与步进器、ZStack 前后层叠商品角标。写链式修饰符时务必注意，每次调用都会在外围包裹一层新视图而非修改同一对象属性。因此按钮要先写 padding 撑开内边距，再写 background 涂色并切圆角；若顺序颠倒，背景色只会紧贴文字本身。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：@State、@Binding 与 @Observable ==================== -->
+  <section class="slide" data-title="P13 · @State、@Binding 与 @Observable 状态流">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="current">03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@State</span>
+          <span class="pill-academic">@Binding</span>
+          <span class="pill-academic">@Observable</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="13" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / DATA FLOW · 局部源状态、父子双向绑定与跨页共享</p>
+        <h2 class="h2"><code>@State</code>、<code>@Binding</code> 与 <em class="accent-em">@Observable</em> 驱动购物车</h2>
+        <p class="lede">厘清状态归属边界：谁拥有数据写谁的 <code>@State</code>，子组件借用改值传 <code>@Binding</code>，跨页面走 <code>@Observable</code>。</p>
+      </div>
+
+      <div class="grid g3">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h3>🔒 @State 私有源状态</h3>
+          <p>由当前视图独占托管生命周期，例如规格弹层开关 <code>showSheet</code>。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h3 style="color:var(--accent-2)">🔌 @Binding 双向引用</h3>
+          <p>通过 <code>$qty</code> 传给子步进器，子组件改值直接同步回父源头而不拷贝。</p>
+        </div>
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h3>🌐 @Observable 跨页共享</h3>
+          <p>iOS 17+ 宏精确追踪读取的属性字段，首页、详情与购物车共享同一数据源。</p>
+        </div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>CartStore.swift · 跨页面购物车共享模型</span><span>SwiftUI</span></div>
+        <pre><span class="kw">@Observable final class</span> <span class="fn">CartStore</span> {
+  <span class="kw">var</span> items: [CartItem] = []
+  <span class="kw">var</span> totalCent: Int { items.<span class="fn">reduce</span>(0) { $0 + $1.priceCent * $1.qty } }
+}
+<span class="kw">struct</span> <span class="fn">StepperBar</span>: View {
+  <span class="kw">@Binding var</span> qty: Int
+  <span class="kw">var body</span>: <span class="kw">some</span> View { Stepper(<span class="str">"数量 \(qty)"</span>, value: $qty, in: 1...99) }
+}</pre>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">调整修饰符先后顺序看盒模型差异，并联动操作 @State / @Binding / @Observable 同步购物车角标</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_SwiftUI布局与状态流实验室_Modifier顺序与State_Binding联动.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>SwiftUI 状态管理讲究职责边界清晰。弹窗开关这类局部私有数据用 @State 存放在当前视图；父组件把数量借给子步进器双向调节时，通过美元符号传入 @Binding 引用而非复制副本；跨越首页、详情与结算页共享的购物车数据，使用 @Observable 宏标记 CartStore，框架自动按读取字段细粒度刷新。打开实验三可联动实操。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：NavigationStack、LazyVStack 与弹层 ==================== -->
+  <section class="slide" data-title="P14 · NavigationStack、LazyVStack 与规格弹层">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="current">03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">NavigationStack</span>
+          <span class="pill-academic">LazyVStack</span>
+          <span class="pill-academic">.sheet 弹层</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="14" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / NAVIGATION &amp; LISTS · 强类型路由、惰性列表与模态交互</p>
+        <h2 class="h2"><em class="accent-em">NavigationStack</em>、<code>LazyVStack</code> 与规格弹层</h2>
+        <p class="lede">用数据驱动页面跳转与规格选型弹窗，配合惰性滚动容器支撑千级 StarMall 商品长列表。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>ShopRouterView.swift · 路由栈与规格弹窗</span><span>SwiftUI</span></div>
+          <pre><span class="kw">enum</span> <span class="fn">Route</span>: Hashable { <span class="kw">case</span> detail(String), checkout }
+
+NavigationStack(path: $path) {
+  ScrollView {
+    LazyVStack(spacing: 12) {
+      ForEach(goods) { g <span class="kw">in</span> <span class="fn">GoodsCard</span>(goods: g) }
+    }
+  }
+  .<span class="fn">navigationDestination</span>(for: Route.self) { r <span class="kw">in</span> <span class="fn">RouteView</span>(r) }
+  .<span class="fn">sheet</span>(isPresented: $showSku) { <span class="fn">SkuPickerSheet</span>() }
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🧭 NavigationStack 与深度链接</h3>
+            <p>将路由栈 <code>path</code> 抽象为值数组，推入或清空元素即可一步回到商城首页或直达推送落地页，彻底解耦页面间硬编码跳转。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">📜 LazyVStack vs VStack 与 .sheet</h3>
+            <p><code>LazyVStack</code> 仅在商品滑入屏幕可视区时才创建视图，避免上千条列表一次耗尽内存；<code>.sheet</code> 与 <code>.alert</code> 统一由布尔或可选模型触发弹出。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>应对上千条商品瀑布流时，务必把 ScrollView 内的普通 VStack 换成 LazyVStack，前者会一进页面就创建全量卡片，后者只实例化屏幕可见区域并随滑动按需复用。导航方面，NavigationStack 将路径抽象为可哈希数组，推入或清空即可完成多级跳转与一键回首页；规格选择弹窗只需用 sheet 绑定布尔状态即可拉起。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：UIViewRepresentable 桥接 ==================== -->
+  <section class="slide" data-title="P15 · UIViewRepresentable 桥接 WKWebView 与原生相机">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="current">03 SwiftUI 声明式视图</li>
+          <li>04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">UIViewRepresentable</span>
+          <span class="pill-academic">WKWebView</span>
+          <span class="pill-academic">Coordinator</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="15" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / UIKIT BRIDGING · 复用 WebKit 与硬件控件生态</p>
+        <h2 class="h2">通过 <em class="accent-em">UIViewRepresentable</em> 接入 <code>WKWebView</code> 与相机</h2>
+        <p class="lede">SwiftUI 尚未内置网页内核或底层相机预览组件时，使用 Representable 协议双向桥接成熟 UIKit 能力。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>WebDetailBridge.swift · 桥接商品 H5 详情</span><span>SwiftUI</span></div>
+          <pre><span class="kw">struct</span> <span class="fn">WebDetailBridge</span>: UIViewRepresentable {
+  <span class="kw">let</span> url: URL; <span class="kw">@Binding var</span> title: String
+  <span class="kw">func</span> <span class="fn">makeCoordinator</span>() -> Coordinator { Coordinator(self) }
+  <span class="kw">func</span> <span class="fn">makeUIView</span>(context: Context) -> WKWebView {
+    <span class="kw">let</span> web = <span class="fn">WKWebView</span>()
+    web.navigationDelegate = context.coordinator; <span class="kw">return</span> web
+  }
+  <span class="kw">func</span> <span class="fn">updateUIView</span>(_ web: WKWebView, context: Context) {
+    <span class="kw">if</span> web.url != url { web.<span class="fn">load</span>(URLRequest(url: url)) }
+  }
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🌉 两大核心生命周期方法</h3>
+            <ul>
+              <li><code>makeUIView</code>：只执行一次，负责创建 <code>WKWebView</code> 或相机预览图层并绑定代理。</li>
+              <li><code>updateUIView</code>：SwiftUI 状态变化时触发，记得对比 URL 是否真的变动后再加载，防止重复刷新网页。</li>
+            </ul>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🤝 Coordinator 接收回调事件</h3>
+            <p>UIKit 依赖 Delegate 回调（如网页加载完成、相机扫码成功返回条码），通过 <code>Coordinator</code> 中介类回写给 SwiftUI <code>@Binding</code>。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>StarMall 的运营活动图文页通常采用 H5 网页呈现，或者需要调用原生相机扫描包裹条码，这时可用 UIViewRepresentable 把成熟的 WKWebView 与相机控制器无缝接入 SwiftUI。实现时只需掌握两点：makeUIView 负责初始化控件，updateUIView 响应更新前记得校验 URL 防重复加载，同时靠 Coordinator 回传代理回调。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：Keychain 与 FaceID 核身 ==================== -->
+  <section class="slide" data-title="P16 · Keychain 凭证存储与 FaceID 支付核身">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="done">03 SwiftUI 声明式视图</li>
+          <li class="current">04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Keychain 钥匙串</span>
+          <span class="pill-academic">LocalAuthentication</span>
+          <span class="pill-academic">FaceID / TouchID</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="16" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / SECURITY &amp; BIOMETRICS · 阶段四：生物安全与签名上架</p>
+        <h2 class="h2"><em class="accent-em">Keychain</em> 凭证存储与 <code>FaceID</code> 支付核身</h2>
+        <p class="lede">用户的支付令牌与登录凭证必须依托安全隔区硬件级加密保存，并在大额付款前调起生物特征核验。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>PayAuthService.swift · FaceID 支付授权验证</span><span>Swift</span></div>
+          <pre><span class="kw">import</span> LocalAuthentication
+<span class="kw">func</span> <span class="fn">verifyBiometricPay</span>() <span class="kw">async -></span> Bool {
+  <span class="kw">let</span> ctx = <span class="fn">LAContext</span>(); <span class="kw">var</span> err: NSError?
+  <span class="kw">guard</span> ctx.<span class="fn">canEvaluatePolicy</span>(.deviceOwnerAuthentication, error: &amp;err)
+  <span class="kw">else</span> { <span class="kw">return false</span> }
+  <span class="kw">return</span> (<span class="kw">try? await</span> ctx.<span class="fn">evaluatePolicy</span>(
+    .deviceOwnerAuthentication,
+    localizedReason: <span class="str">"验证面容或密码完成支付"</span>
+  )) ?? <span class="kw">false</span>
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🔐 为什么凭证必须进 Keychain？</h3>
+            <p><code>UserDefaults</code> 本质是明文 plist 文件；<code>Keychain</code> 由系统硬件安全隔区（Secure Enclave）加密保护，且支持跨卸载保留或绑定生物锁解锁。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">👁️ 生物核身合规与密码回退</h3>
+            <p>使用 <code>deviceOwnerAuthentication</code> 策略可在面容识别失败两次后自动允许锁屏密码兜底，且必须在 <code>Info.plist</code> 配置 <code>NSFaceIDUsageDescription</code>。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">体验 Keychain 安全读写流程、FaceID 成功与回退密码支付流，并核对 iOS 证书签名核验链</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_iOS证书签名链与FaceID支付模拟器_Provisioning校验与核身流.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>电商支付环节必须守好本地安全边界。登录令牌与支付凭证绝对不能存入明文 UserDefaults，务必通过 Security 框架写入由安全隔区加密保护的 Keychain 钥匙串。买家确认支付时，使用 LocalAuthentication 调起 FaceID 或 TouchID 验证，推荐采用支持锁屏密码回退的策略，并在 Info.plist 声明用途。点击实验四模拟全流程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：证书、Bundle ID 与 Provisioning Profile ==================== -->
+  <section class="slide" data-title="P17 · 开发证书、Bundle ID 与 Provisioning Profile">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="done">03 SwiftUI 声明式视图</li>
+          <li class="current">04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Certificate (.p12)</span>
+          <span class="pill-academic">Bundle ID</span>
+          <span class="pill-academic">Provisioning Profile</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="17" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / CODE SIGNING · 理解苹果严格的真机运行签名信任链</p>
+        <h2 class="h2">开发证书、Bundle ID 与 <em class="accent-em">Provisioning Profile</em></h2>
+        <p class="lede">没有苹果官方数字签名的安装包无法在未越狱的 iPhone 上启动，四要素必须严丝合缝匹配。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>开发/发布证书</h4><p>本机私钥与苹果颁发的 <code>.cer</code> 配对，证明打包者身份</p></div>
+        <div class="flow-arr">+</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>App ID 标识</h4><p>全局唯一 <code>com.starmall.ios</code> 与推送/Apple Pay 权限</p></div>
+        <div class="flow-arr">+</div>
+        <div class="flow-step"><span class="step-no">STEP 03</span><h4>测试设备 UDID</h4><p>仅开发或 Ad-Hoc 阶段需录入测试机硬件识别码</p></div>
+        <div class="flow-arr">=</div>
+        <div class="flow-step hl"><span class="step-no">STEP 04</span><h4>描述文件 Profile</h4><p>苹果签发的授权清单，缺一校验即拒装真机</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛠️ Development 调试描述文件</h3>
+          <p>绑开发证书 + 登记的团队测试 iPhone UDID，允许 Xcode 数据线断点调试与沙盒环境推送，无法上传商店。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🚀 Distribution 分发描述文件</h3>
+          <p>绑发布证书，不限制测试机 UDID，专用于打包提交 TestFlight 内测与 App Store 正式审核发布。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>真机安装 iOS 应用必须通过苹果严格的数字签名核验。整个信任链由四要素构成：本机私钥与苹果颁发的证书证明开发者身份，App ID 声明唯一 Bundle ID 与推送等能力，测试设备 UDID 列表圈定调试范围，三者由苹果后台合成为 Provisioning Profile 描述文件。开发版限制已登记设备调试，发布版用于上传商店与内测。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：TestFlight、包体瘦身与 App Store 审核 ==================== -->
+  <section class="slide" data-title="P18 · TestFlight 内测、包体瘦身与 App Store 审核">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="done">03 SwiftUI 声明式视图</li>
+          <li class="current">04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">TestFlight</span>
+          <span class="pill-academic">App Thinning</span>
+          <span class="pill-academic">App Store 审核</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="18" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / TESTFLIGHT &amp; REVIEW · 从内部灰度验证到苹果商店过审</p>
+        <h2 class="h2"><em class="accent-em">TestFlight</em> 内测、<code>.ipa</code> 瘦身与审核要点</h2>
+        <p class="lede">交付前先经由官方分发通道做真机压测与体积控制，再按苹果审核规范补齐隐私与账户要求。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✈️ TestFlight 灰度内测</h3>
+          <ul>
+            <li><strong>内部测试员</strong>：最多 100 名团队成员，传包构建完成即可免审下载。</li>
+            <li><strong>外部测试员</strong>：通过一次轻量审核后，最多支持 10,000 名外部买家公测。</li>
+            <li>自动收集真机闪退堆栈供开发者定位。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🗜️ .ipa 包体优化</h3>
+          <ul>
+            <li>静态图片全部放入 <code>Assets.xcassets</code>，启用 App Thinning 按机型切片下发。</li>
+            <li>移除未引用的字体与历史大图，改用 SF Symbols 矢量图标与 WebP。</li>
+            <li>控制初始安装包在蜂窝网快速下载阈值内。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">📋 App Store 审核核查</h3>
+          <ul>
+            <li><strong>真实权限文案</strong>：<code>Info.plist</code> 须说清拍照/面容的具体场景。</li>
+            <li><strong>账户注销入口</strong>：App 内提供可验证的账号删除流程，不能只留客服电话。</li>
+            <li><strong>虚拟商品规范</strong>：实物电商走微信/支付宝，数字权益需走苹果 IAP 内购。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>提审上架前，标准流程是先将归档后的 ipa 上传至 TestFlight。内部团队可免审快速验证，外部测试员经轻量审核后最多支持一万人公测并收集真实闪退日志。包体优化应善用 Assets 启用 App Thinning 按机型切片下发，并用矢量 SF Symbols 替换冗余位图。上架审核务必保证账号注销入口可用、权限说明真实、数字权益接入苹果内购。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：iOS 与 Android 原生双端工程全景对照 ==================== -->
+  <section class="slide" data-title="P19 · iOS 与 Android 原生双端工程对照">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="done">03 SwiftUI 声明式视图</li>
+          <li class="current">04 生物安全与签名上架</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SwiftUI vs Compose</span>
+          <span class="pill-academic">@Observable vs Flow</span>
+          <span class="pill-academic">双端工程映射</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="19" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / IOS VS ANDROID · 打通两大原生生态的技术映射表</p>
+        <h2 class="h2">iOS 与 Android <em class="accent-em">原生双端工程</em> 全景对照</h2>
+        <p class="lede">将前面学过的 Android + Compose 知识与本篇 iOS + SwiftUI 一一对齐，为后续学习跨端框架打通底层认知。</p>
+      </div>
+
+      <div class="wire-panel" style="gap:9px;padding:16px 20px">
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag">声明式 UI</span> <strong>iOS:</strong> SwiftUI <code>struct View</code> + Modifier 链</span>
+          <span><strong>Android:</strong> Jetpack Compose <code>@Composable</code> + <code>Modifier</code></span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag">状态与共享</span> <strong>iOS:</strong> <code>@State / @Binding / @Observable</code></span>
+          <span><strong>Android:</strong> <code>remember / mutableStateOf / StateFlow</code></span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag amber">惰性列表导航</span> <strong>iOS:</strong> <code>LazyVStack</code> + <code>NavigationStack</code></span>
+          <span><strong>Android:</strong> <code>LazyColumn</code> + <code>Navigation Compose</code></span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag amber">现代并发模型</span> <strong>iOS:</strong> <code>async/await + @MainActor</code></span>
+          <span><strong>Android:</strong> <code>Kotlin Coroutines + Dispatchers.Main</code></span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag rust">安全与签名包</span> <strong>iOS:</strong> Keychain + <code>.mobileprovision</code> + <code>.ipa</code></span>
+          <span><strong>Android:</strong> Keystore + <code>.keystore</code> + <code>.aab</code></span>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在双原生同题工作台切换 SwiftUI 与 Jetpack Compose，对比 StarMall 商品详情页每一行实现</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_SwiftUI对比Compose双原生同题工作台_StarMall详情页实现对照.html" target="_blank">打开实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>横向对比 Android 与 iOS 两大原生体系，能帮助我们建立完整的移动开发视野。两平台近年在界面层高度趋同：SwiftUI 与 Compose 均采用声明式组合、顺序敏感的 Modifier 链以及惰性长列表；差异在于底层机制，Android 依赖带 GC 的虚拟机与 StateFlow，iOS 则依靠编译期确定性的 ARC 计数与 @Observable 宏。点击实验五同屏对照。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：iOS 高频线上故障排查 ==================== -->
+  <section class="slide" data-title="P20 · iOS 高频线上故障排查清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="done">03 SwiftUI 声明式视图</li>
+          <li class="done">04 生物安全与签名上架</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Memory Graph</span>
+          <span class="pill-academic">Watchdog 0x8badf00d</span>
+          <span class="pill-academic">TCC 权限闪退</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="20" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / TROUBLESHOOTING · 阶段五：排障总结与本篇验收</p>
+        <h2 class="h2">真机上线前必须排查的 <em class="rust-em">3 类 iOS 高频故障</em></h2>
+        <p class="lede">读懂 Xcode 诊断线索与系统强杀退出码，就能把多数疑难闪烁与卡顿拦截在发版之前。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">1. 强引用环内存持续上涨</h3>
+          <p><strong>现象：</strong>反复进入商品详情页后退出，内存占用只增不减，最终被系统内存警报强退。</p>
+          <p><strong>排查：</strong>点击 Xcode <code>Debug Memory Graph</code> 找出循环连线，在逃逸闭包补齐 <code>[weak self]</code> 并确认触发 <code>deinit</code>。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">2. 主线程阻塞触发 Watchdog</h3>
+          <p><strong>现象：</strong>日志出现 <code>0x8badf00d</code> 强杀退出码（启动超 20 秒或切后台超 5 秒未响应）。</p>
+          <p><strong>排查：</strong>排查主线程同步读写大文件或同步锁死，将解码与 IO 逻辑移至后台并发队列，再切回 <code>@MainActor</code>。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>3. 漏写 Info.plist 权限闪退</h3>
+          <p><strong>现象：</strong>点击拍照或 FaceID 按钮瞬间 App 退出，控制台报 TCC 缺失 UsageDescription。</p>
+          <p><strong>排查：</strong>凡调用系统敏感能力的模块，在 <code>Info.plist</code> 逐条补齐对应 <code>NS*UsageDescription</code> 说明字符串。</p>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>发版前真机核查习惯：</b>每次提审 TestFlight 前，用真实非测试账号的 iPhone 在弱网下完整走一遍「首页加载 → 进详情看 H5 → 加购 → 调起 FaceID」并观测一次 Memory Graph。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>发版前真机核查需重点关注三类高频故障：第一，离开页面内存只升不降，用 Xcode Memory Graph 检查对象引用环，补齐 [weak self]；第二，日志出现 0x8badf00d 强杀退出码，说明主线程同步读写超时触发了 Watchdog，须将耗时任务移至后台；第三，点击相机或 FaceID 瞬间闪退，通常因 Info.plist 漏配权限说明文案。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P21 · 第三篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="done">03 SwiftUI 声明式视图</li>
+          <li class="done">04 生物安全与签名上架</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="21" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / LABS OVERVIEW · 第三篇全套浏览器互动实操入口</p>
+        <h2 class="h2">第三篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">无需打开 Xcode 也能直接在浏览器里演练 ARC 引用计数、Swift 枚举订单流、SwiftUI 修饰符顺序与 FaceID 核身链路。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P06</span></div>
+          <h4>ARC 与 [weak self] 排雷台</h4>
+          <p class="lab-card-desc">反复进出订单页，实时观测强引用环计数滞留与弱引用安全释放。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P09</span></div>
+          <h4>Optional 与订单状态沙盒</h4>
+          <p class="lab-card-desc">测试 guard let 解包守卫、5 状态枚举关联值与 Task 并发任务取消。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P13</span></div>
+          <h4>SwiftUI 布局与状态流</h4>
+          <p class="lab-card-desc">切换 padding 与 background 顺序，同步 @State/@Binding/@Observable。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P16</span></div>
+          <h4>签名链与 FaceID 支付模拟器</h4>
+          <p class="lab-card-desc">校验证书、App ID、UDID 四件套匹配，演练 Keychain 与面容核身支付。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P19</span></div>
+          <h4>SwiftUI vs Compose 工作台</h4>
+          <p class="lab-card-desc">左右同屏对照 StarMall 详情页在 iOS SwiftUI 与 Android Compose 的代码映射。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P22</span></div>
+          <h4>第三篇 10 题闯关自测</h4>
+          <p class="lab-card-desc">覆盖沙盒、ARC、Swift 并发、SwiftUI 状态与上架审核的 10 道单选题。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第三篇实验大厅，按顺序完成六个 iOS 原生开发与 SwiftUI 交互实验</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第三篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为了让同学们在没有 Mac 或 Xcode 的环境下也能练手，本篇配套了六个浏览器互动实验。实验一观测 ARC 强引用环计数滞留；实验二演练可选解包、五状态枚举订单流与并发取消；实验三对比 Modifier 包装顺序与三级状态联动；实验四校验签名四要素与 FaceID 核身；实验五同台对照 SwiftUI 与 Compose；实验六提供十题综合自测。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：第三篇随堂检验与下篇预告 ==================== -->
+  <section class="slide" data-title="P22 · 第三篇随堂检验与下篇预告">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">iOS 原生与 SwiftUI 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统沙盒与 ARC 内存</li>
+          <li class="done">02 Swift 语言与结构并发</li>
+          <li class="done">03 SwiftUI 声明式视图</li>
+          <li class="done">04 生物安全与签名上架</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="22" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / CHECKPOINT &amp; NEXT · iOS 原生能力验收与跨端衔接</p>
+        <h2 class="h2">第三篇随堂检验与<em class="accent-em">跨端进阶预告</em></h2>
+        <p class="lede">准确答出下面 4 个核心问题，即可带着完整的 iOS 原生知识储备进入第四篇 React Native 跨端实战。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>ViewModel 持有的逃逸闭包里引用 self 会引发什么问题，如何解决？</b>
+            <p>→ 形成 ARC 强引用环导致 deinit 不执行；在闭包捕获列表使用 [weak self] 配合 guard let</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>为什么 SwiftUI 的按钮要先写 .padding() 再写 .background()？</b>
+            <p>→ 修饰符逐层向外包装视图；先扩出内边距再涂背景色，色块才会覆盖留白区域</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>@State、@Binding 与 @Observable 在数据流中分别承担什么职责？</b>
+            <p>→ @State 存视图私有源；@Binding 借用父级引用；@Observable 宏负责跨多页面共享状态</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>用户支付令牌应存于何处，真机签名描述文件又必须对齐哪些要素？</b>
+            <p>→ 令牌存硬件加密的 Keychain；Profile 必须对齐证书、Bundle ID 与测试设备 UDID</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 多端工程拼图进度（3 / 6）：iOS 原生底座与 SwiftUI 就绪</div>
+          <div><b>✓ 原生与内存：</b>掌握沙盒分区、ScenePhase、ARC 引用计数与 async/await + @MainActor。</div>
+          <div><b>✓ 声明式视图：</b>跑通 View 轻结构、Modifier 包装顺序、@Observable 与 WKWebView 桥接。</div>
+          <div><b>✓ 安全与交付：</b>打通 Keychain、FaceID 支付核身、证书描述文件与上架审核核查。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第四篇：React Native 跨端实战</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">看 JS 线程如何通过 JSI / Fabric 驱动 iOS UIKit 与 Android 原生组件</div>
+          <div class="bm-sub">打通双原生底座后，第四篇将用同一份 React 代码构建跨双端运行的 StarMall 客户端。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../大前端课程_第四篇_ReactNative跨端实战/slides/index.html" target="_blank">⚛️ 进入第四篇 React Native 实战 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第三篇随堂闯关自测_iOS原生与SwiftUI10题.html" target="_blank">🏆 开始第三篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里第三篇 iOS 原生与 SwiftUI 实战已全部讲完。过一遍四道检验题：闭包防泄漏用 weak self；按钮先 padding 再 background；局部归 State、子传父用 Binding、跨页共享靠 Observable；令牌存 Keychain，描述文件对齐证书、Bundle ID 与 UDID。完成实验六自测后，点击右下角进入第四篇 React Native 跨端实战。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

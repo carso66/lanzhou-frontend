@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第一篇随堂闯关自测（大前端全景与混合容器 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第一篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_移动端刘海屏SafeArea与软键盘适配沙盒_StarMall结算底栏.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">跨端与大前端全景指南 · 第一篇混合容器与双线程核心技术自测</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · VSync 帧预算',
+        q: '在 120Hz 高刷新率手机屏幕上滑动 StarMall 商品列表时，留给每一帧计算与渲染的预算时间大约是多少？',
+        opts: [
+          'A. 约 8.3ms（1000ms / 120）',
+          'B. 约 16.6ms',
+          'C. 约 50ms',
+          'D. 约 100ms'
+        ],
+        ans: 0,
+        why: '屏幕刷新率翻倍为 120Hz 时，单帧总预算也折半至 8.3ms，任何长任务都更容易触发掉帧。',
+        lab: '../slides/index.html#/4'
+      },
+      {
+        tag: 'Q02 · 四代跨端路线',
+        q: 'Flutter 与 React Native 在渲染机制上最本质的区别是什么？',
+        opts: [
+          'A. Flutter 只能运行在 Android 上，RN 只能运行在 iOS 上',
+          'B. RN 通过桥接映射成系统原生控件，而 Flutter 绕过原生控件使用自研引擎直接调用 GPU 绘制像素',
+          'C. RN 使用 Dart 语言编写，Flutter 使用 TypeScript',
+          'D. 两者完全基于 WebView DOM 实现界面'
+        ],
+        ans: 1,
+        why: 'Flutter 自带 Skia/Impeller 绘制每一像素保证双端一致；RN 则借助 JSI 与 Yoga 将虚拟节点映射为系统原生组件。',
+        lab: '01_四代跨端渲染路线对比台_原生_WebView_RN与Flutter管线透视.html'
+      },
+      {
+        tag: 'Q03 · 混合容器内核',
+        q: '在 iOS WKWebView 中打开高内存消耗的图文详情页导致 WebContent 独立进程被系统回收白屏时，宿主 App 应如何处置？',
+        opts: [
+          'A. 直接强制关闭整个商城 App',
+          'B. 监听 webViewWebContentProcessDidTerminate 回调并安全执行 reload 重载页面',
+          'C. 提醒用户卸载重装手机系统',
+          'D. 关闭手机蓝牙开关'
+        ],
+        ans: 1,
+        why: 'WKWebView 的独立进程隔离保证了网页内存溢出现象不会拖垮主进程，宿主监听进程终止通知重新加载即可恢复。',
+        lab: '../slides/index.html#/7'
+      },
+      {
+        tag: 'Q04 · 离线包拦截加速',
+        q: 'Hybrid 离线包是如何消除远程 H5 首屏打开前期的网络等待白屏的？',
+        opts: [
+          'A. 把后台数据库直接打包放进安装包',
+          'B. 提前下发版本化静态资源包到本地沙盒，容器拦截请求时校验签名后直接返回本地磁盘文件流',
+          'C. 强制要求用户关闭网络才能打开页面',
+          'D. 将所有页面转换成一张大图显示'
+        ],
+        ans: 1,
+        why: '离线包配合 shouldInterceptRequest / WKURLSchemeHandler 本地直出静态 HTML/JS/CSS，跳过了公网建连与下载耗时。',
+        lab: '04_离线包拦截加速器_远程弱网白屏vs本地沙盒命中对比.html'
+      },
+      {
+        tag: 'Q05 · 离线包能力边界',
+        q: '即使启用了 WebView 预热池与本地离线包，为什么首页万级商品瀑布流依然建议采用原生或自绘跨端实现？',
+        opts: [
+          'A. 因为离线包不支持显示彩色图片',
+          'B. 离线包仅消除了加载期网络等待，WebView 自身的 DOM 重排计算与列表内存回收上限并未改变',
+          'C. 因为离线包不能使用 CSS 文件',
+          'D. 因为 WebView 不支持点击跳转'
+        ],
+        ans: 1,
+        why: '网络加速与运行时渲染帧率是两件事，高速滑动长列表仍受限于浏览器内核排版与内存复用机制。',
+        lab: '04_离线包拦截加速器_远程弱网白屏vs本地沙盒命中对比.html'
+      },
+      {
+        tag: 'Q06 · 全面屏 SafeArea 适配',
+        q: '在全面屏手机的沉浸式 WebView 中写入 padding-bottom: env(safe-area-inset-bottom) 却发现实际留白为 0，最常见原因是什么？',
+        opts: [
+          'A. 手机屏幕分辨率过低',
+          'B. HTML 的 viewport meta 标签缺少 viewport-fit=cover 声明',
+          'C. CSS 不支持在 padding 中使用 env() 函数',
+          'D. 必须改成用 float 浮动布局'
+        ],
+        ans: 1,
+        why: '只有先设置 viewport-fit=cover 让网页延伸入安全区，浏览器才会返回非零的 safe-area-inset 值。',
+        lab: '05_移动端刘海屏SafeArea与软键盘适配沙盒_StarMall结算底栏.html'
+      },
+      {
+        tag: 'Q07 · JSBridge 异步配对',
+        q: 'H5 连续通过 JSBridge 触发原生扫码与定位两个异步接口时，前端 SDK 如何保证两份结果准确回到各自的 await？',
+        opts: [
+          'A. 为每次调用生成唯一 callbackId 存入回调映射表，原生执行后原样带回编号匹配并在唤醒后清理',
+          'B. 每次只允许全站发送一条请求并等待十分钟',
+          'C. 让原生代码直接修改网页本地 localStorage 轮询读取',
+          'D. 把返回结果拼在页面标题里'
+        ],
+        ans: 0,
+        why: 'callbackId 映射表是实现异步 Promise 封装并防止并发返回串台、内存泄漏的标准机制。',
+        lab: '02_JSBridge双向通信抓包台_H5调用原生扫码与生物支付模拟.html'
+      },
+      {
+        tag: 'Q08 · JSBridge 安全防线',
+        q: '如果 StarMall App 内的 WebView 打开了一个合作方的第三方活动页，原生侧防止其偷调支付与读取登录 Token 的核心手段是？',
+        opts: [
+          'A. 把接口名字改用拼音缩写隐藏起来',
+          'B. 在原生执行桥接前校验 WebView 当前 origin 域名白名单及对应方法权限分级',
+          'C. 禁止网页使用任何 CSS 样式',
+          'D. 只允许在周六开放支付接口'
+        ],
+        ans: 1,
+        why: '只靠前端隐藏无效，原生侧必须校验 HTTPS 域名白名单，对非官方域名的特权接口直接拦截并返回 403。',
+        lab: '02_JSBridge双向通信抓包台_H5调用原生扫码与生物支付模拟.html'
+      },
+      {
+        tag: 'Q09 · 小程序双线程与 setData',
+        q: '小程序购物车共有 200 件商品，用户只修改第 1 件商品的数量，哪种 setData 写法最符合性能优化原则？',
+        opts: [
+          'A. this.setData({ cart: this.data.cart }) 全量覆盖数组',
+          'B. 使用路径字符串 this.setData({ "cart[0].qty": nextQty }) 增量更新局部字段',
+          'C. 在滚动事件里每秒调用 60 次全量 setData',
+          'D. 先清空数组再重新赋值 200 条'
+        ],
+        ans: 1,
+        why: '增量路径更新只传递发生变化的字段，把跨线程 JSON 序列化体积和 WebView 节点比对范围缩到最小。',
+        lab: '03_小程序双线程与setData性能实验室_全量传输vs增量路径更新.html'
+      },
+      {
+        tag: 'Q10 · 小程序分包架构',
+        q: '随着 StarMall 小程序功能扩充导致体积逼近 2MB 上限，关于拆包规划哪项做法正确？',
+        opts: [
+          'A. 主包仅保留启动页与 tabBar 核心页，将订单、售后拆为普通分包，外部广告落地页可设独立分包并配置 preloadRule 预下载',
+          'B. 把所有商品高清原图放进主包 images 目录以加快启动',
+          'C. 把所有分包全部合并回主包以减少配置文件行数',
+          'D. 删除项目里所有非首页的页面文件'
+        ],
+        ans: 0,
+        why: '控制主包体积确保首屏秒开，利用分包与独立分包实现按需加载与免主包冷启，并用 preloadRule 消除跳转等待。',
+        lab: '../slides/index.html#/19'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

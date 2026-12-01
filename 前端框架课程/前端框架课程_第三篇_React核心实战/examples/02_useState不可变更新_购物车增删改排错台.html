@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：useState 不可变更新（购物车增删改排错台）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+    .col-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .col-card.bad { border-top: 5px solid var(--red); }
+    .col-card.good { border-top: 5px solid var(--accent); }
+    .ref-bar {
+      padding: 10px 14px; border-radius: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 13px;
+      margin: 10px 0 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .ref-bar.bad { background: var(--red-soft); color: #8f3520; }
+    .ref-bar.good { background: var(--accent-soft); color: #195348; }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .btn {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink);
+    }
+    .btn-red { background: var(--red-soft); border-color: rgba(166,61,36,0.45); color: #a63d24; }
+    .btn-red:hover:not(:disabled) { background: #fbe5e0; border-color: #a63d24; color: #8e311b; }
+    .btn-green { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+
+    .cart-view { border: 1px dashed var(--border); border-radius: 12px; padding: 12px; background: var(--bg); min-height: 150px; }
+    .cart-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 8px 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 14px;
+    }
+    .mem-box {
+      margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· useState 不可变更新排错台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_JSX规则与组件插槽_星选商品卡实验室.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/9">返回 PPT 第 09 页</a>
+      <a class="nav-btn" href="03_列表Key陷阱演示_购物车备注错位现场.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>为什么 <code>cart.push()</code> 往数组塞了商品，界面却像死机一样不动？</h1>
+    <p class="sub">两边都操作商品，留意观察下方「实际数组内存里的值」与「React 认为需不需要重绘（Object.is 比对）」。</p>
+
+    <div class="grid2">
+      <!-- 左侧：原地突变模式 -->
+      <div class="col-card bad">
+        <h2 style="margin:0;color:var(--red);font-size:19px">❌ 错误：直接修改原数组（Mutation）</h2>
+        <div id="badRefBar" class="ref-bar bad"></div>
+        <div class="actions">
+          <button class="btn btn-red" id="badPush">cart.push(键盘) + setCart(cart)</button>
+          <button class="btn btn-red" id="badPlus">cart[0].qty++ + setCart(cart)</button>
+        </div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:var(--muted)">📺 屏幕界面实际画出的样子（未触发重绘）：</div>
+        <div id="badUi" class="cart-view"></div>
+        <pre id="badMem" class="mem-box"></pre>
+      </div>
+
+      <!-- 右侧：不可变更新模式 -->
+      <div class="col-card good">
+        <h2 style="margin:0;color:var(--accent);font-size:19px">✅ 正确：生成新数组/新对象（Immutable）</h2>
+        <div id="goodRefBar" class="ref-bar good"></div>
+        <div class="actions">
+          <button class="btn btn-green" id="goodAdd">setCart([...prev, 键盘])</button>
+          <button class="btn btn-green" id="goodMap">map 耳机数量 +1</button>
+          <button class="btn" id="goodFilter">filter 删除最后 1 项</button>
+          <button class="btn" id="resetBoth">重置两边</button>
+        </div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:var(--accent)">📺 屏幕界面实际画出的样子（立即同步重绘）：</div>
+        <div id="goodUi" class="cart-view"></div>
+        <pre id="goodMem" class="mem-box"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let badRealArr = [{ id: 8848, name: '降噪耳机 Pro', price: 599, qty: 1 }];
+    let badFrozenSnapshot = JSON.parse(JSON.stringify(badRealArr));
+    const badRefId = '#0x10A0';
+    let badCheckMsg = '初始渲染完成：地址 #0x10A0';
+
+    let goodArr = [{ id: 8848, name: '降噪耳机 Pro', price: 599, qty: 1 }];
+    let goodRefNum = 200;
+    let goodCheckMsg = '初始渲染完成：地址 #0x200';
+
+    function drawRows(containerId, list) {
+      document.getElementById(containerId).innerHTML = list.length
+        ? list.map(i => `<div class="cart-row"><span>${i.name} · ¥${i.price}</span><strong>× ${i.qty}</strong></div>`).join('')
+        : '<div style="color:var(--muted);text-align:center;padding:30px">购物车为空</div>';
+    }
+
+    function render() {
+      // 左侧永远画着冻住的旧快照，因为地址没变 Object.is === true
+      document.getElementById('badRefBar').innerHTML = `<span>当前引用地址：<b>${badRefId}</b></span><span>${badCheckMsg}</span>`;
+      drawRows('badUi', badFrozenSnapshot);
+      document.getElementById('badMem').textContent =
+        `// 实际内存里已经被你改乱了（但画面还冻在上面旧值）：\nbadCart (${badRefId}) = ${JSON.stringify(badRealArr)}`;
+
+      const refTag = `#0x${goodRefNum}`;
+      document.getElementById('goodRefBar').innerHTML = `<span>最新引用地址：<b>${refTag}</b></span><span>${goodCheckMsg}</span>`;
+      drawRows('goodUi', goodArr);
+      document.getElementById('goodMem').textContent =
+        `// 新引用触发重绘，屏幕与内存 100% 一致：\ngoodCart (${refTag}) = ${JSON.stringify(goodArr)}`;
+    }
+
+    document.getElementById('badPush').addEventListener('click', () => {
+      badRealArr.push({ id: 9021 + badRealArr.length, name: '无线机械键盘', price: 429, qty: 1 });
+      badCheckMsg = `Object.is(${badRefId}, ${badRefId}) === true → 跳过重绘！`;
+      render();
+    });
+
+    document.getElementById('badPlus').addEventListener('click', () => {
+      badRealArr[0].qty += 1;
+      badCheckMsg = `Object.is(${badRefId}, ${badRefId}) === true → 跳过重绘！`;
+      render();
+    });
+
+    document.getElementById('goodAdd').addEventListener('click', () => {
+      const oldRef = `#0x${goodRefNum}`;
+      goodRefNum += 16;
+      goodArr = [...goodArr, { id: 9021 + goodArr.length, name: '无线机械键盘', price: 429, qty: 1 }];
+      goodCheckMsg = `Object.is(${oldRef}, #0x${goodRefNum}) === false → 立即刷新！`;
+      render();
+    });
+
+    document.getElementById('goodMap').addEventListener('click', () => {
+      if (!goodArr.length) return;
+      const oldRef = `#0x${goodRefNum}`;
+      goodRefNum += 16;
+      goodArr = goodArr.map((item, idx) => idx === 0 ? { ...item, qty: item.qty + 1 } : item);
+      goodCheckMsg = `新数组 ${oldRef} → #0x${goodRefNum} → 精准刷新！`;
+      render();
+    });
+
+    document.getElementById('goodFilter').addEventListener('click', () => {
+      if (!goodArr.length) return;
+      const oldRef = `#0x${goodRefNum}`;
+      goodRefNum += 16;
+      const lastId = goodArr[goodArr.length - 1].id;
+      goodArr = goodArr.filter(item => item.id !== lastId);
+      goodCheckMsg = `filter 换新引用 ${oldRef} → #0x${goodRefNum} → 立即刷新！`;
+      render();
+    });
+
+    document.getElementById('resetBoth').addEventListener('click', () => {
+      badRealArr = [{ id: 8848, name: '降噪耳机 Pro', price: 599, qty: 1 }];
+      badFrozenSnapshot = JSON.parse(JSON.stringify(badRealArr));
+      badCheckMsg = '已重置：地址 #0x10A0';
+      goodArr = [{ id: 8848, name: '降噪耳机 Pro', price: 599, qty: 1 }];
+      goodRefNum = 200;
+      goodCheckMsg = '已重置：地址 #0x200';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

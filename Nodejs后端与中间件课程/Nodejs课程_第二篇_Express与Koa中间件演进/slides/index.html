@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Node.js 服务端框架与数据库中间件全栈课程 · 第二篇：Express 与 Koa 中间件演进</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · Express 与 Koa 中间件演进">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">NODE.JS BACKEND MODULE 02 · 星选优品 STARMALL API 服务端</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          Express 与 Koa<br>
+          <em class="accent-em">中间件演进实战</em>
+        </h1>
+        <p class="lede">围绕「星选优品 StarMall API 服务端」，从原生 HTTP 手写路由的维护负担出发，建立规范的 RESTful 契约，透视 Express 线性管道与异步捕获边界，进而掌握 Koa 洋葱圈模型并落地生产级中间件。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个中间件互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 25 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">RESTful 契约设计（P02–P05）</strong><div class="bm-sub">资源名词与 HTTP 动词、9 个核心状态码划分、统一 JSON 包壳与接口映射</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">Express 线性管道（P06–P10）</strong><div class="bm-sub">Router 模块化、app.use 线性队列、req/res 上下文与四参数错误处理</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">Express 异步局限（P11–P13）</strong><div class="bm-sub">Express 4 异步拒绝漏捕原理、前后置耗时包裹限制与包装器对比</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">Koa 洋葱圈模型（P14–P18）</strong><div class="bm-sub">ctx 委托代理、async/await 进出栈流、koa-compose 源码与 Express5 对比</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">通用中间件与验收（P19–P24）</strong><div class="bm-sub">四大生产中间件、StarMall 内存购物车接口台、联调契约与随堂验收，篇末 P25 附技术基线</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Node.js 服务端框架与数据库中间件全栈课程 · 第二篇：Express 与 Koa 中间件演进 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="25"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到 Node.js 服务端框架与数据库中间件全栈课程第二篇。上一讲我们用原生 http 启动了 StarMall 监听服务，本篇要解决业务接口膨胀后的工程组织难题。</p>
+      <p>全篇共二十四页，依次拆解 RESTful 契约、Express 线性队列、Express 4 异步漏捕边界、Koa 洋葱圈递归调度，最后手写四大通用中间件搭建内存版商品与购物车工作台。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：原生 HTTP 维护困境与框架诉求 ==================== -->
+  <section class="slide" data-title="P02 · 原生 HTTP 维护困境与框架诉求">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 RESTful 契约设计</li>
+          <li>02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">原生 http</span>
+          <span class="pill-academic">路由耦合</span>
+          <span class="pill-academic">中间件解耦</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="2" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / RAW HTTP PAIN POINTS · 阶段一：RESTful 契约设计</p>
+        <h2 class="h2">从原生 <code>http</code> 到 Web 框架：<em class="rust-em">为什么手写切面难以维护</em>？</h2>
+        <p class="lede">当 StarMall 从 2 个测试接口扩展到 40 个商城接口时，直接写在 <code>createServer</code> 回调里的判断分支会迅速失控。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>raw-server.js（原生 http 堆叠示例）</span><span>Tight Coupling</span></div>
+          <pre>http.<span class="fn">createServer</span>((req, res) =&gt; {
+  <span class="kw">const</span> u = <span class="kw">new</span> <span class="fn">URL</span>(req.url, <span class="str">'http://localhost'</span>);
+  <span class="kw">if</span> (req.method === <span class="str">'GET'</span> &amp;&amp; u.pathname === <span class="str">'/products'</span>) {
+    <span class="cmt">// CORS 头、计时与状态码分散在每个分支里</span>
+    res.<span class="fn">writeHead</span>(200, { <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span> });
+    <span class="kw">return</span> res.<span class="fn">end</span>(JSON.<span class="fn">stringify</span>({ items: [] }));
+  }
+  <span class="kw">if</span> (req.method === <span class="str">'POST'</span> &amp;&amp; u.pathname === <span class="str">'/cart'</span>) {
+    <span class="kw">let</span> raw = <span class="str">''</span>; req.<span class="fn">on</span>(<span class="str">'data'</span>, c =&gt; raw += c);
+  }
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-rust" style="padding:18px 22px">
+            <h3 style="color:var(--accent-3)">🚧 原生回调模式的三大工程痛感</h3>
+            <ul>
+              <li><strong>路由匹配脆弱：</strong>手动切割 <code>/products/1001</code> 路径参数与 Query 查询串极易出错。</li>
+              <li><strong>请求体重复解析：</strong>每个写操作都要订阅 <code>data</code> / <code>end</code> 事件并捕获 <code>JSON.parse</code> 异常。</li>
+              <li><strong>横切逻辑散落：</strong>跨域头、鉴权、日志计时、异常兜底无法抽离成独立可插拔单元。</li>
+            </ul>
+          </div>
+          <div class="callout green">
+            <b>Web 框架的核心价值：</b>提供<strong>路由分发</strong>与<strong>中间件管道</strong>，让业务处理器只关注自身输入与输出。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大家先回顾第一篇用原生 http 模块写服务时的直观感受。当商城只有一两个示例接口时，if-else 还能勉强应付；一旦商品详情、购物车、订单支付陆续上线，所有逻辑都挤在 createServer 回调函数里。</p>
+      <p>你会发现路径参数需要自己用正则截取，JSON 请求体要在每个 POST 分支里重复监听数据流拼接，跨域响应头、耗时日志和异常捕捉到处复制。Web 框架正是为了把路由树和横切中间件从业务处理函数里彻底解耦出来。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：RESTful 资源名词与 HTTP 动词语义 ==================== -->
+  <section class="slide" data-title="P03 · RESTful 资源名词与 HTTP 动词语义">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 RESTful 契约设计</li>
+          <li>02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">资源名词 URI</span>
+          <span class="pill-academic">HTTP 动词</span>
+          <span class="pill-academic">幂等性</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="3" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / RESTFUL RESOURCES · 用统一资源语言描述星选优品业务</p>
+        <h2 class="h2">RESTful 设计核心：<em class="accent-em">资源名词 URI</em> 与 <em class="amber-em">HTTP 动词语义</em></h2>
+        <p class="lede">URL 只用来定位「是什么资源」，具体执行「什么动作」交给 HTTP 请求方法表达，避免接口命名随意扩张。</p>
+      </div>
+
+      <div class="stack" style="gap:14px">
+        <div class="map-row">
+          <div>
+            <strong>反面：把动作写进路径 + 全用 POST</strong><br>
+            <span style="font-size:19px;color:var(--text-2)"><code>POST /api/getProductList</code>、<code>POST /api/deleteCartItem</code></span>
+          </div>
+          <div style="text-align:center;font-weight:800;color:var(--accent-3)">问题</div>
+          <div class="map-bad">无法利用 HTTP 缓存语义，代理与网关无法从请求方法识别读写与幂等性。</div>
+        </div>
+
+        <div class="map-row">
+          <div>
+            <strong>规范：复数名词资源 + 标准动词</strong><br>
+            <span style="font-size:19px;color:var(--text-2)"><code>GET /api/v1/products</code>、<code>PATCH /api/v1/cart/items/102</code></span>
+          </div>
+          <div style="text-align:center;font-weight:800;color:var(--accent)">规范</div>
+          <div class="map-good">前后端无需反复查阅自定义动词词典，接口结构自解释且天然支持网关策略。</div>
+        </div>
+      </div>
+
+      <div class="grid g4 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:16px 18px">
+          <h4>GET · 读取</h4>
+          <p>安全且幂等，用于查询商品列表与详情。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:16px 18px">
+          <h4 style="color:var(--accent-2)">POST · 创建</h4>
+          <p>非幂等，用于新增购物车条目或提交订单。</p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 18px">
+          <h4>PUT / PATCH</h4>
+          <p><code>PUT</code> 整体替换，<code>PATCH</code> 局部修改数量。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:16px 18px">
+          <h4 style="color:var(--accent-3)">DELETE · 删除</h4>
+          <p>幂等语义，移除指定购物车商品项。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写任何框架代码前，前后端先对齐接口契约。RESTful 的核心是路径只出现复数名词资源如 products，不要出现 get、add 等动作词。</p>
+      <p>动作语义交给 HTTP 方法：GET 安全读取，可被缓存；POST 创建资源，非幂等；PATCH 局部改数量；DELETE 移除条目并保证多次删除结果幂等。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：HTTP 核心状态码精准划分 ==================== -->
+  <section class="slide" data-title="P04 · HTTP 核心状态码精准划分">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 RESTful 契约设计</li>
+          <li>02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">2xx / 4xx / 5xx</span>
+          <span class="pill-academic">401 vs 403</span>
+          <span class="pill-academic">409 冲突</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="4" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / HTTP STATUS CODES · 不要把所有失败都包装成 HTTP 200</p>
+        <h2 class="h2">StarMall API <em class="accent-em">9 个核心状态码</em> 精准划分</h2>
+        <p class="lede">正确的状态码能让客户端拦截器、监控告警系统与重试网关在读取响应头时立刻识别故障归因。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:16px">
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3>200 / 201 成功类</h3>
+          <ul>
+            <li><code>200 OK</code>：查询商品、修改数量或删除条目成功。</li>
+            <li><code>201 Created</code>：加购新增或订单创建成功，可附带 <code>Location</code> 头。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="color:var(--accent-2)">400 / 401 / 403 校验权限</h3>
+          <ul>
+            <li><code>400 Bad Request</code>：数量为负数或 JSON 格式错误。</li>
+            <li><code>401 Unauthorized</code>：未携带 Token 或登录凭证已过期。</li>
+            <li><code>403 Forbidden</code>：已登录但无权访问管理后台或他人订单。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:16px 20px">
+          <h3 style="color:var(--accent-3)">404 / 409 / 429 / 500</h3>
+          <ul>
+            <li><code>404 Not Found</code>：商品 SKU 编号不存在或已下架。</li>
+            <li><code>409 Conflict</code>：库存不足抢购冲突或幂等订单重复提交。</li>
+            <li><code>429 / 500</code>：触发秒杀限流（429）；服务端未捕获异常（500）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>高频混淆点：</b><code>401</code> 表示「你是谁，身份未验证通过」；<code>403</code> 表示「我知道你是谁，但你的角色权限不足」。网关监控会统计 <code>5xx</code> 比例触发告警，切忌将业务参数错误返回 <code>500</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>不要把所有错都包装成 HTTP 200，否则网关监控和重试策略都会失灵。我们需要精准划分九个状态码：200 与 201 区分普通读取更新与新建成功；400 拦截参数格式错误。</p>
+      <p>401 与 403 是高频混淆点：401 是身份凭证缺失或失效，403 是已登录但越权；404 代表查无资源；409 专用于库存不足或重复下单冲突；429 是限流，500 是服务端未知异常。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：统一 JSON 包壳与 StarMall 接口映射（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P05 · 统一 JSON 包壳与 StarMall 接口映射">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 RESTful 契约设计</li>
+          <li>02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">JSON 包壳</span>
+          <span class="pill-academic">traceId</span>
+          <span class="pill-academic">接口映射表</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="5" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / RESPONSE ENVELOPE · 让前端拦截器与排障链路高度一致</p>
+        <h2 class="h2">统一 JSON 包壳 <em class="accent-em">{ code, message, data, traceId }</em></h2>
+        <p class="lede">配合 HTTP 状态码，响应体统一采用四字段结构，既便于前端封装全局弹窗，也能靠 <code>traceId</code> 秒级关联服务端日志。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>response-envelope.json（标准响应包壳）</span><span>Contract</span></div>
+          <pre>{
+  <span class="str">"code"</span>: 0, <span class="str">"message"</span>: <span class="str">"ok"</span>,
+  <span class="str">"data"</span>: { <span class="str">"skuId"</span>: <span class="str">"SM-101"</span>, <span class="str">"qty"</span>: 2 },
+  <span class="str">"traceId"</span>: <span class="str">"tr-9f3a21b8"</span>
+}
+<span class="cmt">// 异常响应示例（HTTP 状态码 409）</span>
+{
+  <span class="str">"code"</span>: 40901,
+  <span class="str">"message"</span>: <span class="str">"商品 SM-101 库存不足"</span>,
+  <span class="str">"data"</span>: <span class="kw">null</span>, <span class="str">"traceId"</span>: <span class="str">"tr-9f3a21b8"</span>
+}</pre>
+        </div>
+
+        <div class="wire-panel" style="gap:10px;padding:18px 20px">
+          <div class="wire-row" style="padding:12px 14px"><span><code>GET /api/v1/products</code></span><span class="comp-tag">200 分页商品列表</span></div>
+          <div class="wire-row" style="padding:12px 14px"><span><code>POST /api/v1/cart/items</code></span><span class="comp-tag amber">201 / 409 加购</span></div>
+          <div class="wire-row" style="padding:12px 14px"><span><code>PATCH /api/v1/cart/items/:id</code></span><span class="comp-tag">200 / 400 改数量</span></div>
+          <div class="wire-row" style="padding:12px 14px"><span><code>DELETE /api/v1/cart/items/:id</code></span><span class="comp-tag rust">200 / 404 移除</span></div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 01 · RESTful 路由设计与 HTTP 状态码判定器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">选择 StarMall 业务场景与异常条件，判定规范 URI、动词、状态码与 JSON 响应包壳</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_RESTful路由设计与HTTP状态码判定器.html" target="_blank">启动实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>响应体结构也需全站统一，推荐固定四个字段：code 为 0 代表成功，非零为业务细分错误码；message 供提示；data 承载实际载荷；traceId 用于串联后端排查日志。</p>
+      <p>右侧是 StarMall 商品和购物车的四条接口映射。现在请点击启动实验 01，在交互判定器里验证不同场景下的规范路由与状态码。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：Express 核心抽象 Application 与 Router ==================== -->
+  <section class="slide" data-title="P06 · Application 与模块化 express.Router()">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="current">02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Application</span>
+          <span class="pill-academic">express.Router</span>
+          <span class="pill-academic">路由模块化</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="6" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / EXPRESS APPLICATION &amp; ROUTER · 阶段二：Express 线性管道</p>
+        <h2 class="h2">Express 核心抽象：<em class="accent-em">Application</em> 与模块化 <code>express.Router()</code></h2>
+        <p class="lede"><code>app</code> 负责全局中间件装配与端口监听，<code>Router</code> 则充当独立「迷你应用」，按业务域拆分路由表。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/routes/products.js &amp; app.js</span><span>Modular Router</span></div>
+          <pre><span class="cmt">// routes/products.js —— 商品域子路由模块</span>
+<span class="kw">const</span> router = express.<span class="fn">Router</span>();
+router.<span class="fn">get</span>(<span class="str">'/'</span>, listProducts);
+router.<span class="fn">get</span>(<span class="str">'/:skuId'</span>, getProductDetail);
+
+<span class="cmt">// app.js —— 主应用挂载子路由前缀</span>
+<span class="kw">const</span> app = <span class="fn">express</span>();
+app.<span class="fn">use</span>(express.<span class="fn">json</span>());
+app.<span class="fn">use</span>(<span class="str">'/api/v1/products'</span>, productsRouter);
+app.<span class="fn">use</span>(<span class="str">'/api/v1/cart'</span>, cartRouter);</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h3>🧩 Router 模块化的三大收益</h3>
+            <ul>
+              <li><strong>路径前缀集中声明：</strong>子路由只写相对路径 <code>'/'</code>、<code>'/:skuId'</code>，版本升级为 <code>/api/v2</code> 只需改主文件一行。</li>
+              <li><strong>局部中间件隔离：</strong>仅在 <code>cartRouter.use(authGuard)</code> 挂载登录校验，不影响公开商品列表。</li>
+              <li><strong>团队并行开发：</strong>商品组与购物车组各自维护独立路由文件，减少代码合并冲突。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第二阶段，我们剖析 Express 框架。核心抽象是 Application 与 Router：express() 返回的主实例掌管全局中间件与端口监听；express.Router() 则充当迷你子应用。</p>
+      <p>商品子路由只写相对路径斜杠与冒号参数，主文件用 app.use 挂载前缀即可，后期升级版本前缀或按业务域局部挂载鉴权守卫都非常方便。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：app.use 线性匹配队列与路径前缀裁剪 ==================== -->
+  <section class="slide" data-title="P07 · app.use 线性匹配队列与前缀裁剪">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="current">02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Layer 队列</span>
+          <span class="pill-academic">注册顺序</span>
+          <span class="pill-academic">前缀剥离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="7" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / LINEAR PIPELINE · 请求在内部路由栈里是如何一步步推进的？</p>
+        <h2 class="h2"><code>app.use</code> <em class="accent-em">线性匹配队列</em> 与路径前缀裁剪</h2>
+        <p class="lede">Express 内部维护一条按注册顺序排列的 <code>Layer</code> 数组，请求从头到尾逐层比对，命中即执行。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">LAYER 01</span><h4>traceLogger</h4><p>路径 <code>/</code> 全匹配，记录入口并调 <code>next()</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">LAYER 02</span><h4>express.json()</h4><p>解析 JSON 请求体挂载 <code>req.body</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">LAYER 03</span><h4>/api/v1/products</h4><p>剥离前缀后将 <code>/101</code> 交给子路由</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">LAYER 04</span><h4>404 兜底函数</h4><p>若上面全未响应，到达末尾返回 404</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">✂️ 路径前缀裁剪规则</h3>
+          <p>请求 <code>GET /api/v1/products/SM-101</code> 命中挂载点 <code>/api/v1/products</code> 时，Express 临时将子路由内看到的 <code>req.url</code> 裁剪为 <code>/SM-101</code>，同时保留 <code>req.baseUrl</code> 为挂载前缀。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">⚠️ 顺序错位会引发什么问题？</h3>
+          <p>若把 <code>app.get('/products/:id')</code> 注册在 <code>app.get('/products/hot')</code> 之前，请求 <code>/products/hot</code> 会先被动态参数 <code>:id = "hot"</code> 截胡匹配。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Express 的本质是一条线性队列。每次调用 app.use 或 app.get，底层就会向栈数组末尾追加一个 Layer 节点。收到请求时，调度器从头到尾顺次比对匹配。</p>
+      <p>有两个细节要牢记：第一是挂载前缀会被临时剥离后传入子路由；第二是注册顺序严格决定优先级，具体静态路径如 /hot 必须写在动态参数 /:id 之前。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：(req, res, next) 上下文挂载与 express.json() ==================== -->
+  <section class="slide" data-title="P08 · (req, res, next) 挂载与 express.json()">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="current">02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">req / res / next</span>
+          <span class="pill-academic">express.json()</span>
+          <span class="pill-academic">属性挂载</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="8" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / REQ-RES-NEXT · 同一份 req 对象如何在中间件之间传递数据？</p>
+        <h2 class="h2"><code>(req, res, next)</code> 属性挂载与内置 <code>express.json()</code></h2>
+        <p class="lede">Express 直接在 Node 原生 <code>IncomingMessage</code> 与 <code>ServerResponse</code> 对象上扩展属性，并靠 <code>next()</code> 交出控制权。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>middlewares/context.js（挂载链路追踪与鉴权）</span><span>Middleware</span></div>
+          <pre>app.<span class="fn">use</span>(express.<span class="fn">json</span>({ limit: <span class="str">'1mb'</span> }));
+app.<span class="fn">use</span>((req, res, next) =&gt; {
+  req.traceId = req.headers[<span class="str">'x-trace-id'</span>] || <span class="fn">genId</span>();
+  res.<span class="fn">setHeader</span>(<span class="str">'X-Trace-Id'</span>, req.traceId);
+  <span class="fn">next</span>();
+});
+app.<span class="fn">post</span>(<span class="str">'/api/v1/cart/items'</span>, (req, res) =&gt; {
+  <span class="kw">const</span> { skuId, qty } = req.body; <span class="cmt">// 来自 express.json()</span>
+  res.<span class="fn">status</span>(201).<span class="fn">json</span>({ code: 0, data: { skuId, qty } });
+});</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔧 内置 <code>express.json()</code> 内部做了什么？</h3>
+          <ul>
+            <li><strong>1. 检查请求头：</strong>仅当 <code>Content-Type</code> 匹配 <code>application/json</code> 时介入，否则直接 <code>next()</code> 跳过。</li>
+            <li><strong>2. 消费流与限流：</strong>读取网络字节流并在超过 <code>limit</code>（默认 100kb）时拦截返回 <code>413</code>。</li>
+            <li><strong>3. 反序列化挂载：</strong>执行 <code>JSON.parse</code> 后写入 <code>req.body</code>；若 JSON 语法损坏，直接调用 <code>next(syntaxErr)</code> 交由错误中间件处理。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在 Express 三参数中间件里，数据沿管道向下传递是直接往 req 上挂载属性。比如在入口写入 req.traceId，后续路由便能直接读取。</p>
+      <p>内置的 express.json() 也是同一机制：检查 Content-Type 后读取数据流、限制体积上限并反序列化到 req.body，若遇到格式损坏的 JSON 文本则立刻调用 next(err) 转交错误中间件。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：四参数错误中间件 (err, req, res, next) 机制 ==================== -->
+  <section class="slide" data-title="P09 · 四参数错误中间件机制">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="current">02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">fn.length === 4</span>
+          <span class="pill-academic">next(err)</span>
+          <span class="pill-academic">错误跳过</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="9" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / ERROR HANDLER · Express 如何知道哪个函数专门接管异常？</p>
+        <h2 class="h2">四参数错误中间件：<code>(err, req, res, next)</code> 跳转机制</h2>
+        <p class="lede">Express 通过检查函数的形参个数 <code>fn.length === 4</code> 识别错误中间件；一旦调用 <code>next(err)</code>，管道将跳过后续所有普通三参数中间件。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>error-middleware.js（必须放在所有路由之后）</span><span>Arity = 4</span></div>
+          <pre><span class="cmt">// 业务层发现异常，传入 Error 对象触发跳转</span>
+app.<span class="fn">get</span>(<span class="str">'/api/v1/products/:id'</span>, (req, res, next) =&gt; {
+  <span class="kw">const</span> item = store.<span class="fn">find</span>(req.params.id);
+  <span class="kw">if</span> (!item) <span class="kw">return</span> <span class="fn">next</span>(<span class="kw">new</span> <span class="fn">HttpError</span>(404, <span class="str">'商品不存在'</span>));
+  res.<span class="fn">json</span>({ code: 0, data: item });
+});
+<span class="cmt">// 四个参数缺一不可，否则不会被识别为错误处理器</span>
+app.<span class="fn">use</span>((err, req, res, next) =&gt; {
+  <span class="kw">const</span> code = err.status || 500;
+  res.<span class="fn">status</span>(code).<span class="fn">json</span>({ code, msg: err.message });
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h3 style="color:var(--accent-2)">🔍 形参个数检查陷阱</h3>
+            <p>如果因为 ESLint 提示未用到 <code>next</code> 而把第 4 个参数删掉写成 <code>(err, req, res) =&gt; ...</code>，它的 <code>fn.length</code> 变为 3，Express 会把它当作普通中间件，导致 <code>next(err)</code> 完全跳不到它。</p>
+          </div>
+          <div class="callout rust">
+            <b>注册位置要求：</b>普通路由在前，四参数错误中间件必须注册在<strong>所有路由与 404 兜底之后</strong>，才能接住前方抛出的异常。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>当业务层遇到异常并调用 next(err) 时，Express 会进入错误跳转模式：跳过中间所有普通三参数函数，直接寻找最近的四参数错误中间件。</p>
+      <p>工程上必须留意：Express 源码依据 fn.length 是否等于 4 来识别错误处理器，因此即使函数内没用到 next 也绝不能删掉第 4 个形参，且须注册在全部路由末尾。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：Express 线性调度全景与分支规则（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P10 · Express 调度全景与分支跳转">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="current">02 Express 线性管道</li>
+          <li>03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">next()</span>
+          <span class="pill-academic">next('route')</span>
+          <span class="pill-academic">响应终结</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="10" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / DISPATCH BRANCHES · 一次请求在 Express 管道中的四种去向</p>
+        <h2 class="h2">Express 线性队列 <em class="accent-em">四种调度分支</em> 全景</h2>
+        <p class="lede">每个中间件只有两项选择：调用 <code>res.json()/end()</code> 终结响应，或调用不同参数的 <code>next</code> 移交队列控制权。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target style="gap:16px">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h4>1. 正常推进：<code>next()</code></h4>
+          <p>无参调用，指针顺移至下一个路径匹配的普通中间件或路由处理器。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h4 style="color:var(--accent-2)">2. 跳出当前路由：<code>next('route')</code></h4>
+          <p>跳过同一路由规则内剩余的子处理器数组，直接寻找下一条路由规则。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h4 style="color:var(--accent-3)">3. 错误跳转：<code>next(err)</code></h4>
+          <p>传入任意非 <code>'route'/'router'</code> 真值，跳过普通节点直达四参数错误中间件。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h4 style="color:var(--accent-3)">4. 遗漏交接：既未发响应也未 <code>next()</code></h4>
+          <p>TCP 连接一直保持挂起，直到浏览器或客户端触发请求超时断开。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 02 · Express 线性中间件队列与 next(err) 跳转追踪器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">单步追踪请求指针如何穿过普通 Layer、触发 next(err) 跳过节点并直达四参数错误处理器</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_Express线性中间件队列与next_err跳转追踪器.html" target="_blank">启动实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>我们来梳理一下 Express 队列的四种调度分支：无参 next 顺序往后推；next('route') 用来跳过当前路由链条剩下的局部校验函数；传入 Error 对象的 next(err) 会跨过所有普通三参数函数直奔错误处理器；而如果既不返回响应也不调 next，请求就会一直卡在挂起状态。</p>
+      <p>大家可以打开实验 02，通过单步追踪器直观感受请求指针在队列里的前进、短路跳过以及挂载响应体的完整过程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：Express 4 async/await 异常漏捕原理 ==================== -->
+  <section class="slide" data-title="P11 · Express 4 异步异常漏捕原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="current">03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Express 4</span>
+          <span class="pill-academic">Promise 拒绝</span>
+          <span class="pill-academic">同步 try/catch</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="11" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / EXPRESS 4 ASYNC LIMIT · 阶段三：Express 异步局限</p>
+        <h2 class="h2">Express 4 回调调度下 <em class="rust-em">async/await 异常漏捕</em> 原理</h2>
+        <p class="lede">Express 4 诞生于 <code>async/await</code> 普及之前，其底层调度器不会等待处理函数返回的 <code>Promise</code>。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>express4-leak.js（漏捕异常的典型写法）</span><span>Unhandled Rejection</span></div>
+          <pre><span class="cmt">// Express 4 底层 Layer.handle_request 伪代码：</span>
+<span class="kw">try</span> {
+  <span class="fn">fn</span>(req, res, next); <span class="cmt">// 未接住返回 Promise，无 .catch(next)</span>
+} <span class="kw">catch</span> (err) { <span class="fn">next</span>(err); } <span class="cmt">// 异步 reject 时 try 早退出</span>
+<span class="cmt">// 业务路由：await 抛错时四参数错误中间件完全收不到！</span>
+app.<span class="fn">post</span>(<span class="str">'/api/v1/orders'</span>, <span class="kw">async</span> (req, res) =&gt; {
+  <span class="kw">await</span> <span class="fn">deductStock</span>(req.body.skuId); <span class="cmt">// 异步抛出异常</span>
+  res.<span class="fn">json</span>({ code: 0 });
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-rust" style="padding:18px 22px">
+            <h3 style="color:var(--accent-3)">💥 漏捕引发的双重严重后果</h3>
+            <ul>
+              <li><strong>1. 错误中间件失灵：</strong><code>async</code> 函数抛出异常后变成被拒绝的 Promise，同步 <code>try/catch</code> 已经出栈无法拦截，四参数错误处理器永远不会执行。</li>
+              <li><strong>2. 请求永久挂起 + 进程退出：</strong>客户端连接既没收到 500 也没收到超时，Node 15+ 默认遇到 <code>UnhandledPromiseRejection</code> 会直接终止服务进程。</li>
+              <li><strong>3. Express 5 已修复：</strong><code>async</code> 路由抛出的错误会自动进入四参数错误中间件，不必再手写 <code>try/catch</code> + <code>next(err)</code>，迁移细节见篇末 P25 技术基线。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第三阶段剖析 Express 4 在异步编程下的结构局限。其 Layer 调度器只用同步 try/catch 包裹中间件调用，没有接收返回的 Promise 并绑定 catch。</p>
+      <p>当异步路由里 await 查询抛错时，同步 try 块早已出栈，导致异常变成无人捕获的 Promise 拒绝：四参数错误中间件无法执行，客户端永久挂起，现代 Node 运行时甚至会直接退出。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：前后置包裹在 Express 中的局限 ==================== -->
+  <section class="slide" data-title="P12 · Express 前后置包裹与耗时统计局限">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="current">03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">前后置包裹</span>
+          <span class="pill-academic">res.on('finish')</span>
+          <span class="pill-academic">异步断层</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="12" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / PRE-POST WRAPPING LIMIT · 为什么不能直接用 next() 前后夹心算耗时？</p>
+        <h2 class="h2">前后置包裹统计耗时与响应加工的 <em class="rust-em">Express 局限</em></h2>
+        <p class="lede">Express 的 <code>next()</code> 是单向普通回调而非返回 <code>Promise</code>，异步下游未执行完时 <code>next()</code> 之后的语句就已提前运行。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>express-timing.js（直接写 next() 后置逻辑会失真）</span><span>Async Gap</span></div>
+          <pre>app.<span class="fn">use</span>((req, res, next) =&gt; {
+  <span class="kw">const</span> start = Date.<span class="fn">now</span>();
+  <span class="fn">next</span>(); <span class="cmt">// ❌ 若下游有 await 查库，next() 会立刻同步返回</span>
+  console.<span class="fn">log</span>(<span class="str">'耗时:'</span>, Date.<span class="fn">now</span>() - start); <span class="cmt">// 误报 0ms</span>
+});
+<span class="cmt">// Express 变通：监听底层流事件，但无法再改写响应体</span>
+app.<span class="fn">use</span>((req, res, next) =&gt; {
+  <span class="kw">const</span> start = Date.<span class="fn">now</span>();
+  res.<span class="fn">on</span>(<span class="str">'finish'</span>, () =&gt; console.<span class="fn">log</span>(Date.<span class="fn">now</span>() - start));
+  <span class="fn">next</span>();
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h3 style="color:var(--accent-2)">📉 事件监听补丁的两项约束</h3>
+            <ul>
+              <li><strong>1. 无法修改响应体或 Header：</strong>当 <code>finish</code> 事件触发时，HTTP 响应报文已经全部发送给客户端，无法再补写统计 Header 或统一包装 JSON 格式。</li>
+              <li><strong>2. 事务与资源清理割裂：</strong>无法在一个中间件函数内用 <code>try { ... } finally { ... }</code> 对异步下游统一兜底或释放连接池。</li>
+            </ul>
+          </div>
+          <div class="callout green">
+            <b>设计演进动机：</b>如果我们能用 <code>await next()</code> 等待整条下游异步链真正全部结束后再返回外层，问题便能从机制层面迎刃而解。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二大局限在前后置切面包裹。如果想在 next() 之前记下时间、之后计算耗时，遇到下游有异步 await 时，由于 Express 的 next() 不返回 Promise 会立刻同步结束，打印出的耗时永远是 0 毫秒。</p>
+      <p>因此 Express 只能变通监听 res.on('finish') 事件来算耗时，可那时响应报文已发出，无法再追加统计头、统一包装正文或释放异步资源。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：Express 异步补丁 vs 包装器（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P13 · Express 异步补丁与对比台">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="current">03 Express 异步局限</li>
+          <li>04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">asyncHandler</span>
+          <span class="pill-academic">try/catch 补丁</span>
+          <span class="pill-academic">错误捕获对比</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="13" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / ASYNC PATCH VS NATIVE PROMISE · 在 Koa 之前，Express 4 项目如何补救？</p>
+        <h2 class="h2">Express 4 异步补救：<em class="amber-em">asyncHandler 包装器</em> 对比</h2>
+        <p class="lede">在 Express 4 中，要么每个路由手写 <code>try/catch</code>，要么用高阶包装函数把拒绝转接给 <code>next(err)</code>。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>async-handler.js（高阶函数包装器方案）</span><span>Wrapper Patch</span></div>
+          <pre><span class="kw">const</span> <span class="fn">asyncHandler</span> = (fn) =&gt; (req, res, next) =&gt;
+  Promise.<span class="fn">resolve</span>(<span class="fn">fn</span>(req, res, next)).<span class="fn">catch</span>(next);
+
+<span class="cmt">// 每个异步路由都必须套一层 asyncHandler(...)</span>
+app.<span class="fn">post</span>(<span class="str">'/api/v1/orders'</span>, <span class="fn">asyncHandler</span>(<span class="kw">async</span> (req, res) =&gt; {
+  <span class="kw">const</span> order = <span class="kw">await</span> <span class="fn">createOrder</span>(req.body);
+  res.<span class="fn">status</span>(201).<span class="fn">json</span>({ code: 0, data: order });
+}));</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="map-bad">
+            <strong>包装器补丁的残余隐患：</strong>一旦新人开发者在某条新增路由忘记套用 <code>asyncHandler</code>，线上遇到异常依然会发生漏捕与请求挂起。
+          </div>
+          <div class="map-good">
+            <strong>Koa 的原生机制优势：</strong>所有中间件默认就是 <code>async (ctx, next)</code>，整条链路天然串联为一个大 Promise，只需在最外层写一处 <code>try/catch</code>。
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 04 · Express 异步异常漏捕 vs Koa 顶层 try/catch 对比台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">注入同步抛错与异步 Promise 拒绝，实时对比 Express 4 漏捕挂起、包装器补救与 Koa 顶层捕获</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_Express异步异常漏捕vs_Koa顶层try_catch对比台.html" target="_blank">启动实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>维护 Express 4 存量项目时，常用 asyncHandler 高阶函数将路由包裹一层，通过 Promise.resolve(...).catch(next) 自动把异常转交给四参数处理器。但这仍依赖人工套用，一旦遗漏便会恢复漏捕风险。</p>
+      <p>Koa 则通过 await next() 原生串成整条 Promise 链，只需最外层一处 try/catch 即可兜底全部异步错。点击启动实验 04 即可对比三种运行轨迹。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：Koa 核心设计 ctx 上下文与委托代理 ==================== -->
+  <section class="slide" data-title="P14 · Koa ctx 上下文与委托代理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="current">04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ctx 上下文</span>
+          <span class="pill-academic">delegates 委托</span>
+          <span class="pill-academic">ctx.body</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="14" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / KOA CONTEXT · 阶段四：Koa 洋葱圈模型</p>
+        <h2 class="h2">Koa 核心设计：<em class="accent-em">ctx 上下文</em> 合并与委托代理</h2>
+        <p class="lede">Koa 为每个请求创建独立的 <code>Context</code> 实例，将原始 <code>req/res</code> 与封装的 <code>request/response</code> 统一收口于单一对象。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="stack" style="gap:12px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h3>📦 ctx 的四层对象关系</h3>
+            <ul>
+              <li><code>ctx.req</code> / <code>ctx.res</code>：Node 原生底层对象（尽量不直接操作 <code>ctx.res.end</code> 绕过 Koa）。</li>
+              <li><code>ctx.request</code> / <code>ctx.response</code>：Koa 封装的增强请求与响应对象。</li>
+              <li><code>ctx.state</code>：官方推荐挂载 <code>user</code>、<code>traceId</code> 的命名空间，避免污染上下文原型。</li>
+            </ul>
+          </div>
+          <div class="callout green">
+            <b>延迟响应刷出机制：</b>写入 <code>ctx.body = { ... }</code> 并不立即发送网络包，而是暂存响应内容，等洋葱圈全部出栈后由 Koa 统一计算字节长度并写出。
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>koa-context-delegates.js（属性委托映射示例）</span><span>Delegation</span></div>
+          <pre><span class="cmt">// 读写 ctx 常用属性，底层自动代理到 request 或 response</span>
+ctx.method   <span class="cmt">// -&gt; 委托读取 ctx.request.method</span>
+ctx.path     <span class="cmt">// -&gt; 委托读取 ctx.request.path</span>
+ctx.query    <span class="cmt">// -&gt; 委托读取解析后的 Query 对象</span>
+
+ctx.status = 201;             <span class="cmt">// -&gt; 委托设置 ctx.response.status</span>
+ctx.set(<span class="str">'X-Trace-Id'</span>, id);    <span class="cmt">// -&gt; 委托调用 ctx.response.set</span>
+ctx.body = { code: 0, data }; <span class="cmt">// -&gt; 暂存响应，出栈后统一写出</span>
+ctx.<span class="fn">throw</span>(400, <span class="str">'数量非法'</span>);    <span class="cmt">// -&gt; 抛出带 status 的异常</span></pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第四阶段拆解 Koa 核心设计。Koa 去掉了内置路由与模板，聚焦于极简异步内核，首要变化是将原生 req 与 res 收口进单次请求专属的 ctx 上下文对象。</p>
+      <p>通过委托代理机制，读写 ctx.path、ctx.status 会自动转发到内部 request 与 response；更重要的是写入 ctx.body 只作暂存，等全部中间件回溯出栈后才统一写出。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：async (ctx, next) 洋葱圈进出栈执行流 ==================== -->
+  <section class="slide" data-title="P15 · Koa 洋葱圈进出栈执行流">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="current">04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">洋葱圈模型</span>
+          <span class="pill-academic">入栈前置</span>
+          <span class="pill-academic">出栈后置</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="15" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / ONION MODEL · 每个中间件都被 await next() 切成两半</p>
+        <h2 class="h2"><code>async (ctx, next)</code> <em class="accent-em">洋葱圈进出栈</em> 执行流</h2>
+        <p class="lede">请求像穿透洋葱一样从外层逐级深入内核，到达业务路由生成响应后再逆序回溯出栈。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">IN 01</span><h4>异常兜底入栈</h4><p>进入 <code>try</code> 保护块</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">IN 02</span><h4>计时日志入栈</h4><p>记录 <code>t0</code> 起点时间</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">CORE 03</span><h4>业务路由执行</h4><p>异步查数据并写 <code>ctx.body</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">OUT 02</span><h4>计时日志出栈</h4><p>写 <code>X-Response-Time</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">OUT 01</span><h4>异常兜底出栈</h4><p>无错则统一刷出响应</p></div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>onion-order.js（控制台输出顺序：1 → 2 → 3 → 4 → 5）</span><span>Execution Order</span></div>
+        <pre>app.<span class="fn">use</span>(<span class="kw">async</span> (ctx, next) =&gt; {
+  console.<span class="fn">log</span>(1); <span class="kw">await</span> <span class="fn">next</span>(); console.<span class="fn">log</span>(5);
+});
+app.<span class="fn">use</span>(<span class="kw">async</span> (ctx, next) =&gt; {
+  console.<span class="fn">log</span>(2); <span class="kw">await</span> <span class="fn">next</span>(); console.<span class="fn">log</span>(4);
+});
+app.<span class="fn">use</span>(<span class="kw">async</span> (ctx) =&gt; {
+  console.<span class="fn">log</span>(3); ctx.body = { ok: <span class="kw">true</span> };
+});</pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这就是名副其实的洋葱圈模型。每个中间件内部都被 await next() 分为上下两段：上半段是入栈阶段，按注册顺序从外向内层层推进，比如外层开启 try 保护、第二层记下起点时间、最核心层执行异步业务并赋值 ctx.body。</p>
+      <p>当内层中间件的异步 Promise 解决并返回后，控制权按严格相反的逆序出栈，依次执行各中间件下半段的后置逻辑：第二层算出精确耗时并写进响应头，最外层确认无异常后交由 Koa 发出最终报文。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：手写核心 koa-compose 递归 dispatch(i) ==================== -->
+  <section class="slide" data-title="P16 · 手写核心 koa-compose 递归源码">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="current">04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">koa-compose</span>
+          <span class="pill-academic">dispatch(i)</span>
+          <span class="pill-academic">防多次 next()</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="16" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / KOA-COMPOSE SOURCE · 十余行代码撑起整个洋葱圈调度内核</p>
+        <h2 class="h2">手写核心 <code>koa-compose</code>：<em class="accent-em">递归 dispatch(i)</em> 与防重入</h2>
+        <p class="lede"><code>compose</code> 将中间件数组合并成单个返回 Promise 的函数，并通过 <code>index</code> 游标禁止同一层多次调用 <code>next()</code>。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>koa-compose.js（核心源码逐行拆解）</span><span>14 Lines Core</span></div>
+          <pre><span class="kw">const</span> <span class="fn">compose</span> = (mw) =&gt; (ctx, next) =&gt; {
+  <span class="kw">let</span> index = -1; <span class="kw">return</span> <span class="fn">dispatch</span>(0);
+  <span class="kw">function</span> <span class="fn">dispatch</span>(i) {
+    <span class="kw">if</span> (i &lt;= index) <span class="kw">return</span> Promise.<span class="fn">reject</span>(<span class="kw">new</span> <span class="fn">Error</span>(<span class="str">'dup next'</span>));
+    index = i;
+    <span class="kw">const</span> fn = i === mw.length ? next : mw[i];
+    <span class="kw">if</span> (!fn) <span class="kw">return</span> Promise.<span class="fn">resolve</span>();
+    <span class="kw">const</span> go = () =&gt; <span class="fn">dispatch</span>(i + 1);
+    <span class="kw">try</span> { <span class="kw">return</span> Promise.<span class="fn">resolve</span>(<span class="fn">fn</span>(ctx, go)); }
+    <span class="kw">catch</span> (e) { <span class="kw">return</span> Promise.<span class="fn">reject</span>(e); }
+  } };</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🔬 源码三大关键机制</h3>
+          <ul>
+            <li><strong>1. 递归绑定 next：</strong>传入当前函数的第二个参数正是 <code>dispatch.bind(null, i + 1)</code>，调用 <code>await next()</code> 即启动下一层递归。</li>
+            <li><strong>2. 统一 Promise 化：</strong>无论中间件是否为 <code>async</code>，<code>Promise.resolve(...)</code> 与同步 <code>try/catch</code> 都确保整个链条返回 Promise。</li>
+            <li><strong>3. 防多次 next() 保护：</strong>每次进入 <code>dispatch(i)</code> 会把游标 <code>index</code> 更新为 <code>i</code>；若同一个中间件调两次 <code>next()</code>，第二次传入的 <code>i &lt;= index</code> 立即拒绝。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Koa 的核心调度依赖 koa-compose，源码精炼到十余行。它维护一个初始为负一的游标 index，从 dispatch(0) 递归执行。</p>
+      <p>每个中间件收到的 next 其实就是绑定了 i 加一的下一层 dispatch 函数。开头的 i 小于等于 index 判断专门防错：若在同一层误调两次 next()，会立即返回拒绝保护执行序。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：await next() 缺失导致断链排障（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P17 · await next() 缺失断链排障">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="current">04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">await 缺失</span>
+          <span class="pill-academic">提前出栈</span>
+          <span class="pill-academic">404 假象</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="17" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / BROKEN ONION CHAIN · 忘了写 await 或 return 是 Koa 最常见故障</p>
+        <h2 class="h2"><code>await next()</code> 缺失导致的 <em class="rust-em">洋葱圈断链</em> 排障</h2>
+        <p class="lede">如果外层中间件写成了 <code>next()</code> 而漏掉 <code>await</code>，外层函数会提前解决并返回，Koa 直接按空体发出 404。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>broken-onion.js（缺少 await 的真实后果）</span><span>Premature Exit</span></div>
+          <pre>app.<span class="fn">use</span>(<span class="kw">async</span> (ctx, next) =&gt; {
+  <span class="kw">const</span> t0 = Date.<span class="fn">now</span>();
+  <span class="bad">next</span>(); <span class="cmt">// ❌ 忘记 await！外层函数不等异步查库直接结束</span>
+  ctx.<span class="fn">set</span>(<span class="str">'X-Time'</span>, `${Date.<span class="fn">now</span>() - t0}ms`);
+});
+
+app.<span class="fn">use</span>(<span class="kw">async</span> (ctx) =&gt; {
+  <span class="kw">const</span> data = <span class="kw">await</span> <span class="fn">queryDb</span>(); <span class="cmt">// 耗时 60ms</span>
+  ctx.body = { code: 0, data }; <span class="cmt">// 写入时响应早已发完，客户端收到 404</span>
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-rust" style="padding:18px 22px">
+            <h3 style="color:var(--accent-3)">⚠️ 断链的三个典型症状</h3>
+            <ul>
+              <li><strong>症状 1：</strong>明明路由已经执行了 <code>ctx.body = ...</code>，客户端却收到 <code>404 Not Found</code>。</li>
+              <li><strong>症状 2：</strong>日志统计到的耗时永远只有 <code>0ms ~ 1ms</code>。</li>
+              <li><strong>症状 3：</strong>内层异步抛出的错误逃出了外层 <code>try { next(); } catch</code> 块。</li>
+            </ul>
+          </div>
+          <div class="callout green">
+            <b>规范准则：</b>在每个非终点中间件中，一律写为 <code>await next()</code>（或纯透传时写 <code>return next()</code>）。
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 03 · Koa 洋葱圈 await next() 进出栈动画模拟器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换「正常 await next()」与「遗漏 await 断链」，观察栈帧进出动画与 404 提前返回过程</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_Koa洋葱圈await_next进出栈动画模拟器.html" target="_blank">启动实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写 Koa 最高频的故障是写了 next() 却漏掉 await。外层不会暂停等待异步查库，而是立刻解决外层 Promise。Koa 见 ctx.body 为空便提前发回 404，60 毫秒后的赋值全部失效。</p>
+      <p>外层 try/catch 也会因提前退出而漏捕异常。请启动实验 03，通过动画模拟器对比正常等待与断链 404 的区别。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：Koa2 vs Express5 对比小结 ==================== -->
+  <section class="slide" data-title="P18 · Koa2 vs Express5 工程对比小结">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="current">04 Koa 洋葱圈模型</li>
+          <li>05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Koa 2</span>
+          <span class="pill-academic">Express 5</span>
+          <span class="pill-academic">架构选型</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="18" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / KOA2 VS EXPRESS5 · 从代际演进视角看待框架差异与选型</p>
+        <h2 class="h2"><em class="accent-em">Koa 2</em> vs <em class="amber-em">Express 5</em> 工程对比小结</h2>
+        <p class="lede">Express 5 补齐了异步拒绝自动捕获短板，但两者在中间件调度模型和微内核生态理念上依然存在本质差异。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>DIMENSION 01</small>中间件流模型</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Koa 2：双向洋葱圈</strong><span><code>await next()</code> 天然支持前置拦截与出栈后置加工。</span></div>
+            <div class="arch-cell"><strong>Express 5：单向线性管道</strong><span>依旧沿用回调流，响应后处理需借助流事件监听。</span></div>
+          </div>
+        </div>
+        <div class="arch-tier">
+          <div class="arch-label"><small>DIMENSION 02</small>异步异常捕获</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Koa 2：顶层 try/catch 统一接管</strong><span>全链共用 Promise，只需最外层一处捕获全部异常。</span></div>
+            <div class="arch-cell"><strong>Express 5：已内置 Promise 捕获</strong><span>升级后可自动将 async 拒绝转发给四参数错误中间件。</span></div>
+          </div>
+        </div>
+        <div class="arch-tier">
+          <div class="arch-label"><small>DIMENSION 03</small>生态集成与响应控制</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Koa 2：微内核 + ctx.body 延迟刷出</strong><span>需自行组合 <code>@koa/router</code> 与 <code>koa-bodyparser</code>，自由度高。</span></div>
+            <div class="arch-cell"><strong>Express 5：开箱全家桶 + 立即发送</strong><span>自带路由、<code>express.json()</code> 与静态托管，<code>res.json()</code> 立即发出。</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>我们把 Koa 2 与 Express 5 做个工程对比。Express 5 已经原生支持捕获 async 路由的 Promise 拒绝，但依然是单向线性流，且 res.json() 调用后响应就立刻发送。</p>
+      <p>而 Koa 2 凭借双向洋葱圈和 ctx.body 暂存机制，让统一包装、精确耗时统计与外层事务回滚写起来更加自然，企业级上层框架多以此为基础封装。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：手写生产中间件（一）：统一异常与耗时日志 ==================== -->
+  <section class="slide" data-title="P19 · 生产中间件：统一异常与耗时日志">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="done">04 Koa 洋葱圈模型</li>
+          <li class="current">05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">顶层 try/catch</span>
+          <span class="pill-academic">traceId 透传</span>
+          <span class="pill-academic">耗时统计</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="19" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / PRODUCTION MIDDLEWARES · 阶段五：通用中间件与验收</p>
+        <h2 class="h2">手写生产中间件（一）：<em class="accent-em">顶层异常</em> 与 <em class="amber-em">耗时 traceId 日志</em></h2>
+        <p class="lede">将异常处理和耗时日志置于洋葱圈最外两层，确保下游任何路由与校验失败都能统一包装后返回。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>mw-error-and-logger.js（最外两层守卫）</span><span>Outer Onion</span></div>
+          <pre><span class="kw">const</span> <span class="fn">errorHandler</span> = <span class="kw">async</span> (ctx, next) =&gt; {
+  <span class="kw">const</span> traceId = ctx.<span class="fn">get</span>(<span class="str">'x-trace-id'</span>) || <span class="fn">genId</span>();
+  ctx.state.traceId = traceId;
+  ctx.<span class="fn">set</span>(<span class="str">'X-Trace-Id'</span>, traceId);
+  <span class="kw">try</span> { <span class="kw">await</span> <span class="fn">next</span>(); } <span class="kw">catch</span> (err) {
+    ctx.status = err.status || 500;
+    ctx.body = { code: err.code || ctx.status * 100,
+      message: err.expose ? err.message : <span class="str">'内部错误'</span>,
+      data: <span class="kw">null</span>, traceId };
+  }
+};</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>mw-access-log.js（第二层耗时统计）</span><span>Timing Log</span></div>
+          <pre><span class="kw">const</span> <span class="fn">accessLogger</span> = <span class="kw">async</span> (ctx, next) =&gt; {
+  <span class="kw">const</span> start = performance.<span class="fn">now</span>();
+  <span class="kw">try</span> {
+    <span class="kw">await</span> <span class="fn">next</span>();
+  } <span class="kw">finally</span> {
+    <span class="kw">const</span> ms = (performance.<span class="fn">now</span>() - start).<span class="fn">toFixed</span>(1);
+    ctx.<span class="fn">set</span>(<span class="str">'X-Response-Time'</span>, `${ms}ms`);
+    console.<span class="fn">log</span>(ctx.method, ctx.path, ctx.status, `${ms}ms`);
+  }
+};</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第五阶段落地生产级通用中间件。最外层部署统一异常捕获：入栈生成 traceId 并用 try 包裹 await next()，下游任何报错都会被收口成四字段 JSON 包壳。</p>
+      <p>第二层挂访问日志，借助 try/finally 保证成功或异常出栈时都能精确算出毫秒耗时，写入响应头并输出排查日志。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：手写生产中间件（二）：CORS 预检与入参校验 ==================== -->
+  <section class="slide" data-title="P20 · 生产中间件：CORS 跨域与入参校验">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="done">04 Koa 洋葱圈模型</li>
+          <li class="current">05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CORS 预检</span>
+          <span class="pill-academic">OPTIONS 204</span>
+          <span class="pill-academic">入参校验</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="20" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / CORS &amp; VALIDATION · 跨域预检拦截与业务前置入参校验</p>
+        <h2 class="h2">手写生产中间件（二）：<em class="accent-em">CORS 预检</em> 与 <em class="amber-em">入参校验拦截</em></h2>
+        <p class="lede">将浏览器跨域协商和参数合法性判断挡在业务控制器之外，让控制器函数只处理纯净有效的请求数据。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>mw-cors.js（跨域响应头与 OPTIONS 快速放行）</span><span>CORS</span></div>
+          <pre><span class="kw">const</span> <span class="fn">corsGuard</span> = <span class="kw">async</span> (ctx, next) =&gt; {
+  <span class="kw">const</span> allowH = <span class="str">'Content-Type,Authorization,X-Trace-Id'</span>;
+  ctx.<span class="fn">set</span>(<span class="str">'Access-Control-Allow-Origin'</span>, <span class="str">'https://m.starmall.com'</span>);
+  ctx.<span class="fn">set</span>(<span class="str">'Access-Control-Allow-Methods'</span>, <span class="str">'GET,POST,PATCH,DELETE'</span>);
+  ctx.<span class="fn">set</span>(<span class="str">'Access-Control-Allow-Headers'</span>, allowH);
+  <span class="kw">if</span> (ctx.method === <span class="str">'OPTIONS'</span>) {
+    ctx.status = 204; <span class="cmt">// 预检请求直接短路返回，不进业务路由</span>
+    <span class="kw">return</span>;
+  }
+  <span class="kw">await</span> <span class="fn">next</span>();
+};</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>mw-validate.js（路由级高阶入参校验工厂）</span><span>Validator</span></div>
+          <pre><span class="kw">const</span> <span class="fn">validateCartItem</span> = <span class="kw">async</span> (ctx, next) =&gt; {
+  <span class="kw">const</span> { skuId, qty } = ctx.request.body || {};
+  <span class="kw">if</span> (<span class="kw">typeof</span> skuId !== <span class="str">'string'</span> || !skuId.<span class="fn">trim</span>()) {
+    ctx.<span class="fn">throw</span>(400, <span class="str">'skuId 必须为非空字符串'</span>, { code: 40001 });
+  }
+  <span class="kw">if</span> (!Number.<span class="fn">isInteger</span>(qty) || qty &lt; 1 || qty &gt; 99) {
+    ctx.<span class="fn">throw</span>(400, <span class="str">'qty 须为 1~99 之间的整数'</span>, { code: 40002 });
+  }
+  <span class="kw">await</span> <span class="fn">next</span>();
+};</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>生产环境还必须配置 CORS 跨域与入参校验中间件。当 H5 发送 PATCH 或带自定义头请求时，浏览器先发 OPTIONS 预检，中间件写完允许头后直接回 204 放行。</p>
+      <p>路由级校验中间件守在控制器之前，检查 skuId 非空与 qty 为合法整数；不达标立即 ctx.throw 400，由外层异常中间件统一包装拦截。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：Koa 版 StarMall 内存接口工作台（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P21 · Koa 版 StarMall 内存接口与隐患">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="done">04 Koa 洋葱圈模型</li>
+          <li class="current">05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">内存 Store</span>
+          <span class="pill-academic">重启丢数据</span>
+          <span class="pill-academic">并发超卖</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="21" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / IN-MEMORY WORKBENCH · 组装中间件管道与识别内存存储的演进边界</p>
+        <h2 class="h2">Koa 版 StarMall 内存接口工作台与 <em class="rust-em">数据层隐患</em></h2>
+        <p class="lede">我们已能用中间件管道跑通完整的商品查询、加购与库存扣减流程，但纯进程内存存储存在两大致命短板。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🧱 完整 Koa 请求管道装配顺序</h3>
+          <ul>
+            <li><strong>Layer 1：</strong><code>errorHandler</code>（生成 traceId + 顶层 try/catch 兜底）</li>
+            <li><strong>Layer 2：</strong><code>accessLogger</code>（精准计时 + 写入耗时响应头）</li>
+            <li><strong>Layer 3：</strong><code>corsGuard</code> + <code>bodyParser</code>（跨域预检 + JSON 解析）</li>
+            <li><strong>Layer 4：</strong><code>router</code> + <code>validateCartItem</code>（商品与购物车内存 CRUD）</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">⚠️ 进程内存存储的两大生产隐患</h3>
+          <ul>
+            <li><strong>1. 服务重启即丢失数据：</strong>内存中的 <code>Map</code> 与数组随 Node 进程退出清空，用户购物车与下单记录无法持久化留存。</li>
+            <li><strong>2. 并发超卖与多实例孤岛：</strong>缺乏数据库原子条件扣减与事务锁，多个异步请求并发下单会扣成负库存，且多台服务器进程间内存互不相通。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 05 · Koa 版 StarMall 商品与购物车内存接口工作台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">发真实 HTTP 方法请求穿过四层中间件管道操作商品与购物车，体验「重启服务进程」数据清零现场</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_Koa版StarMall商品与购物车内存接口工作台.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>把四大中间件按顺序装配，再结合 Koa 路由与内存 Map，便能跑通 StarMall 商品与购物车接口。请启动实验 05 发送请求体验完整管道。</p>
+      <p>但内存存储存在两个致命隐患：进程重启后购物车数据全部清零；多笔异步下单并发扣减库存时缺乏原子锁会导致超卖。这正是下一篇引入 MySQL 事务的动因。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：StarMall 接口联调契约检验 ==================== -->
+  <section class="slide" data-title="P22 · StarMall 接口联调契约检验">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="done">04 Koa 洋葱圈模型</li>
+          <li class="current">05 通用中间件与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">契约检验</span>
+          <span class="pill-academic">边界测试</span>
+          <span class="pill-academic">可观测性</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="22" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / CONTRACT VERIFICATION · 接口交付给前端联调前的四项自检</p>
+        <h2 class="h2">StarMall API <em class="accent-em">接口联调契约</em> 检验清单</h2>
+        <p class="lede">通过这四类自动化或手工用例验证后，API 服务端才能称得上具备稳定的契约交付质量。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>✅ 1. 成功与异常结构一致性</h3>
+          <p>无论 <code>200/201</code> 还是 <code>400/404/409/500</code>，响应体均严格包含 <code>code</code>、<code>message</code>、<code>data</code> 与非空 <code>traceId</code>。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">🛡️ 2. 边界与非法入参阻断</h3>
+          <p>提交空 <code>skuId</code>、负数 <code>qty</code> 或损坏 JSON 报文时，返回标准 <code>400</code> 且绝不触发未捕获进程异常。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🌐 3. 跨域与链路头透传</h3>
+          <p><code>OPTIONS</code> 预检返回 <code>204</code> 与完整 <code>Access-Control-*</code> 头；所有接口响应头均带有 <code>X-Trace-Id</code> 与 <code>X-Response-Time</code>。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">🔍 4. 错误信息脱敏原则</h3>
+          <p>业务异常（4xx）给出明确可操作提示；未知系统异常（500）隐藏堆栈细节，仅通过 <code>traceId</code> 落盘排查。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在把服务端接口交给前端或客户端团队联调前，我们需要对照四项契约清单做一次全面自检。第一是确认正常和异常响应都遵守相同的四字段包壳；第二是用边界值和畸形 JSON 探测校验中间件，确认服务稳健不挂起。</p>
+      <p>第三是验证浏览器预检请求返回 204，以及每条响应都带上链路编号和耗时头；第四则是安全脱敏原则，4xx 错误允许提示前端修正参数，500 未知异常绝不能把数据库表名或源码堆栈直接吐给外部客户端。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：第二篇 6 个配套互动实验清单（省略 term-wrap） ==================== -->
+  <section class="slide" data-title="P23 · 第二篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="done">04 Koa 洋葱圈模型</li>
+          <li class="current">05 通用中间件与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="23" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / LABS OVERVIEW · 阶段五：通用中间件与验收</p>
+        <h2 class="h2">第二篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">从 RESTful 契约、Express 队列、异常漏捕对比、洋葱圈递归到 Koa 内存接口工作台，全部可在浏览器直接实操。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P05</span></div>
+          <h4>RESTful 路由与状态码判定器</h4>
+          <p class="lab-card-desc">选择业务请求与异常条件，校验 URI 规范、HTTP 动词、状态码与包壳结构。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P10</span></div>
+          <h4>Express 队列与 next(err) 追踪器</h4>
+          <p class="lab-card-desc">单步观察请求指针穿过 Layer、触发 next(err) 跳转四参数错误处理器。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P17</span></div>
+          <h4>Koa 洋葱圈进出栈模拟器</h4>
+          <p class="lab-card-desc">动态对比正常 await next() 进出栈流与遗漏 await 导致提前 404 断链。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P13</span></div>
+          <h4>异步异常漏捕对比台</h4>
+          <p class="lab-card-desc">注入异步 Promise 拒绝，直观对比 Express 4 漏捕挂起与 Koa 顶层捕获。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P21</span></div>
+          <h4>Koa 版 StarMall 内存工作台</h4>
+          <p class="lab-card-desc">在线发送请求穿过四大中间件完成加购改量，复现重启丢失与并发隐患。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P24</span></div>
+          <h4>第二篇 10 题随堂自测</h4>
+          <p class="lab-card-desc">覆盖 RESTful 状态码、Express 管道、koa-compose 源码与生产中间件检验题。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第二篇互动实验大厅，依次完成契约判定、调度追踪与 Koa 接口工作台演练</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第二篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>本页汇总了第二篇六个互动实验：实验 01 判定 RESTful 状态码；实验 02 追踪 Express 线性队列与 next(err)；实验 03 演示洋葱圈进出栈与漏写 await 断链。</p>
+      <p>实验 04 对比 Express 4 异步漏捕与 Koa 顶层捕获；实验 05 实操内存购物车并复现超卖与丢失；实验 06 为十道原理自测。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P24：第二篇随堂检验与第三篇衔接（省略 term-wrap） ==================== -->
+  <section class="slide" data-title="P24 · 第二篇随堂检验与第三篇衔接">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="done">04 Koa 洋葱圈模型</li>
+          <li class="current">05 通用中间件与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="24" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / CHECKPOINT &amp; NEXT · 中间件管道验收与数据库演进衔接</p>
+        <h2 class="h2">第二篇随堂检验与<em class="accent-em">数据层持久化解法</em></h2>
+        <p class="lede">能准确回答下面 4 个后端架构核心问题，即可进入第三篇 MySQL 关系建模与 ORM 事务实战。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>用户已登录但试图修改他人订单返回什么状态码？库存不足抢购冲突呢？</b>
+            <p>→ 越权操作返回 403 Forbidden；库存抢购冲突返回 409 Conflict</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>Express 4 路由里用 async/await 抛出异常时为什么进不了四参数错误中间件？</b>
+            <p>→ 底层调度器仅用同步 try/catch 调用，未对返回的 Promise 挂载 .catch(next)</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>koa-compose 源码如何防止同一个中间件内部误调用两次 next()？</b>
+            <p>→ 维护递增游标 index，再次进入 dispatch(i) 发现 i &lt;= index 立即返回拒绝</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>为什么 Koa 内存接口工作台无法直接投入线上商城生产环境？</b>
+            <p>→ 进程重启后内存数据清零，且缺乏数据库原子锁与事务导致并发超卖</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 后端工程拼图进度（2 / 8）：RESTful 契约与中间件管道就绪</div>
+          <div><b>✓ 契约与管道：</b>掌握 RESTful 状态码包壳、Express 线性队列与 4 参错误跳转。</div>
+          <div><b>✓ 洋葱与切面：</b>掌握 Koa <code>ctx</code> 委托、<code>koa-compose</code> 源码及四大生产中间件。</div>
+          <div><b>→ 下篇持久化：</b>引入 MySQL 表结构设计、索引与 ORM 事务，彻底化解超卖与丢数据隐患。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第三篇：MySQL 关系建模与 ORM 事务</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">从内存存储跃迁至关系数据库，实战商城多表关联、索引优化与扣库存事务</div>
+          <div class="bm-sub">建议先完成本篇 10 题自测检验基础，再开启数据库与 ORM 事务章节。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../Nodejs课程_第三篇_MySQL关系建模与ORM事务/slides/index.html" target="_blank">🗄️ 进入第三篇：MySQL 与 ORM 事务 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第二篇随堂闯关自测_Express与Koa原理10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二篇内容全部结束。四道随堂检验回顾核心结论：越权返回 403、库存冲突返回 409；Express 4 漏捕源于未接管返回 Promise；koa-compose 靠游标 index 阻断重复 next()；内存存储存在重启丢数据与超卖隐患。</p>
+      <p>恭喜完成八块拼图中的第二块，完成十题自测后即可开启第三篇 MySQL 关系建模与 ORM 事务。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P25：技术基线（2026-11 核对） ==================== -->
+  <section class="slide" data-title="P25 · 技术基线：Express 5 与旧写法迁移">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Express 与 Koa 中间件演进</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 RESTful 契约设计</li>
+          <li class="done">02 Express 线性管道</li>
+          <li class="done">03 Express 异步局限</li>
+          <li class="done">04 Koa 洋葱圈模型</li>
+          <li class="done">05 通用中间件与验收</li>
+          <li class="current">06 技术基线 · Express 5</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Express 5</span>
+          <span class="pill-academic">path-to-regexp 8</span>
+          <span class="pill-academic">async 自动捕获</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="25" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / TECH BASELINE · 版本基线与旧写法迁移</p>
+        <h2 class="h2">地基没变，只有 4 个「手动挡」习惯该换成 <em class="accent-em">Express 5</em></h2>
+        <p class="lede">本课的 app.use 线性顺序、Router 模块化与四参数错误中间件在 Express 5 里照样成立。真正需要改的，是下面 4 处从 4 升 5 时会被卡住的写法。</p>
+      </div>
+
+      <div class="grid g2" style="gap:14px">
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">① 异步错误：不必再手写 try/catch + next(err)</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>每个 async 路由 try/catch，或套一层 asyncHandler 包装<br>
+            <b>新：</b>路由里抛出的错误自动进入四参数错误中间件，包装器可以退休
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">② 路由语法：path-to-regexp 8 写法变了</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>通配符写 *，可选参数写 :id?<br>
+            <b>新：</b>通配符必须写 /*splat，可选参数改为 {/:id}
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">③ req.query：变成只读 getter</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>旧：</b>req.query.page = 2 直接改写查询参数<br>
+            <b>新：</b>req.query 是只读 getter，不能再赋值
+          </p>
+        </div>
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">④ 状态码与旧 API：范围收紧了</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            <b>新：</b>res.status() 只接受 100–999 的整数，否则抛错<br>
+            <b>旧 API：</b>app.del()、res.send(status) 已移除；res.sendStatus 保留
+          </p>
+        </div>
+      </div>
+
+      <div class="note-strip" style="font-size:18px;margin-top:12px">
+        版本基线（2026-11 核对）：Express 5。Express 4 的绝大多数中间件写法在 5 里仍可用——app.use 的线性顺序、Router 模块化、四参数错误中间件这些地基不变，升级不是重写。
+      </div>
+
+      <div class="note-strip" style="font-size:17.5px;border-left-color:var(--accent);margin-top:10px">
+        升级检查清单：① 删掉 asyncHandler 包装 → ② 通配符改 /*splat、:id? 改 {/:id} → ③ 检查 req.query 是否有赋值 → ④ 确认 res.status() 参数是 100–999 的整数 → ⑤ 替换 app.del() 与 res.send(数字)。顺序不重要，逐项搜一遍即可。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>最后补一页技术基线。学员最常问的是「我们公司还在 Express 4，这课还算数吗」——算，因为 app.use 的线性顺序、Router 模块化、四参数错误中间件这些地基在 5 里没有变，Express 4 的绝大多数中间件写法也仍然可用。</p>
+      <p>真正会在升级时卡住的是四件事：第一，async 路由里抛出的错误会自动进入错误中间件，原来的 try/catch 加 next(err) 与 asyncHandler 包装可以退休；第二，路径参数换成 path-to-regexp 8 语法，通配符必须写 /*splat，可选参数 :id? 要改成 {/:id}；第三，req.query 变成只读 getter，不能再赋值；第四，res.status() 只收 100–999 的整数，app.del() 和 res.send(status) 已经移除，但 res.sendStatus 保留。</p>
+      <p>讲的时候强调基调：旧写法不是错，只是新版本把边界收得更明确。迁移时按页脚清单逐项搜一遍，一处一个 PR，风险最低。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

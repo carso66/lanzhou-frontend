@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>跨端与大前端全景指南 · 第五篇：Flutter 自绘引擎与 Dart 实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · Flutter 自绘引擎与 Dart 实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">FLUTTER &amp; DART ENGINE MODULE 05 · 星选优品 STARMALL 跨端商城</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          Flutter 自绘引擎与<br>
+          <em class="accent-em">Dart 实战架构</em>
+        </h1>
+        <p class="lede">告别原生控件桥接与多端样式差异。基于 Skia 与 Impeller 自绘管线直接驱动 GPU 像素渲染，配合 Dart 3 健全空安全与 JIT/AOT 双编译模式，为星选优品 StarMall 打造 iOS、Android、桌面与 Web 体验一致的跨端商城。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个 Flutter 与 Dart 互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 22 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">自绘引擎与 Dart 语言（P02–P06）</strong><div class="bm-sub">GPU 自绘管线、Impeller 预编译、JIT/AOT 与 Isolate 异步</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">Widget 组合与盒约束（P07–P11）</strong><div class="bm-sub">声明式嵌套组合、状态生命周期、盒约束模型与 Sliver 滚动</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">三棵树机制与状态流（P12–P15）</strong><div class="bm-sub">Widget/Element/RenderObject 复用、Riverpod 派生与 GoRouter</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">原生通道与多平台适配（P16–P19）</strong><div class="bm-sub">Platform Channel、PlatformView 混排、断点适配与商城实战</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">排障总结与本篇验收（P20–P22）</strong><div class="bm-sub">高频运行异常排查、6 个配套互动实验、随堂检验与 10 题自测</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>跨端与大前端全景指南 · 第五篇：Flutter 自绘引擎与 Dart 实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="22"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到跨端与大前端课程第五篇：Flutter 自绘引擎与 Dart 实战。前四篇我们分别梳理了混合容器、Android 原生 Compose、iOS 原生 SwiftUI 以及基于原生桥接的跨端技术。</p>
+      <p>从这一篇起，我们换一种完全不同的跨端路径：不再把代码映射成系统的原生按钮，而是由框架自带图形引擎直接向 GPU 绘制像素。全篇共二十二页，围绕星选优品 StarMall 跨端商城，带大家从渲染底层一直走到多端上线验收。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：Flutter 核心思路 ==================== -->
+  <section class="slide" data-title="P02 · 自绘引擎向 GPU 绘制像素的核心思路">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 自绘引擎与 Dart 语言</li>
+          <li>02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">自绘渲染引擎</span>
+          <span class="pill-academic">像素级一致</span>
+          <span class="pill-academic">GPU 画布</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="2" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / SELF-RENDERING PIPELINE · 阶段一：自绘引擎与 Dart 语言</p>
+        <h2 class="h2">核心思路：自带图形引擎向 <em class="accent-em">GPU 绘制像素</em></h2>
+        <p class="lede">跳过系统原生 UI 控件封装层，Flutter 在宿主窗口中只申请一块空白画布与输入事件流，实现双端视觉高度一致。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>Dart 构建界面树</h4><p>业务组件描述商品卡片结构与样式</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>C++ 引擎排版</h4><p>计算盒约束尺寸并生成绘制图层树</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>提交 GPU 指令</h4><p>经由 Impeller 或 Skia 转为图形命令</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>屏幕像素呈像</h4><p>120Hz 高刷直接输出与平台无关的帧</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🌉 传统控件桥接跨端方案</h3>
+          <p>JS 业务代码需把组件指令转译成系统原生视图（UIButton / AppCompatButton），不同手机系统版本和厂商 ROM 易出现字体行高、阴影圆角偏差。</p>
+        </div>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🎨 Flutter 独立自绘引擎</h3>
+          <p>所有按钮、圆角标签与动效全由引擎自己算出每个像素颜色并交给 GPU，让 StarMall 在 iOS 与 Android 上呈现完全一致的视觉还原度。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为什么同样写跨端界面，Flutter 在不同手机上的阴影、字体和圆角几乎分毫不差？秘密在于它的架构选型。传统的混合桥接方案需要把代码翻译成安卓或苹果的原生按钮，手机厂商一旦定制系统样式，界面表现就会产生差异。</p>
+      <p>而 Flutter 的核心做法是自带一套 C++ 图形引擎：它只向操作系统借一块空白屏幕画布和触控事件，从文本换行、渐变阴影到页面动画全部自己计算，最终直接提交给 GPU 画成像素，从而在双端达成一致体验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：Skia 到 Impeller ==================== -->
+  <section class="slide" data-title="P03 · 引擎演进：Skia 到 Impeller 预编译">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 自绘引擎与 Dart 语言</li>
+          <li>02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Skia 图形库</span>
+          <span class="pill-academic">Impeller 引擎</span>
+          <span class="pill-academic">着色器预编译</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="3" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / SKIA TO IMPELLER · 消除动画首次播放时的着色器卡顿</p>
+        <h2 class="h2">渲染引擎演进：从 Skia 到 <em class="accent-em">Impeller</em> 预编译</h2>
+        <p class="lede">自绘引擎也有自身的性能难题：早期 Skia 在动画首帧现场编译着色器导致掉帧，Impeller 将该工作前移到构建阶段。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">1. Skia 时代的「首帧卡顿」成因</h3>
+          <ul>
+            <li><strong>通用图形库的包袱</strong>：Skia 需支持海量动态绘制组合，无法提前穷举所有 GPU 着色器程序。</li>
+            <li><strong>运行时现场编译</strong>：买家首次打开 StarMall 促销弹窗并播放高斯模糊动画时，CPU 须停下来现编 Shader，耗时超过 16.6ms 就会明显掉帧。</li>
+          </ul>
+          <div class="note-strip rust">症状：动画第一次滑出卡一下，第二次再播才恢复流畅</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>2. Impeller 的确定性帧率架构</h3>
+          <ul>
+            <li><strong>离线预编译着色器</strong>：Flutter 团队专为自绘引擎定制了精简管线，打包安装时就已备妥所有 Metal / Vulkan 着色器二进制文件。</li>
+            <li><strong>无锁并行提交</strong>：彻底消除运行时着色器编译停顿，商品详情飞入与列表惯性滑动在首次触发即可稳稳跑满帧。</li>
+          </ul>
+          <div class="note-strip green">现状：iOS 与现代 Android 设备已默认启用 Impeller</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>架构对比总结：</b>Skia 是通用二维图形库，遇新效果在运行时临时编译；<b>Impeller</b> 专为 Flutter 定制，在编译期一次性预置着色器，从根源消除首帧卡顿。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>早期 Flutter 开发者常发现一个现象：带有渐变阴影或高斯模糊的弹窗，第一次打开会顿一下，重开就流畅了，这就是 Skia 的着色器编译卡顿。</p>
+      <p>Skia 是通用图形库，运行到那一帧才临时编译着色器，耗光当前帧预算。新一代 Impeller 引擎专为 Flutter 定制，在打包阶段就把着色器离线预编译完成，让动画首帧也能稳定保持高帧率。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：Dart 双编译模式 JIT vs AOT ==================== -->
+  <section class="slide" data-title="P04 · Dart 双编译模式：JIT 热重载与 AOT 机器码">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 自绘引擎与 Dart 语言</li>
+          <li>02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">JIT 热重载</span>
+          <span class="pill-academic">AOT 原生编译</span>
+          <span class="pill-academic">ARM64 机器码</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="4" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / JIT &amp; AOT COMPILATION · 开发期毫秒热重载，发布期全速运行</p>
+        <h2 class="h2">Dart 双编译模式：<em class="amber-em">JIT 热重载</em> vs <em class="accent-em">AOT 机器码</em></h2>
+        <p class="lede">一门语言兼顾快速调试与高效执行，关键在于开发构建和正式发版采用了两种截然不同的编译工具链。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">⚡ 开发期：JIT 即时编译（Debug）</h3>
+          <ul>
+            <li><strong>带状态热重载（Stateful Hot Reload）</strong>：Dart VM 将改动的代码增量注入运行中的内存堆，1 秒内刷新界面。</li>
+            <li><strong>保留当前交互现场</strong>：调整商品价格字号或按钮颜色时，你在购物车选中的规格与滚动条位置依然保留，无需重走登录流程。</li>
+          </ul>
+          <div class="note-strip">代价：安装包附带虚拟机与调试信息，体积较大且首帧略慢</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🚀 发布期：AOT 事前编译（Release）</h3>
+          <ul>
+            <li><strong>直出原生 ARM 机器码</strong>：打包上架时提前把全部 Dart 代码静态编译为 CPU 可直接执行的机器指令，移除 JIT 编译器。</li>
+            <li><strong>启动快、帧率稳</strong>：应用冷启动无需解析脚本，直接运行原生二进制，配合 Tree-Shaking 剔除未用代码减小包体积。</li>
+          </ul>
+          <div class="note-strip green">提醒：性能调优与帧率测试必须切换到 Release / Profile 包</div>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>常见误区提示：</b>切勿用 Debug 包的主观卡顿感去评判 Flutter 真实性能——Debug 模式运行在 JIT 虚拟机并开启了大量断言检查，正式环境 AOT 表现会有质变。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Flutter 选择 Dart 的核心原因在于它兼顾 JIT 与 AOT 双编译模式。日常开发处于 JIT 虚拟机，调整商品配色或边距后保存，一秒内热重载生效，且连购物车已选规格与输入备注都原封保留。</p>
+      <p>正式发布时编译器切到 AOT 模式，将全部逻辑提前编译成手机芯片直接执行的 ARM64 机器码并剔除调试信息。性能测试请务必切至 Profile 或 Release 包。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：Dart 3 速通 + 实验 01 ==================== -->
+  <section class="slide" data-title="P05 · Dart 3 健全空安全与异步模型">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 自绘引擎与 Dart 语言</li>
+          <li>02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Sound Null Safety</span>
+          <span class="pill-academic">ProductSku 模型</span>
+          <span class="pill-academic">Future / Stream</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="5" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / DART 3 ESSENTIALS · 类型契约与异步数据流</p>
+        <h2 class="h2">Dart 3 核心语法：<em class="accent-em">健全空安全</em>与异步模型</h2>
+        <p class="lede">默认非空类型在编译期拦截空指针，搭配不可变字段定义模型，并用 Future 与 Stream 承接单次和持续异步。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 商品模型与异步获取（Dart 3）</span><span>DART 3</span></div>
+<pre><span class="kw">class</span> <span class="fn">ProductSku</span> {
+  <span class="kw">final</span> String skuId;      <span class="cmt">// 非空，绝不为 null</span>
+  <span class="kw">final</span> int priceCents;    <span class="cmt">// 整数分防精度误差</span>
+  <span class="kw">final</span> String? promoTag;  <span class="cmt">// 可空：可能无标签</span>
+  <span class="kw">const</span> <span class="fn">ProductSku</span>({<span class="kw">required</span> <span class="kw">this</span>.skuId, <span class="kw">required</span> <span class="kw">this</span>.priceCents, <span class="kw">this</span>.promoTag});
+}
+
+<span class="kw">Future</span>&lt;ProductSku&gt; <span class="fn">fetchSku</span>(String id) <span class="kw">async</span> => <span class="kw">await</span> api.<span class="fn">getSku</span>(id);
+<span class="kw">Stream</span>&lt;int&gt; <span class="fn">watchStock</span>(String id) => ws.<span class="fn">subscribeStock</span>(id);</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛡️ 三项核心语法要点</h3>
+          <ul>
+            <li><strong>健全空安全</strong>：<code>String</code> 绝不为 <code>null</code>；<code>String?</code> 须经 <code>promoTag ?? '热卖'</code> 兜底才可使用。</li>
+            <li><strong><code>final</code> vs <code>const</code></strong>：<code>final</code> 运行期单次赋值；<code>const</code> 编译期确立，用于复用界面子树。</li>
+            <li><strong><code>Future</code> vs <code>Stream</code></strong>：<code>Future</code> 承接单次请求；<code>Stream</code> 持续接收库存或蓝牙推送流。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">测试 Dart 空安全拦截、JIT 热重载保留状态与 AOT 差异</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_Dart空安全与JIT_AOT双编译模式模拟器_热重载保状态与机器码对比.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看左边的 ProductSku 商品模型：默认 String 和 int 非空，只有可能缺失的促销标签才加问号 String?，编译器强制你判空或用 ?? 兜底，从源头拦截空指针异常。</p>
+      <p>异步模型分为两类：拉取商品详情这类单次请求用 Future 配合 async await；秒杀库存变动这类连续推送则由 Stream 承接。大家可以打开实验一亲手体验空安全拦截与热重载保状态。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：Dart 事件循环与 Isolate ==================== -->
+  <section class="slide" data-title="P06 · 事件循环与 Isolate 并发解析大 JSON">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 自绘引擎与 Dart 语言</li>
+          <li>02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Event Loop</span>
+          <span class="pill-academic">Microtask 队列</span>
+          <span class="pill-academic">Isolate.run</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="6" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / EVENT LOOP &amp; ISOLATE · 单线程 UI 与多核后台隔离计算</p>
+        <h2 class="h2">事件循环与 <em class="accent-em">Isolate 隔离区</em>并发解析</h2>
+        <p class="lede">Dart 主线程依赖事件循环刷新画面；解析上万条 StarMall 商品目录 JSON 时，必须放到独立内存的 Isolate 中执行。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">1. 主 Isolate 事件循环调度顺序</h3>
+          <ul>
+            <li><strong>单线程无锁执行</strong>：Dart 的主 Isolate 每次只按顺序从队列取出一个任务跑完，因此界面状态无需加读写锁。</li>
+            <li><strong>队列优先级</strong>：先清空所有 <code>Microtask Queue</code>（微任务，如同步完成的 Future 回调），再从 <code>Event Queue</code> 取一个点击、网络或帧绘制任务执行。</li>
+            <li><strong>卡顿风险</strong>：若主线程在 <code>jsonDecode</code> 上耗时 80ms，动画就会连续丢失 5 帧。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>使用 Isolate.run 在独立内存堆解析大目录</span><span>CONCURRENCY</span></div>
+<pre><span class="cmt">// 开启独立内存 Isolate，解析完成后将结构化列表传回主线程</span>
+<span class="kw">Future</span>&lt;List&lt;ProductSku&gt;&gt; <span class="fn">loadHugeCatalog</span>(String rawJson) <span class="kw">async</span> {
+  <span class="kw">return await</span> Isolate.<span class="fn">run</span>(() {
+    <span class="kw">final</span> List raw = <span class="fn">jsonDecode</span>(rawJson) <span class="kw">as</span> List;
+    <span class="kw">return</span> raw
+        .<span class="fn">map</span>((e) => ProductSku.<span class="fn">fromJson</span>(e))
+        .<span class="fn">toList</span>();
+  });
+}</pre>
+          <div style="padding:14px 20px;background:#1f1a13;border-top:1px solid #3f3628;font-size:19px;color:#e6decb;line-height:1.45">
+            📌 每个 Isolate 拥有<strong>完全隔离的私有内存堆</strong>，相互不共享可变对象，仅通过消息传递数据。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Dart 主 Isolate 依靠事件循环按顺序驱动界面绘制，微任务队列优先于触控与网络事件队列。若在主线程直接解析数兆的商品目录 JSON，占用超过十六毫秒就会引起画面掉帧。</p>
+      <p>工程上的解法是用 Isolate 并发单元。每个 Isolate 拥有独立不共享的私有内存堆，仅靠消息通信，无需写易错的互斥锁。一行 Isolate.run 即可将繁重解析移到后台核执行。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：万物皆 Widget 的组合模型 ==================== -->
+  <section class="slide" data-title="P07 · 万物皆 Widget 的声明式嵌套组合">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="current">02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">声明式组合</span>
+          <span class="pill-academic">不可变配置</span>
+          <span class="pill-academic">Widget 嵌套树</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="7" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / DECLARATIVE COMPOSITION · 阶段二：Widget 组合与盒约束</p>
+        <h2 class="h2">万物皆 Widget：声明式<em class="accent-em">嵌套组合</em>模型</h2>
+        <p class="lede">没有独立的 CSS 样式表文件，内边距、对齐、背景圆角和点击事件本身都是职责单一的 Widget，像积木一样层层组合。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 商品卡片组合写法（无独立样式文件）</span><span>WIDGET TREE</span></div>
+<pre><span class="fn">Card</span>(
+  child: <span class="fn">Padding</span>(
+    padding: <span class="kw">const</span> EdgeInsets.<span class="fn">all</span>(12),
+    child: <span class="fn">Column</span>(
+      children: [
+        <span class="fn">Image</span>.<span class="fn">network</span>(sku.coverUrl),
+        <span class="fn">Text</span>(sku.title, maxLines: 2),
+        <span class="fn">PriceBadge</span>(cents: sku.priceCents),
+      ],
+    ),
+  ))</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🧩 为什么采用「组合大于继承」？</h3>
+          <div class="dom-tree">
+            <div class="dom-node"><span class="dom-tag">Card</span><span class="dom-meta">负责圆角白底与阴影装饰</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">Padding</span><span class="dom-meta">专职控制四周 12px 留白</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">Column</span><span class="dom-meta">专职沿垂直方向依次排列子项</span></div>
+          </div>
+          <div class="note-strip green">对比独立样式表：结构、布局与视觉修饰同处 Dart 代码，编译器直接校验字段类型与缩进层级</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>与网页开发把结构放 HTML、样式放独立 CSS 不同，Flutter 中边距 Padding、对齐 Center 甚至点击手势都是单一职责的 Widget。</p>
+      <p>左侧的商品卡片由 Card 提供底色圆角，Padding 负责四周留白，Column 垂直排列图文与价格徽章。组合模型避免了多层继承臃肿，样式参数全部受编译器类型检查保护。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：StatelessWidget 与 StatefulWidget ==================== -->
+  <section class="slide" data-title="P08 · StatelessWidget 与 StatefulWidget 生命周期">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="current">02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">StatelessWidget</span>
+          <span class="pill-academic">StatefulWidget</span>
+          <span class="pill-academic">initState / dispose</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="8" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / STATELESS VS STATEFUL · 不可变配置与长期持有状态分工</p>
+        <h2 class="h2"><em class="accent-em">StatelessWidget</em> 与 <em class="amber-em">StatefulWidget</em> 生命周期</h2>
+        <p class="lede">Widget 每次刷新都会重建成新实例，因此不能把计数器或输入框控制器直接存放在 Widget 字段中。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📐 两者职责边界与关键回调</h3>
+          <ul>
+            <li><strong>StatelessWidget（无状态）</strong>：仅依赖外部传入参数渲染，如价格徽章、图标按钮，内部无私有可变数据。</li>
+            <li><strong>StatefulWidget（有状态）</strong>：本体依然不可变，但会通过 <code>createState()</code> 绑定一个长期存活的 <code>State</code> 对象。</li>
+            <li><strong><code>initState()</code></strong>：仅在首次挂载执行 1 次，用于初始化 <code>TextEditingController</code> 或拉取初始数据。</li>
+            <li><strong><code>dispose()</code></strong>：组件移出屏幕销毁前触发，必须清理定时器、动画控制器与 Stream 订阅防止内存泄漏。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 商品搜索栏状态管理示例</span><span>STATE LIFECYCLE</span></div>
+<pre><span class="kw">class</span> <span class="fn">_SearchBarState</span> <span class="kw">extends</span> State&lt;SearchBar&gt; {
+  <span class="kw">late final</span> TextEditingController _ctrl;
+  <span class="kw">@override void</span> <span class="fn">initState</span>() {
+    <span class="kw">super</span>.<span class="fn">initState</span>();
+    _ctrl = <span class="fn">TextEditingController</span>();
+  }
+  <span class="kw">@override void</span> <span class="fn">dispose</span>() {
+    _ctrl.<span class="fn">dispose</span>(); <span class="cmt">// 释放底层焦点与文本监听资源</span>
+    <span class="kw">super</span>.<span class="fn">dispose</span>();
+  }
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Widget 每次刷新都会新建实例，因此不变展示型徽章用 StatelessWidget 即可；需要持有输入控制器、倒计时等局部变化数据的组件，则必须使用 StatefulWidget 配对长期存活的 State 对象。</p>
+      <p>注意两个关键生命周期：initState 在首次挂载执行一次，用于创建控制器或订阅；dispose 在页面移除销毁前触发，务必清理定时器与控制器防止内存泄漏。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：核心布局原则 Constraints go down ==================== -->
+  <section class="slide" data-title="P09 · 盒约束原则：Constraints go down, Sizes go up">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="current">02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">BoxConstraints</span>
+          <span class="pill-academic">Tight / Loose</span>
+          <span class="pill-academic">布局三步曲</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="9" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / BOX CONSTRAINTS · 一切排版与尺寸疑惑的总钥匙</p>
+        <h2 class="h2">盒约束法则：<em class="accent-em">Constraints go down</em>, Sizes go up</h2>
+        <p class="lede">Flutter 只需单趟遍历即可完成整屏布局计算：父级向下传递宽高范围，子级在范围内汇报尺寸，父级再摆位置。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>Constraints go down</h4><p>父级下传最小与最大宽高 <code>BoxConstraints</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>Sizes go up</h4><p>子级只能在允许范围内决定自身 <code>Size</code> 并回传</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>Parent sets position</h4><p>子级不知道自己坐标，由父级统一决定摆放偏移</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔒 紧约束（Tight）vs 松约束（Loose）</h3>
+          <ul>
+            <li><strong>紧约束</strong>：最小宽高等于最大宽高（如屏幕根节点强制 390×844），子级别无选择。</li>
+            <li><strong>松约束</strong>：最小为 0、最大有限（如 0..390），像 <code>Center</code> 允许内部按钮按自身内容包裹尺寸。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">⚠️ 为什么有时写死宽高却无效？</h3>
+          <p>若根组件直接放一个 <code>Container(width: 100)</code>，因为父级传入的是紧约束，子级无法违抗父级范围！必须中间套一层 <code>Center</code> 或 <code>Align</code> 把紧约束转为松约束，<code>width: 100</code> 才能生效。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多人奇怪为什么直接写 Container 宽高却依然铺满屏幕，答案就在布局三步曲：父级向下传递宽高约束，子级在范围内决定自身尺寸，父级最终摆放位置。</p>
+      <p>屏幕根节点下发的是紧约束，最小与最大宽度都卡死在屏幕宽度，子组件无权违抗。中间包一层 Center 或 Align，就能把紧约束转成松约束，固定宽高自然生效。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：Row/Column 黄黑条溢出与修复 + 实验 02 ==================== -->
+  <section class="slide" data-title="P10 · 黄黑条纹溢出成因与 Expanded 修正">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="current">02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">RenderFlex 溢出</span>
+          <span class="pill-academic">Expanded 均分</span>
+          <span class="pill-academic">Flexible 弹性</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="10" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / RENDERFLEX OVERFLOW · 用 Expanded 收敛无限主轴约束</p>
+        <h2 class="h2"><em class="rust-em">黄黑条纹溢出</em>成因与 <em class="accent-em">Expanded / Flexible</em> 修正</h2>
+        <p class="lede">Row 与 Column 在主轴方向默认向普通子组件传递「无限宽松约束」，长标题直接越过屏幕边界引发告警。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="stack" style="gap:14px">
+          <div class="map-bad">
+            <strong>❌ 溢出原因：</strong><code>Row</code> 问左侧图片要了 80px 后，对右边长标题 <code>Text</code> 传入 <code>maxWidth = infinity</code>，文本撑出屏幕触发 <code>A RenderFlex overflowed by 48 pixels</code> 黄黑条纹。
+          </div>
+          <div class="map-good">
+            <strong>✅ 修复方式：</strong>用 <code>Expanded</code> 包住长文本，强制告诉它「只准拿走当前 Row 剩余的有限宽度」，配合 <code>TextOverflow.ellipsis</code> 自动省略号换行。
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>Expanded 强制占满剩余 vs Flexible 按需收缩</span><span>LAYOUT FIX</span></div>
+<pre><span class="fn">Row</span>(
+  children: [
+    <span class="fn">SkuThumb</span>(size: 80),
+    <span class="kw">const</span> <span class="fn">SizedBox</span>(width: 12),
+    <span class="fn">Expanded</span>( <span class="cmt">// 把无界约束收敛为剩余有限宽度</span>
+      child: <span class="fn">Text</span>(sku.longTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+    <span class="fn">Flexible</span>(child: <span class="fn">TagBadge</span>(<span class="str">'新品'</span>)), <span class="cmt">// 不足时才压缩，不强撑满</span>
+  ],
+)</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在盒约束排错台复现「RenderFlex 黄黑条纹溢出」，并用 Expanded 与 SingleChildScrollView 一键修正</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_Flutter盒约束与黄黑条溢出排错台_Constraints向下传递与Expanded修复.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>横向商品卡片经常出现刺眼的黄黑溢出条纹，报错 RenderFlex overflowed。根因是 Row 在主轴方向默认对普通子项传入无限最大宽度，长标题一直往右延伸越过了边界。</p>
+      <p>用 Expanded 包住长文本，Row 就会先减去图片占位，再把剩下的有限宽度作为紧约束发给文字并配合省略号截断；Flexible 则只在超宽时按需收缩。点击实验二亲手排查。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：ListView.builder 与 CustomScrollView + Sliver ==================== -->
+  <section class="slide" data-title="P11 · ListView.builder 按需构建与 Sliver 吸顶">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="current">02 Widget 组合与盒约束</li>
+          <li>03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ListView.builder</span>
+          <span class="pill-academic">CustomScrollView</span>
+          <span class="pill-academic">SliverGrid 吸顶</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="11" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / LISTVIEW &amp; SLIVER · 懒加载长列表与商城异构吸顶联动</p>
+        <h2 class="h2"><em class="accent-em">ListView.builder</em> 与 <em class="amber-em">Sliver</em> 吸顶商品墙</h2>
+        <p class="lede">上千款商品绝对不能用普通 Column 或 ListView(children: [...]) 一次全建，按需构建加 Sliver 协议才能兼顾流畅与吸顶联动。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⚡ 按需构建 vs 全量实例化</h3>
+          <ul>
+            <li><strong>普通 <code>ListView</code></strong>：进页面瞬间把上千卡片全实例化，极易造成首次卡顿与内存飙升。</li>
+            <li><strong><code>ListView.builder</code></strong>：只构建屏幕可视区及邻近预加载卡片，滑出视口即回收复用。</li>
+            <li><strong><code>CustomScrollView + Sliver</code></strong>：让头图、吸顶筛选条与双列商品网格共享同一滚动轴。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 吸顶顶栏 + 双列商品网格</span><span>SLIVER SCROLL</span></div>
+<pre><span class="fn">CustomScrollView</span>(
+  slivers: [
+    <span class="kw">const</span> <span class="fn">SliverAppBar</span>(pinned: <span class="kw">true</span>, expandedHeight: 180, title: <span class="fn">Text</span>(<span class="str">'StarMall 严选'</span>)),
+    <span class="fn">SliverPersistentHeader</span>(pinned: <span class="kw">true</span>, delegate: <span class="fn">FilterBarDelegate</span>()),
+    <span class="fn">SliverGrid</span>.<span class="fn">builder</span>(
+      gridDelegate: <span class="kw">const</span> <span class="fn">SliverGridDelegateWithFixedCrossAxisCount</span>(crossAxisCount: 2),
+      itemCount: catalog.length,
+      itemBuilder: (ctx, idx) => <span class="fn">SkuGridCard</span>(sku: catalog[idx]),
+    ),
+  ],
+)</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>电商首页常把轮播头图、吸顶分类栏和双列商品墙放在同一页。若用垂直滚动嵌套独立网格，手指滑动时内外两层极易发生滚动冲突，且全量实例化上千卡片会导致卡顿。</p>
+      <p>标准做法是采用 CustomScrollView 配合 Sliver 协议把所有区域拍平在同一条滚动轴上：顶部放 SliverAppBar 吸顶栏，下方接 SliverGrid.builder 按视口按需构建与回收。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：三棵树分层架构 ==================== -->
+  <section class="slide" data-title="P12 · Widget / Element / RenderObject 三棵树">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="current">03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Widget 树</span>
+          <span class="pill-academic">Element 树</span>
+          <span class="pill-academic">RenderObject 树</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="12" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / THREE TREES ARCHITECTURE · 阶段三：三棵树机制与状态流</p>
+        <h2 class="h2">高频刷新奥秘：<em class="accent-em">Widget / Element / RenderObject</em> 三棵树</h2>
+        <p class="lede">在 build 方法里频繁 new 出新 Widget 并不昂贵，因为真正承担排版、绘制与长久驻留的另有其人。</p>
+      </div>
+
+      <div class="stack" style="gap:14px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>TREE 01</small>Widget 树<br>（不可变配置）</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>极轻量的界面描述蓝图</strong><span>仅存文本、颜色、回调函数等几个属性字段，状态变化时可成批重建并丢弃</span></div>
+            <div class="arch-cell"><strong>对应角色</strong><span>类似一次性建筑施工图纸，本身不计算尺寸也不直接向显卡画像素</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>TREE 02</small>Element 树<br>（生命周期管家）</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>串联配置与真实渲染节点</strong><span>同时持有对应 Widget 与 RenderObject 引用，并保管 StatefulWidget 的 State</span></div>
+            <div class="arch-cell"><strong>复用比对枢纽</strong><span>比较新旧 Widget 类型与 Key，决定原地更新属性还是拆掉重建子树</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>TREE 03</small>RenderObject 树<br>（真实排版绘制）</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>昂贵的布局与像素绘制节点</strong><span>执行盒约束计算 layout()、图元绘制 paint() 与手势命中测试 hitTest()</span></div>
+            <div class="arch-cell"><strong>持久驻留原地更新</strong><span>只要 Element 判定可复用，RenderObject 就只改颜色或文字而不重新创建</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为什么每次 setState 都会重新创建大批 Widget，画面渲染却依然流畅？原因在于内存里并存三棵分工不同的树。</p>
+      <p>Widget 树只是轻量不可变配置图纸，用完即丢；第三棵 RenderObject 树才负责计算尺寸和像素绘制，长期驻留。中间的 Element 树担任管家，比对新旧 Widget 类型与 Key 后决定原地更新，避免推倒重绘。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：Element 复用、ValueKey 与 const + 实验 03 ==================== -->
+  <section class="slide" data-title="P13 · ValueKey(skuId) 原地复用与 const 跳过 Diff">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="current">03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ValueKey(skuId)</span>
+          <span class="pill-academic">const 常量子树</span>
+          <span class="pill-academic">Element.canUpdate</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="13" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / KEY &amp; CONST OPTIMIZATION · 锁定商品身份与跳过静止子树</p>
+        <h2 class="h2">用 <em class="accent-em">ValueKey(skuId)</em> 与 <em class="amber-em">const</em> 锁定子树复用</h2>
+        <p class="lede">列表增删排序时若缺失唯一 Key，Element 会按位置盲目匹配导致选中状态错乱；加上 const 则彻底免去重复比对。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 购物车条目 Key 与 const 优化</span><span>KEY &amp; CONST</span></div>
+<pre><span class="fn">ListView</span>.<span class="fn">builder</span>(
+  itemCount: cartItems.length,
+  itemBuilder: (ctx, i) {
+    <span class="kw">final</span> item = cartItems[i];
+    <span class="kw">return</span> <span class="fn">CartItemTile</span>(
+      key: <span class="fn">ValueKey</span>(item.skuId), <span class="cmt">// 跨位置精准绑定 State 与 RenderObject</span>
+      item: item,
+      divider: <span class="kw">const</span> <span class="fn">Divider</span>(height: 1), <span class="cmt">// 编译期同一引用，Element 直接跳过更新</span>
+    );
+  },
+)</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔬 Element.canUpdate 复用判据</h3>
+          <ul>
+            <li><strong>两条条件</strong>：<code>runtimeType</code> 相等且 <code>key</code> 相等时原地复用。</li>
+            <li><strong>不传 Key 隐患</strong>：删首项后，次项的勾选 State 会错配给移上来的新条目。</li>
+            <li><strong><code>const</code> 红利</strong>：<code>identical</code> 直接命中，跳过整段静止子树对比。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在三棵树透视实验室里插入/删除商品，观察 Widget 重建次数与 RenderObject 原地复用计次对比</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_Flutter三棵树Diff透视实验室_Widget重建vs_RenderObject原地复用计次.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Element 通过 canUpdate 方法对比新旧节点的运行时类型和 Key 是否一致来决定复用。列表若省略 Key 只按位置对齐，删去第一行后第二行商品会错戴原本第一行的勾选状态。</p>
+      <p>为商品条目绑定唯一的 ValueKey(skuId)，就能让 Element 连同 RenderObject 原地精确匹配；静态装饰加上 const，还能直接跳过子树对比。打开实验三观察三棵树计数。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：Riverpod / Provider 状态流与派生算价 ==================== -->
+  <section class="slide" data-title="P14 · Riverpod / Provider 跨页共享与整数分派生">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="current">03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Riverpod 状态流</span>
+          <span class="pill-academic">整数分派生算价</span>
+          <span class="pill-academic">ref.watch / select</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="14" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / STATE MANAGEMENT · 拒绝全局顶层 setState，精准订阅局部数据</p>
+        <h2 class="h2"><em class="accent-em">Riverpod / Provider</em> 跨页共享与派生算价</h2>
+        <p class="lede">认证令牌与购物车清单需跨多个路由页同步；用响应式 Provider 管理原始条目，并现场派生总价（整数分）。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 购物车状态与总价派生 Provider</span><span>RIVERPOD</span></div>
+<pre><span class="kw">final</span> cartListProvider = <span class="fn">NotifierProvider</span>&lt;CartNotifier, List&lt;CartLine&gt;&gt;(CartNotifier.<span class="kw">new</span>);
+
+<span class="cmt">// 派生总金额（单位：分），禁止另外手存 totalCents 变量</span>
+<span class="kw">final</span> cartTotalCentsProvider = <span class="fn">Provider</span>&lt;int&gt;((ref) {
+  <span class="kw">final</span> lines = ref.<span class="fn">watch</span>(cartListProvider);
+  <span class="kw">return</span> lines.<span class="fn">where</span>((l) => l.checked).<span class="fn">fold</span>(0, (sum, l) => sum + l.unitCents * l.qty);
+});
+
+<span class="cmt">// 顶部角标仅监听数量，金额微调时不触发角标重建</span>
+<span class="kw">final</span> count = ref.<span class="fn">watch</span>(cartListProvider.<span class="fn">select</span>((list) => list.length));</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🎯 跨页状态管理的工程原则</h3>
+          <ul>
+            <li><strong>只存最小原始状态</strong>：只存商品条目与勾选态，总价由派生 Provider 自动计算。</li>
+            <li><strong>整型分算金额</strong>：采用 <code>int unitCents</code> 避免浮点误差，展示时再格式化为元。</li>
+            <li><strong>精细颗粒度刷新</strong>：借助 <code>select</code> 过滤无关字段，仅重建受影响的叶节点。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>登录状态与购物车清单需要跨多个商城页面共享，适合交给 Riverpod 管理。代码遵循两项原则：购物车只保存原始商品条目，总价由 cartTotalCentsProvider 现场派生，防止数值不同步。</p>
+      <p>同时全程使用整数分（cents）代替浮点小数，规避精度丢失，并借助 select 让购物车角标仅在件数变化时局部重绘。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：GoRouter 声明式路由与 Hero 动画 ==================== -->
+  <section class="slide" data-title="P15 · GoRouter 多端路由与 Hero 主图飞入">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="current">03 三棵树机制与状态流</li>
+          <li>04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">GoRouter 路由</span>
+          <span class="pill-academic">redirect 守卫</span>
+          <span class="pill-academic">Hero 共享元素</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="15" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / GOROUTER &amp; HERO · 适配 Web 地址栏深链与连贯主图转场</p>
+        <h2 class="h2"><em class="accent-em">GoRouter</em> 多端路由与 <em class="amber-em">Hero</em> 主图飞入</h2>
+        <p class="lede">将 URL 路径直接映射为页面栈结构，既支持浏览器刷新恢复与通知深度链接，又能用 Hero 实现商品图连贯飞入。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>GoRouter 声明式路径与登录重定向</span><span>NAVIGATION</span></div>
+<pre><span class="kw">final</span> router = <span class="fn">GoRouter</span>(
+  redirect: (ctx, state) {
+    <span class="kw">final</span> loggedIn = auth.<span class="fn">isSignedIn</span>;
+    <span class="kw">if</span> (!loggedIn &amp;&amp; state.matchedLocation == <span class="str">'/checkout'</span>) <span class="kw">return</span> <span class="str">'/login'</span>;
+    <span class="kw">return null</span>;
+  },
+  routes: [
+    <span class="fn">GoRoute</span>(path: <span class="str">'/'</span>, builder: (_, __) => <span class="kw">const</span> <span class="fn">HomeCatalogPage</span>()),
+    <span class="fn">GoRoute</span>(path: <span class="str">'/item/:skuId'</span>, builder: (_, s) => <span class="fn">DetailPage</span>(id: s.pathParameters[<span class="str">'skuId'</span>]!)),
+  ],
+);</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✨ Hero 共享元素转场机制</h3>
+          <ul>
+            <li><strong>唯一配对标签</strong>：在商品列表缩略图与详情页顶部主图外层分别包裹相同 <code>tag</code> 的 <code>Hero(tag: 'sku-$skuId')</code>。</li>
+            <li><strong>自动 Overlay 插值</strong>：调用 <code>context.go('/item/8848')</code> 跳转时，框架把主图提至全局浮层，计算起止坐标与圆角并平滑飞入目标位置。</li>
+            <li><strong>多端深链一致</strong>：手机推送点击 <code>starmall://item/8848</code> 或浏览器直访 URL 均能直达对应页面栈。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>传统 Navigator.push 在适配 Web 地址栏刷新与深度链接直达时处理繁琐，官方推荐使用基于声明式协议的 GoRouter。</p>
+      <p>它可以像配网页路由一样声明路径参数，并用 redirect 拦截未登录访客跳转。从列表跳进详情时，只要两端图片包上同标签 Hero 组件，主图便会自动放大飞入详情顶部。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：Platform Channel 原生通信 + 实验 04 ==================== -->
+  <section class="slide" data-title="P16 · Platform Channel 原生通道与 Pigeon">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="done">03 三棵树机制与状态流</li>
+          <li class="current">04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">MethodChannel</span>
+          <span class="pill-academic">EventChannel</span>
+          <span class="pill-academic">Pigeon 类型生成</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="16" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / PLATFORM CHANNEL · 阶段四：原生通道与多平台适配</p>
+        <h2 class="h2"><em class="accent-em">Platform Channel</em> 调起生物支付与蓝牙流</h2>
+        <p class="lede">自绘引擎不直接触碰摄像头或指纹芯片，访问宿主平台专属能力时，通过异步二进制消息通道与原生代码通信。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📡 三种常用通道与强类型工具</h3>
+          <ul>
+            <li><strong><code>MethodChannel</code></strong>：双向一问一答，调起 FaceID 支付或扫码并等待异步返回。</li>
+            <li><strong><code>EventChannel</code></strong>：原生向 Dart 持续推送数据流，如蓝牙外设电量变化。</li>
+            <li><strong><code>Pigeon</code> 代码生成</strong>：依据 Dart 接口自动生成三端通信代码，防止方法名拼错。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>Dart 端通过 MethodChannel 发起原生生物支付</span><span>CHANNEL</span></div>
+<pre><span class="kw">const</span> _payChannel = <span class="fn">MethodChannel</span>(<span class="str">'com.starmall/biometric_pay'</span>);
+
+<span class="kw">Future</span>&lt;bool&gt; <span class="fn">verifyAndPay</span>(String orderNo, int cents) <span class="kw">async</span> {
+  <span class="kw">try</span> {
+    <span class="kw">final</span> ok = <span class="kw">await</span> _payChannel.<span class="fn">invokeMethod</span>&lt;bool&gt;(<span class="str">'authPay'</span>, {
+      <span class="str">'orderNo'</span>: orderNo, <span class="str">'amountCents'</span>: cents,
+    });
+    <span class="kw">return</span> ok ?? <span class="kw">false</span>;
+  } <span class="kw">on</span> PlatformException <span class="kw">catch</span> (e) { <span class="kw">return false</span>; }
+}</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在原生通信沙盒中触发 MethodChannel 指纹支付验证、订阅 EventChannel 蓝牙流并查看二进制编解码报文</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_PlatformChannel原生通信沙盒_MethodChannel调用生物支付与蓝牙流.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>调起 FaceID、指纹支付、原生扫码或连接蓝牙设备时，自绘引擎须通过 Platform Channel 与宿主通信。一次调用等结果用 MethodChannel，持续推送事件流用 EventChannel。</p>
+      <p>通信经异步二进制编解码不阻塞界面帧率；大项目建议用 Pigeon 生成三端强类型接口，避免手写方法名拼错。打开实验四模拟收发过程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：PlatformView 混排原生地图与 WebView ==================== -->
+  <section class="slide" data-title="P17 · PlatformView 混排原生视图与开销取舍">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="done">03 三棵树机制与状态流</li>
+          <li class="current">04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">PlatformView</span>
+          <span class="pill-academic">Hybrid Composition</span>
+          <span class="pill-academic">纹理合成开销</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="17" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / PLATFORM VIEW · 当不得不把原生控件嵌进自绘画布</p>
+        <h2 class="h2"><em class="accent-em">PlatformView</em> 混排原生地图与 WebView 取舍</h2>
+        <p class="lede">对于物流实时轨迹地图或复杂第三方活动 H5 页，Flutter 允许通过 AndroidView 与 UiKitView 直接嵌入原生视图。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🔄 底层合成机制与性能代价</h3>
+          <ul>
+            <li><strong>纹理拷贝与线程同步</strong>：原生视图需先渲染至离屏纹理或拆分 Flutter 画布层，再通过 <code>Hybrid Composition</code> 与自绘内容合成上屏。</li>
+            <li><strong>额外显存与事件转发</strong>：每嵌入一个原生地图或 WebView，都会占用较多显存并增加触摸手势的跨边界分发开销。</li>
+          </ul>
+          <div class="note-strip">注意：在长列表中重复嵌套多个 PlatformView 会大幅拉低滚动帧率</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>⚖️ StarMall 工程适用边界</h3>
+          <ul>
+            <li><strong>推荐采用</strong>：订单配送地图（高德/腾讯地图 SDK）、原生播放器、已有复杂营销活动 WebView。</li>
+            <li><strong>坚决不用</strong>：商品列表卡片、普通文本输入、常规圆角弹窗或底部选项卡，全部使用纯 Flutter 自绘组件实现以维持高帧率。</li>
+          </ul>
+          <div class="note-strip green">技巧：地图外嵌悬浮操作条直接用 Flutter Positioned 叠放其上即可</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>选型准则：</b>能用 Flutter 自绘解决的界面优先自绘；仅在地图引擎、播放器及网页容器等难以复刻的重型原生能力上启用 PlatformView。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>对于物流轨迹地图或第三方营销 H5 页面，可用 PlatformView 将系统原生视图或 WebView 直接嵌入 Flutter 画布中。</p>
+      <p>但混排原生视图需拆分画布层或拷贝共享纹理，显存和事件转发都有明显开销。因此仅在地图、视频播放器与 WebView 启用 PlatformView，普通列表卡片务必坚持纯自绘以保帧率。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：一套代码多平台响应式断点适配 ==================== -->
+  <section class="slide" data-title="P18 · 一套代码编译 Mobile / Desktop / Web 断点布局">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="done">03 三棵树机制与状态流</li>
+          <li class="current">04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">LayoutBuilder</span>
+          <span class="pill-academic">NavigationRail</span>
+          <span class="pill-academic">断点列数切换</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="18" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / MULTI-PLATFORM RESPONSIVE · 从手机竖屏到桌面宽屏的布局演进</p>
+        <h2 class="h2">一套代码多端运行：<em class="accent-em">响应式断点</em>与交互适配</h2>
+        <p class="lede">多平台适配不是把手机版等比放大拉扁，而是借助 LayoutBuilder 随父容器可用宽度动态重组导航与商品网格。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>COMPACT</small>宽度 &lt; 600px<br>手机竖屏</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>NavigationBar 底部导航</strong><span>单手拇指热区切换首页、分类、购物车与我的</span></div>
+            <div class="arch-cell"><strong>2 列商品瀑布流</strong><span>触控为主，按钮保持至少 48×48dp 点击区</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>MEDIUM</small>600 – 1024px<br>平板 / 折叠屏</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>NavigationRail 左侧导轨</strong><span>释放底部纵向高度，导航项靠左垂直排布</span></div>
+            <div class="arch-cell"><strong>3 列网格 + 侧滑抽屉详情</strong><span>支持折叠屏展开分栏对照选品</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>EXPANDED</small>宽度 &gt; 1024px<br>Desktop / Web</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>常驻侧边栏 + 双栏主视图</strong><span>左侧导航、中间商品墙、右侧固定结算预览</span></div>
+            <div class="arch-cell"><strong>4 列网格 + 键鼠悬停反馈</strong><span>配合 MouseRegion 悬停高亮、滚轮与快捷键</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>Web 端避错提示：</b><code>dart:io</code> 中的 <code>Platform.isIOS</code> 在 Web 浏览器环境会抛异常，判断运行环境请先检查 <code>kIsWeb</code> 再读取 <code>defaultTargetPlatform</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>一套 Flutter 代码可同时编译出手机、桌面与 Web 端，但不能把手机界面等比拉宽，而应借助 LayoutBuilder 按视口宽度切换三档断点。</p>
+      <p>小于六百像素用底部导航加两列网格；平板宽度切换左侧 NavigationRail 加三列；大于一千零二十四像素展开常驻侧栏与四列并适配鼠标悬停。判断平台先查 kIsWeb 避免浏览器报错。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：Flutter 商城实战 + 实验 05 ==================== -->
+  <section class="slide" data-title="P19 · StarMall 多规格选品、整数分算价与订单流转">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="done">03 三棵树机制与状态流</li>
+          <li class="current">04 原生通道与多平台适配</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">多规格 SKU 矩阵</span>
+          <span class="pill-academic">整数分算价</span>
+          <span class="pill-academic">订单状态流转</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="19" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / STARMALL FLUTTER APP · 将引擎、状态流与原生能力串联落地</p>
+        <h2 class="h2">StarMall 实战：<em class="accent-em">多规格选品</em>、整数分算价与订单流</h2>
+        <p class="lede">将 Sliver 吸顶商品墙、SKU 规格矩阵选中态、Riverpod 整数分结算与原生生物支付串联为完整的客户端交易链路。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="wire-panel">
+          <div class="wire-row"><span class="pin">1</span><span><strong>Sliver 吸顶商品墙</strong>：分类条吸顶固定 + 2 列按需构建卡片</span></div>
+          <div class="wire-row"><span class="pin">2</span><span><strong>SKU 规格矩阵选中</strong>：颜色/容量联动禁用无库存组合</span></div>
+          <div class="wire-row"><span class="pin">3</span><span><strong>整数分派生算价</strong>：以 <code>cents</code> 累计金额，杜绝浮点分差</span></div>
+          <div class="wire-row"><span class="pin">4</span><span><strong>订单履约流转</strong>：生物验证支付 → 待发货 → 已收货</span></div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>整数分格式化与防重复提交订单锁定</span><span>CHECKOUT CORE</span></div>
+<pre>String <span class="fn">formatYuan</span>(int cents) {
+  <span class="kw">final</span> yuan = cents ~/ 100;
+  <span class="kw">final</span> fen = (cents % 100).<span class="fn">toString</span>().<span class="fn">padLeft</span>(2, <span class="str">'0'</span>);
+  <span class="kw">return</span> <span class="str">'¥$yuan.$fen'</span>;
+}
+
+<span class="kw">Future</span>&lt;<span class="kw">void</span>&gt; <span class="fn">submitOrder</span>() <span class="kw">async</span> {
+  <span class="kw">if</span> (_isPaying) <span class="kw">return</span>; <span class="cmt">// 连击防护锁</span>
+  <span class="fn">setState</span>(() => _isPaying = <span class="kw">true</span>);
+}</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入 StarMall Flutter 商城实战工作台，体验 Sliver 吸顶浏览、多规格 SKU 选品、整数分算价与订单流转</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_Flutter商城实战工作台_StarMall多规格选品与Sliver吸顶预览.html" target="_blank">打开实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页将本篇全部核心模块串联进 StarMall 跨端商城实战：首页用 Sliver 吸顶墙按需加载商品，详情页根据颜色与容量联动禁用缺货 SKU 组合。</p>
+      <p>购物车全程使用整数分（cents）汇总金额再格式化为元，防止浮点误差；提交订单加防连击状态锁并调起 MethodChannel 指纹验证。打开实验五即可操作整套工作台。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：Flutter 高频排障 ==================== -->
+  <section class="slide" data-title="P20 · Flutter 高频运行异常排查与修正">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="done">03 三棵树机制与状态流</li>
+          <li class="done">04 原生通道与多平台适配</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">RenderFlex 溢出</span>
+          <span class="pill-academic">context.mounted</span>
+          <span class="pill-academic">局部刷新下沉</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="20" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / TROUBLESHOOTING · 阶段五：排障总结与本篇验收</p>
+        <h2 class="h2">Flutter 高频排障：<em class="rust-em">三类典型报错</em>定位与修正</h2>
+        <p class="lede">结合盒约束与三棵树原理，工程里最常见的三类异常都可以快速定位到确切代码行。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 22px">
+          <h3 style="color:var(--accent-3)">1. RenderFlex overflowed</h3>
+          <p><strong>诱因</strong>：在 <code>Row/Column</code> 中直接放入过长子项或软键盘弹出挤压高度。</p>
+          <div class="note-strip rust">修正：水平方向包 <code>Expanded</code>，表单页面外层套 <code>SingleChildScrollView</code>。</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">2. 异步后未查 mounted</h3>
+          <p><strong>诱因</strong>：下单接口 <code>await</code> 回来前用户已退出当前页，回调里再调用 <code>Navigator.pop(context)</code> 引发报错。</p>
+          <div class="note-strip">修正：异步之后、操作上下文前务必校验 <code>if (!context.mounted) return;</code>。</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>3. 根节点滥用 setState</h3>
+          <p><strong>诱因</strong>：只更新商品倒计时一秒数字，却在整页根 <code>Scaffold</code> 调 <code>setState</code> 导致整棵树无意义重建。</p>
+          <div class="note-strip green">修正：把计时器抽为独立叶节点 <code>StatefulWidget</code> 或改用 <code>Consumer</code>。</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>排障心法：</b>布局错先看约束谁传了无限大；异步异常先查上下文是否已销毁；帧率掉帧先用 DevTools 查看哪棵子树发生不必要重建。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>实战中常见三类高频运行异常都能按底层原理快速定位：第一，RenderFlex overflowed 黄黑条纹，水平方向加 Expanded，表单页加 SingleChildScrollView 留出滚动空间。</p>
+      <p>第二，await 异步回来若页面已关闭，须先检查 context.mounted 再调用路由或弹窗。第三，倒计时等局部高频变化务必抽成独立子组件，切忌在页面根节点滥用 setState。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：6 个配套互动实验清单（省略 term-wrap） ==================== -->
+  <section class="slide" data-title="P21 · 第五篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="done">03 三棵树机制与状态流</li>
+          <li class="done">04 原生通道与多平台适配</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="21" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / LABS OVERVIEW · 阶段五：排障总结与本篇验收</p>
+        <h2 class="h2">第五篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">涵盖 Dart 编译、盒约束排错、三棵树透视、原生通道沙盒以及 StarMall 实战工作台的浏览器交互实验。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P05</span></div>
+          <h4>Dart 空安全与双编译模拟</h4>
+          <p class="lab-card-desc">检验空安全字段约束，对比 JIT 热重载保留状态与 AOT 机器码响应差距。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P10</span></div>
+          <h4>盒约束与黄黑条排错台</h4>
+          <p class="lab-card-desc">实时观测 Constraints 向下传递，用 Expanded 修复 Row 溢出条纹。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P13</span></div>
+          <h4>三棵树 Diff 透视实验室</h4>
+          <p class="lab-card-desc">对比 Widget 重建计数与 RenderObject 借助 ValueKey 实现原地复用。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P16</span></div>
+          <h4>PlatformChannel 沙盒</h4>
+          <p class="lab-card-desc">模拟 MethodChannel 调起生物支付，并订阅 EventChannel 蓝牙数据流。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P19</span></div>
+          <h4>StarMall 实战工作台</h4>
+          <p class="lab-card-desc">综合操作 Sliver 吸顶预览、SKU 多规格选品、整数分算价与订单流转。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P22</span></div>
+          <h4>第五篇 10 题闯关自测</h4>
+          <p class="lab-card-desc">涵盖自绘管线、盒约束、三棵树与原生通道重难点的实战验收测验。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第五篇互动实验大厅，逐一动手演练 Dart 双编译、盒约束排错与三棵树复用机制</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第五篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>本页集中列出第五篇配套的六个浏览器互动实验：实验一对比 Dart 空安全与热重载保状态；实验二用 Expanded 修复黄黑条纹溢出；实验三透视三棵树新建与原地复用计次。</p>
+      <p>实验四沙盒模拟生物支付与蓝牙数据流；实验五合成 StarMall 多规格选品工作台；实验六提供十题随堂自测。点击下方按钮即可打开实验大厅。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：随堂检验与本篇验收（省略 term-wrap） ==================== -->
+  <section class="slide" data-title="P22 · 第五篇随堂检验与多端拼图验收">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">Flutter 自绘与 Dart 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 自绘引擎与 Dart 语言</li>
+          <li class="done">02 Widget 组合与盒约束</li>
+          <li class="done">03 三棵树机制与状态流</li>
+          <li class="done">04 原生通道与多平台适配</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="22" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / CHECKPOINT &amp; NEXT · 本篇验收检验与下一篇衔接</p>
+        <h2 class="h2">第五篇随堂检验与<em class="accent-em">本篇验收</em></h2>
+        <p class="lede">清晰回答下面 4 个核心工程问题，即代表掌握 Flutter 自绘架构与 Dart 实战脉络。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>Impeller 引擎如何消除早期 Skia 在复杂动画首帧出现的卡顿？</b>
+            <p>→ 构建期间提前离线预编译所有着色器管线，免除运行时首次绘制停顿</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>Row 里放长标题为何会出现黄黑条纹溢出，如何用盒约束原则修复？</b>
+            <p>→ Row 主轴下发无限宽度约束；用 Expanded 收敛为剩余有限宽度并截断</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>为什么列表项必须传 ValueKey(skuId)，静态节点要加 const？</b>
+            <p>→ ValueKey 助 Element 跨位置精准复用 RenderObject；const 直接跳过 Diff</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>await 异步接口返回后准备操作界面或路由，为何要先查 context.mounted？</b>
+            <p>→ 防止等待期间页面已被关闭卸载，避免对已销毁的上下文调用引发异常</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 多端工程拼图进度（5 / 6）：Flutter 自绘引擎与三棵树就绪</div>
+          <div><b>✓ 引擎与语言：</b>掌握 Impeller 预编译、JIT 热重载、AOT 机器码与 Isolate 并发。</div>
+          <div><b>✓ 布局与复用：</b>理解盒约束流转、Expanded 治溢出与三棵树 Key 复用机理。</div>
+          <div><b>→ 下一篇预告：</b>进入第六篇，拓展桌面端跨端容器、Electron/Tauri 与多端架构统筹。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第六篇：桌面跨端与多端架构实战</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">完成 10 题验收测验后，继续探索桌面跨端与全端多平台统一工程架构</div>
+          <div class="bm-sub">包含 Electron/Tauri 架构对比、本地原生能力集成与多端共享方案。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../大前端课程_第六篇_桌面跨端与多端架构实战/slides/index.html" target="_blank">🖥️ 进入第六篇课件 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第五篇随堂闯关自测_Flutter自绘与Dart实战10题.html" target="_blank">🏆 开始第五篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里第五篇全部讲完，最后复习四道核心检验题：Impeller 在编译期预编译着色器消除首帧卡顿；Row 溢出来自无限宽主轴约束，用 Expanded 收敛；ValueKey 锁定 RenderObject 复用，const 跳过对比；异步后先查 context.mounted。</p>
+      <p>多端工程拼图已完成六分之五，做完右侧十题随堂自测即可进入第六篇学习桌面跨端与多端架构。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>跨端与大前端全景指南 · 第六篇：桌面跨端与多端架构实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · 桌面跨端与多端架构实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">DESKTOP &amp; OMNI-TERMINAL MODULE 06 · 星选优品 STARMALL 全终端</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          桌面跨端与<br>
+          <em class="accent-em">多端架构实战指南</em>
+        </h1>
+        <p class="lede">星选优品的业务不仅运行在手机 App 与小程序，还必须走进线下门店收银台。本篇将拆解 Electron 与 Tauri 桌面跨端安全架构，横向对照移动与桌面四端代码与选型评估指标，最终完成手机扫码下单与桌面收银核销的全终端协同实战。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个跨端架构与协同实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 22 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">桌面跨端 Electron/Tauri（P02–P06）</strong><div class="bm-sub">门店硬件直连、双进程隔离、Tauri Rust 与 KMP 逻辑共享</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">四端同构与选型决策（P07–P11）</strong><div class="bm-sub">四端同题对照、六维评估实测、四条通用准则与选型矩阵</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">全终端工程架构设计（P12–P16）</strong><div class="bm-sub">同源 RESTful 契约、5 状态机、凭证桥接、Deep Link 与符号表</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">跨端协同联调与验收（P17–P20）</strong><div class="bm-sub">手机扫码下单、桌面收银核销联动、12 项验收与进阶路线</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">实验导览与全课总结（P21–P22）</strong><div class="bm-sub">6 个专题互动实验清单、4 道综合检验与全终端协同启动</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>跨端与大前端全景指南 · 第六篇：桌面跨端与多端架构实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="22"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到跨端与大前端课程的第六篇：桌面跨端与多端架构实战。前面五篇我们陆续掌握了混合容器、Android、iOS、React Native 与 Flutter 的核心能力。</p>
+      <p>今天我们将视野延展至线下门店桌面收银终端与全端协同工程。全篇共二十二页，涵盖 Electron 与 Tauri 原理、四端横向评估、全端统一协议设计以及手机下单联动桌面收银的综合实战，帮助大家建立完整的大前端架构体系。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：线下门店与桌面客户端诉求 ==================== -->
+  <section class="slide" data-title="P02 · 线下门店与桌面客户端诉求">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 桌面跨端 Electron/Tauri</li>
+          <li>02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">沙盒限制</span>
+          <span class="pill-academic">ESC/POS 打印</span>
+          <span class="pill-academic">离线 SQLite</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="2" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / DESKTOP POS DEMAND · 阶段一：桌面跨端 Electron/Tauri</p>
+        <h2 class="h2">浏览器沙盒之外：<em class="accent-em">门店桌面收银端</em>为何必须本地客户端</h2>
+        <p class="lede">普通网页受制于浏览器安全沙盒，无法在断网或无弹窗授权下稳定驱动收银台周边硬件。</p>
+      </div>
+
+      <div class="stack">
+        <div class="grid g3 anim-stagger-list" data-anim-target>
+          <div class="concept-box top-green" style="padding:22px 24px">
+            <h3>🖨️ 直连热敏小票打印</h3>
+            <p>通过 USB 串口或局域网 9100 端口下发 <code>ESC/POS</code> 字节指令，点击核销瞬间静默出单，不弹系统打印对话框。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:22px 24px">
+            <h3 style="color:var(--accent-2)">🔫 监听扫码枪与钱箱</h3>
+            <p>支持全局键盘钩子与原生串口读取商品条码，哪怕收银窗口未获焦点也能准确识别扫码并触发钱箱弹出。</p>
+          </div>
+          <div class="concept-box top-rust" style="padding:22px 24px">
+            <h3 style="color:var(--accent-3)">💾 本地离线库与断网兜底</h3>
+            <p>内置加密 <code>SQLite</code> 缓存商品目录与待同步核销单，门店 Wi-Fi 波动时先记本地流水，恢复后自动增量上传。</p>
+          </div>
+        </div>
+
+        <div class="callout green">
+          <b>架构要点：</b>桌面跨端方案（Electron / Tauri / Flutter Desktop）同时保留了前端高效 UI 迭代与操作系统底层硬件访问权限。
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多同学会问，既然商家后台已经做成了网页，为什么线下门店收银台还要专门开发桌面客户端？核心原因在于浏览器运行在严格的安全沙盒中。</p>
+      <p>顾客结账时，收银员需要按下快捷键瞬间静默打印热敏小票，需要高频读取扫码枪串口输入，还要在门店网络波动时先把订单记入本地 SQLite 数据库。只有具备原生系统接口调用能力的桌面跨端客户端，才能稳定满足这些线下门店的商业诉求。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：Electron 双进程安全架构 ==================== -->
+  <section class="slide" data-title="P03 · Electron 双进程安全架构">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 桌面跨端 Electron/Tauri</li>
+          <li>02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Main Process</span>
+          <span class="pill-academic">Renderer</span>
+          <span class="pill-academic">contextBridge</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="3" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / ELECTRON ARCHITECTURE · 阶段一：桌面跨端 Electron/Tauri</p>
+        <h2 class="h2">Electron 双进程安全隔离：<em class="accent-em">contextBridge</em> 守住本地边界</h2>
+        <p class="lede">Electron 将系统能力（Node.js）与界面渲染（Chromium）拆入两个隔离进程，通过受控 IPC 通信。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="stack">
+          <div class="arch-tier" style="grid-template-columns:150px 1fr">
+            <div class="arch-label"><small>RENDERER</small>Chromium 渲染</div>
+            <div class="arch-cell"><strong>纯前端界面层（UI）</strong><span>运行收银台页面，禁用直接访问 <code>fs</code> 与 <code>child_process</code></span></div>
+          </div>
+          <div class="arch-tier" style="grid-template-columns:150px 1fr">
+            <div class="arch-label"><small>PRELOAD</small>白名单隔离桥</div>
+            <div class="arch-cell hl"><strong><code>contextBridge</code> 安全门禁</strong><span>仅暴露有限接口，如 <code>posApi.printReceipt(id)</code></span></div>
+          </div>
+          <div class="arch-tier" style="grid-template-columns:150px 1fr">
+            <div class="arch-label"><small>MAIN</small>Node.js 主进程</div>
+            <div class="arch-cell"><strong>硬件与系统调度中心</strong><span>管理窗口生命周期、串口打印、SQLite 与系统托盘</span></div>
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>preload.ts &amp; main.ts · 安全 IPC</span><span class="comp-tag">Electron</span></div>
+          <pre><span class="cmt">// 1. preload.ts：白名单暴露接口</span>
+<span class="kw">import</span> { contextBridge, ipcRenderer } <span class="kw">from</span> <span class="str">'electron'</span>;
+contextBridge.<span class="fn">exposeInMainWorld</span>(<span class="str">'posApi'</span>, {
+  printReceipt: (id: string) =&gt; ipcRenderer.<span class="fn">invoke</span>(<span class="str">'pos:print'</span>, id)
+});
+
+<span class="cmt">// 2. main.ts：校验参数再执行打印</span>
+ipcMain.<span class="fn">handle</span>(<span class="str">'pos:print'</span>, <span class="kw">async</span> (_ev, id: string) =&gt; {
+  <span class="kw">if</span> (!/^SM\d+$/.<span class="fn">test</span>(id)) <span class="kw">throw new</span> Error(<span class="str">'Bad ID'</span>);
+  <span class="kw">return</span> printer.<span class="fn">printOrder</span>(id);
+});</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Electron 是桌面跨端生态成熟的方案，核心设计是主进程与渲染进程分离。主进程运行在 Node 环境，负责串口硬件与本地数据库；渲染进程运行 Chromium 展示界面。</p>
+      <p>工程安全上必须开启 contextIsolation 并禁用 nodeIntegration。页面不能直接引入原生模块，而是由 preload 通过 contextBridge 仅暴露白名单方法，主进程也需校验参数。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：Tauri 轻量架构（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P04 · Tauri 轻量架构与 Rust 命令">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 桌面跨端 Electron/Tauri</li>
+          <li>02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">系统 WebView</span>
+          <span class="pill-academic">Rust Command</span>
+          <span class="pill-academic">Capabilities</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="4" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / TAURI LIGHTWEIGHT ARCH · 阶段一：桌面跨端 Electron/Tauri</p>
+        <h2 class="h2">Tauri 轻量桌面架构：复用系统 WebView + <em class="accent-em">Rust</em> 原生指令</h2>
+        <p class="lede">省去内置整套 Chromium 与 Node.js 的体积包袱，让门店低配收银机也能以数 MB 安装包轻快运行。</p>
+      </div>
+
+      <div class="stack">
+        <div class="grid g2" style="align-items:stretch">
+          <div class="concept-box top-green" style="padding:22px 24px">
+            <h3>🦀 为什么 Tauri 体积只有几 MB？</h3>
+            <ul>
+              <li><strong>前端复用系统底座</strong>：Windows 复用 Edge WebView2，macOS 复用 WKWebView，Linux 复用 WebKitGTK。</li>
+              <li><strong>后端编译原生二进制</strong>：使用 Rust 编写 <code>#[tauri::command]</code> 指令，直接生成高效机器码。</li>
+              <li><strong>细粒度权限清单</strong>：通过 Capabilities JSON 声明窗体可调用的文件与硬件权限范围。</li>
+            </ul>
+          </div>
+
+          <div class="code-card dense">
+            <div class="code-head"><span>lib.rs &amp; App.tsx · Rust 命令前后端调用</span><span class="comp-tag amber">Tauri 2</span></div>
+            <pre><span class="cmt">// Rust 后端 (src-tauri/src/lib.rs)</span>
+#[tauri::command]
+<span class="kw">fn</span> <span class="fn">print_receipt</span>(order_id: String) -&gt; Result&lt;String, String&gt; {
+  serial_port::<span class="fn">write_esc_pos</span>(&amp;order_id)
+}
+
+<span class="cmt">// 前端调用 (TypeScript)</span>
+<span class="kw">import</span> { invoke } <span class="kw">from</span> <span class="str">'@tauri-apps/api/core'</span>;
+<span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">invoke</span>(<span class="str">'print_receipt'</span>, { orderId: <span class="str">'SM101'</span> });</pre>
+          </div>
+        </div>
+
+        <div class="exercise">
+          <div>
+            <div class="ex-label">✎ 互动实验 01 · 桌面跨端架构对比台</div>
+            <div style="font-size:21px;font-weight:700;color:var(--text-1)">亲手触发小票打印与离线入库，对比 Electron IPC 安全隔离与 Tauri Rust 调用链路</div>
+          </div>
+          <a class="btn-scholar" href="../examples/01_桌面跨端架构对比台_Electron双进程IPC对比Tauri_Rust轻量调用.html" target="_blank">启动实验 01 →</a>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>如果门店收银机配置有限，Electron 动辄近百兆的安装包和较高的空载内存就会成为负担。这时可以选择 Tauri 轻量级方案。</p>
+      <p>Tauri 不在安装包里捆绑浏览器内核，而是直接复用操作系统自带的 WebView2 或 WKWebView，底层系统调度则交给编译成原生机器码的 Rust 负责。前后端通过 invoke 触发 Rust Command，并由权限配置严格限制能力。大家可以点击实验一直观对比两者的隔离链路与资源差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：桌面三强对比 ==================== -->
+  <section class="slide" data-title="P05 · 桌面跨端三方案横向对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 桌面跨端 Electron/Tauri</li>
+          <li>02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">安装包体积</span>
+          <span class="pill-academic">常驻内存</span>
+          <span class="pill-academic">渲染一致性</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="5" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / DESKTOP COMPARISON · 阶段一：桌面跨端 Electron/Tauri</p>
+        <h2 class="h2">桌面三方案对比：<em class="accent-em">Electron</em> vs <em class="amber-em">Tauri</em> vs Flutter Desktop</h2>
+        <p class="lede">没有绝对最优的桌面工具，只有结合包体积敏感度、Node 生态依赖与团队技术栈的权衡取舍。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">⚡ Electron</h3>
+          <ul>
+            <li><strong>安装包体积</strong>：约 80～120 MB（含 Chromium）</li>
+            <li><strong>空载内存</strong>：约 150～250 MB</li>
+            <li><strong>硬件与生态</strong>：海量现成 Node.js 串口、加密狗与 C++ 插件</li>
+            <li><strong>视觉一致性</strong>：极高（内置同版本内核，不受系统差异影响）</li>
+          </ul>
+          <div class="note-strip">适合复杂富文本编辑器、重型协同工具</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🦀 Tauri</h3>
+          <ul>
+            <li><strong>安装包体积</strong>：约 3～8 MB（复用系统 WebView）</li>
+            <li><strong>空载内存</strong>：约 35～60 MB</li>
+            <li><strong>硬件与生态</strong>：Rust crates 原生性能高、线程安全</li>
+            <li><strong>视觉一致性</strong>：需兼顾 Win WebView2 与 macOS Safari 细微差异</li>
+          </ul>
+          <div class="note-strip green">StarMall 门店轻量收银台首选</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🐦 Flutter Desktop</h3>
+          <ul>
+            <li><strong>安装包体积</strong>：约 15～30 MB（含自绘引擎）</li>
+            <li><strong>空载内存</strong>：约 70～110 MB</li>
+            <li><strong>硬件与生态</strong>：通过 FFI 或 Platform Channel 对接 C/C++ SDK</li>
+            <li><strong>视觉一致性</strong>：自绘像素级一致，直接复用移动端 Dart 代码</li>
+          </ul>
+          <div class="note-strip rust">适合移动端就是 Flutter 的统一团队</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>把 Electron、Tauri 和 Flutter Desktop 放在一起对比，选型逻辑十分清晰。Electron 内置 Chromium 和 Node 生态，系统渲染一致，代价是安装包接近百兆。</p>
+      <p>Tauri 将体积压到数兆、内存压到几十兆，适合常驻收银机，前提是用 Rust 编写硬件接口。若团队移动端已是 Flutter，开启桌面构建目标也能以高复用率交付。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：KMP 逻辑跨端思路 ==================== -->
+  <section class="slide" data-title="P06 · KMP 逻辑跨端架构思路">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 桌面跨端 Electron/Tauri</li>
+          <li>02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">KMP</span>
+          <span class="pill-academic">commonMain</span>
+          <span class="pill-academic">原生 UI 保留</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="6" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / KOTLIN MULTIPLATFORM · 阶段一：桌面跨端 Electron/Tauri</p>
+        <h2 class="h2">逻辑跨端的另一条路径：<em class="accent-em">Kotlin Multiplatform (KMP)</em></h2>
+        <p class="lede">不强求统一界面渲染，而是把网络、整数分算价与本地持久化下沉为共享模块，上层保留原生 UI。</p>
+      </div>
+
+      <div class="stack">
+        <div class="arch-tier">
+          <div class="arch-label"><small>PRESENTATION</small>双原生界面层</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>🍎 iOS · SwiftUI</strong><span>直接调用共享模块产物 <code>StarShared.xcframework</code></span></div>
+            <div class="arch-cell"><strong>🤖 Android · Jetpack Compose</strong><span>直接引用同一套 Kotlin <code>commonMain</code> 代码</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>SHARED CORE</small>KMP 共享逻辑</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell hl"><strong>Ktor 网络契约</strong><span>统一鉴权头、重试与 DTO 解析</span></div>
+            <div class="arch-cell hl"><strong>整数分算价引擎</strong><span>优惠叠加与状态机流转零偏差</span></div>
+            <div class="arch-cell hl"><strong>SQLDelight 离线库</strong><span>跨平台类型安全本地订单存储</span></div>
+          </div>
+        </div>
+
+        <div class="callout amber">
+          <b>工程定位：</b>当业务极其看重平台原生手感与系统级特性，又不愿把网络、校验、算价逻辑写两遍时，KMP 是渐进引入跨端的稳健方案。
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>除了统一渲染界面，跨端还有一条务实路线：Kotlin Multiplatform，简称 KMP。</p>
+      <p>KMP 在 commonMain 中用 Kotlin 编写网络请求、订单状态机、整数分算价和数据库逻辑，分别编译给 Jetpack Compose 和 SwiftUI 调用。这样既保留原生手感，又把易出错的核心业务规则只维护一份。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：四端同题核心代码对照（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P07 · 四端同题核心代码对照">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="current">02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">声明式 UI</span>
+          <span class="pill-academic">状态驱动</span>
+          <span class="pill-academic">同题对照</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="7" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / FOUR-WAY COMPARISON · 阶段二：四端同构与选型决策</p>
+        <h2 class="h2">SwiftUI / Compose / RN / Flutter <em class="accent-em">四端同题代码对照</em></h2>
+        <p class="lede">实现同一张 StarMall 降噪耳机购买卡片：四套语法形式各异，底层全是「状态变化触发声明式重绘」。</p>
+      </div>
+
+      <div class="stack">
+        <div class="grid g2" style="gap:16px">
+          <div class="code-card dense">
+            <div class="code-head"><span>🍎 SwiftUI vs 🤖 Compose</span><span class="comp-tag">双原生</span></div>
+            <pre><span class="cmt">// SwiftUI: @State 驱动</span>
+@State <span class="kw">private var</span> qty = 1
+Text(<span class="str">"¥\(299 * qty).00"</span>)
+Button(<span class="str">"+1"</span>) { qty += 1 }
+
+<span class="cmt">// Compose: remember 触发重组</span>
+<span class="kw">var</span> qty <span class="kw">by</span> <span class="fn">remember</span> { mutableIntStateOf(1) }
+Text(<span class="str">"¥${299 * qty}.00"</span>)
+Button(onClick = { qty++ }) { Text(<span class="str">"+1"</span>) }</pre>
+          </div>
+
+          <div class="code-card dense">
+            <div class="code-head"><span>⚛️ React Native vs 🐦 Flutter</span><span class="comp-tag amber">跨端框架</span></div>
+            <pre><span class="cmt">// RN: useState + JSX</span>
+<span class="kw">const</span> [qty, setQty] = <span class="fn">useState</span>(1);
+&lt;Text&gt;¥{299 * qty}.00&lt;/Text&gt;
+&lt;Pressable onPress={() =&gt; <span class="fn">setQty</span>(q =&gt; q + 1)} /&gt;
+
+<span class="cmt">// Flutter: setState 触发重绘</span>
+<span class="kw">int</span> qty = 1;
+Text(<span class="str">'¥${299 * qty}.00'</span>),
+ElevatedButton(onPressed: () =&gt; <span class="fn">setState</span>(() =&gt; qty++))</pre>
+          </div>
+        </div>
+
+        <div class="exercise">
+          <div>
+            <div class="ex-label">✎ 互动实验 02 · 四端同题源码实时对照台</div>
+            <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换规格与数量，同步观察四端源码的状态变量与整数分算价联动</div>
+          </div>
+          <a class="btn-scholar" href="../examples/02_四端同题源码实时对照台_SwiftUI_Compose_RN与Flutter同步驱动商品卡.html" target="_blank">启动实验 02 →</a>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学到第六篇，我们把前面学过的 SwiftUI、Jetpack Compose、React Native 与 Flutter 放到同一道商品卡片题目里进行同步对照。</p>
+      <p>尽管语言分别是 Swift、Kotlin、TypeScript 和 Dart，但它们早已告别早期手工查找视图 ID 并修改属性的命令式写法，全部演进为状态驱动的声明式模型。点击下方实验二，拨动规格和数量滑块，可以同步观察四份源码如何一致响应状态更新。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：六维技术评估 ① ==================== -->
+  <section class="slide" data-title="P08 · 六维技术评估（一）：性能与体积">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="current">02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">FPS 帧率</span>
+          <span class="pill-academic">冷启动耗时</span>
+          <span class="pill-academic">包增量</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="8" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / SIX-DIM EVALUATION I · 阶段二：四端同构与选型决策</p>
+        <h2 class="h2">六维技术评估 ①：<em class="accent-em">渲染性能、冷启动</em>与包体积实测</h2>
+        <p class="lede">做架构选型不能只听宣传，需要把渲染链路、冷启动耗时与安装包增量摊在实测基准下比较。</p>
+      </div>
+
+      <div class="stack">
+        <div class="arch-tier">
+          <div class="arch-label"><small>BENCHMARK 01</small>双原生<br>Swift / Compose</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell hl"><strong>渲染性能：极优</strong><span>直连系统渲染管线，无跨语言序列化开销</span></div>
+            <div class="arch-cell hl"><strong>冷启动：最快 (~350ms)</strong><span>无额外引擎初始化与 JS 运行时预热</span></div>
+            <div class="arch-cell hl"><strong>包增量：最小 (~2–4 MB)</strong><span>完全复用宿主系统运行时与 UI 库</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>BENCHMARK 02</small>Flutter<br>Impeller / AOT</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell hl"><strong>渲染性能：极优 (120Hz)</strong><span>Dart AOT + Impeller 预编译着色器防首次卡顿</span></div>
+            <div class="arch-cell"><strong>冷启动：快 (~550ms)</strong><span>需初始化 Dart Isolate 与自绘图形上下文</span></div>
+            <div class="arch-cell"><strong>包增量：中等 (~8–12 MB)</strong><span>需打包轻量化 C++ 引擎与 Skia/Impeller</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>BENCHMARK 03</small>React Native<br>JSI + Hermes</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell"><strong>渲染性能：优良</strong><span>JSI C++ 直调与 Fabric 同步布局取代异步桥</span></div>
+            <div class="arch-cell"><strong>冷启动：中等 (~700ms)</strong><span>Hermes 字节码显著缩短 JS 解析耗时</span></div>
+            <div class="arch-cell"><strong>包增量：中等 (~6–10 MB)</strong><span>内置 Hermes 引擎与 Yoga 布局库</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>技术选型需要客观的量化指标支撑。前三个评估维度分别是渲染帧率、冷启动时间与包体积增量。</p>
+      <p>双原生凭借无额外引擎开销，在冷启动速度和包体积上保持领先；Flutter 依靠 Dart AOT 编译机器码加上 Impeller 预编译着色器，在 120Hz 复杂动效场景下表现极其稳定；React Native 在引入 Hermes 字节码与 JSI 同步调用后，也大幅消除了早期 JSON 异步序列化带来的列表卡顿与冷启动延迟。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：六维技术评估 ② ==================== -->
+  <section class="slide" data-title="P09 · 六维技术评估（二）：生态与成本">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="current">02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">视觉一致性</span>
+          <span class="pill-academic">热更新合规</span>
+          <span class="pill-academic">团队成本</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="9" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / SIX-DIM EVALUATION II · 阶段二：四端同构与选型决策</p>
+        <h2 class="h2">六维技术评估 ②：<em class="accent-em">视觉一致、系统特性</em>、热更与人力成本</h2>
+        <p class="lede">工程交付不仅看机器跑分，更取决于发版节奏、商店合规与人员招聘维护成本。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🎨 4. 双端视觉一致性与 5. 新特性跟进</h3>
+          <ul>
+            <li><strong>视觉一致度</strong>：Flutter 自绘引擎双端像素级一致；RN 映射系统控件易受厂商字体/样式差异影响；双原生遵循各自平台规范。</li>
+            <li><strong>新特性跟进</strong>：系统推出灵动岛、折叠屏或最新生物识别 API 时，双原生当天即可使用，跨端框架需等待插件适配或自写桥接。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🔥 6. 热更新能力与团队综合成本</h3>
+          <ul>
+            <li><strong>动态更新边界</strong>：小程序与 WebView 离线包支持高频更新；RN 在不修改原生签名下可下发 JS Bugfix（需严守商店审核合规）；Flutter/原生主推应用商店发版。</li>
+            <li><strong>招聘与维护成本</strong>：Web 团队转 RN 与 Tauri 门槛最低；Flutter 需培养 Dart 习惯；双原生独立团队人力投入最高。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>除了性能跑分，另外三个直接决定项目成败的维度是视觉一致性、系统新特性跟进速度，以及热更新与团队成本。</p>
+      <p>如果产品设计要求 iOS 和 Android 每一像素都分毫不差，Flutter 自绘引擎省去了大量适配工作；如果是紧跟系统最新硬件能力，双原生响应最快；如果业务重运营、追求 Web 前端人员直接支援多端迭代，React Native 与混合容器的衔接最为顺畅。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：贯通全终端的四条通用准则 ==================== -->
+  <section class="slide" data-title="P10 · 贯通全终端的四条通用准则">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="current">02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">最小状态</span>
+          <span class="pill-academic">整数分算价</span>
+          <span class="pill-academic">线程隔离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="10" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / UNIVERSAL PRINCIPLES · 阶段二：四端同构与选型决策</p>
+        <h2 class="h2">无论选择哪一端技术栈，都必须遵守的 <em class="accent-em">4 条通用准则</em></h2>
+        <p class="lede">框架与语言每几年就会迭代，但这四条保障交易正确性与界面流畅度的底层准则长期有效。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>1. 最小原始状态原则</h3>
+          <p>只持久化或存储单价、数量、选中 ID 等原始字段；商品总件数与应付合计由状态实时派生计算，防止状态不同步。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">2. 整数分算价原则</h3>
+          <p>所有端内部计算金额一律采用 <code>Int</code> 整数（以分为单位），规避 <code>0.1 + 0.2 !== 0.3</code> 引发的对账差错，仅在 UI 展示前格式化为元。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">3. 稳定唯一 Key 原则</h3>
+          <p>Compose <code>key</code>、SwiftUI <code>id</code>、RN <code>key</code> 与 Flutter <code>ValueKey</code> 一律绑定服务端稳定业务编号（如 <code>skuId</code>），禁止使用数组下标。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>4. 主线程隔离原则</h3>
+          <p>所有端的 UI 线程都在与 VSync 刷新周期赛跑；图片解码、加密签名、SQLite 读写与大 JSON 解析一律移交后台线程或 Rust/Isolate。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在实际项目中，工程师常常会切换使用不同的跨端框架，因此提炼跨技术栈通用的设计准则尤为重要。</p>
+      <p>第一是最小原始状态，能算出来的合计不要额外保存一份副本；第二是金额计算全终端统一用整数分，展示时再除一百；第三是所有长列表节点必须使用业务唯一编号作为 Key；第四是牢记 VSync 帧率约束，严禁在 UI 主线程执行磁盘读写、大图解码或密集序列化任务。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：StarMall 多端技术选型决策矩阵（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P11 · StarMall 多端技术选型决策矩阵">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="current">02 四端同构与选型决策</li>
+          <li>03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">混合架构</span>
+          <span class="pill-academic">按场景分工</span>
+          <span class="pill-academic">选型矩阵</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="11" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / DECISION MATRIX · 阶段二：四端同构与选型决策</p>
+        <h2 class="h2">StarMall 全业务线的 <em class="accent-em">多端技术选型决策矩阵</em></h2>
+        <p class="lede">商业级项目不会强行用同一框架包揽全部终端，而是依据页面频次与设备属性做精准组合。</p>
+      </div>
+
+      <div class="stack">
+        <div class="grid g2 anim-stagger-list" data-anim-target>
+          <div class="wire-panel" style="gap:10px;padding:18px">
+            <div class="wire-row"><span><strong>📱 核心交易 App（扫码/支付/详情）</strong></span><span class="comp-tag">Flutter / RN 新架构</span></div>
+            <div class="wire-row"><span><strong>🔐 原生安全与相机扫描模块</strong></span><span class="comp-tag">Swift / Kotlin 桥接</span></div>
+            <div class="wire-row"><span><strong>🎪 节日会场与秒变规则活动页</strong></span><span class="comp-tag amber">WebView 离线包容器</span></div>
+          </div>
+
+          <div class="wire-panel" style="gap:10px;padding:18px">
+            <div class="wire-row"><span><strong>💬 社交裂变与轻量下单入口</strong></span><span class="comp-tag amber">小程序双线程（Taro）</span></div>
+            <div class="wire-row"><span><strong>🖥️ 门店桌面收银与小票打印端</strong></span><span class="comp-tag">Tauri 2 + Rust</span></div>
+            <div class="wire-row"><span><strong>🏢 企业级内部重型桌面工具</strong></span><span class="comp-tag rust">Electron (Node 生态)</span></div>
+          </div>
+        </div>
+
+        <div class="exercise">
+          <div>
+            <div class="ex-label">✎ 互动实验 03 · 大前端多端技术选型决策器</div>
+            <div style="font-size:21px;font-weight:700;color:var(--text-1)">选择目标终端组合、团队背景与性能/体积约束，生成架构建议与接口契约示例</div>
+          </div>
+          <a class="btn-scholar" href="../examples/03_大前端多端技术选型决策器_按团队与终端诉求生成架构方案.html" target="_blank">启动实验 03 →</a>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>成熟的大前端工程团队很少用单一技术解决所有终端需求，而是针对业务场景做架构组合。</p>
+      <p>在星选优品实际架构里，核心交易 App 选用 Flutter 或 React Native 新架构保证体验与研发效率，同时将相机扫码、FaceID 等硬件调用下沉到原生模块；高频变动的大促会场交给 WebView 离线包；社交传播依赖小程序；门店收银终端则用 Tauri 搭配 Rust 直连小票机。大家可以打开实验三测试不同团队条件的推荐结果。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：全终端工程架构总图 ==================== -->
+  <section class="slide" data-title="P12 · 全终端工程架构总图">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="current">03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">同源契约</span>
+          <span class="pill-academic">RESTful API</span>
+          <span class="pill-academic">BFF 适配</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="12" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / OMNI-TERMINAL ARCHITECTURE · 阶段三：全终端工程架构设计</p>
+        <h2 class="h2">全终端工程架构总图：三端协同与 <em class="accent-em">同源 RESTful 契约</em></h2>
+        <p class="lede">手机 App、小程序/H5 与门店桌面收银台界面各自独立，但共享同一套网关协议、幂等键与状态语义。</p>
+      </div>
+
+      <div class="stack">
+        <div class="arch-tier">
+          <div class="arch-label"><small>TERMINALS</small>多端表现层</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell hl"><strong>📱 手机 App</strong><span>扫码识物 · 选规格加购 · 生物支付</span></div>
+            <div class="arch-cell"><strong>💬 小程序 / H5 活动页</strong><span>社交分享 · Deep Link 导流落地</span></div>
+            <div class="arch-cell hl"><strong>🖥️ Tauri 桌面收银台</strong><span>实时接单 · 小票打印核销 · 发货</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>CONTRACT</small>统一接口网关</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>同源 RESTful + OpenAPI 契约</strong><span>统一请求头 <code>X-Client-Platform</code>、错误码与 <code>Idempotency-Key</code></span></div>
+            <div class="arch-cell"><strong>实时事件通道 (WebSocket / SSE)</strong><span>支付成单、核销完成与取消退库事件秒级推送至收银台与手机</span></div>
+          </div>
+        </div>
+
+        <div class="callout green">
+          <b>契约规范：</b>后端接口绝不按端返回两套含义不同的字段名；所有金额字段以 <code>*Cents</code> 整数结尾，日期统一 ISO-8601 UTC 字符串。
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第三阶段，我们来规划星选优品的全终端协同工程架构。画面展示了手机 App、小程序与 H5 活动页，以及门店 Tauri 桌面收银台如何连接在同一套后端服务体系之上。</p>
+      <p>实现高效协同的关键在于同源契约：不同终端使用完全对齐的 RESTful 接口与错误码定义，通过请求头标识终端类型，提交交易时必须附带幂等键防止弱网重放扣款。同时配合服务端事件推送，让收银台与手机端看到完全一致的库存与订单动态。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：跨端共享领域模型 ==================== -->
+  <section class="slide" data-title="P13 · 跨端共享领域模型与 5 状态机">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="current">03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">5 状态机</span>
+          <span class="pill-academic">SPU/SKU 快照</span>
+          <span class="pill-academic">状态守卫</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="13" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / DOMAIN STATE MACHINE · 阶段三：全终端工程架构设计</p>
+        <h2 class="h2">跨端共享领域模型：统一订单 <em class="accent-em">5 状态机</em>与 SPU/SKU 快照</h2>
+        <p class="lede">从手机端下单到桌面端打印核销，全终端严格对齐状态流转图与不可变交易快照。</p>
+      </div>
+
+      <div class="stack">
+        <div class="flow-chain anim-stagger-list" data-anim-target>
+          <div class="flow-step"><span class="step-no">STATE 01</span><h4><code>pending</code></h4><p>已锁库存待生物支付</p></div>
+          <div class="flow-arr">→</div>
+          <div class="flow-step hl"><span class="step-no">STATE 02</span><h4><code>paid</code></h4><p>支付成功待核销/发货</p></div>
+          <div class="flow-arr">→</div>
+          <div class="flow-step"><span class="step-no">STATE 03</span><h4><code>shipped</code></h4><p>收银台录单快递发出</p></div>
+          <div class="flow-arr">→</div>
+          <div class="flow-step hl"><span class="step-no">STATE 04</span><h4><code>done</code></h4><p>门店核销或签收完成</p></div>
+          <div class="flow-arr">→</div>
+          <div class="flow-step"><span class="step-no">BRANCH</span><h4><code>cancelled</code></h4><p>取消并原子退还库存</p></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>📦 SPU / SKU 成交快照不可变</h3>
+            <p>下单时把当前商品名、规格文案与成交单价（分）固化进订单快照表；后续商家调价不影响历史小票打印与对账金额。</p>
+          </div>
+          <div class="concept-box top-rust" style="padding:20px 24px">
+            <h3 style="color:var(--accent-3)">🛡️ 跨端状态机互斥守卫</h3>
+            <p>仅 <code>pending</code> / <code>paid</code> 允许买家发起取消退库；一旦桌面端点击核销或发货，取消入口立即锁定并拒绝回退。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>全终端协同最怕各端状态名称各写各的，或者订单改价后历史凭证跟着变。这一页定义了星选优品的统一领域模型。</p>
+      <p>全终端订单严格围绕 pending、paid、shipped、done 与 cancelled 五个枚举流转。下单时将 SPU 与 SKU 的名称和整数分单价固化为成交快照，保证后续小票对账绝对准确。同时通过状态守卫规定，门店桌面端一旦打印核销或发货，手机端就不允许再发起取消退库操作。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：多端凭证与免登同步（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P14 · 多端凭证与免登同步机制">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="current">03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Keychain/Keystore</span>
+          <span class="pill-academic">Ticket 桥接</span>
+          <span class="pill-academic">扫码授权</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="14" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / MULTI-CLIENT AUTH · 阶段三：全终端工程架构设计</p>
+        <h2 class="h2">多端凭证与免登同步：<em class="accent-em">硬件安全区</em>、WebView 桥接与扫码登录</h2>
+        <p class="lede">用户无需在每个容器重复输入密码，同时严格防止长期令牌在 URL 或明文缓存中泄露。</p>
+      </div>
+
+      <div class="stack">
+        <div class="grid g3 anim-stagger-list" data-anim-target>
+          <div class="concept-box top-green" style="padding:20px 22px">
+            <h3>🔐 1. 移动端安全持久化</h3>
+            <p>iOS 写入系统 <code>Keychain</code>，Android 写入 <code>EncryptedSharedPreferences / Keystore</code>，禁止把 RefreshToken 存在明文文件。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 22px">
+            <h3 style="color:var(--accent-2)">🌉 2. WebView 鉴权桥接</h3>
+            <p>禁止把令牌拼在 URL <code>?token=...</code>；H5 通过 JSBridge 向原生申请 60 秒一次性 Ticket 换取 <code>HttpOnly</code> 会话 Cookie。</p>
+          </div>
+          <div class="concept-box top-green" style="padding:20px 22px">
+            <h3>📷 3. 桌面收银台扫码免登</h3>
+            <p>Tauri 桌面端生成短时会话码，店员用手机 App 扫码完成 FaceID 确认后，服务端下发门店终端专属令牌。</p>
+          </div>
+        </div>
+
+        <div class="exercise">
+          <div>
+            <div class="ex-label">✎ 互动实验 04 · Deep Link 路由与免登同步沙盒</div>
+            <div style="font-size:21px;font-weight:700;color:var(--text-1)">对比 URL 明文传参漏洞与 JSBridge 安全换票，演练桌面收银台扫码免登全过程</div>
+          </div>
+          <a class="btn-scholar" href="../examples/04_DeepLink统一路由与免登同步沙盒_Scheme唤起App详情与WebView凭证桥接.html" target="_blank">启动实验 04 →</a>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>全终端工程中，身份同步是高频需求。在手机 App 登录后打开内嵌 H5 页或门店桌面收银台，不应重复输密码。</p>
+      <p>设计上分三层：移动原生将长期令牌存入 Keychain 或 Keystore；WebView 通过 JSBridge 换取短时票据写入 HttpOnly Cookie，绝不在 URL 拼接令牌；桌面端用手机扫码授权登录。点实验四即可体验完整流转。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：Deep Link / Universal Links ==================== -->
+  <section class="slide" data-title="P15 · Deep Link 与 Universal Links 统一路由">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="current">03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">URL Scheme</span>
+          <span class="pill-academic">Universal Links</span>
+          <span class="pill-academic">域名白名单</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="15" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / DEEP LINK ROUTING · 阶段三：全终端工程架构设计</p>
+        <h2 class="h2"><em class="accent-em">Deep Link / Universal Links</em> 统一唤醒指定商品页</h2>
+        <p class="lede">一条链接打通短信、微信海报、桌面通知与手机 App 内部跳转，并在未安装时平滑降级。</p>
+      </div>
+
+      <div class="stack">
+        <div class="grid g2">
+          <div class="map-good">
+            <strong>✅ 1. Custom Scheme：<code>starmall://item/8848</code></strong>
+            <div style="margin-top:8px">端内快速直达；未装 App 时浏览器无响应，无法自动降级网页。</div>
+          </div>
+          <div class="map-good">
+            <strong>✅ 2. Universal / App Links：<code>https://starmall.com/item/8848</code></strong>
+            <div style="margin-top:8px">服务器托管验签文件；已装直达 App，未装自动降级打开网页。</div>
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>router-guard.ts · 跨端统一链接校验</span><span class="comp-tag rust">安全校验</span></div>
+          <pre><span class="cmt">// 仅放行官方可信域名，拦截第三方钓鱼跳转</span>
+<span class="kw">const</span> HOSTS = [<span class="str">'starmall.com'</span>, <span class="str">'m.starmall.com'</span>];
+<span class="kw">export function</span> <span class="fn">resolveRoute</span>(raw: string) {
+  <span class="kw">const</span> u = <span class="kw">new</span> URL(raw);
+  <span class="kw">if</span> (u.protocol === <span class="str">'starmall:'</span> &amp;&amp; u.host === <span class="str">'item'</span>) {
+    <span class="kw">return</span> { screen: <span class="str">'Item'</span>, id: u.pathname.slice(1) };
+  }
+  <span class="kw">if</span> (u.protocol === <span class="str">'https:'</span> &amp;&amp; HOSTS.<span class="fn">includes</span>(u.host)) <span class="kw">return</span> { screen: <span class="str">'Web'</span>, url: raw };
+  <span class="kw">throw new</span> Error(<span class="str">'Blocked host'</span>);
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>当买家在营销短信或分享里点击耳机链接时，如何让他们直达 App 详情页？这依赖统一路由唤醒。</p>
+      <p>私有协议 starmall://item/8848 适合端内跳转，但未安装时在浏览器中会失效。外部推广应使用 Universal Links 与 App Links，通过 HTTPS 关联验签实现已装端直达、未装端降级网页，并对解析入参做域名白名单校验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：多端异常监控与灰度回滚 ==================== -->
+  <section class="slide" data-title="P16 · 多端异常监控与符号表还原">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="current">03 全终端工程架构设计</li>
+          <li>04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">dSYM / Mapping</span>
+          <span class="pill-academic">SourceMap</span>
+          <span class="pill-academic">灰度回滚</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="16" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / OBSERVABILITY &amp; ROLLBACK · 阶段三：全终端工程架构设计</p>
+        <h2 class="h2">多端异常监控：<em class="accent-em">符号表还原</em>、FPS 采样与灰度回滚</h2>
+        <p class="lede">生产安装包均经过代码混淆与剥离调试信息，唯有构建期自动归档符号表才能精准还原报错行号。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🧩 1. 三端符号表自动归档</h3>
+          <ul>
+            <li><strong>iOS 原生</strong>：CI 打包归档 <code>.dSYM</code> 还原内存地址。</li>
+            <li><strong>Android / KMP</strong>：保留 <code>mapping.txt</code> 反解混淆类名。</li>
+            <li><strong>RN / 桌面前端</strong>：私密上传 <code>.map</code> SourceMap（禁止发布到公网）。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">📊 2. 性能与卡顿遥测</h3>
+          <ul>
+            <li><strong>主线程掉帧监控</strong>：采集列表滑动期间 FPS 与连续掉帧次数。</li>
+            <li><strong>桌面串口告警</strong>：监听热敏打印机离线、纸尽与 SQLite 写入失败事件主动上报。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🚦 3. 灰度放量与秒级回滚</h3>
+          <ul>
+            <li><strong>5% → 25% → 100%</strong> 分批发布更新或 Tauri 自动更新包。</li>
+            <li><strong>熔断降级开关</strong>：若某版本发生率异常升高，立即暂停下发并一键切换回上一个稳定快照版本。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>全终端上线后，排障高度依赖可观测体系。生产环境下各端代码均开启了混淆压缩，直接上报的堆栈无法直接定位源码。</p>
+      <p>因此 CI 构建时必须自动归档并私密上传 iOS dSYM、Android Proguard Mapping 与 JS SourceMap 至监控平台反解。同时持续采样 FPS 掉帧与桌面串口告警，并配好按比例灰度与秒级回滚机制保障稳态。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：全终端协同实战 ① ==================== -->
+  <section class="slide" data-title="P17 · 全终端协同实战（一）：手机 App 下单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="done">03 全终端工程架构设计</li>
+          <li class="current">04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">相机扫码</span>
+          <span class="pill-academic">FaceID 核身</span>
+          <span class="pill-academic">原子扣减</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="17" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / E2E COLLABORATION I · 阶段四：跨端协同联调与验收</p>
+        <h2 class="h2">全终端协同实战 ①：<em class="accent-em">手机 App 扫码选规格</em> → 生物支付原子扣库</h2>
+        <p class="lede">门店顾客拿起手机扫描货架商品码，直达规格选择并在 FaceID 授权后完成服务端原子扣减库存。</p>
+      </div>
+
+      <div class="stack">
+        <div class="flow-chain anim-stagger-list" data-anim-target>
+          <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>相机扫码识 SKU</h4><p>调用原生扫码桥接解析条码 <code>SM-8848</code></p></div>
+          <div class="flow-arr">→</div>
+          <div class="flow-step"><span class="step-no">STEP 02</span><h4>选规格与整数算价</h4><p>读取实时库存校验上限，以分计算小计</p></div>
+          <div class="flow-arr">→</div>
+          <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>FaceID 生物核身</h4><p>本地安全区签名授权并携带幂等键提交</p></div>
+          <div class="flow-arr">→</div>
+          <div class="flow-step"><span class="step-no">STEP 04</span><h4>事务原子扣库存</h4><p>数据库校验 <code>stock &gt;= qty</code> 生成 <code>paid</code> 订单</p></div>
+        </div>
+
+        <div class="callout amber">
+          <b>防超卖关键：</b>客户端加购按钮禁用仅作体验提示；最后一道防线必须在服务端数据库事务里执行 <code>WHERE stock &gt;= qty</code> 原子扣减，并发抢购第 2 笔返回 <code>409 Conflict</code>。
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第四阶段全终端协同实战。先看买家的手机 App 端完整链路：顾客进店拿起商品，打开 App 相机扫码直接识别出对应 SKU 编号。</p>
+      <p>接着选择规格和数量，端上按整数分实时算出应付金额；确认结算时唤起 FaceID 或指纹生物核身，带着客户端生成的唯一幂等键向服务端提交请求。服务端在数据库事务内执行库存原子扣减并写入 paid 订单，即使多人同时抢最后一件也能精准拦截超卖。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：全终端协同实战 ② ==================== -->
+  <section class="slide" data-title="P18 · 全终端协同实战（二）：桌面收银核销">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="done">03 全终端工程架构设计</li>
+          <li class="current">04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">实时接单</span>
+          <span class="pill-academic">小票核销</span>
+          <span class="pill-academic">取消退库</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="18" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / E2E COLLABORATION II · 阶段四：跨端协同联调与验收</p>
+        <h2 class="h2">全终端协同实战 ②：<em class="accent-em">Tauri 收银台</em>实时接单、打印核销与双向同步</h2>
+        <p class="lede">支付单生成瞬间推入门店桌面收银台，店员打印核销或录单发货后，手机端订单状态即时刷新。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🖥️ 门店桌面收银侧履约操作</h3>
+          <ul>
+            <li><strong>即时接单队列</strong>：WebSocket 接收新订单，校验门店管理员 JWT 权限令牌。</li>
+            <li><strong>打印热敏小票核销</strong>：调用 Rust 命令输出 58mm 小票，状态转为 <code>done</code>。</li>
+            <li><strong>录单发货</strong>：选择同城快递发出，状态流转为 <code>shipped</code> 并推送物流单号。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🔄 双向互斥与取消退库同步</h3>
+          <ul>
+            <li><strong>未核销取消退库</strong>：若订单仍为 <code>paid</code>，手机端点击取消后原子回滚库存、状态变为 <code>cancelled</code>，收银台立即禁用打印核销按钮。</li>
+            <li><strong>已核销禁止取消</strong>：收银台点击打印核销瞬间，手机端同步变为 <code>done</code> 并锁定取消按钮。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>手机端支付成功生成 paid 订单的同一秒，门店桌面的 Tauri 收银台队列就会收到实时推送。</p>
+      <p>如果顾客就在店内自提，店员点击打印小票核销，Rust 层随即向串口热敏机输出小票并将状态置为 done；如果是同城配送，则点击录单发货改为 shipped。反之，若店员尚未操作前买家在手机端点击取消，库存立刻原子退回货架，收银台的核销按钮也同步锁定，防止误出单。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：全终端联调 12 项验收标准（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P19 · 全终端联调 12 项验收标准">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="done">03 全终端工程架构设计</li>
+          <li class="current">04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">正向全流</span>
+          <span class="pill-academic">异常拦截</span>
+          <span class="pill-academic">12 项验收</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="19" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / ACCEPTANCE CHECKLIST · 阶段四：跨端协同联调与验收</p>
+        <h2 class="h2">StarMall 全终端联调 <em class="accent-em">12 项工程验收标准</em></h2>
+        <p class="lede">商业交付必须同时验证正向链路与并发超卖、越权操作、断网重试等异常边界。</p>
+      </div>
+
+      <div class="stack">
+        <div class="grid g2" style="gap:16px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h3>✅ 正向协同验收（1～6）</h3>
+            <ul>
+              <li>1. Deep Link 唤醒对应商品详情页 &amp; 未装降级 H5</li>
+              <li>2. WebView 桥接换票免登，URL 无明文令牌</li>
+              <li>3. 相机扫码识 SKU + 整数分加购算价一致</li>
+              <li>4. FaceID 核身支付成功生成 <code>paid</code> 订单</li>
+              <li>5. 桌面收银台接单打印热敏小票核销 (<code>done</code>)</li>
+              <li>6. 录单发货 (<code>shipped</code>) 手机端实时刷新状态</li>
+            </ul>
+          </div>
+
+          <div class="concept-box top-rust" style="padding:18px 22px">
+            <h3 style="color:var(--accent-3)">🛡️ 异常与安全验收（7～12）</h3>
+            <ul>
+              <li>7. 未核销订单手机取消，库存原子回滚 (<code>cancelled</code>)</li>
+              <li>8. 并发抢最后 1 件库存，第 2 笔拦截防超卖</li>
+              <li>9. 无 POS 店员权限或篡改金额请求返回 401/403</li>
+              <li>10. 已核销/已取消订单禁止再次核销或二次退库</li>
+              <li>11. 弱网连点提交支付携带同一幂等键仅扣款一次</li>
+              <li>12. 门店断网离线写入 SQLite，重连后自动补传同步</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="exercise">
+          <div>
+            <div class="ex-label">✎ 互动实验 05 · StarMall 全终端协同实战系统（内置自动验收打卡）</div>
+            <div style="font-size:21px;font-weight:700;color:var(--text-1)">在同屏左手机 App 与右 Tauri 桌面收银台间完整跑通下单、打印核销、退库与异常拦截</div>
+          </div>
+          <a class="btn-scholar" href="../examples/05_StarMall全终端协同实战系统_手机App扫码下单与桌面收银核销联动.html" target="_blank">启动实验 05 →</a>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>产品交付前，怎么客观判断跨端协同系统是否达到上线水准？我们把验收拆为十二条具体标准：前六条覆盖从链接唤醒、免登桥接、扫码支付到桌面打印核销与发货的正向全流程。</p>
+      <p>后六条专门检验各类异常边界，包括取消退库、并发超卖拦截、越权核销拦截、状态互斥、弱网幂等重放以及离线 SQLite 补偿。现在大家可以启动实验五的全终端协同实战系统，亲手把打卡清单全部点亮。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：大前端工程师进阶路线 ==================== -->
+  <section class="slide" data-title="P20 · 大前端工程师进阶路线与视野">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="done">03 全终端工程架构设计</li>
+          <li class="current">04 跨端协同联调与验收</li>
+          <li>05 实验导览与全课总结</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">底层原理</span>
+          <span class="pill-academic">原生桥接</span>
+          <span class="pill-academic">系统架构</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="20" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / CAREER ROADMAP · 阶段四：跨端协同联调与验收</p>
+        <h2 class="h2">大前端工程师的 <em class="accent-em">能力坐标与进阶路线</em></h2>
+        <p class="lede">跳出单一框架 API 的局限，向下扎根系统原理与原生桥接，向上构建全终端协同架构视野。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🧱 第一坐标：UI 与容器功底</h3>
+          <ul>
+            <li>掌握声明式状态流与布局防溢出原则。</li>
+            <li>精通 WebView 离线包拦截与 JSBridge 安全协议。</li>
+            <li>理解小程序双线程通信优化与包体裁剪。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">⚙️ 第二坐标：双原生与跨端深入</h3>
+          <ul>
+            <li>看懂 iOS ARC、Android 线程模型与权限体系。</li>
+            <li>能独立编写 TurboModule、MethodChannel 与 Rust Command。</li>
+            <li>会用 Profiler 与符号表定位卡顿与内存泄漏。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🏛️ 第三坐标：全端系统架构</h3>
+          <ul>
+            <li>能结合团队能力与业务指标输出多端选型方案。</li>
+            <li>统筹跨端领域状态机、整数分算价与统一路由规范。</li>
+            <li>搭建自动化 CI/CD、符号归档与灰度熔断流程。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学完六篇完整的大前端课程，很多同学关心接下来如何继续深化。画面上梳理了大前端工程师的三层能力坐标。</p>
+      <p>第一层是扎实的声明式 UI、混合容器与小程序底层机制；第二层是打破端界限，看懂双原生线程模型与原生通道写法，出现疑难故障时能够用工具查到根源；第三层则是站在全终端高度设计共享协议、选型决策与可观测流水线，成为真正能够独当一面的端侧架构师。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：第六篇 6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P21 · 第六篇 6 个配套互动实验导览">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="done">03 全终端工程架构设计</li>
+          <li class="done">04 跨端协同联调与验收</li>
+          <li class="current">05 实验导览与全课总结</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="21" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / LABS OVERVIEW · 阶段五：实验导览与全课总结</p>
+        <h2 class="h2">第六篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">将桌面端 IPC 隔离、四端同题对照、多端选型、Deep Link 桥接以及全终端协同联调全部做成浏览器互动实验。</p>
+      </div>
+
+      <div class="stack">
+        <div class="grid g3 anim-stagger-list" data-anim-target style="gap:16px">
+          <div class="concept-box top-green" style="padding:18px 20px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P04</span></div>
+            <h4>桌面跨端架构对比台</h4>
+            <p class="lab-card-desc">切换安全隔离配置，对比 Electron 双进程 IPC 与 Tauri Rust 指令。</p>
+          </div>
+
+          <div class="concept-box top-green" style="padding:18px 20px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P07</span></div>
+            <h4>四端同题源码对照台</h4>
+            <p class="lab-card-desc">实时调节 SKU 与数量，对照 SwiftUI / Compose / RN / Flutter 源码。</p>
+          </div>
+
+          <div class="concept-box top-amber" style="padding:18px 20px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P11</span></div>
+            <h4>多端技术选型决策器</h4>
+            <p class="lab-card-desc">按目标终端、团队技术栈与工程约束生成推荐方案与契约。</p>
+          </div>
+
+          <div class="concept-box top-amber" style="padding:18px 20px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P14</span></div>
+            <h4>Deep Link 与免登沙盒</h4>
+            <p class="lab-card-desc">演练 Scheme 唤起、域名白名单拦截、WebView 换票与扫码授权。</p>
+          </div>
+
+          <div class="concept-box top-rust" style="padding:18px 20px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P19</span></div>
+            <h4>StarMall 全终端协同系统</h4>
+            <p class="lab-card-desc">左手机 App 扫码下单，右 Tauri 收银台打印核销与自动验收打卡。</p>
+          </div>
+
+          <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P22</span></div>
+            <h4>结业 10 题综合自测</h4>
+            <p class="lab-card-desc">覆盖全系列六篇跨端容器、双原生、RN、Flutter 与桌面端核心考题。</p>
+          </div>
+        </div>
+
+        <div class="exercise">
+          <div>
+            <div class="ex-label">✎ 实验集中入口</div>
+            <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第六篇互动实验大厅，依次验证桌面端对比、四端对照、路由免登与全终端联动</div>
+          </div>
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第六篇实验大厅 →</a>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页汇总了第六篇配套的六个浏览器互动实验。实验一对比 Electron 双进程隔离与 Tauri Rust 调用；实验二同步演练四端同题商品卡源码；实验三是工程选型决策器；实验四模拟 Deep Link 与跨端免登同步。</p>
+      <p>实验五是全系列总装性质的全终端协同实战系统，把手机 App 扫码下单与桌面收银核销连在一起；实验六则是检验全六篇核心要点的十道综合选择题。点击下方按钮即可进入实验大厅统一体验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：第六篇随堂检验与全课总结 ==================== -->
+  <section class="slide" data-title="P22 · 第六篇随堂检验与全课总结">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">桌面跨端与多端架构</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 桌面跨端 Electron/Tauri</li>
+          <li class="done">02 四端同构与选型决策</li>
+          <li class="done">03 全终端工程架构设计</li>
+          <li class="done">04 跨端协同联调与验收</li>
+          <li class="current">05 实验导览与全课总结</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="22" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / FINAL CHECKPOINT · 全终端跨端架构随堂检验与总装回顾</p>
+        <h2 class="h2">第六篇随堂检验与<em class="accent-em">全课综合总结</em></h2>
+        <p class="lede">独立梳理下面 4 道核心跨端架构检验题，再进入全终端协同实战与结业 10 题自测完成最终验收。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>为什么门店轻量收银客户端选 Tauri 时包体积能压缩到数 MB？</b>
+            <p>→ 复用系统原生 WebView（WebView2/WKWebView）并以 Rust 编译指令层，无需内置 Chromium</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>SwiftUI、Compose、RN 与 Flutter 四端算价和列表防错的共同底线是什么？</b>
+            <p>→ 最小原始状态、整数分算价、绑定唯一业务 Key，以及耗时任务与 UI 主线程严格隔离</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>原生 App 内嵌 H5 活动页如何既保持免登又不把 Token 暴露在 URL 上？</b>
+            <p>→ 原生加密存 Keychain/Keystore，H5 通过 JSBridge 换取短时 Ticket 写入 HttpOnly Cookie</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>手机端下单与门店桌面收银台状态同步时，如何防止已核销订单被恶意取消退库？</b>
+            <p>→ 对齐统一 5 状态机与服务端守卫：仅 pending/paid 允许取消，done/shipped 锁定回滚</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 多端工程拼图进度（6 / 6）：全终端跨端架构体系搭建完成</div>
+          <div><b>✓ 移动与容器：</b>混合容器离线包、Android Compose、iOS SwiftUI、RN 新架构与 Flutter 自绘。</div>
+          <div><b>✓ 桌面与协同：</b>Electron/Tauri 安全隔离、KMP 共享逻辑、统一路由与同源 5 状态机契约。</div>
+          <div><b>→ 实战检验：</b>跑通左手机下单与右桌面核销全流程，完成全系列 10 题结业自测。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ FINAL PRACTICE · 全终端协同启动与结业自测</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">立即进入 StarMall 全终端协同实战系统或完成第六篇 10 题综合验收</div>
+          <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../examples/05_StarMall全终端协同实战系统_手机App扫码下单与桌面收银核销联动.html" target="_blank">🖥️ 启动协同实战系统</a>
+            <a class="btn-scholar sm" href="../examples/06_第六篇结业综合闯关自测_跨端与大前端全课10题.html" target="_blank">🏆 开始 10 题自测</a>
+            <a class="btn-scholar sm outline" href="../../课程总目录_StarMall跨端与大前端全6篇导航.html" target="_blank">← 返回全 6 篇总导航</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里，跨端与大前端课程第六篇的二十二页内容已经全部讲完，六块多端工程拼图也已经全部集齐。</p>
+      <p>我们回顾一下这四道随堂检验题：Tauri 通过复用系统 WebView 与 Rust 实现数兆轻量打包；四端共享最小状态、整数分算价与线程隔离准则；WebView 鉴权坚持桥接换票远离明文 URL；全终端依靠 5 状态机与服务端事务锁严防超卖与越权退库。大家可以点击右下角进入全终端协同实战系统、十题自测或返回课程总目录。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

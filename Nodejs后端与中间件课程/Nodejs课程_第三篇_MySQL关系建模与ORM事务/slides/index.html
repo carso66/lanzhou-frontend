@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Node.js 服务端框架与数据库中间件全栈课程 · 第三篇：MySQL 关系建模与 ORM 事务</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · MySQL 关系建模与 ORM 事务">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">NODE.JS FULLSTACK MODULE 03 · 星选优品 STARMALL 持久化底座</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          MySQL 关系建模与<br>
+          <em class="accent-em">ORM 事务实战</em>
+        </h1>
+        <p class="lede">内存接口在进程重启后会丢失全部订单，也缺乏外键与并发约束。本篇围绕星选优品 StarMall 电商系统，从 InnoDB 引擎与五表 ER 建模起步，打通预编译防注入、联合索引调优、Prisma / TypeORM 双栈开发、游标分页与防 N+1 预加载，最终落地高并发事务锁防超卖。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个 MySQL 与 ORM 互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 26 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">InnoDB 与电商建模（P02–P06）</strong><div class="bm-sub">InnoDB 行锁/MVCC/外键、mysql2 连接池、StarMall 五表 ER 与订单快照</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">防注入与索引调优（P07–P11）</strong><div class="bm-sub">SQL 注入与 ? 预编译防御、B+ 树回表、最左前缀匹配与 EXPLAIN 诊断</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">Prisma 与 TypeORM（P12–P16）</strong><div class="bm-sub">ORM 工程价值、Prisma schema 生成类型、TypeORM 实体与 Migration 迁移</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">关联分页与防 N+1（P17–P20）</strong><div class="bm-sub">一对多关联查询、OFFSET vs 游标分页、软下架与 IN 批量预加载消解 N+1</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">事务并发锁与验收（P21–P26）</strong><div class="bm-sub">ACID 与隔离级别、超卖复现、悲观锁 FOR UPDATE vs 乐观锁与随堂验收</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Node.js 服务端框架与数据库中间件全栈课程 · 第三篇：MySQL 关系建模与 ORM 事务 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="26"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到 Node.js 服务端框架与数据库中间件全栈课程第三篇：MySQL 关系建模与 ORM 事务。在第二篇中，内存接口一重启就会丢失全部订单数据，也缺乏外键与并发约束。</p>
+      <p>本篇共二十六页五个阶段，系统解决持久化与并发交易难题：先掌握 InnoDB 与 StarMall 五表建模，再落地预编译防注入与联合索引调优，随后对比 Prisma 与 TypeORM 双栈、游标分页与防 N+1 预加载，最后用事务锁防超卖。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：告别内存存储的持久化诉求 ==================== -->
+  <section class="slide" data-title="P02 · 告别内存存储：关系持久化诉求">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 InnoDB 与电商建模</li>
+          <li>02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">关系持久化</span>
+          <span class="pill-academic">约束完整性</span>
+          <span class="pill-academic">整数分 price_cent</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="2" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / PERSISTENCE NEED · 阶段一：InnoDB 与电商建模</p>
+        <h2 class="h2">从第二篇内存接口到 <em class="accent-em">MySQL 关系持久化</em></h2>
+        <p class="lede">内存里的 <code>Map</code> 与数组只适合教学联调，真实电商订单、库存与用户资产必须落盘并受严格约束保护。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">⚠️ 内存接口的四大工程隐患</h3>
+          <ul>
+            <li><strong>重启即丢数据：</strong>Node.js 进程发布更新或异常退出，已支付订单瞬间清零。</li>
+            <li><strong>多实例不共享：</strong>PM2 或容器扩展到 4 个进程后，各进程内存状态彼此割裂。</li>
+            <li><strong>缺乏结构约束：</strong>邮箱重复、负数库存、无对应商品的脏订单无法自动拦截。</li>
+            <li><strong>检索效率低下：</strong>按订单号或手机号过滤只能全数组 <code>filter</code> 线性扫描。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🏛️ MySQL 带来的四重工程保障</h3>
+          <ul>
+            <li><strong>磁盘耐久落盘：</strong>Redo Log 与磁盘页持久化，断电重启仍可完整恢复订单。</li>
+            <li><strong>关系约束校验：</strong>主键、<code>UNIQUE</code> 唯一索引、<code>CHECK</code> 与外键守住数据底线。</li>
+            <li><strong>索引毫秒检索：</strong>借助 B+ 树索引在百万级商品与订单中快速定位目标记录。</li>
+            <li><strong>全局整数分账：</strong>全链路金额统一存为整数分 <code>price_cent</code>，避开浮点精度误差。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>我们先回顾第二篇留下的工程挑战：当时的 Express 与 Koa 接口把商品和订单都放在内存变量里。这种方式在生产环境有四个明显短板：进程重启数据全丢、多进程部署状态各自孤立、缺少唯一性与非负检查、筛选数据全靠遍历数组。</p>
+      <p>引入 MySQL 关系数据库后，数据落盘持久化并支持多实例共享访问；更重要的是，全链路金额统一使用整数分 price_cent 与 priceCent 存储，例如 199 元记为 19900 分，从建模源头消除 JavaScript 浮点数运算误差。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：InnoDB 存储引擎三大核心能力 ==================== -->
+  <section class="slide" data-title="P03 · InnoDB 存储引擎核心能力">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 InnoDB 与电商建模</li>
+          <li>02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">InnoDB 行锁</span>
+          <span class="pill-academic">MVCC 快照读</span>
+          <span class="pill-academic">外键参照</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="3" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / INNODB ENGINE · 为什么电商系统默认选择 InnoDB？</p>
+        <h2 class="h2">InnoDB 存储引擎的 <em class="accent-em">三大并发与安全支柱</em></h2>
+        <p class="lede">MySQL 将解析器与存储引擎解耦，InnoDB 凭借行级锁、MVCC 多版本控制与外键约束成为高并发交易首选。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>🔒 1. 行级锁（Row Lock）</h3>
+          <p>扣减 <code>sku_id = 101</code> 库存时只锁定该行索引记录，购买 <code>sku_id = 205</code> 的用户完全不受阻塞。</p>
+          <div class="note-strip green">对比表锁：高并发下单吞吐量提升数个量级。</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">🕰️ 2. MVCC 多版本并发控制</h3>
+          <p>依托 <code>Undo Log</code> 版本链与 <code>ReadView</code>，普通 <code>SELECT</code> 读取一致性历史快照，不与写锁互斥。</p>
+          <div class="note-strip">读不阻塞写、写不阻塞读，商品浏览体验稳定。</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 22px">
+          <h3 style="color:var(--accent-3)">🔗 3. 外键与崩溃恢复</h3>
+          <p>支持 <code>FOREIGN KEY</code> 参照完整性，阻止插入不存在的 <code>product_id</code>；结合 <code>Redo Log</code> 保证断电不丢已提交事务。</p>
+          <div class="note-strip rust">注意：高并发大表可在应用层维护弱外键以减锁开销。</div>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>建表规范提示：</b>StarMall 所有业务表显式声明 <code>ENGINE=InnoDB DEFAULT CHARSET=utf8mb4</code>，确保完整支持事务、行锁与商品名称中的 Emoji 表情字符。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>打开 MySQL 的底层引擎大门，主角是 InnoDB。早期的 MyISAM 引擎只支持表级锁，有人下单改库存时整张商品表都会被锁住，显然无法支撑电商秒杀。InnoDB 依托索引实现了行级锁，买 A 商品的人和买 B 商品的人互不等待。</p>
+      <p>第二项特性是 MVCC 多版本并发控制：在成千上万用户同时浏览商品时，普通查询读取 Undo Log 维护的快照版本，不会因为后台正在改库存而卡住。第三项则是外键约束与 Redo Log 崩溃恢复能力，为资金与订单提供坚实底线。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：mysql2/promise 连接池复用原理 ==================== -->
+  <section class="slide" data-title="P04 · mysql2/promise 连接池复用原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 InnoDB 与电商建模</li>
+          <li>02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">mysql2/promise</span>
+          <span class="pill-academic">connectionLimit</span>
+          <span class="pill-academic">连接复用</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="4" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / CONNECTION POOL · Node.js 如何高效管理数据库连接？</p>
+        <h2 class="h2"><code>mysql2/promise</code> <em class="accent-em">连接池复用</em> 与参数调优</h2>
+        <p class="lede">每次 HTTP 请求都新建 TCP 连接并做鉴权握手会拖慢响应并打满 MySQL 连接数，工程上必须用连接池托管。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/db/pool.ts（连接池单例配置）</span><span>mysql2/promise</span></div>
+          <pre><span class="kw">import</span> mysql <span class="kw">from</span> <span class="str">'mysql2/promise'</span>;
+
+<span class="kw">export const</span> pool = mysql.<span class="fn">createPool</span>({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: <span class="str">'starmall'</span>,
+  connectionLimit: <span class="str">10</span>,       <span class="cmt">// 单实例最大常驻连接数</span>
+  waitForConnections: <span class="kw">true</span>,  <span class="cmt">// 池满时排队等待而非立即报错</span>
+  queueLimit: <span class="str">200</span>,           <span class="cmt">// 等待队列上限，防止内存无限堆积</span>
+});</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">⚙️ 关键参数与复用机制</h3>
+          <ul>
+            <li><strong>自动借还：</strong>调用 <code>pool.execute()</code> 时自动取空闲连接，执行完立刻归还池中保持长连接存活。</li>
+            <li><strong><code>connectionLimit</code> 设定：</strong>并非越大越好。若单机跑 4 个 Node 实例且 MySQL 上限为 100，单池设为 <code>15–20</code> 可避免线程切换风暴。</li>
+            <li><strong>事务专用连接：</strong>多条 SQL 事务必须先 <code>pool.getConnection()</code> 独占同一连接，结束再 <code>conn.release()</code>。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Node.js 直连 MySQL 常用 mysql2/promise 驱动。若每次请求都 createConnection 再关闭，会反复消耗 TCP 握手与鉴权时间，高并发下迅速占满数据库连接上限。</p>
+      <p>标准做法是启动时创建单例 createPool 连接池。connectionLimit 控制单个进程最大连接数，一般按库总上限除以实例数估算；waitForConnections 与 queueLimit 提供有序排队缓冲。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：StarMall 核心五表 ER 关系建模 ==================== -->
+  <section class="slide" data-title="P05 · StarMall 核心五表 ER 关系建模">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 InnoDB 与电商建模</li>
+          <li>02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ER 实体关系</span>
+          <span class="pill-academic">SPU 与 SKU</span>
+          <span class="pill-academic">一对多关联</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="5" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / STARMALL ER SCHEMA · 电商核心域怎么拆表才合理？</p>
+        <h2 class="h2">StarMall 核心 <em class="accent-em">五表 ER 关系建模</em></h2>
+        <p class="lede">将用户资产、商品规格与交易订单拆分为结构清晰的关联表，通过主键与外键串联业务主链路。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>USER DOMAIN</small>用户与地址域</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>users（用户主表）</strong><span><code>id</code>, <code>email</code> (UNIQUE), <code>password_hash</code>, <code>nickname</code></span></div>
+            <div class="arch-cell"><strong>addresses（收货地址表 · 1:N）</strong><span><code>id</code>, <code>user_id</code> → users.id, <code>receiver</code>, <code>phone</code>, <code>detail</code></span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>CATALOG DOMAIN</small>商品与规格域</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>products（商品 SPU 表）</strong><span><code>id</code>, <code>title</code>, <code>category_id</code>, <code>status</code> (ON/OFF/DELETED)</span></div>
+            <div class="arch-cell hl"><strong>skus（规格库存 SKU 表 · 1:N）</strong><span><code>id</code>, <code>product_id</code> → products.id, <code>spec</code>, <code>price_cent</code>, <code>stock</code></span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>ORDER DOMAIN</small>订单交易域</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>orders（订单主表 · 1:N）</strong><span><code>id</code>, <code>order_no</code> (UNIQUE), <code>user_id</code>, <code>total_cent</code>, <code>addr_snapshot</code></span></div>
+            <div class="arch-cell"><strong>order_items（订单明细表 · 1:N）</strong><span><code>id</code>, <code>order_id</code> → orders.id, <code>sku_id</code>, <code>qty</code>, <code>unit_price_cent</code></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>接下来我们为 StarMall 设计一套生产级核心表结构，涵盖用户、商品与交易三大域。用户域由 users 和 addresses 组成一对多关系；商品域区分 SPU 与 SKU，products 记录商品标题、分类与上下架状态，而真正有独立价格 price_cent 和库存 stock 的规格落在 skus 表。</p>
+      <p>交易域则由 orders 订单主表和 order_items 订单明细表组成一对多关系，支持一笔订单同时结算多件不同 SKU 商品，金额全部使用整数分存储。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：订单快照建模防历史订单被改价篡改 ==================== -->
+  <section class="slide" data-title="P06 · 订单快照建模防改价篡改">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 InnoDB 与电商建模</li>
+          <li>02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">订单价格快照</span>
+          <span class="pill-academic">地址冗余快照</span>
+          <span class="pill-academic">账务不可变</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="6" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / ORDER SNAPSHOT · 关系建模中的反范式冗余智慧</p>
+        <h2 class="h2">订单快照设计：<em class="rust-em">防止改价或改址篡改老订单</em></h2>
+        <p class="lede">如果订单只存 <code>sku_id</code> 和 <code>address_id</code> 外键，运营调整商品价格或用户删除收货地址后，历史订单金额会跟着全盘错乱。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>sql/01_orders_snapshot.sql</span><span>Snapshot DDL</span></div>
+          <pre><span class="kw">CREATE TABLE</span> order_items (
+  id <span class="kw">BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT</span>,
+  order_id <span class="kw">BIGINT UNSIGNED NOT NULL</span>,
+  sku_id <span class="kw">BIGINT UNSIGNED NOT NULL</span>,
+  sku_title_snap <span class="kw">VARCHAR(120) NOT NULL</span>,
+  unit_price_cent <span class="kw">INT UNSIGNED NOT NULL</span>, <span class="cmt">-- 下单瞬间单价</span>
+  qty <span class="kw">INT UNSIGNED NOT NULL</span>,
+  <span class="kw">INDEX</span> idx_order_id (order_id)
+) <span class="kw">ENGINE</span>=InnoDB <span class="kw">DEFAULT CHARSET</span>=utf8mb4;</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="map-bad">
+            <b>错误建模（纯外键引用）：</b>历史订单展示金额时再去 <code>JOIN skus</code> 读 <code>price_cent</code>，商品涨价后老订单账单变成新价格，引发财务对账严重事故。
+          </div>
+          <div class="map-good">
+            <b>正确快照（下单瞬间固化）：</b>把成交时的 <code>unit_price_cent</code>、<code>sku_title_snap</code> 以及收货人姓名、电话、完整地址直接抄写进订单表，历史交易永久冻结。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>关系建模教条讲究三范式减少冗余，但电商订单表有一条至关重要的反范式原则：必须做交易快照。假设用户上周用 199 元买了一件耳机，这周商家把 SKU 改成了 249 元，或者用户搬家删掉了旧地址。</p>
+      <p>如果我们只在 orders 表里存 address_id、在 order_items 里存 sku_id，以后查历史订单就会看到错误的金额甚至找不到收货地址。因此在创建订单的瞬间，必须将当时的单价 unit_price_cent、商品标题以及收货地址全文快照固化进订单表。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：字符串拼接 SQL 注入漏洞原理 ==================== -->
+  <section class="slide" data-title="P07 · 字符串拼接 SQL 注入漏洞原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="current">02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SQL 注入</span>
+          <span class="pill-academic">语法边界越权</span>
+          <span class="pill-academic">手拼 SQL 风险</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="7" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / SQL INJECTION · 阶段二：防注入与索引调优</p>
+        <h2 class="h2">字符串拼接引发 <em class="rust-em">SQL 注入漏洞</em> 的本质</h2>
+        <p class="lede">当程序直接用模板字符串把用户输入拼入 SQL 语句时，攻击者传入的引号与关键字会篡改整条 SQL 的语法树结构。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>⚠️ 危险写法：手拼 SQL 登录与搜索</span><span>Vulnerable SQL</span></div>
+          <pre><span class="kw">const</span> sql = <span class="str">`SELECT id, role FROM users
+  WHERE email = '<span class="bad">${req.body.email}</span>'
+    AND password = '<span class="bad">${req.body.pwd}</span>'`</span>;
+
+<span class="cmt">// 若输入 email = "admin@starmall.com' OR '1'='1' -- "</span>
+<span class="cmt">// 最终被 MySQL 编译成：</span>
+<span class="kw">SELECT</span> id, role <span class="kw">FROM</span> users
+  <span class="kw">WHERE</span> email = <span class="str">'admin@starmall.com'</span> <span class="bad">OR '1'='1'</span> <span class="cmt">-- '</span></pre>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🔓 三类典型注入后果</h3>
+          <ul>
+            <li><strong>认证绕过：</strong>利用 <code>OR '1'='1' --</code> 注释掉密码校验，直接以管理员身份登录后台。</li>
+            <li><strong>越权拖库：</strong>在商品搜索框注入 <code>UNION SELECT</code>，将 <code>users</code> 表哈希与手机号一并查出。</li>
+            <li><strong>多语句破坏：</strong>若驱动开启 <code>multipleStatements: true</code>，甚至可能拼接 <code>; DROP TABLE orders;</code>。</li>
+          </ul>
+          <div class="note-strip rust">仅靠前端正则或替换单引号极易被编码绕过，必须从编译期隔离数据与指令。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第二阶段：安全防线与索引调优。手拼 SQL 最致命的漏洞就是 SQL 注入。看左侧的登录查询代码：开发者用模板字符串把用户提交的邮箱直接拼在单引号中间。</p>
+      <p>当攻击者提交一段带有单引号和双横线注释符的文本时，原本只是字符串的数据逃出了引号边界，变成 OR 1=1 永真条件，并把后面的密码校验全部注释掉，直接绕过登录。即使过滤关键字也常被大小写或编码绕过，根本解法是参数化预编译。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：预编译参数化 ? 占位防御（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P08 · 预编译参数化 ? 占位防御与实验 01">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="current">02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">预编译语句</span>
+          <span class="pill-academic">? 参数绑定</span>
+          <span class="pill-academic">动态字段白名单</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="8" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / PREPARED STATEMENT · 数据永远只是数据，绝不参与语法解析</p>
+        <h2 class="h2"><code>?</code> 预编译参数化防御与 <em class="accent-em">动态字段白名单</em></h2>
+        <p class="lede"><code>pool.execute()</code> 先将含 <code>?</code> 占位符的 SQL 模板送交 MySQL 编译定型，再把用户输入作为纯文本参数传入。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/repo/product.ts（预编译 + 排序白名单）</span><span>Prepared SQL</span></div>
+          <pre><span class="kw">const</span> ALLOWED_SORT = { price: <span class="str">'price_cent'</span>, id: <span class="str">'id'</span> };
+<span class="kw">const</span> sortCol = ALLOWED_SORT[req.query.sort] || <span class="str">'id'</span>;
+
+<span class="kw">const</span> [rows] = <span class="kw">await</span> pool.<span class="fn">execute</span>(
+  <span class="str">`SELECT id, title, price_cent FROM skus
+   WHERE product_id = ? AND title LIKE ?
+   ORDER BY ${sortCol} DESC LIMIT ?`</span>,
+  [productId, <span class="str">`%${keyword}%`</span>, limit]
+);</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🛡️ 为什么预编译能根治注入？</h3>
+          <ul>
+            <li><strong>两阶段执行：</strong>阶段一解析 SQL 模板生成 AST 语法树；阶段二填入参数值，引号和 <code>OR</code> 只会被当成普通字符。</li>
+            <li><strong>列名无法用 <code>?</code>：</strong><code>ORDER BY</code> 字段名和表名不能用 <code>?</code> 占位，必须经服务端枚举白名单映射，绝不直接拼接参数。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 01 · SQL 注入攻防演练台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">输入万能密码或 UNION 载荷，对比手拼 SQL 被拖库与 ? 预编译拦截效果</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_SQL注入攻击复现与预编译参数化防御台.html" target="_blank">启动实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看如何用预编译语句彻底封堵注入。调用 pool.execute 并传入带问号占位符的 SQL 时，MySQL 会把流程拆成两步：先对含问号的语句做词法和语法解析，确定整条 SQL 的指令结构；随后再把参数数组绑定进去，此时即使用户输入了引号或 OR 1=1，数据库也只会把它当作待匹配的普通文本。</p>
+      <p>还要注意一个工程细节：排序字段和表名不能使用问号占位，需要像上方代码一样用枚举字典做白名单映射。现在可以打开实验一亲手测试攻防对比。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：B+ 树聚簇索引与二级索引回表 ==================== -->
+  <section class="slide" data-title="P09 · B+ 树聚簇索引与二级索引回表">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="current">02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">B+ 树聚簇索引</span>
+          <span class="pill-academic">二级索引回表</span>
+          <span class="pill-academic">覆盖索引</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="9" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / B+ TREE INDEX · 理解为什么按主键查最快、普通索引为什么需要回表</p>
+        <h2 class="h2">B+ 树 <em class="accent-em">聚簇索引</em> 与二级索引 <em class="amber-em">回表机制</em></h2>
+        <p class="lede">InnoDB 每张表都以主键 B+ 树组织整行数据；普通索引的叶子节点只存索引列与主键值，查其他字段需二次回表。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>查二级索引树</h4><p>按 <code>order_no</code> 定位叶子节点拿到主键 <code>id = 8842</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>回表查主键树</h4><p>拿 <code>id = 8842</code> 再查一遍聚簇索引 B+ 树</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>取出整行记录</h4><p>读取叶子节点存储的 <code>total_cent</code> 与状态列</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🌲 聚簇索引（Clustered Index）</h3>
+          <ul>
+            <li><strong>数据即索引：</strong>叶子节点直接存放完整行记录，按自增 <code>id</code> 顺序页分裂极少。</li>
+            <li><strong>一步直达：</strong><code>WHERE id = ?</code> 只需检索 1 棵 3 层高 B+ 树即可覆盖千万行数据。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">⚡ 覆盖索引消除回表</h3>
+          <ul>
+            <li><strong>避免 <code>SELECT *</code>：</strong>若查询只取索引里已有的列（如联合索引包含 <code>id</code> 与查询列），<code>EXPLAIN</code> 显示 <code>Using index</code>，直接省去回表 I/O。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为什么加索引后查询能从几百毫秒降到一毫秒？核心在于 InnoDB 采用 B+ 树。表主键即聚簇索引，叶子节点直接存放整行数据，按主键查询一次定位即可取全字段。</p>
+      <p>而二级索引的叶子节点只存索引列与主键 id。若 SQL 写成 SELECT *，拿到 id 后还需回到聚簇索引树二次查整行，即回表。按需写列名配合覆盖索引即可跳过回表。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：联合索引最左前缀匹配原则 ==================== -->
+  <section class="slide" data-title="P10 · 联合索引与最左前缀匹配原则">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="current">02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">联合索引</span>
+          <span class="pill-academic">最左前缀原则</span>
+          <span class="pill-academic">范围中断</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="10" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / COMPOSITE INDEX · 建立 <code>INDEX idx_cat_status_price (category_id, status, price_cent)</code> 后</p>
+        <h2 class="h2">联合索引与 <em class="accent-em">最左前缀匹配</em> 原则</h2>
+        <p class="lede">联合索引按列顺序依次排序；查询条件必须从最左侧第一列起步连续匹配，跳过前导列或遇到范围查询都会改变命中深度。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="map-row">
+          <div><code>WHERE category_id = 3 AND status = 'ACTIVE'</code></div>
+          <div class="tc" style="font-weight:800;color:var(--accent)">→</div>
+          <div class="map-good"><b>完全命中前两列：</b><code>type = ref</code>，快速定位该分类下在售商品。</div>
+        </div>
+        <div class="map-row">
+          <div><code>WHERE category_id = 3 AND price_cent &gt; 9900</code></div>
+          <div class="tc" style="font-weight:800;color:var(--accent-2)">→</div>
+          <div class="map-good"><b>命中第 1 列：</b>跳过 <code>status</code> 后，<code>price_cent</code> 无法继续走 B+ 树排序过滤。</div>
+        </div>
+        <div class="map-row">
+          <div><code>WHERE status = 'ACTIVE' AND price_cent = 9900</code></div>
+          <div class="tc" style="font-weight:800;color:var(--accent-3)">→</div>
+          <div class="map-bad"><b>缺失最左列 category_id：</b>直接退化为 <code>type = ALL</code> 全表扫描。</div>
+        </div>
+        <div class="map-row">
+          <div><code>WHERE LOWER(category_id) = 3</code> / <code>LIKE '%蓝牙'</code></div>
+          <div class="tc" style="font-weight:800;color:var(--accent-3)">→</div>
+          <div class="map-bad"><b>索引列参与函数或左模糊：</b>破坏 B+ 树有序性，导致索引失效。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>商品筛选页常同时按分类、上架状态和价格区间筛选，若建三棵单列索引，MySQL 通常只会挑一棵使用。更高效的做法是建立联合索引 (category_id, status, price_cent)。</p>
+      <p>联合索引内部就像电话簿先按姓氏排序、同姓再按名字排序：只要条件包含最左列 category_id 就能顺藤摸瓜命中；一旦缺了最左列直接按 status 查，或者对索引列做函数计算、左百分号模糊匹配，B+ 树有序性被打破，就会退化成全表扫描。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：EXPLAIN 定位全表扫描慢查询（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P11 · EXPLAIN 执行计划与实验 02">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="current">02 防注入与索引调优</li>
+          <li>03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">EXPLAIN 诊断</span>
+          <span class="pill-academic">type / key / rows</span>
+          <span class="pill-academic">Using filesort</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="11" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / EXPLAIN DIAGNOSTICS · 在 SQL 上线前看穿是否走了索引</p>
+        <h2 class="h2"><code>EXPLAIN</code> 关键列定位 <em class="rust-em">全表扫描慢查询</em></h2>
+        <p class="lede">在任意 <code>SELECT</code> 前加上 <code>EXPLAIN</code>，重点盯紧 <code>type</code>、<code>key</code>、<code>rows</code> 与 <code>Extra</code> 四项体检指标。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>EXPLAIN 执行计划分析示例</span><span>Query Plan</span></div>
+          <pre><span class="kw">EXPLAIN SELECT</span> id, title, price_cent
+<span class="kw">FROM</span> products
+<span class="kw">WHERE</span> category_id = <span class="str">3</span> <span class="kw">AND</span> status = <span class="str">'ACTIVE'</span>
+<span class="kw">ORDER BY</span> price_cent <span class="kw">ASC</span>;
+
+<span class="cmt">/* 命中结果：type: ref | key: idx_cat_status_price
+   rows: 42   | Extra: Using index (零回表零额外排序) */</span></pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🔎 EXPLAIN 四列必查解读</h3>
+          <ul>
+            <li><strong><code>type</code>（访问类型）：</strong><code>const</code> &gt; <code>ref</code> &gt; <code>range</code> &gt; <code>index</code> &gt; <span style="color:var(--accent-3);font-weight:700">ALL（全表扫描警告）</span>。</li>
+            <li><strong><code>key</code>（实际索引）：</strong>为 <code>NULL</code> 表示未命中任何索引。</li>
+            <li><strong><code>rows</code>（预估扫描行）：</strong>数值越接近实际返回行数越健康。</li>
+            <li><strong><code>Extra</code>（附加开销）：</strong>警惕 <code>Using filesort</code>（内存/磁盘排序）与 <code>Using temporary</code>（临时表）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 02 · 联合索引与 EXPLAIN 命中模拟器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">自由勾选 WHERE 与 ORDER BY 组合，实时计算最左前缀命中长度与 EXPLAIN 面板</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_MySQL联合索引最左前缀与EXPLAIN命中模拟器.html" target="_blank">启动实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写完 SQL 上线前必须用 EXPLAIN 检查执行计划。重点看四列：type 从优到劣依次为 const、ref、range 到危险的 ALL 全表扫描，核心接口绝不能出现 ALL；key 确认实际命中的索引。</p>
+      <p>rows 代表预估扫描行数；Extra 出现 Using filesort 说明额外排序开销，出现 Using index 则表明触发覆盖索引。请打开实验二动态组合条件观察变化。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：为什么在手写连接池上引入 ORM ==================== -->
+  <section class="slide" data-title="P12 · 为什么在连接池上引入 ORM">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="current">03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ORM 映射</span>
+          <span class="pill-academic">TS 类型安全</span>
+          <span class="pill-academic">迁移可追溯</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="12" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / WHY ORM · 阶段三：Prisma 与 TypeORM</p>
+        <h2 class="h2">为什么在 <code>mysql2</code> 连接池之上引入 <em class="accent-em">现代 ORM</em>？</h2>
+        <p class="lede">原生 SQL 驱动擅长执行与性能兜底，但业务扩展到几十张表时，类型断层与重复映射代码会拖慢团队迭代。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🧱 仅用原生 SQL 驱动的工程局限</h3>
+          <ul>
+            <li><strong>无编译期类型校验：</strong>把 <code>price_cent</code> 误写成 <code>price</code>，TypeScript 编译通过，直到线上运行才报错或返回 <code>undefined</code>。</li>
+            <li><strong>一对多组装繁琐：</strong>主表加明细表 <code>JOIN</code> 后得到扁平重复行，须手动写循环去重折叠为嵌套 JSON。</li>
+            <li><strong>表结构变更难同步：</strong>开发库手工加字段容易遗漏提交，测试与生产环境结构逐步漂移。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🚀 ORM 带来的核心工程红利</h3>
+          <ul>
+            <li><strong>对象关系自动映射：</strong>行记录直接映射为强类型 TS 对象，IDE 具备全字段自动补全。</li>
+            <li><strong>内置参数化防御：</strong>所有常规增删改查自动生成预编译占位 SQL，大幅减少注入风险。</li>
+            <li><strong>版本化迁移管理：</strong>表结构变更沉淀为有序 Migration 文件纳入 Git 评审与回滚。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第三阶段：Prisma 与 TypeORM。当业务表增至数十张时，仅用原生 SQL 驱动会出现三个工程瓶颈：字段名拼错在编译阶段无法发现、一对多连接需手工折叠 JSON、各环境表结构易漂移。</p>
+      <p>引入 ORM 后，数据行自动映射为强类型 TS 对象，常规增删改查内置参数化占位防注入，表结构变更也沉淀为迁移脚本纳入 Git 审核。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：Prisma 声明式建模与端到端 TS 类型 ==================== -->
+  <section class="slide" data-title="P13 · Prisma 声明式建模与端到端类型">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="current">03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">schema.prisma</span>
+          <span class="pill-academic">prisma generate</span>
+          <span class="pill-academic">端到端类型</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="13" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / PRISMA CLIENT · Schema First 与零手写类型声明</p>
+        <h2 class="h2"><em class="accent-em">Prisma</em>：<code>schema.prisma</code> 生成端到端 TS 类型</h2>
+        <p class="lede">Prisma 以一份声明式模型文件为单一事实来源，自动生成包含精确关联结构与筛选返回值类型的 <code>PrismaClient</code>。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>prisma/schema.prisma</span><span>Schema DSL</span></div>
+          <pre><span class="kw">model</span> <span class="fn">Product</span> {
+  id    <span class="kw">Int</span>    @id @default(autoincrement())
+  title <span class="kw">String</span> @db.VarChar(120)
+  skus  <span class="fn">Sku</span>[]
+}
+<span class="kw">model</span> <span class="fn">Sku</span> {
+  id        <span class="kw">Int</span>     @id @default(autoincrement())
+  priceCent <span class="kw">Int</span>     @map(<span class="str">"price_cent"</span>)
+  productId <span class="kw">Int</span>     @map(<span class="str">"product_id"</span>)
+  product   <span class="fn">Product</span> @relation(fields: [productId], references: [id])
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/service/sku.ts（自动推断关联返回值类型）</span><span>PrismaClient</span></div>
+          <pre><span class="kw">const</span> items = <span class="kw">await</span> prisma.sku.<span class="fn">findMany</span>({
+  where: { stock: { gt: <span class="str">0</span> }, product: { status: <span class="str">'ACTIVE'</span> } },
+  select: {
+    id: <span class="kw">true</span>,
+    priceCent: <span class="kw">true</span>,
+    product: { select: { title: <span class="kw">true</span> } }
+  },
+  orderBy: { priceCent: <span class="str">'asc'</span> }
+});
+<span class="cmt">// 返回类型自动推导为 { id; priceCent; product: { title } }[]</span></pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Prisma 采用 Schema First 理念：表名、列映射与外键关系集中在 schema.prisma 声明，通过 @map("price_cent") 将数据库下划线字段自动映射为 TS 驼峰属性 priceCent。</p>
+      <p>运行 prisma generate 后，客户端具备精确的局部类型推导：select 挑选了哪些字段，返回数组类型就自动裁剪成哪些属性，拼错列名会立即触发编译报错。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：TypeORM 装饰器实体与 QueryBuilder ==================== -->
+  <section class="slide" data-title="P14 · TypeORM 装饰器实体与 QueryBuilder">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="current">03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@Entity 装饰器</span>
+          <span class="pill-academic">Repository 模式</span>
+          <span class="pill-academic">QueryBuilder</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="14" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / TYPEORM DATA MAPPER · Code First 面向对象实体体系</p>
+        <h2 class="h2"><em class="amber-em">TypeORM</em>：<code>@Entity</code> 装饰器与 <code>QueryBuilder</code></h2>
+        <p class="lede">TypeORM 直接用 TypeScript 类与装饰器描述数据表，深度贴合面向对象架构与 NestJS 依赖注入仓库模式。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/entity/Sku.entity.ts</span><span>TypeORM Entity</span></div>
+          <pre>@<span class="fn">Entity</span>(<span class="str">'skus'</span>)
+<span class="kw">export class</span> <span class="fn">Sku</span> {
+  @<span class="fn">PrimaryGeneratedColumn</span>() id!: <span class="kw">number</span>;
+  @<span class="fn">Column</span>({ name: <span class="str">'price_cent'</span>, type: <span class="str">'int'</span> })
+  priceCent!: <span class="kw">number</span>;
+  @<span class="fn">Column</span>({ type: <span class="str">'int'</span>, default: <span class="str">0</span> })
+  stock!: <span class="kw">number</span>;
+  @<span class="fn">ManyToOne</span>(() =&gt; Product, (p) =&gt; p.skus)
+  @<span class="fn">JoinColumn</span>({ name: <span class="str">'product_id'</span> })
+  product!: Product;
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/repo/sku.repo.ts（Repository + QueryBuilder）</span><span>QueryBuilder</span></div>
+          <pre><span class="kw">const</span> list = <span class="kw">await</span> skuRepo
+  .<span class="fn">createQueryBuilder</span>(<span class="str">'sku'</span>)
+  .<span class="fn">innerJoinAndSelect</span>(<span class="str">'sku.product'</span>, <span class="str">'prod'</span>)
+  .<span class="fn">where</span>(<span class="str">'sku.stock &gt; :minStock'</span>, { minStock: <span class="str">0</span> })
+  .<span class="fn">andWhere</span>(<span class="str">'prod.status = :st'</span>, { st: <span class="str">'ACTIVE'</span> })
+  .<span class="fn">orderBy</span>(<span class="str">'sku.priceCent'</span>, <span class="str">'ASC'</span>)
+  .<span class="fn">take</span>(<span class="str">20</span>)
+  .<span class="fn">getMany</span>();</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>与 Prisma 相对，TypeORM 走 Code First 路线，在企业级项目和 NestJS 生态中非常普及。它用 TypeScript 类与装饰器映射数据表：@Entity 声明表名，@Column 定义列属性，@ManyToOne 绑定外键。</p>
+      <p>查询层既支持 Repository 快捷方法，也提供 createQueryBuilder 写出贴近 SQL 链式语法的复杂连接查询；参数采用冒号命名占位，同样通过预编译防止注入。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：Prisma vs TypeORM 双栈选型对比 ==================== -->
+  <section class="slide" data-title="P15 · Prisma vs TypeORM 双栈选型对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="current">03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">双栈选型</span>
+          <span class="pill-academic">类型推断边界</span>
+          <span class="pill-academic">原生 SQL 兜底</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="15" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / ORM COMPARISON · 没有绝对唯一方案，按团队架构与复杂查询需求取舍</p>
+        <h2 class="h2">Prisma vs TypeORM <em class="accent-em">工程维度对照表</em></h2>
+        <p class="lede">两条主流 Node.js ORM 路线在建模方式、类型精度、复杂查询表达力与底层执行控制上各有侧重。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>DIMENSION 01</small>建模与类型安全</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Prisma（Schema First）</strong><span>集中 <code>schema.prisma</code>；按 <code>select/include</code> 动态生成精确局部返回类型</span></div>
+            <div class="arch-cell"><strong>TypeORM（Code First）</strong><span>装饰器实体类与领域模型合一；QueryBuilder 投影需额外 DTO 声明</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>DIMENSION 02</small>复杂 SQL 与锁控制</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>Prisma</strong><span>常规 CRUD 极简；<code>FOR UPDATE</code> 等方言锁需调用 <code>$queryRaw</code> 配合事务</span></div>
+            <div class="arch-cell hl"><strong>TypeORM</strong><span>QueryBuilder 原生支持 <code>setLock('pessimistic_write')</code> 与复杂子查询</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>DIMENSION 03</small>生态适配场景</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Express / Koa / 全栈 TS</strong><span>追求极致开发效率与端到端类型联动时优先选用 Prisma</span></div>
+            <div class="arch-cell"><strong>NestJS 企业多模块</strong><span>偏好领域实体类、依赖注入 <code>@InjectRepository</code> 时常选用 TypeORM</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>实际项目选 Prisma 还是 TypeORM，可从三点权衡：第一看类型精细度，Prisma 会按 select/include 自动生成局部返回类型，而 TypeORM 以实体类为主；第二看方言锁控制，TypeORM 的 QueryBuilder 直接支持悲观锁 API，Prisma 复杂锁可配合 $queryRaw。</p>
+      <p>第三看团队框架：Express/Koa 偏好开发效率优先选 Prisma，NestJS 依赖注入仓库架构常见 TypeORM。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：Schema Migration 版本迁移管理（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P16 · Schema Migration 版本迁移管理与实验 04">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="current">03 Prisma 与 TypeORM</li>
+          <li>04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Migration 迁移</span>
+          <span class="pill-academic">禁用 synchronize</span>
+          <span class="pill-academic">幂等上线</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="16" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / SCHEMA MIGRATION · 像管理代码版本一样管理数据库 DDL 变更</p>
+        <h2 class="h2">Schema <em class="accent-em">Migration 版本迁移</em> 与生产禁用项</h2>
+        <p class="lede">生产环境严禁开启自动同步表结构，所有加字段、建索引操作必须生成带时间戳的 SQL 迁移脚本纳入发布流水线。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>开发生成迁移 → 生产幂等发布指令</span><span>Migration CLI</span></div>
+          <pre><span class="cmt"># Prisma：开发生成增量 SQL 迁移文件并提交 Git</span>
+npx prisma migrate dev --name add_sku_version
+<span class="cmt"># 生产 CI/CD：只执行尚未应用过的迁移记录</span>
+npx prisma migrate deploy
+
+<span class="cmt"># TypeORM：生成迁移类并严格关闭自动同步</span>
+<span class="kw">const</span> ds = <span class="kw">new</span> DataSource({ synchronize: <span class="bad">false</span>, ... });
+npx typeorm migration:run -d dist/data-source.js</pre>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">🚨 为什么生产禁止 <code>synchronize: true</code>？</h3>
+          <ul>
+            <li><strong>误删列风险：</strong>重命名实体属性时，自动同步可能先 <code>DROP COLUMN</code> 再 <code>ADD COLUMN</code>，导致线上历史数据瞬间清空。</li>
+            <li><strong>锁表阻塞：</strong>大表自动改列型可能触发长时间元数据锁，阻断正常下单流量。</li>
+            <li><strong>迁移流水账：</strong>框架会在库内自动维护 <code>_prisma_migrations</code> 或 <code>migrations</code> 表保证每版脚本只跑一次。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 04 · Prisma vs TypeORM 双栈对照台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">同题演练 StarMall 商品建表、分页筛选与订单关联查询，对比双栈代码与生成 SQL</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_Prisma对比TypeORM双栈同题CRUD与关联查询对照台.html" target="_blank">启动实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>再看表结构版本迁移 Migration。在本地用 TypeORM 常开启 synchronize: true 自动同步表，但生产环境必须设为 false：如果重命名字段，自动同步会先删掉旧列再建新列，直接清空线上历史数据。</p>
+      <p>规范流程是在开发期生成可审计的 SQL 迁移脚本提交 Git，上线时执行 migrate deploy 或 migration:run 按顺序幂等发布。现在打开实验四对照双栈写法。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：一对多与多对一关联查询实战 ==================== -->
+  <section class="slide" data-title="P17 · 一对多与多对一关联查询实战">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="current">04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">include 关联</span>
+          <span class="pill-academic">leftJoinAndSelect</span>
+          <span class="pill-academic">字段裁剪</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="17" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / RELATION QUERIES · 阶段四：关联分页与防 N+1</p>
+        <h2 class="h2">一对多与多对一 <em class="accent-em">关联查询</em> 工程实践</h2>
+        <p class="lede">订单详情页需要一次性返回订单头、关联收货地址快照与多条商品明细，同时避免把敏感字段泄露给前端。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>Prisma 精准字段裁剪关联查询</span><span>One-to-Many</span></div>
+          <pre><span class="kw">const</span> order = <span class="kw">await</span> prisma.order.<span class="fn">findUnique</span>({
+  where: { orderNo },
+  select: {
+    orderNo: <span class="kw">true</span>,
+    totalCent: <span class="kw">true</span>,
+    items: {
+      select: { skuTitleSnap: <span class="kw">true</span>, unitPriceCent: <span class="kw">true</span>, qty: <span class="kw">true</span> }
+    },
+    user: { select: { id: <span class="kw">true</span>, nickname: <span class="kw">true</span> } }
+  }
+});</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📐 关联查询三项工程守则</h3>
+          <ul>
+            <li><strong>正向与反向各取所需：</strong><code>Order → items</code> 是一对多数组；<code>Order → user</code> 是多对一单对象。</li>
+            <li><strong>最小字段暴露：</strong>关联用户表时务必使用 <code>select</code> 裁剪字段，屏蔽 <code>password_hash</code> 与内部风控标记。</li>
+            <li><strong>控制嵌套深度：</strong>线上列表接口关联深度不超过 2 层，防止多层 <code>JOIN</code> 引发临时表膨胀。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第四阶段：关联查询、深分页优化与防 N+1。在 StarMall 订单详情接口中，需把订单头、订单明细与买家昵称一并返回给前端。</p>
+      <p>无论用 Prisma 的嵌套 select，还是 TypeORM 的 leftJoinAndSelect，都要守住两条原则：按最小字段原则裁剪返回列，关联 users 表时绝不暴露 password_hash；列表查询关联深度控制在两层以内，以免产生临时表膨胀。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：深分页瓶颈 OFFSET vs 游标分页 ==================== -->
+  <section class="slide" data-title="P18 · 深分页瓶颈：OFFSET vs 游标分页">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="current">04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">OFFSET 深分页</span>
+          <span class="pill-academic">Cursor 游标分页</span>
+          <span class="pill-academic">O(log N) 跳转</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="18" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / CURSOR PAGINATION · 为什么翻到第 5000 页时接口突然卡顿？</p>
+        <h2 class="h2">深分页瓶颈：<code>OFFSET</code> vs <em class="accent-em">游标分页</em></h2>
+        <p class="lede"><code>OFFSET 100000</code> 必须先扫描并抛弃前十万条记录；游标分页利用上一页末条主键直接走 B+ 树定位。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>OFFSET 页码分页 vs Cursor 游标分页 SQL</span><span>Pagination</span></div>
+          <pre><span class="cmt">-- ❌ 传统 OFFSET：先扫 100020 行再丢弃前 100000 行</span>
+<span class="kw">SELECT</span> id, title, price_cent <span class="kw">FROM</span> skus
+<span class="kw">ORDER BY</span> id <span class="kw">DESC LIMIT</span> <span class="str">20</span> <span class="kw">OFFSET</span> <span class="bad">100000</span>;
+
+<span class="cmt">-- ✅ 游标分页：直接沿 B+ 树定位起点，恒定扫描 20 行</span>
+<span class="kw">SELECT</span> id, title, price_cent <span class="kw">FROM</span> skus
+<span class="kw">WHERE</span> id &lt; <span class="str">900512</span>
+<span class="kw">ORDER BY</span> id <span class="kw">DESC LIMIT</span> <span class="str">20</span>;</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="map-bad">
+            <b>OFFSET 页码分页缺陷：</b>越往后翻页耗时呈线性增长；而且滑动过程中若头部插入新商品，下一页会出现数据重复漂移。
+          </div>
+          <div class="map-good">
+            <b>Cursor 游标分页优势：</b>App 瀑布流“下拉加载更多”携带 <code>cursor = lastId</code>，借助 Prisma <code>cursor: { id }</code> 始终保持毫秒响应且不重复。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>商品瀑布流和订单流翻到很靠后的页数时，传统的 LIMIT 20 OFFSET 100000 会变得异常缓慢。因为 MySQL 必须顺序扫描并回表读取前十万零二十条记录，再把前十万条丢弃，造成大量无效磁盘 I/O。</p>
+      <p>移动端下拉加载推荐改用游标分页：把上一页末条主键 id 作为 cursor 传入，SQL 变为 WHERE id &lt; cursor LIMIT 20，沿 B+ 树直接定位起点，翻页耗时始终稳定且不重复。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：商品软下架与软删除保护历史订单 ==================== -->
+  <section class="slide" data-title="P19 · 商品软下架与软删除保护历史订单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="current">04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">软删除 deleted_at</span>
+          <span class="pill-academic">status 状态机</span>
+          <span class="pill-academic">历史关联完整</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="19" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / SOFT DELETE &amp; STATUS · 为什么电商核心表几乎不执行物理 DELETE？</p>
+        <h2 class="h2">商品 <em class="accent-em">软下架与软删除</em> 保护历史订单关联</h2>
+        <p class="lede">物理删除一条已有交易记录的商品或地址，会触发外键拦截或留下孤儿数据；使用状态枚举与删除时间戳既能隐藏商品又不毁坏账本。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🏷️ StarMall 双状态保护机制</h3>
+          <ul>
+            <li><strong>业务上下架 <code>status</code>：</strong><code>ACTIVE</code>（在售）、<code>OFF_SHELF</code>（仓库下架），前台商品列表固定过滤 <code>status = 'ACTIVE'</code>。</li>
+            <li><strong>逻辑软删除 <code>deleted_at</code>：</strong>后台执行删除时仅写入 <code>deleted_at = NOW()</code>，保留行记录供订单售后与财务审计追溯。</li>
+            <li><strong>TypeORM 原生支持：</strong>实体加上 <code>@DeleteDateColumn()</code> 后，调用 <code>softDelete()</code> 自动填时间戳，常规查询自动追加 <code>IS NULL</code> 过滤。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>软删除唯一索引兼容技巧</span><span>Unique + SoftDelete</span></div>
+          <pre><span class="cmt">-- 用户注销后允许同邮箱再注册：用生成列规避唯一键冲突</span>
+<span class="kw">ALTER TABLE</span> users
+  <span class="kw">ADD COLUMN</span> deleted_at <span class="kw">DATETIME NULL DEFAULT NULL</span>,
+  <span class="kw">ADD COLUMN</span> active_flag <span class="kw">BIGINT GENERATED ALWAYS AS</span> (
+    <span class="kw">IF</span>(deleted_at <span class="kw">IS NULL</span>, <span class="str">0</span>, id)
+  ) <span class="kw">STORED</span>,
+  <span class="kw">ADD UNIQUE INDEX</span> uk_email_active (email, active_flag);</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在电商后台删除商品时，绝不能直接执行物理 DELETE。因为老用户的历史订单和售后工单仍关联着这件商品，物理删除会触发外键拦截或导致订单详情查不到关联记录。</p>
+      <p>标准做法是状态字段 status 配合软删除时间戳 deleted_at：前台只检索在售且 deleted_at 为空的记录。右侧代码展示了一个实用技巧：当账号注销后需要支持同邮箱重新注册时，可用计算生成列配合联合唯一索引解决冲突。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：N+1 查询风暴与批量预加载（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P20 · N+1 查询风暴与批量预加载消解（实验 03）">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="current">04 关联分页与防 N+1</li>
+          <li>05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">N+1 查询风暴</span>
+          <span class="pill-academic">WHERE IN 预加载</span>
+          <span class="pill-academic">include 批量合并</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="20" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / N+1 QUERY STORM · 列表页接口吞吐骤降的最常见隐形性能杀手</p>
+        <h2 class="h2"><code>N+1</code> 查询风暴与 <em class="accent-em">批量预加载</em> 消解</h2>
+        <p class="lede">先用 1 条 SQL 查出 50 笔订单，再在 <code>for</code> 循环里逐条查明细，1 个接口瞬间发出 51 次数据库网络往返。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>❌ 循环单查 (51次) vs ✅ IN 批量预加载 (2次)</span><span>Batch Eager Load</span></div>
+          <pre><span class="cmt">// ❌ 反例：N+1 查询（50 笔订单触发 51 次 SQL RTT）</span>
+<span class="kw">for</span> (<span class="kw">const</span> o <span class="kw">of</span> orders) {
+  o.items = <span class="kw">await</span> prisma.orderItem.<span class="fn">findMany</span>({
+    where: { orderId: o.id }
+  });
+}
+<span class="cmt">// ✅ 正解：include 自动转为 WHERE order_id IN (...)</span>
+<span class="kw">const</span> orders = <span class="kw">await</span> prisma.order.<span class="fn">findMany</span>({
+  take: <span class="str">50</span>,
+  <span class="fn">include</span>: { items: <span class="kw">true</span> }
+});</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>📊 为什么 2 条 SQL 远快于 51 条？</h3>
+          <ul>
+            <li><strong>消除 49 次网络 RTT：</strong>每次 Node 与 MySQL 通信都有往返延迟；批量合并把 RTT 压缩到常数 <code>2</code> 次。</li>
+            <li><strong>避免连接池打满：</strong>并发 100 人刷列表时，N+1 会发起 5100 次查询耗尽连接队列。</li>
+            <li><strong>原生聚合写法：</strong>手动用 <code>WHERE order_id IN (?)</code> 配合 <code>Map</code> 归组。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 03 · N+1 查询风暴复现与批量预加载对比</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">拖动订单数量滑块（10–100 笔），实时对比 N+1 循环瀑布图与 IN 批量预加载 RTT 耗时</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_ORM_N加1查询风暴复现与批量预加载优化对比.html" target="_blank">启动实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写订单列表接口时要警惕 N+1 问题：代码先用 1 条 SQL 查出 50 笔订单，接着在 for 循环里逐笔查询商品明细，一共发出 51 次数据库请求，高并发下极易耗尽连接池。</p>
+      <p>解法非常明确：使用 ORM 的 include 预加载，或手动提取 orderId 列表发起一条 WHERE order_id IN (...) 一次取回再在内存按 id 归组，将查询次数恒定压至 2 次。打开实验三直观对比。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：数据库事务 ACID 与隔离级别 ==================== -->
+  <section class="slide" data-title="P21 · 数据库事务 ACID 与隔离级别">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="done">04 关联分页与防 N+1</li>
+          <li class="current">05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ACID 事务</span>
+          <span class="pill-academic">Repeatable Read</span>
+          <span class="pill-academic">原子回滚</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="21" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / TRANSACTION &amp; ISOLATION · 阶段五：事务并发锁与验收</p>
+        <h2 class="h2">事务 <em class="accent-em">ACID 特性</em> 与 <code>Repeatable Read</code> 隔离级别</h2>
+        <p class="lede">下单操作包含扣库存、写订单头、写订单明细三步，必须包裹在同一个事务中同生共死。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>Prisma 交互式事务模板（自动提交或回滚）</span><span>Transaction</span></div>
+          <pre><span class="kw">const</span> order = <span class="kw">await</span> prisma.<span class="fn">$transaction</span>(<span class="kw">async</span> (tx) =&gt; {
+  <span class="kw">const</span> res = <span class="kw">await</span> tx.sku.<span class="fn">updateMany</span>({
+    where: { id: skuId, stock: { gte: qty } },
+    data: { stock: { decrement: qty } }
+  });
+  <span class="kw">if</span> (res.count === <span class="str">0</span>) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'STOCK_NOT_ENOUGH'</span>);
+
+  <span class="kw">return</span> tx.order.<span class="fn">create</span>({
+    data: { orderNo, userId, totalCent: priceCent * qty }
+  });
+});</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">⚖️ ACID 与 MySQL 默认隔离级别</h3>
+          <ul>
+            <li><strong>原子性（A）与持久性（D）：</strong>明细写入失败抛错时，前面已扣的库存自动 <code>ROLLBACK</code>；<code>COMMIT</code> 后落盘永久生效。</li>
+            <li><strong>Repeatable Read（可重复读）：</strong>InnoDB 默认级别，同一事务内多次普通 <code>SELECT</code> 看到一致快照，避免脏读与不可重复读。</li>
+            <li><strong>隔离盲区提醒：</strong>快照读不会阻止另一事务并发更新同一行，扣减库存必须搭配显式锁或条件写操作。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第五阶段：高并发事务锁与验收。用户下单包含扣减库存、写入订单头、写入订单明细三步。若前两步完成时写明细突然失败，没有事务保护就会出现库存减少而订单缺失的数据分裂。</p>
+      <p>放进同一事务后，异常会触发整体回滚。MySQL 默认采用 Repeatable Read 可重复读，普通查询读一致性快照；要防并发扣库存超卖，还需结合行锁或条件写。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：并发扣库存超卖现场复现 ==================== -->
+  <section class="slide" data-title="P22 · 并发扣库存超卖现场复现">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="done">04 关联分页与防 N+1</li>
+          <li class="current">05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">并发超卖</span>
+          <span class="pill-academic">先查后改竞态</span>
+          <span class="pill-academic">stock &lt; 0</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="22" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / OVERSELLING RACE CONDITION · 秒杀场景下最经典的数据一致性事故</p>
+        <h2 class="h2">无锁「先查后改」并发扣库存导致 <em class="rust-em">stock &lt; 0 超卖</em></h2>
+        <p class="lede">数据库只剩最后 <code>1</code> 件商品，两个用户在同一毫秒发起下单，若代码先 <code>SELECT</code> 判断再 <code>UPDATE</code>，两笔订单都会放行。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">T1 · 10:00.001</span><h4>请求 A/B 并发读</h4><p>两者均读到 <code>stock = 1</code>，各自判断 <code>1 &gt;= 1</code> 通过</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">T2 · 10:00.004</span><h4>请求 A 先扣减</h4><p>执行 <code>stock = stock - 1</code>，写入 <code>0</code> 并生成订单 1</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">T3 · 10:00.006</span><h4>请求 B 再扣减</h4><p>继续执行 <code>stock = stock - 1</code>，库存变为 <code>-1</code> 且生成订单 2</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="map-bad">
+          <b>为什么把「先查后改」包进普通事务依然会超卖？</b><br>
+          在 <code>Repeatable Read</code> 下，普通 <code>SELECT stock</code> 走的是 MVCC 无锁快照读，请求 A 和请求 B 依然在各自事务启动瞬间同时读到 <code>stock = 1</code>，随后排着队把库存扣成负数（若直接按 JS 算出的 <code>0</code> 覆写更会出现丢更新）。
+        </div>
+        <div class="map-good">
+          <b>杜绝超卖的两条标准工程路径：</b><br>
+          1. <b>悲观锁：</b>在事务内用 <code>SELECT ... FOR UPDATE</code> 提前锁定该行。<br>
+          2. <b>乐观条件写：</b>在 <code>UPDATE</code> 的 <code>WHERE</code> 条件里直接附带库存校验 <code>stock &gt;= qty</code>。
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>让我们复现经典的库存超卖现场。假设某耳机只剩最后 1 件库存，请求 A 和 B 在同一毫秒到达服务端。因为两者先在 Node 里执行普通 SELECT，它们同时读到 stock 等于 1 并顺利通过校验。</p>
+      <p>紧接着请求 A 扣 1 变成 0 创建订单，请求 B 也发出扣减使库存跌成 -1，一共卖出两件！哪怕把先查后改包进普通事务，由于普通读取不加锁，依然会双双读到 1 引发超卖。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：悲观锁 SELECT ... FOR UPDATE ==================== -->
+  <section class="slide" data-title="P23 · 悲观锁 SELECT FOR UPDATE">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="done">04 关联分页与防 N+1</li>
+          <li class="current">05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">悲观排他锁</span>
+          <span class="pill-academic">FOR UPDATE</span>
+          <span class="pill-academic">死锁顺序</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="23" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / PESSIMISTIC LOCK · 读阶段即施加排他行锁，强制并发请求排队</p>
+        <h2 class="h2">悲观锁：<code>SELECT ... FOR UPDATE</code> <em class="amber-em">串行化保护</em></h2>
+        <p class="lede">在事务开启后用当前读加锁查出库存，其他事务必须等到当前事务提交或回滚后才能读取该行。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>mysql2 悲观锁扣减标准流程</span><span>FOR UPDATE</span></div>
+          <pre><span class="kw">const</span> conn = <span class="kw">await</span> pool.<span class="fn">getConnection</span>();
+<span class="kw">try</span> {
+  <span class="kw">await</span> conn.<span class="fn">beginTransaction</span>();
+  <span class="kw">const</span> [rows] = <span class="kw">await</span> conn.<span class="fn">execute</span>(
+    <span class="str">'SELECT stock FROM skus WHERE id = ? FOR UPDATE'</span>, [skuId]
+  );
+  <span class="kw">if</span> (rows[<span class="str">0</span>].stock &lt; qty) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'库存不足'</span>);
+  <span class="kw">const</span> sql = <span class="str">'UPDATE skus SET stock = stock - ? WHERE id = ?'</span>;
+  <span class="kw">await</span> conn.<span class="fn">execute</span>(sql, [qty, skuId]);
+  <span class="kw">await</span> conn.<span class="fn">commit</span>();
+} <span class="kw">catch</span> (e) { <span class="kw">await</span> conn.<span class="fn">rollback</span>(); } <span class="kw">finally</span> { conn.<span class="fn">release</span>(); }</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">⚖️ 适用场景与工程注意事项</h3>
+          <ul>
+            <li><strong>必须配合索引：</strong><code>WHERE id = ?</code> 命中主键才锁单行；若条件无索引会升级锁全表。</li>
+            <li><strong>严防死锁：</strong>购物车一次结算多个 SKU 时，务必按 <code>skuId</code> 升序排序后再逐一加锁。</li>
+            <li><strong>吞吐权衡：</strong>锁在整个事务周期内持有，若事务中混入远程 HTTP 调支付接口会严重阻塞并发。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第一种防超卖机制是悲观锁：在事务内部执行 SELECT stock FROM skus WHERE id = ? FOR UPDATE。加上 FOR UPDATE 后，这就不再是快照读，而是会立即给这一行加上排他写锁。</p>
+      <p>此时请求 B 再来执行同一条语句，会被 MySQL 挂起排队，直到请求 A 提交事务释放锁，请求 B 才能读到最新的 stock = 0 并拦截失败。使用悲观锁有三条工程纪律：条件列必须有索引以免锁全表、多商品加锁先按 id 排序防死锁、事务里不要穿插外部耗时网络请求。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P24：乐观锁条件原子更新（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P24 · 乐观锁条件原子更新与实验 05">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="done">04 关联分页与防 N+1</li>
+          <li class="current">05 事务并发锁与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">乐观条件扣减</span>
+          <span class="pill-academic">affectedRows</span>
+          <span class="pill-academic">version 版本号</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="24" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / OPTIMISTIC LOCK · 把校验下沉到 UPDATE 原子语句本身</p>
+        <h2 class="h2">乐观锁：<em class="accent-em">条件原子扣减</em> 与版本号控制</h2>
+        <p class="lede">不在读取阶段长时间占锁，而是在 <code>UPDATE</code> 语句写入的刹那验证库存余量或数据版本号，依靠行锁原子判定成败。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>高并发电商首选：条件原子扣减 + 版本号乐观锁</span><span>Optimistic Lock</span></div>
+          <pre><span class="cmt">// 方案 A：库存条件原子扣减（判定 affectedRows === 1）</span>
+<span class="kw">const</span> [res] = <span class="kw">await</span> conn.<span class="fn">execute</span>(
+  <span class="str">`UPDATE skus SET stock = stock - ?
+   WHERE id = ? AND stock &gt;= ?`</span>,
+  [qty, skuId, qty]
+);
+<span class="kw">if</span> (res.affectedRows === <span class="str">0</span>) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'库存不足'</span>);
+
+<span class="cmt">// 方案 B：通用版本号 CAS（如改余额/状态防并发覆盖）</span>
+<span class="kw">UPDATE</span> wallets <span class="kw">SET</span> balance = balance - ?, version = version + <span class="str">1</span>
+<span class="kw">WHERE</span> user_id = ? <span class="kw">AND</span> version = ?;</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🚀 为什么高并发扣库存偏爱条件原子写？</h3>
+          <ul>
+            <li><strong>锁持有时间最短：</strong>仅在执行单条 <code>UPDATE</code> 的微秒级瞬间持有行锁，无需在读阶段提前阻塞其他线程。</li>
+            <li><strong>天然杜绝超卖：</strong>即使 100 个并发请求同时到达，也只有前 <code>stock</code> 个能满足 <code>stock &gt;= qty</code> 并返回 <code>affectedRows = 1</code>。</li>
+            <li><strong>无死锁风险：</strong>不存在跨多步读锁升级写锁导致的循环等待死锁。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 05 · 并发下单超卖现场 vs 事务锁排错沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">向仅剩 3 件库存的商品并发发射 10 个抢购请求，亲眼观测无锁超卖与乐观锁/悲观锁拦截结果</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_并发下单超卖现场vs数据库事务与乐观锁排错沙盒.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>高并发扣库存更常采用条件原子更新这种乐观锁策略，将校验逻辑直接写进 UPDATE 条件：WHERE id = ? AND stock &gt;= ?。</p>
+      <p>InnoDB 在执行 UPDATE 行锁的瞬间判定条件，只有库存够用的请求返回 affectedRows = 1，慢一步的请求返回 0 并回滚订单；改余额防覆盖则可搭配 version 版本号列。现在启动实验五并发压测。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P25：第三篇 6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P25 · 第三篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="done">04 关联分页与防 N+1</li>
+          <li class="current">05 事务并发锁与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="25" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / LABS OVERVIEW · 阶段五：事务并发锁与验收</p>
+        <h2 class="h2">第三篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">将 SQL 注入攻防、EXPLAIN 联合索引命中、N+1 瀑布对比、双栈 ORM 对照与高并发超卖锁沙盒浓缩为可交互实验。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P08</span></div>
+          <h4>SQL 注入复现与预编译防御台</h4>
+          <p class="lab-card-desc">输入万能密码与 UNION 载荷，直观对比语法树拼接与 ? 参数化拦截。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P11</span></div>
+          <h4>联合索引与 EXPLAIN 模拟器</h4>
+          <p class="lab-card-desc">组合筛选与排序条件，观测最左前缀命中长度与 type/key/rows 变化。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P20</span></div>
+          <h4>N+1 风暴与批量预加载对比</h4>
+          <p class="lab-card-desc">量化 10 到 100 笔订单下循环单查与 IN 批量预加载的 SQL 次数与耗时。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P16</span></div>
+          <h4>Prisma 对比 TypeORM 双栈台</h4>
+          <p class="lab-card-desc">同题切换建表、分页筛选与关联查询，对照双栈 API 与生成的原生 SQL。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P24</span></div>
+          <h4>并发超卖 vs 事务乐观锁沙盒</h4>
+          <p class="lab-card-desc">并发发射抢购请求，复现 stock 变负数现场并切换悲观锁与乐观锁修复。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P26</span></div>
+          <h4>第三篇 10 题随堂自测</h4>
+          <p class="lab-card-desc">覆盖 InnoDB 建模、防注入、索引优化、ORM 与防超卖事务的综合验收卷。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第三篇互动实验大厅，依次完成从防注入到防超卖的 6 项浏览器实验</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第三篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>本页汇总第三篇全部六个配套互动实验，覆盖前五个阶段的每一个核心工程环节。实验一演练 SQL 注入与预编译防线；实验二用 EXPLAIN 模拟器直观检验最左前缀法则；实验三实测 N+1 循环单查与批量预加载的性能差距。</p>
+      <p>实验四并排对照 Prisma 与 TypeORM 的建表及关联代码；实验五提供并发抢购沙盒验证无锁超卖与悲观、乐观锁的修复表现；实验六则是一套包含十道题目的随堂通关检验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P26：第三篇随堂检验与第四篇衔接 ==================== -->
+  <section class="slide" data-title="P26 · 第三篇随堂检验与第四篇衔接">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第三篇</div>
+        <div class="sub-brand">MySQL 关系建模与 ORM 事务</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 InnoDB 与电商建模</li>
+          <li class="done">02 防注入与索引调优</li>
+          <li class="done">03 Prisma 与 TypeORM</li>
+          <li class="done">04 关联分页与防 N+1</li>
+          <li class="current">05 事务并发锁与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 03</span><span class="slide-number" data-current="26" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / CHECKPOINT &amp; NEXT · MySQL 持久化验收与下一篇入口</p>
+        <h2 class="h2">第三篇随堂检验与<em class="accent-em">缓存中间件衔接</em></h2>
+        <p class="lede">独立答出下面 4 个关系数据库与事务工程问题，即可进入第四篇 Redis 高性能中间件与 MongoDB 实战。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>为什么 order_items 已有 sku_id 外键，仍要冗余存 unit_price_cent？</b>
+            <p>→ 固化下单瞬间的价格快照，防止商品后续改价导致历史订单金额被篡改</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>联合索引 (category_id, status, price_cent) 遇到仅按 status 查询为何全表扫描？</b>
+            <p>→ 缺失最左前缀列 category_id 破坏了 B+ 树排序起点，EXPLAIN type 退化为 ALL</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>面对 50 笔订单列表的 N+1 查询风暴，ORM 中如何消除循环单查？</b>
+            <p>→ 改用 include / leftJoinAndSelect 或 WHERE order_id IN (...) 合并为 2 次查询</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>高并发扣库存时，乐观条件原子更新与 SELECT FOR UPDATE 各自优势是什么？</b>
+            <p>→ 条件原子扣减 WHERE stock &gt;= qty 锁粒度极短适合高并发；FOR UPDATE 适合复杂多步校验</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 后端工程拼图进度（3 / 8）：MySQL 持久化模型与事务防超卖就绪</div>
+          <div><b>✓ 建模与调优：</b>掌握 InnoDB 行锁/MVCC、五表快照设计、预编译防注入与最左前缀索引调优。</div>
+          <div><b>✓ ORM 与事务：</b>掌握 Prisma/TypeORM 双栈迁移、游标分页、防 N+1 预加载与事务防超卖锁。</div>
+          <div><b>→ 下篇开启缓存：</b>引入 Redis 热点缓存、分布式锁与 MongoDB 文档模型应对更高并发。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第四篇：Redis 高性能中间件与 MongoDB</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">突破关系库磁盘读写瓶颈，实战缓存穿透防雪崩、秒杀限流与商品富文本</div>
+          <div class="bm-sub">建议先完成本篇 10 题随堂自测验证掌握度，再开启缓存中间件篇章。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../Nodejs课程_第四篇_Redis高性能中间件与MongoDB/slides/index.html" target="_blank">⚡ 进入第四篇：Redis 与 MongoDB →</a>
+            <a class="btn-scholar sm" href="../examples/06_第三篇随堂闯关自测_MySQL与ORM事务10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里第三篇二十六页课件全部结束。通过四道随堂检验回顾重点：第一，订单表必须固化价格与地址快照；第二，联合索引必须遵循最左前缀原则并用 EXPLAIN 检查；第三，用 include 或 IN 批量预加载彻底消除 N+1 风暴；第四，结合事务与条件原子扣减或 FOR UPDATE 锁住库存。</p>
+      <p>你已经完成第三块后端工程拼图，建立起可靠的 MySQL 持久化底座。请先点击右下角完成本篇十题自测，随后进入第四篇 Redis 高性能中间件与 MongoDB。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

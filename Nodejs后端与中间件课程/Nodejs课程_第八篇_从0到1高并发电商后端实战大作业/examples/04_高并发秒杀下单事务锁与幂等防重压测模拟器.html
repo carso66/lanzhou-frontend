@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设计台 04 · 高并发秒杀下单事务锁与幂等防重压测模拟器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none;
+      border: 1px solid var(--border); color: #2a2418; background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1340px; margin: 0 auto; padding: 18px 20px 48px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 14px; }
+    .panel h3 { margin: 0 0 10px; font-size: 15.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 14px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 960px) { .grid2, .grid4 { grid-template-columns: 1fr; } }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 12px; padding: 12px; }
+    .kpi.warn { border-top-color: var(--red); }
+    .kpi span { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+    .kpi b { display: block; font-size: 24px; color: var(--accent); margin-top: 3px; }
+    .kpi.warn b { color: var(--red); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      color: #2a2418; font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    .btn:hover { background: #eff7f5; color: #1f5c50; border-color: var(--accent); }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #ffffff; }
+    .btn.red { background: #fdf3f1; border-color: rgba(143,53,32,0.4); color: #8f3520; }
+    .btn.red:hover { background: #b5472f; border-color: #b5472f; color: #ffffff; }
+    input.inp, select.sel {
+      padding: 7px 10px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 13px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); color: var(--ink-soft); font-weight: 800; }
+    .tbl-wrap { max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .b-ok { background: var(--accent-soft); color: #1f5c50; }
+    .b-err { background: var(--red-soft); color: #8f3520; }
+    .b-warn { background: var(--gold-soft); color: #8e4c10; }
+    pre.code {
+      background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow: auto; margin: 0; line-height: 1.55; max-height: 280px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 设计台 04 <span>· 高并发秒杀下单事务锁与幂等防重压测模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_商品改价上下架MySQL与Redis缓存同步时序沙盒.html">← 上一设计台 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+      <a class="nav-btn" href="05_订单五状态机与支付回调竞态死信关单互斥推演台.html">下一设计台 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="panel">
+      <h3><span>🎛️ 压测参数与并发防线策略选择</span></h3>
+      <div class="btn-row" style="margin-bottom:10px">
+        <label style="font-size:13px;font-weight:700">SKU 初始库存：</label>
+        <input id="inpStock" class="inp" type="number" value="5" style="width:80px" />
+        <label style="font-size:13px;font-weight:700">并发请求数：</label>
+        <select id="selConc" class="sel">
+          <option value="10">10 并发请求</option>
+          <option value="30">30 并发请求</option>
+          <option value="50" selected>50 并发请求</option>
+        </select>
+        <label style="font-size:13px;font-weight:700">保护策略：</label>
+        <select id="selMode" class="sel">
+          <option value="naive">无锁朴素写法（先查后改 — 必现超卖）</option>
+          <option value="cas_idem" selected>MySQL 事务条件扣库 (stock &gt;= qty) + Idempotency-Key</option>
+          <option value="redis_cas">Redis 分布式锁 SET NX + 事务条件扣库 + 幂等键</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="btnRush">⚡ 发起不同买家并发秒杀压测</button>
+        <button class="btn amber" id="btnDouble">🔁 模拟同一买家连点 5 次（相同 Idempotency-Key）</button>
+        <button class="btn red" id="btnReset">↺ 补货重置模拟器</button>
+      </div>
+    </div>
+
+    <div class="grid4">
+      <div class="kpi"><span>当前剩余库存</span><b id="kStock">5</b></div>
+      <div class="kpi"><span>实际建单总数</span><b id="kOrders">0</b></div>
+      <div class="kpi"><span>幂等键重放命中</span><b id="kIdem">0</b></div>
+      <div class="kpi warn" id="kAlertCard"><span>超卖 / 异常状态</span><b id="kAlert">正常 (0 超卖)</b></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3><span>📊 并发请求执行追踪明细</span><span id="traceCount" style="font-size:12.5px;color:var(--ink-soft)"></span></h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>请求</th><th>Idempotency-Key</th><th>锁/SQL</th><th>结果状态</th></tr></thead>
+            <tbody id="traceTbl"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3><span>🐇 RabbitMQ 15 分钟延迟队列入队预览</span></h3>
+        <div class="tbl-wrap" style="max-height:130px;margin-bottom:12px">
+          <table>
+            <thead><tr><th>OrderNo</th><th>SKU</th><th>实付(分)</th><th>TTL 队列</th></tr></thead>
+            <tbody id="mqTbl"></tbody>
+          </table>
+        </div>
+        <h3><span>📄 核心事务扣库存与幂等防重代码</span></h3>
+        <pre class="code" id="srcBox"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const CODE_SNIPPETS = {
+      naive: [
+        '// 反例：先查后改在高并发下必超卖',
+        'const sku = await prisma.sku.findUnique({ where: { id: skuId } });',
+        "if (sku.stock < qty) throw new Error('库存不足');",
+        '// 多请求同时通过上面检查后各自扣减，库存变负！',
+        'await prisma.sku.update({',
+        '  where: { id: skuId },',
+        '  data: { stock: sku.stock - qty }',
+        '});'
+      ].join('\n'),
+      cas_idem: [
+        '// 1. 校验 Idempotency-Key 防单用户连点',
+        'const cached = await redis.get(`starmall:idem:order:${key}`);',
+        "if (cached && cached !== 'PENDING') return JSON.parse(cached);",
+        '// 2. Prisma 事务内条件扣库存（InnoDB 行锁串行判定）',
+        'const res = await tx.sku.updateMany({',
+        '  where: { id: skuId, stock: { gte: qty } },',
+        '  data: { stock: { decrement: qty } },',
+        '});',
+        "if (res.count === 0) throw new ConflictException('库存不足');"
+      ].join('\n'),
+      redis_cas: [
+        '// 1. Redis 分布式锁拦截瞬时排队流量',
+        'const locked = await redis.set(',
+        '  `starmall:lock:sku:${skuId}`, reqId, "PX", 5000, "NX"',
+        ');',
+        '// 2. 事务内条件扣库兜底 + 写入订单快照 + 投递 RMQ 15m 延迟队列',
+        'await tx.sku.updateMany({',
+        '  where: { id: skuId, stock: { gte: qty } },',
+        '  data: { stock: { decrement: qty } }',
+        '});',
+        "await mq.publish('starmall.order.exchange', 'delay.15m', { orderNo });"
+      ].join('\n')
+    };
+
+    let stock = 5;
+    let initStock = 5;
+    let orderSeq = 3001;
+    let idemHits = 0;
+    let idemStore = {};
+    let orders = [];
+    let traces = [];
+
+    function resetAll() {
+      initStock = Math.max(1, parseInt(document.getElementById('inpStock').value || '5', 10));
+      stock = initStock;
+      orderSeq = 3001;
+      idemHits = 0;
+      idemStore = {};
+      orders = [];
+      traces = [];
+      render();
+    }
+
+    function render() {
+      const mode = document.getElementById('selMode').value;
+      document.getElementById('srcBox').textContent = CODE_SNIPPETS[mode];
+      document.getElementById('kStock').textContent = String(stock);
+      document.getElementById('kOrders').textContent = String(orders.length);
+      document.getElementById('kIdem').textContent = String(idemHits);
+
+      const oversell = stock < 0 ? Math.abs(stock) : Math.max(0, orders.length - initStock);
+      const alertEl = document.getElementById('kAlert');
+      if (oversell > 0) {
+        alertEl.textContent = `严重超卖 ${oversell} 件！`;
+      } else {
+        alertEl.textContent = '正常 (0 超卖)';
+      }
+
+      document.getElementById('traceCount').textContent = `共 ${traces.length} 条记录`;
+      document.getElementById('traceTbl').innerHTML = traces.slice(0, 60).map(t =>
+        `<tr><td>${esc(t.req)}</td><td><code>${esc(t.key)}</code></td>` +
+        `<td>${esc(t.sql)}</td><td><span class="badge ${t.cls}">${esc(t.res)}</span></td></tr>`
+      ).join('');
+
+      document.getElementById('mqTbl').innerHTML = orders.length ? orders.slice(0, 20).map(o =>
+        `<tr><td><code>${esc(o.orderNo)}</code></td><td>#884801</td><td>59900</td>` +
+        `<td>order.delay.15m (900s)</td></tr>`
+      ).join('') : '<tr><td colspan="4">暂无入队订单</td></tr>';
+    }
+
+    document.getElementById('btnRush').onclick = () => {
+      resetAll();
+      const conc = parseInt(document.getElementById('selConc').value, 10);
+      const mode = document.getElementById('selMode').value;
+
+      if (mode === 'naive') {
+        const snapshotStock = stock;
+        for (let i = 1; i <= conc; i++) {
+          if (snapshotStock >= 1) {
+            stock = stock - 1;
+            const no = 'SM' + (orderSeq++);
+            orders.push({ orderNo: no });
+            traces.push({ req: `R#${i}`, key: `idem-${i}`, sql: '先查后改通过', res: `超卖建单 ${no}`, cls: 'b-err' });
+          }
+        }
+      } else {
+        for (let i = 1; i <= conc; i++) {
+          const key = `idem-rush-${i}`;
+          const lockTag = mode === 'redis_cas' ? 'SET NX + ' : '';
+          if (stock >= 1) {
+            stock -= 1;
+            const no = 'SM' + (orderSeq++);
+            idemStore[key] = no;
+            orders.push({ orderNo: no });
+            traces.push({ req: `R#${i}`, key, sql: `${lockTag}affected=1`, res: `200 建单 ${no}`, cls: 'b-ok' });
+          } else {
+            traces.push({ req: `R#${i}`, key, sql: `${lockTag}affected=0`, res: '409 库存不足回滚', cls: 'b-warn' });
+          }
+        }
+      }
+      render();
+    };
+
+    document.getElementById('btnDouble').onclick = () => {
+      const mode = document.getElementById('selMode').value;
+      const sameKey = 'idem-click-' + Date.now().toString().slice(-4);
+      for (let i = 1; i <= 5; i++) {
+        if (mode === 'naive') {
+          if (stock >= 1) {
+            stock -= 1;
+            const no = 'SM' + (orderSeq++);
+            orders.push({ orderNo: no });
+            traces.unshift({ req: `连点#${i}`, key: sameKey, sql: '未校验幂等', res: `重复建单 ${no}`, cls: 'b-err' });
+          }
+        } else {
+          if (idemStore[sameKey]) {
+            idemHits += 1;
+            traces.unshift({
+              req: `连点#${i}`, key: sameKey, sql: 'Redis 命中缓存',
+              res: `200 幂等返回 ${idemStore[sameKey]}`, cls: 'b-warn'
+            });
+          } else if (stock >= 1) {
+            stock -= 1;
+            const no = 'SM' + (orderSeq++);
+            idemStore[sameKey] = no;
+            orders.push({ orderNo: no });
+            traces.unshift({ req: `连点#${i}`, key: sameKey, sql: 'SET NX + affected=1', res: `200 首次建单 ${no}`, cls: 'b-ok' });
+          } else {
+            traces.unshift({ req: `连点#${i}`, key: sameKey, sql: 'affected=0', res: '409 库存不足', cls: 'b-err' });
+          }
+        }
+      }
+      render();
+    };
+
+    document.getElementById('selMode').onchange = render;
+    document.getElementById('btnReset').onclick = resetAll;
+    render();
+  </script>
+</body>
+</html>

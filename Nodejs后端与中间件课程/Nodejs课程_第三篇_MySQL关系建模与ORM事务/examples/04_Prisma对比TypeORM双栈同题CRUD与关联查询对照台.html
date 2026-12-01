@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：Prisma 对比 TypeORM 双栈同题 CRUD 与关联查询对照台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--border); background: #ffffff; color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .note-box { margin-top: 12px; padding: 11px 14px; border-radius: 9px; background: var(--gold-soft); border-left: 4px solid #a45b16; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· Prisma 对比 TypeORM 双栈同题对照台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_ORM_N加1查询风暴复现与批量预加载优化对比.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/16">返回 PPT 第 16 页</a>
+      <a class="nav-btn" href="05_并发下单超卖现场vs数据库事务与乐观锁排错沙盒.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Prisma vs TypeORM：StarMall 同题双栈实现与底层 SQL 对照</h1>
+    <p class="sub">切换以下四个核心后端任务，横向对比 Schema First（Prisma）与 Code First（TypeORM）的代码风格与生成 SQL。</p>
+
+    <div id="taskTabs" class="tabs"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0;color:var(--accent)">🟢 Prisma Client（schema.prisma 驱动）</h3>
+        <pre id="prismaCode" class="code"></pre>
+      </div>
+      <div class="panel">
+        <h3 style="margin:0;color:var(--gold)">🟠 TypeORM（装饰器 Entity + QueryBuilder）</h3>
+        <pre id="typeormCode" class="code"></pre>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 6px">📄 框架底层实际发往 MySQL 的等价指令与迁移要点</h3>
+      <pre id="sqlOut" class="code"></pre>
+      <div id="compareNote" class="note-box"></div>
+    </div>
+  </div>
+
+  <script>
+    const TASKS = {
+      schema: {
+        label: '1. SKU 模型定义与整数分映射',
+        prisma: [
+          '// prisma/schema.prisma',
+          'model Sku {',
+          '  id        Int     @id @default(autoincrement())',
+          '  productId Int     @map("product_id")',
+          '  title     String  @db.VarChar(120)',
+          '  priceCent Int     @map("price_cent")',
+          '  stock     Int     @default(0)',
+          '  product   Product @relation(fields: [productId], references: [id])',
+          '  @@index([productId])',
+          '  @@map("skus")',
+          '}'
+        ].join('\n'),
+        typeorm: [
+          '// src/entity/Sku.entity.ts',
+          "@Entity('skus')",
+          'export class Sku {',
+          '  @PrimaryGeneratedColumn()',
+          '  id!: number;',
+          "  @Column({ name: 'product_id' }) @Index()",
+          '  productId!: number;',
+          '  @Column({ length: 120 })',
+          '  title!: string;',
+          "  @Column({ name: 'price_cent', type: 'int' })",
+          '  priceCent!: number;',
+          "  @Column({ type: 'int', default: 0 })",
+          '  stock!: number;',
+          '  @ManyToOne(() => Product, (p) => p.skus)',
+          "  @JoinColumn({ name: 'product_id' }) product!: Product;",
+          '}'
+        ].join('\n'),
+        sql: [
+          'CREATE TABLE skus (',
+          '  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,',
+          '  product_id INT NOT NULL,',
+          '  title VARCHAR(120) NOT NULL,',
+          '  price_cent INT NOT NULL,',
+          '  stock INT NOT NULL DEFAULT 0,',
+          '  INDEX idx_product_id (product_id)',
+          ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;'
+        ].join('\n'),
+        note: '两者都通过 @map / name 将数据库的蛇形命名 price_cent 映射为 TS 驼峰属性 priceCent，保证业务代码与数据库命名规范各安其位。'
+      },
+      cursor: {
+        label: '2. 商品游标分页与区间筛选',
+        prisma: [
+          '// 按 id 倒序游标分页（避免 OFFSET 深分页扫描）',
+          'const list = await prisma.sku.findMany({',
+          '  where: {',
+          "    product: { status: 'ACTIVE' },",
+          '    priceCent: { gte: 5000, lte: 39900 }',
+          '  },',
+          '  take: 20,',
+          '  ...(lastId ? { skip: 1, cursor: { id: lastId } } : {}),',
+          "  orderBy: { id: 'desc' },",
+          '  select: { id: true, title: true, priceCent: true }',
+          '});'
+        ].join('\n'),
+        typeorm: [
+          '// TypeORM QueryBuilder 游标筛选',
+          "const qb = skuRepo.createQueryBuilder('s')",
+          "  .innerJoin('s.product', 'p')",
+          "  .select(['s.id', 's.title', 's.priceCent'])",
+          "  .where('p.status = :st', { st: 'ACTIVE' })",
+          "  .andWhere('s.priceCent BETWEEN :min AND :max', { min: 5000, max: 39900 });",
+          'if (lastId) {',
+          "  qb.andWhere('s.id < :lastId', { lastId });",
+          '}',
+          "const list = await qb.orderBy('s.id', 'DESC').take(20).getMany();"
+        ].join('\n'),
+        sql: [
+          'SELECT s.id, s.title, s.price_cent',
+          'FROM skus s INNER JOIN products p ON s.product_id = p.id',
+          "WHERE p.status = 'ACTIVE'",
+          '  AND s.price_cent BETWEEN 5000 AND 39900',
+          '  AND s.id < ?  -- 由游标直接从主键 B+ 树截断',
+          'ORDER BY s.id DESC LIMIT 20;'
+        ].join('\n'),
+        note: 'Prisma 内置 cursor + skip: 1 语法；TypeORM 通过 andWhere("s.id < :lastId") 显式表达，均生成高效的 B+ 树截断查询。'
+      },
+      relation: {
+        label: '3. 订单关联明细与最小字段裁剪',
+        prisma: [
+          '// 自动按 select 推导返回值精确类型',
+          'const orders = await prisma.order.findMany({',
+          '  where: { userId },',
+          '  take: 20,',
+          '  select: {',
+          '    orderNo: true,',
+          '    totalCent: true,',
+          '    items: {',
+          '      select: { skuTitleSnap: true, unitPriceCent: true, qty: true }',
+          '    }',
+          '  }',
+          '});'
+        ].join('\n'),
+        typeorm: [
+          '// TypeORM leftJoinAndSelect 组装一对多订单',
+          "const orders = await orderRepo.createQueryBuilder('o')",
+          "  .leftJoinAndSelect('o.items', 'item')",
+          "  .select([",
+          "    'o.id', 'o.orderNo', 'o.totalCent',",
+          "    'item.id', 'item.skuTitleSnap', 'item.unitPriceCent', 'item.qty'",
+          '  ])',
+          "  .where('o.userId = :userId', { userId })",
+          '  .take(20)',
+          '  .getMany();'
+        ].join('\n'),
+        sql: [
+          '-- Prisma 发 2 条 SQL (orders + WHERE order_id IN (...))',
+          '-- TypeORM getMany() 发主查询并自动按主键折叠 nested items[]',
+          'SELECT o.id, o.order_no, o.total_cent, item.sku_title_snap,',
+          '       item.unit_price_cent, item.qty',
+          'FROM orders o LEFT JOIN order_items item ON item.order_id = o.id',
+          'WHERE o.user_id = ? LIMIT 20;'
+        ].join('\n'),
+        note: '注意：使用 TypeORM QueryBuilder 做一对多关联分页时应使用 take() 而非 limit()，否则 limit() 会截断子表行数导致订单明细不全。'
+      },
+      migrate: {
+        label: '4. 生产表结构变更 Migration',
+        prisma: [
+          '// 1. 修改 schema.prisma 新增 version Int @default(1)',
+          '// 2. 本地生成带时间戳的 SQL 迁移文件：',
+          '//    $ npx prisma migrate dev --name add_sku_version',
+          '// 3. 生产发布阶段只执行待应用脚本：',
+          '//    $ npx prisma migrate deploy',
+          '// 生成脚本位于 prisma/migrations/20261129_add_sku_version/migration.sql'
+        ].join('\n'),
+        typeorm: [
+          '// data-source.ts 生产强制关闭自动同步',
+          'export const AppDataSource = new DataSource({',
+          "  type: 'mysql',",
+          '  synchronize: false, // 生产禁止设为 true',
+          "  migrations: ['dist/migrations/*.js']",
+          '});',
+          '// 生成与执行指令：',
+          '// $ npx typeorm migration:generate -d dist/data-source.js src/migrations/AddVersion',
+          '// $ npx typeorm migration:run -d dist/data-source.js'
+        ].join('\n'),
+        sql: [
+          '-- 人工可评审的增量 DDL 迁移脚本',
+          'ALTER TABLE skus ADD COLUMN version INT NOT NULL DEFAULT 1;',
+          '-- 记录进 _prisma_migrations 或 migrations 历史表，保证只执行一次'
+        ].join('\n'),
+        note: '两个栈在生产部署时都必须依赖有序的 Migration 流水脚本，禁止应用启动自动改表结构。'
+      }
+    };
+
+    let current = 'schema';
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('taskTabs').innerHTML = Object.entries(TASKS).map(([k, v]) => {
+        const cls = 'btn' + (k === current ? ' active' : '');
+        return `<button class="${cls}" onclick="pickTask('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+      const t = TASKS[current];
+      document.getElementById('prismaCode').textContent = t.prisma;
+      document.getElementById('typeormCode').textContent = t.typeorm;
+      document.getElementById('sqlOut').textContent = t.sql;
+      document.getElementById('compareNote').textContent = '对比要点：' + t.note;
+    }
+
+    window.pickTask = (k) => { current = k; render(); };
+    render();
+  </script>
+</body>
+</html>

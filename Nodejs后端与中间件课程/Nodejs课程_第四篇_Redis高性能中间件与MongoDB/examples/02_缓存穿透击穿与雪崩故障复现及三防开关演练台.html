@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：缓存穿透击穿与雪崩故障复现及三防开关演练台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .switch-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .metric .num { font-size: 22px; font-weight: 800; color: var(--accent); font-family: ui-monospace, Menlo, monospace; }
+    .metric .lbl { font-size: 12px; color: var(--ink-soft); }
+    .bar-track { height: 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; margin-top: 8px; }
+    .bar-fill { height: 100%; transition: width 0.3s ease; }
+    .trace { margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); font-size: 13px; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· 缓存穿透击穿与雪崩故障复现及三防开关演练台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_CacheAside旁路缓存与改价删缓存一致性模拟器.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/15">返回 PPT 第 15 页</a>
+      <a class="nav-btn" href="03_Redis_Lua滑动窗口限流与分布式锁防并发重单沙盒.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>高并发缓存三防演练台：故障冲击与 MySQL 连接池水位观测</h1>
+    <p class="sub">先选择恶意或大促高并发冲击类型，再切换对应的防护开关并点击「发起 1000 并发压测」，对比 MySQL 回源压力。</p>
+
+    <div id="sceneTabs" class="tabs"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <h3 id="sceneTitle" style="margin:0"></h3>
+          <button id="fireBtn" class="btn amber">⚡ 发起 1000 并发流量压测</button>
+        </div>
+        <p id="sceneDesc" style="margin:8px 0 0;font-size:13.5px;color:var(--ink-soft)"></p>
+
+        <div style="margin-top:14px;font-size:13px;font-weight:700">当前场景防护开关：</div>
+        <div id="guardBtns" class="switch-row"></div>
+
+        <div style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700">
+            <span>MySQL 连接池占用水位（上限 200 连接）</span>
+            <span id="poolTxt"></span>
+          </div>
+          <div class="bar-track"><div id="poolBar" class="bar-fill"></div></div>
+        </div>
+
+        <div id="metrics" class="metrics"></div>
+        <div id="traceBox" class="trace"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 当前防线核心 Node.js 代码</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">观察各防护策略如何拦截无效请求、控制回源并发或打散失效时间。</p>
+        <pre id="codeView" class="code"></pre>
+        <div id="summaryBox" style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--gold-soft);border-left:4px solid var(--gold);font-size:13.5px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENES = {
+      penetration: {
+        label: '场景 1：缓存穿透（恶意随机假 ID）',
+        desc: '黑灰产脚本每秒发送 1000 次 skuId=-90001～-91000 的请求，库内均无此商品。',
+        guards: [
+          { id: 'none', name: '关闭防护（裸奔）', dbPct: 98, hitRate: '0%', dbQps: '1000 req/s', msg: '1000 个假 ID 全部穿透到 MySQL 执行 SELECT，连接池耗尽阻塞！' },
+          { id: 'nullCache', name: '开启短 TTL 空值缓存', dbPct: 48, hitRate: '52%', dbQps: '480 req/s', msg: '重复假 ID 被空值占位挡住，但随机新假 ID 仍会首次回源并占满小键。' },
+          { id: 'bloom', name: '开启布隆过滤器前置拦截', dbPct: 4, hitRate: '99.8%', dbQps: '0 req/s', msg: '布隆位图判定 skuId 不存在，零耗时直接拒绝，MySQL 稳如泰山。' }
+        ],
+        summary: '对付固定几个无效 ID，空值缓存 60s 足够；对付随机生成的海量假 ID 攻击，必须依靠布隆过滤器前置拦截。',
+        code: [
+          '// 布隆过滤器 + 短 TTL 空值缓存组合防穿透',
+          'async function safeGetSku(skuId) {',
+          '  if (!/^[1-9]\\d*$/.test(skuId)) return null;',
+          '  if (!bloomFilter.mightContain(skuId)) return null;',
+          '  const val = await redis.get(`starmall:sku:${skuId}`);',
+          '  if (val === "__NULL__") return null;',
+          '  if (val) return JSON.parse(val);',
+          '  const row = await db.findSku(skuId);',
+          '  if (!row) await redis.set(`starmall:sku:${skuId}`, "__NULL__", "EX", 60);',
+          '  return row;',
+          '}'
+        ].join('\n')
+      },
+      breakdown: {
+        label: '场景 2：缓存击穿（爆款单品到期瞬间）',
+        desc: '618 爆款 sku:1001 缓存恰好在 20:00:00 到期，瞬间 1000 个买家并发打开详情页。',
+        guards: [
+          { id: 'none', name: '关闭防护（直击 DB）', dbPct: 96, hitRate: '0%', dbQps: '1000 req/s', msg: '1000 个请求同时发现 Miss 并冲向同一条 MySQL 行记录重建缓存！' },
+          { id: 'mutex', name: '开启 SET NX PX 互斥锁重建', dbPct: 8, hitRate: '99.9%', dbQps: '1 req/s', msg: '仅抢到锁的 1 个请求查 MySQL 并回填，其余 999 个短暂等待后直接读缓存。' },
+          { id: 'logical', name: '开启逻辑过期异步刷新', dbPct: 6, hitRate: '100%', dbQps: '1 req/s', msg: '主请求毫秒级返回旧快照，后台异步线程单飞更新缓存，前端零等待。' }
+        ],
+        summary: '互斥锁强一致但有微秒级自旋等待；逻辑过期吞吐极高，允许秒级旧数据展示，非常适合秒杀活动页。',
+        code: [
+          '// 互斥锁防击穿：SET lock NX PX 仅放行 1 个线程回源',
+          'const locked = await redis.set(lockKey, uid, "NX", "PX", 3000);',
+          'if (!locked) {',
+          '  await sleep(50);',
+          '  return getSkuDetail(skuId); // 等待重建后重试读缓存',
+          '}',
+          'try {',
+          '  const row = await db.findSku(skuId);',
+          '  await redis.set(skuKey, JSON.stringify(row), "EX", 600);',
+          '  return row;',
+          '} finally { await unlockSafe(lockKey, uid); }'
+        ].join('\n')
+      },
+      avalanche: {
+        label: '场景 3：缓存雪崩（2000 商品同秒失效）',
+        desc: '预热脚本将 2000 个商品同时设成 EX 3600，1 小时后全站热键同秒集体失效。',
+        guards: [
+          { id: 'none', name: '关闭防护（固定 TTL=3600）', dbPct: 100, hitRate: '2%', dbQps: '980 req/s', msg: '全站缓存命中率跌零，海量不同 SQL 同时涌入导致数据库连接池被打满！' },
+          { id: 'jitter', name: '开启基准 TTL + 随机抖动', dbPct: 22, hitRate: '94%', dbQps: '45 req/s', msg: '过期时间被随机散列到 3600~4200s 区间，回源压力平滑摊薄 600 秒。' },
+          { id: 'lru', name: '随机抖动 + 本地 LRU 兜底', dbPct: 10, hitRate: '98.5%', dbQps: '15 req/s', msg: '即使 Redis 短时波动，进程内 L1 LRU 缓存仍能兜住 80% 以上热门浏览。' }
+        ],
+        summary: '预防雪崩记住两条：批处理写缓存务必加随机时间抖动；同时配备本地进程 LRU 与 Redis Sentinel 高可用。',
+        code: [
+          '// 防雪崩：基准 TTL 加随机抖动 + 进程本地 LRU 兜底',
+          'const baseTtl = 3600;',
+          'const jitter = Math.floor(Math.random() * 600);',
+          'await redis.set(skuKey, JSON.stringify(row), "EX", baseTtl + jitter);',
+          '',
+          '// 读链路：先本地 LRU，再 Redis，异常时降级兜底',
+          'const fast = localLru.get(skuKey);',
+          'if (fast) return fast;'
+        ].join('\n')
+      }
+    };
+
+    let sceneKey = 'penetration';
+    let guardIdx = 0;
+    let fired = false;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      const sc = SCENES[sceneKey];
+      const gd = sc.guards[guardIdx];
+      document.getElementById('sceneTabs').innerHTML = Object.entries(SCENES).map(([k, v]) => {
+        const cls = 'btn' + (k === sceneKey ? ' active' : '');
+        return `<button class="${cls}" onclick="pickScene('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      document.getElementById('sceneTitle').textContent = sc.label;
+      document.getElementById('sceneDesc').textContent = sc.desc;
+      document.getElementById('guardBtns').innerHTML = sc.guards.map((g, i) => {
+        const cls = 'btn' + (i === guardIdx ? ' active' : '');
+        return `<button class="${cls}" onclick="pickGuard(${i})">${esc(g.name)}</button>`;
+      }).join('');
+
+      const pct = fired ? gd.dbPct : 12;
+      const conns = Math.round((pct / 100) * 200);
+      document.getElementById('poolTxt').textContent = fired ? `${conns} / 200 (${pct}%)` : '待压测（基线 24 / 200）';
+      const bar = document.getElementById('poolBar');
+      bar.style.width = pct + '%';
+      bar.style.background = pct >= 80 ? '#b5472f' : (pct >= 35 ? '#a45b16' : '#2d7d6e');
+
+      document.getElementById('metrics').innerHTML = [
+        `<div class="metric"><div class="num">${fired ? esc(gd.hitRate) : '--'}</div><div class="lbl">缓存层拦截率</div></div>`,
+        `<div class="metric"><div class="num">${fired ? esc(gd.dbQps) : '--'}</div><div class="lbl">打入 MySQL QPS</div></div>`,
+        `<div class="metric"><div class="num">${fired ? (pct >= 80 ? '危急' : '健康') : '待命'}</div><div class="lbl">数据库状态</div></div>`
+      ].join('');
+
+      document.getElementById('traceBox').innerHTML = fired
+        ? `<strong>压测观测结果：</strong>${esc(gd.msg)}`
+        : '点击上方「发起 1000 并发流量压测」按钮，查看当前防护组合下的真实水位反馈。';
+
+      document.getElementById('codeView').textContent = sc.code;
+      document.getElementById('summaryBox').innerHTML = '<strong>架构建议：</strong>' + esc(sc.summary);
+    }
+
+    window.pickScene = (k) => { sceneKey = k; guardIdx = 0; fired = false; render(); };
+    window.pickGuard = (i) => { guardIdx = i; fired = true; render(); };
+    document.getElementById('fireBtn').addEventListener('click', () => { fired = true; render(); });
+    render();
+  </script>
+</body>
+</html>

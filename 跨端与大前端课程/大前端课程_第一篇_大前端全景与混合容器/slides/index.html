@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>跨端与大前端全景指南 · 第一篇：大前端全景与混合容器实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · 大前端全景与混合容器实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">CROSS-PLATFORM &amp; HYBRID MODULE 01 · 星选优品 STARMALL 全终端</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          大前端全景与<br>
+          <em class="accent-em">混合容器实战指南</em>
+        </h1>
+        <p class="lede">同一座星选优品 StarMall 商城，如何同时跑在手机 App、微信小程序、移动 H5 与门店收银桌面端？本篇带你从移动终端渲染机制出发，逐层拆解 Hybrid 容器、离线包加速、JSBridge 通信与小程序双线程架构。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个跨端基础互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 23 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">大前端版图与渲染（P02–P06）</strong><div class="bm-sub">全终端业务触点、移动端差异、VSync 帧信号与四代技术路线</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">Hybrid 容器与离线包（P07–P10）</strong><div class="bm-sub">WKWebView 与 Android WebView、首屏白屏拆解、预热拦截与刘海屏适配</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">JSBridge 双向通信（P11–P14）</strong><div class="bm-sub">沙盒边界、注入 API 与 URL Scheme、callbackId 回调表及安全白名单</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">小程序双线程与编译（P15–P18）</strong><div class="bm-sub">AppService 与渲染层隔离、setData 路径增量更新、多端编译与容器边界</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">分包排障与本篇验收（P19–P22）</strong><div class="bm-sub">小程序分包预下载、三类高频容器排障、6 个实验与综合验收</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>跨端与大前端全景指南 · 第一篇：大前端全景与混合容器实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="23"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到跨端与大前端全景指南第一篇：大前端全景与混合容器实战。从本篇起，我们围绕全终端电商星选优品 StarMall，把 Web、手机 App、小程序与桌面端背后的工程结构讲透。</p>
+      <p>课程分为五个阶段共二十二页：先理清移动端屏幕渲染与四条跨端路线，再深入 Hybrid 容器与离线包加速、JSBridge 安全双向通信，接着拆解小程序双线程机制与分包排障，最后用六个互动实验完成验收。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：StarMall 全终端业务触点 ==================== -->
+  <section class="slide" data-title="P02 · StarMall 全终端业务触点">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 大前端版图与渲染</li>
+          <li>02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">全终端触点</span>
+          <span class="pill-academic">StarMall</span>
+          <span class="pill-academic">端形态选型</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="2" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / MULTI-PLATFORM LANDSCAPE · 阶段一：大前端版图与渲染</p>
+        <h2 class="h2">同一个星选优品 StarMall，为什么需要 <em class="accent-em">四种终端形态</em>？</h2>
+        <p class="lede">用户在不同场景下打开商城的方式不同，没有单一端能覆盖拉新、高频复购与线下收银全部场景。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🌐 移动 Web / 活动 H5</h3>
+          <p><strong>核心使命：</strong>微信分享裂变、短信投放页、搜索引擎落地页。</p>
+          <p>无需安装点击即开，热更新实时生效，是外链拉新的第一入口。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📱 iOS / Android 商城 App</h3>
+          <p><strong>核心使命：</strong>留存核心会员，支撑高帧率逛街与系统推送。</p>
+          <p>直接调用生物支付、消息通知与离线缓存，承载高频复购订单。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>💬 微信 / 支付宝小程序</h3>
+          <p><strong>核心使命：</strong>依托超级 App 社交关系链，免下载即时下单。</p>
+          <p>天然接通微信登录与快捷支付，承担拼团秒杀与会员卡服务。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🖥️ 桌面端门店收银台</h3>
+          <p><strong>核心使命：</strong>线下体验店扫码核销、小票打印与商品管理。</p>
+          <p>需要访问本地串口打印机、钱箱及离线库存数据库。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大家先看业务全景：星选优品 StarMall 上线后，用户并不只在手机浏览器里逛商城。投放广告时靠 H5 活动页即点即开；忠实买家习惯装一个官方 App 收通知、用面容支付；在微信群拼团分享时，小程序免下载的优势最明显；线下门店还要一台桌面收银机连小票打印机。</p>
+      <p>所谓大前端，就是用统一的工程思路去驾驭这四类终端界面，既能复用核心逻辑，又能发挥各个平台的原生能力。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：移动端与桌面浏览器的四大差异 ==================== -->
+  <section class="slide" data-title="P03 · 移动端与桌面浏览器的四大差异">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 大前端版图与渲染</li>
+          <li>02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">dp / pt 与 DPR</span>
+          <span class="pill-academic">触控手势</span>
+          <span class="pill-academic">应用沙盒</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="3" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / MOBILE VS DESKTOP · 从 Web 迈向移动端的认知转换</p>
+        <h2 class="h2">移动端与桌面浏览器的 <em class="accent-em">四大工程差异</em></h2>
+        <p class="lede">把桌面网页直接缩进手机屏幕往往会卡顿、模糊或无法上架，关键在于以下四项环境约束。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>👆 1. 触控交互与无 Hover 态</h3>
+          <p>手指接触面积大，按钮热区需至少 <code>44pt</code>；没有鼠标悬停预览，更多依赖长按、右滑返回与惯性回弹。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📐 2. 逻辑像素 dp/pt 与 DPR 倍率</h3>
+          <p>手机屏幕物理像素极密，代码写逻辑单位 <code>dp / pt</code>；DPR=3 时 <code>1pt</code> 对应 3×3 物理像素，细边框需防变粗。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🔒 3. 操作系统沙盒隔离</h3>
+          <p>App 只能读写自己的沙盒目录，无法跨应用取数据；调用相机、定位与蓝牙必须向系统申请显式权限。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🏪 4. 应用商店审核与发版节奏</h3>
+          <p>Web 改完代码立刻生效；原生包提交 App Store 或应用市场通常需要 1～7 天审核，紧急修复需要动态化机制。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>从桌面 Web 转到移动端开发，最先要适配四个核心差异。第一是交互，手指没有鼠标悬停状态，所有可点击热区都要留足指腹空间；第二是像素单位，手机屏幕密度极高，我们写的是抽象的逻辑像素 dp 或 pt，系统再按两倍、三倍的像素比映射到物理像素。</p>
+      <p>第三是沙盒隔离，每个应用独立占用一片私密磁盘空间，调硬件都要用户授权；第四是发版节奏，商店审核周期促使移动团队引入混合容器和热更新方案。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：60/120Hz VSync 垂直同步与掉帧原理 ==================== -->
+  <section class="slide" data-title="P04 · VSync 垂直同步信号与掉帧原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 大前端版图与渲染</li>
+          <li>02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">VSync 信号</span>
+          <span class="pill-academic">16.6ms 帧预算</span>
+          <span class="pill-academic">主线程阻塞</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="4" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / VSYNC &amp; FRAME BUDGET · 为什么滑动商品列表会感觉卡顿？</p>
+        <h2 class="h2">60/120Hz <em class="accent-em">VSync 信号</em>与主线程掉帧原理</h2>
+        <p class="lede">屏幕每次刷新都会发出脉冲节拍，App 必须在节拍结束前把下一帧画面交到显存里。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">TICK 01</span><h4>VSync 信号</h4><p>屏幕硬件发出节拍脉冲</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>输入与业务</h4><p>UI 线程计算滚动偏移</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>测量与布局</h4><p>计算组件坐标与宽高</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>绘制指令</h4><p>生成纹理并交 GPU 合成</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">DISPLAY</span><h4>按时上屏</h4><p>超时则继续显示旧帧</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⏱️ 帧预算到底有多紧张？</h3>
+          <ul>
+            <li><strong>60Hz 标准屏：</strong>每秒刷新 60 次，单帧总预算仅 <code>16.6 ms</code>。</li>
+            <li><strong>120Hz 高刷屏：</strong>预算直接腰斩为 <code>8.3 ms</code>，轻微耗时即被察觉。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">⚠️ 主线程阻塞引发连续掉帧</h3>
+          <p>若 JS 或 UI 线程正在解析超大 JSON、同步加密或重排千条商品 DOM 耗时 <code>50ms</code>，就会错过 3 个 VSync 信号，手指看到的就是画面停顿跳动。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>手机用户对滑动跟手度非常敏感，背后的底层时钟就是 VSync 垂直同步信号。在标准 60 赫兹屏幕上，每隔十六点六毫秒屏幕就会刷新一次；在 120 赫兹高刷屏上，这个时间窗口只有八点三毫秒。</p>
+      <p>从响应手指滑动、执行业务逻辑、计算布局到最后交给 GPU 合成显示，所有工作必须在八到十六毫秒内完成。一旦主线程被长耗时计算或复杂排版占用，就会错过当前节拍，屏幕上就会重复显示上一帧，人眼看到的就是掉帧卡顿。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：大前端四条技术路线坐标图 ==================== -->
+  <section class="slide" data-title="P05 · 大前端四条技术路线对比图">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 大前端版图与渲染</li>
+          <li>02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">纯原生</span>
+          <span class="pill-academic">WebView 混合</span>
+          <span class="pill-academic">原生映射 / 自绘</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="5" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / FOUR RENDERING ROUTES · 从渲染管线看透跨端流派</p>
+        <h2 class="h2">大前端 <em class="accent-em">四条主流技术路线</em> 坐标图</h2>
+        <p class="lede">所有跨端框架的本质区别，都在于「业务代码用什么写」以及「最终像素由谁画出来」。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>ROUTE 01</small>纯原生开发</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>Kotlin / Compose · Swift / SwiftUI</strong><span>直接调用系统 UIKit / Android View 渲染管线</span></div>
+            <div class="arch-cell hl"><strong>优势与代价</strong><span>体验、帧率与硬件集成度满分；双端需要两套研发人力</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>ROUTE 02</small>Web 容器混合</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>Hybrid WebView（HTML / CSS / JS）</strong><span>借助系统浏览器内核构建 DOM 树再光栅化渲染</span></div>
+            <div class="arch-cell"><strong>优势与代价</strong><span>Web 团队直接复用、随时热更新；重列表交互性能有上限</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>ROUTE 03</small>JS 映射原生</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>React Native（JSI + Yoga）</strong><span>JS 跑业务逻辑，经桥接驱动平台原生控件渲染</span></div>
+            <div class="arch-cell hl"><strong>优势与代价</strong><span>兼顾前端开发习惯、热部署与真实原生控件质感</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>ROUTE 04</small>自绘引擎跨端</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>Flutter（Dart + Skia / Impeller）</strong><span>绕过原生控件，直接调用底层 GPU 绘制每一像素</span></div>
+            <div class="arch-cell hl"><strong>优势与代价</strong><span>iOS 与 Android 像素级高度一致且高帧率；包体积略大</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note-strip" style="font-size:17px;margin-top:2px">
+        第 5 条路线：鸿蒙原生（ArkTS + ArkUI）——与前四条并列，本篇末页 P23「技术基线」把它的坐标补齐。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>面对跨端需求，行业演化出四条主流技术路线。第一条是纯原生，双端各自用官方现代声明式框架构建界面，性能与质感最佳但人力成本高；第二条是 Web 容器混合，在 App 内嵌 WebView 跑前端页，动态更新最灵活。</p>
+      <p>第三条以 React Native 为代表，用 JS 写组件树再映射成系统原生控件；第四条以 Flutter 为代表，自带引擎把像素直接画在画布上，保证双端高度一致。后面各篇我们将逐一展开实战。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：商业电商 App 三层混合架构实践（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P06 · 商业电商 App 三层混合架构实践">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 大前端版图与渲染</li>
+          <li>02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">分层混合架构</span>
+          <span class="pill-academic">原生底座</span>
+          <span class="pill-academic">动态活动页</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="6" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / HYBRID ARCHITECTURE · 真实电商 App 不是非此即彼的单一路线</p>
+        <h2 class="h2">StarMall 商业电商 <em class="accent-em">三层混合架构</em> 实践</h2>
+        <p class="lede">成熟电商客户端会把页面按「刷新频率」与「交互复杂度」拆分，让不同技术各司其职。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="wire-panel">
+          <div style="font-size:19px;font-weight:800;color:var(--text-1)">📱 StarMall 客户端页面技术分层</div>
+          <div class="wire-row">
+            <span><span class="pin">1</span> 首页瀑布流 · 购物车 · 收银台</span>
+            <span class="comp-tag">原生 / 跨端自绘</span>
+          </div>
+          <div class="wire-row">
+            <span><span class="pin">2</span> 618 营销会场 · 图文详情 · 售后说明</span>
+            <span class="comp-tag amber">Hybrid WebView</span>
+          </div>
+          <div class="wire-row">
+            <span><span class="pin">3</span> 扫码购 · 生物支付 · 推送权限</span>
+            <span class="comp-tag rust">JSBridge 原生底座</span>
+          </div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🧩 为什么要分层混用技术栈？</h3>
+          <ul>
+            <li><strong>核心交易稳帧率：</strong>首页长列表与结算页用原生/自绘保障流畅跟手。</li>
+            <li><strong>高频营销保时效：</strong>一天改三版的促销海报放 WebView，免审核秒级发布。</li>
+            <li><strong>底层能力统一收口：</strong>定位、相册、支付统一封装进底座，全端共用。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 01 · 跨端管线透视台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换纯原生、WebView、RN 与 Flutter 四条管线，对比渲染链路与帧耗时</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_四代跨端渲染路线对比台_原生_WebView_RN与Flutter管线透视.html" target="_blank">启动实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在实际商业项目中，很少有大型 App 只用单一技术写完所有页面。以星选优品客户端为例，我们采用三层混合架构：首页瀑布流、规格弹窗和结算收银台需要极致跟手度和稳定性，交给原生或者高性能跨端框架实现。</p>
+      <p>双十一和周末促销的专题页面一天调整好几次，放进 Hybrid WebView 容器里随时发布不用等商店审核；而扫码和人脸支付统一沉淀在原生底座通过桥接调用。大家现在可以启动实验一，直观透视四代技术路线的渲染管线差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：iOS WKWebView 与 Android WebView 容器承载机制 ==================== -->
+  <section class="slide" data-title="P07 · iOS WKWebView 与 Android WebView">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="current">02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">WKWebView</span>
+          <span class="pill-academic">Android WebView</span>
+          <span class="pill-academic">独立渲染进程</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="7" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / HYBRID WEBVIEW ENGINE · 阶段二：Hybrid 容器与离线包</p>
+        <h2 class="h2">双端容器内核：iOS <em class="accent-em">WKWebView</em> 与 Android <em class="amber-em">WebView</em></h2>
+        <p class="lede">把网页装进原生 App 并不是直接放个浏览器，而是嵌入系统提供的无边框渲染容器。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 26px">
+          <h3>🍎 iOS · WKWebView</h3>
+          <ul>
+            <li><strong>渲染内核：</strong>系统级 WebKit 内核与 Nitro JIT JS 引擎。</li>
+            <li><strong>多进程隔离：</strong>网页跑在独立的 WebContent 进程，不占用宿主 App 主内存配额。</li>
+            <li><strong>异常恢复：</strong>页面内存过高被系统回收时触发 <code>webViewWebContentProcessDidTerminate</code>，宿主需自动 <code>reload</code> 防白屏。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 26px">
+          <h3 style="color:var(--accent-2)">🤖 Android · WebView</h3>
+          <ul>
+            <li><strong>渲染内核：</strong>基于系统内置的 Chromium 内核（随 Android System WebView 独立更新）。</li>
+            <li><strong>调试与兼容：</strong>开启 <code>setWebContentsDebuggingEnabled</code> 后可用桌面 Chrome 联机调试。</li>
+            <li><strong>释放回收：</strong>退出页面时需把 WebView 从父容器移除并调用 <code>destroy()</code>，防止内存泄漏。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>关键认知：</b>iOS 上所有三方浏览器和 App 内的网页容器本质上都必须走系统 WebKit 内核；而 Android 厂商定制系统内核版本跨度大，复杂业务有时会自带统一内核（如 X5）。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第二阶段：Hybrid 混合容器与离线包优化。大家在手机 App 里打开活动链接，承载它的组件在 iOS 叫 WKWebView，在 Android 叫 WebView。</p>
+      <p>iOS 的 WKWebView 将网页渲染放在独立进程运行，即使图片过大触发系统内存回收导致白屏，也不会闪退整个商城 App，宿主只需监听回调重新加载即可。Android 端基于系统 Chromium 内核，退出页面时需及时销毁容器以防内存泄漏。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：远程 H5 页面首屏白屏原因拆解 ==================== -->
+  <section class="slide" data-title="P08 · 远程 H5 页面首屏白屏原因拆解">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="current">02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">冷启动初始化</span>
+          <span class="pill-academic">串行请求链</span>
+          <span class="pill-academic">首屏白屏</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="8" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / BLANK SCREEN DIAGNOSIS · 为什么点开一个 H5 活动页经常要等两秒？</p>
+        <h2 class="h2">远程 H5 页面 <em class="rust-em">首屏白屏</em> 五步串行耗时拆解</h2>
+        <p class="lede">传统在线加载模式下，从用户点击图标到真正看见商品价格，至少经历五段串行等待。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">~320ms</span><h4>1. 容器冷启动</h4><p>初始化 WebView 实例与内核线程</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">~240ms</span><h4>2. DNS 与建连</h4><p>TCP 三次握手加 TLS 安全协商</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">~180ms</span><h4>3. 下载 HTML</h4><p>取回几 KB 的空白入口文档</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">~650ms</span><h4>4. 串行 JS/CSS</h4><p>下载并执行前端框架核心包</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">~420ms</span><h4>5. 拉数据渲染</h4><p>JS 才开始发 API 请求并绘制</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🐢 合计 1.8s+ 的纯白屏时间</h3>
+          <p>前四步完成前，页面上连骨架屏都画不出来；在地铁弱网环境下，下载 JS 包极易超时，让用户直接关掉活动页。</p>
+        </div>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>💡 治本思路：把串行改成提前并发与本地化</h3>
+          <p>既然 <code>HTML/JS/CSS</code> 本身就是静态文件，何必等到用户点开才走公网下载？提前下发到手机本地沙盒即可归零网络耗时。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大家平时逛商城可能遇到过：点进一个大促会场卡片，屏幕白屏一两秒才突然跳出内容。我们把这一两秒拆开来看，其实被五段串行步骤吃掉了。</p>
+      <p>先是 App 现场新建一个 WebView 内核花掉三百多毫秒，接着做域名解析和 HTTPS 建连，拿到一个几乎空白的 index.html 后，再依次去下载大体积的 JS 和 CSS 资源包，等 JS 解析运行起来，才轮到请求商品接口。要想让 H5 拥有接近原生的秒开体验，必须打破这条串行链。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：容器预热池与本地离线包拦截加速四步链路 ==================== -->
+  <section class="slide" data-title="P09 · 容器预热池与本地离线包拦截加速">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="current">02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">WebView 预热池</span>
+          <span class="pill-academic">离线包拦截</span>
+          <span class="pill-academic">零网络直读</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="9" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / OFFLINE PACKAGE &amp; POOL · 让 Hybrid H5 实现 300ms 内秒开</p>
+        <h2 class="h2">容器预热池与 <em class="accent-em">本地离线包</em> 拦截加速四步链路</h2>
+        <p class="lede">将静态构建产物打包成版本化 ZIP 提前推送到设备，结合容器请求拦截实现本地零延时响应。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>预热容器池</h4><p>App 启动空闲时预先初始化备用 WebView</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>静默下发 ZIP</h4><p>Wi-Fi 下拉取活动离线包并核验数字签章</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>拦截资源请求</h4><p>容器拦截 <code>https://h5.starmall.com/*</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>本地沙盒直出</h4><p>直接返回本地磁盘流，无匹配再回源网络</p></div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>Native 容器拦截伪代码（Android shouldInterceptRequest / iOS WKURLSchemeHandler）</span><span>Offline Intercept</span></div>
+        <pre><span class="kw">fun</span> <span class="fn">onInterceptRequest</span>(url: String): WebResourceResponse? {
+  <span class="kw">val</span> path = offlineRegistry.<span class="fn">matchAsset</span>(url) <span class="cmt">// 查找本地沙盒目录</span>
+  <span class="kw">if</span> (path != <span class="kw">null</span> &amp;&amp; <span class="fn">verifyManifestHash</span>(path)) {
+    <span class="kw">val</span> mime = <span class="fn">guessMime</span>(url)
+    <span class="kw">return</span> <span class="fn">WebResourceResponse</span>(mime, <span class="str">"UTF-8"</span>, <span class="fn">FileInputStream</span>(path))
+  }
+  <span class="kw">return null</span> <span class="cmt">// 本地未命中时放行回源 CDN 网络兜底</span>
+}</pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>实现 Hybrid 秒开通常靠四步加速链路：第一步，App 空闲时预先创建备用 WebView 放入预热池，下次点击直接复用省掉冷启动耗时；第二步，后台静默拉取经过验签的离线 ZIP 包解压进本地沙盒。</p>
+      <p>第三与第四步看下方拦截代码：容器在网页请求静态文件时先匹配本地目录，只要命中且哈希一致，就直接读取本地磁盘流，完全跳过网络下载；未命中资源再回源 CDN 兜底。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：刘海屏/灵动岛 safe-area-inset 与移动视口适配 ==================== -->
+  <section class="slide" data-title="P10 · 刘海屏 SafeArea 与移动视口适配">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="current">02 Hybrid 容器与离线包</li>
+          <li>03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">viewport-fit</span>
+          <span class="pill-academic">safe-area-inset</span>
+          <span class="pill-academic">100dvh</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="10" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / SAFE AREA &amp; VIEWPORT · 异形全面屏时代的边缘避让规范</p>
+        <h2 class="h2">刘海屏、灵动岛 <em class="accent-em">SafeArea</em> 与移动视口适配</h2>
+        <p class="lede">全屏沉浸式容器把网页铺满整个屏幕后，顶部灵动岛和底部横条会直接遮挡导航与结算按钮。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>index.html &amp; checkout-bar.css</span><span>Safe Area CSS</span></div>
+          <pre><span class="cmt">&lt;!-- 1. 允许网页延伸进系统安全区外 --&gt;</span>
+&lt;meta name=<span class="str">"viewport"</span> content=<span class="str">"width=device-width,initial-scale=1,viewport-fit=cover"</span>&gt;
+
+<span class="cmt">/* 2. 使用环境安全内边距避让底部横条 */</span>
+<span class="kw">.pay-footer</span> {
+  padding-bottom: <span class="fn">calc</span>(12px + <span class="fn">env</span>(safe-area-inset-bottom));
+}
+<span class="kw">.page-shell</span> {
+  min-height: <span class="fn">100dvh</span>; <span class="cmt">/* 动态视口高度，随地址栏自适应 */</span>
+}</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📱 移动端视口三项细节</h3>
+          <ul>
+            <li><strong>激活条件：</strong>必须先在 meta 里加 <code>viewport-fit=cover</code>，否则 <code>env()</code> 恒为 0。</li>
+            <li><strong>底部避让：</strong>全面屏底部 Home Indicator 占约 <code>34px</code>，结算栏务必留足安全间距。</li>
+            <li><strong>动态高度：</strong>浏览器上下栏收放时，用 <code>100dvh</code> 替代 <code>100vh</code> 避免按钮被截断。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>StarMall 放进全面屏容器全屏展示时，常出现顶部标题被灵动岛遮挡、底部支付按钮压在横条上难以点击的问题。</p>
+      <p>标准适配需要两步配合：先在 viewport 标签写入 viewport-fit 等于 cover，通知系统上报安全区域；再在底栏样式加上 env(safe-area-inset-bottom) 自动留白。全屏容器高度建议改用 100dvh，防止浏览器地址栏伸缩导致页面底部被截断。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：浏览器沙盒安全边界与原生能力调用诉求 ==================== -->
+  <section class="slide" data-title="P11 · 沙盒安全边界与原生能力调用诉求">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="current">03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">沙盒限制</span>
+          <span class="pill-academic">原生硬件能力</span>
+          <span class="pill-academic">JSBridge</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="11" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / SANDBOX BOUNDARY · 阶段三：JSBridge 双向通信</p>
+        <h2 class="h2">浏览器 <em class="rust-em">沙盒边界</em> 与原生能力调用诉求</h2>
+        <p class="lede">WebView 里的 JavaScript 运行在受限沙盒中，必须通过宿主建立可控的桥梁才能触达手机原生能力。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:22px 26px">
+          <h3 style="color:var(--accent-3)">🚧 Web 沙盒无法直接做的事</h3>
+          <ul>
+            <li><strong>硬件调用受限：</strong>无法静默打开扫码镜头、FaceID 生物认证与蓝牙串口打印。</li>
+            <li><strong>持久化与状态隔离：</strong>无法读取 App 加密凭证库、推送 Token 与通讯录。</li>
+            <li><strong>导航栏控制：</strong>无法修改原生顶部标题栏、分享菜单或震动反馈。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 26px">
+          <h3>🌉 JSBridge 的双向通信职责</h3>
+          <ul>
+            <li><strong>H5 → Native：</strong>网页发起扫码、支付、分享或获取登录态请求。</li>
+            <li><strong>Native → H5：</strong>原生将扫码结果、网络状态切换或返回键事件通知网页。</li>
+            <li><strong>统一规范：</strong>把平台差异封装成标准接口，H5 不必分别写 iOS 与 Android 分支。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第三阶段我们聚焦 Hybrid 架构里最核心的神经中枢：JSBridge 双向通信。网页代码运行在浏览器沙盒里，出于安全考虑，它既拿不到 App 本地的加密用户凭证，也没法直接调起 FaceID 人脸支付或控制原生顶部导航栏。</p>
+      <p>为了打通这堵墙，原生宿主和前端之间约定了一套消息通信规范，这就是 JSBridge。它不仅是 H5 单向呼叫原生的通道，原生收到扫码结果或网络变化事件后，也需要通过这座桥梁把结果精准回传给前端页面。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：JSBridge 两条通信渠道对比 ==================== -->
+  <section class="slide" data-title="P12 · JSBridge 两条通信渠道对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="current">03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">postMessage</span>
+          <span class="pill-academic">URL Scheme</span>
+          <span class="pill-academic">evaluateJS</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="12" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / TWO BRIDGE CHANNELS · 通信报文到底是怎么跨过边界的？</p>
+        <h2 class="h2">JSBridge 两条核心通道：<em class="accent-em">注入 API</em> vs <em class="amber-em">URL Scheme</em></h2>
+        <p class="lede">业界主要有两类实现方案，现代工程一律首选内核原生支持的注入对象通道。</p>
+      </div>
+
+      <div class="stack" style="gap:16px">
+        <div class="map-row">
+          <div>
+            <strong>方案一：拦截 URL Scheme（传统兼容）</strong><br>
+            <span style="font-size:19px;color:var(--text-2)">前端隐藏 <code>iframe</code> 跳转 <code>starmall://pay?cb=1</code>，原生拦截路由解析。</span>
+          </div>
+          <div style="text-align:center;font-weight:800;color:var(--accent-3)">对比</div>
+          <div class="map-bad">URL 长度受限无法传大 JSON；连续触发时若不排队极易丢请求。</div>
+        </div>
+
+        <div class="map-row">
+          <div>
+            <strong>方案二：注入 API 对象（现代主力）</strong><br>
+            <span style="font-size:19px;color:var(--text-2)">iOS 用 <code>messageHandlers.postMessage</code>，Android 用 <code>@JavascriptInterface</code>。</span>
+          </div>
+          <div style="text-align:center;font-weight:800;color:var(--accent)">首选</div>
+          <div class="map-good">直接传递大对象报文、并发无丢失、安全可控且执行开销最低。</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>Native 如何把结果还给 H5？</b>原生处理完毕后，调用容器方法 <code>evaluateJavaScript("window.StarBridge._receive(...)")</code> 即可在网页全局作用域触发回调。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>前端 JS 与原生运行时相互隔离，跨边界传递消息有两条途径。早期的方案一是拦截 URL Scheme，靠隐藏 iframe 发自定义协议跳转由原生截获，但长度受限且高频连发易丢消息。</p>
+      <p>现行主力是注入原生 API 对象：iOS 经 messageHandlers 暴露 postMessage，Android 靠 JavascriptInterface 注入对象直接传 JSON；原生回传经 evaluateJavaScript 触发回调。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：callbackId 异步回调表与 Promise 封装 ==================== -->
+  <section class="slide" data-title="P13 · callbackId 回调表与 Promise 封装">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="current">03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">callbackId</span>
+          <span class="pill-academic">异步回调池</span>
+          <span class="pill-academic">Promise 封装</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="13" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / ASYNC CALLBACK TABLE · 从发后不管升级到 await 异步体验</p>
+        <h2 class="h2"><em class="accent-em">callbackId</em> 异步回调表与 Promise 封装实战</h2>
+        <p class="lede">H5 触发扫码或生物支付后无法原地同步拿到结果，需要靠唯一编号把异步响应精准匹配回发起方。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>star-bridge.js（前端 SDK 核心封装）</span><span>Promise Bridge</span></div>
+          <pre><span class="kw">const</span> callbacks = <span class="kw">new</span> <span class="fn">Map</span>(); <span class="kw">let</span> seq = 1;
+<span class="kw">export const</span> <span class="fn">invokeNative</span> = (action, params = {}) =&gt;
+  <span class="kw">new</span> <span class="fn">Promise</span>((resolve, reject) =&gt; {
+    <span class="kw">const</span> cbId = <span class="str">`cb_${seq++}`</span>;
+    callbacks.<span class="fn">set</span>(cbId, { resolve, reject });
+    <span class="fn">postToContainer</span>({ action, params, cbId });
+  });
+window.__bridgeReceive = ({ cbId, code, data, msg }) =&gt; {
+  <span class="kw">const</span> t = callbacks.<span class="fn">get</span>(cbId); <span class="kw">if</span> (!t) <span class="kw">return</span>;
+  callbacks.<span class="fn">delete</span>(cbId);
+  code === 0 ? t.<span class="fn">resolve</span>(data) : t.<span class="fn">reject</span>(<span class="kw">new</span> <span class="fn">Error</span>(msg)); };</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔄 异步配对四步逻辑</h3>
+          <ul>
+            <li><strong>1. 登记凭证：</strong>生成 <code>cbId</code>，将 <code>resolve/reject</code> 存入 Map。</li>
+            <li><strong>2. 携带投递：</strong>把动作名、参数和 <code>cbId</code> 发给原生容器。</li>
+            <li><strong>3. 原样带回：</strong>原生扫码后将原 <code>cbId</code> 与结果注入回调。</li>
+            <li><strong>4. 匹配清理：</strong>唤醒 <code>await</code> 并删除记录防内存泄漏。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>跨端通信本质上是异步收发消息，前端如何实现类似普通异步函数的 await 调用体验？关键就在左侧这段回调表封装。</p>
+      <p>调用 invokeNative 时，SDK 生成自增 callbackId，把对应 Promise 句柄存进 Map，再带着编号发给原生。等原生扫码完成，把同编号连同结果塞回全局接收函数。前端查表唤醒 Promise 后立刻删掉记录防止内存累积。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：JSBridge 域名白名单安全校验与权限拒绝降级（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P14 · JSBridge 安全白名单与权限降级">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="current">03 JSBridge 双向通信</li>
+          <li>04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">域名白名单</span>
+          <span class="pill-academic">权限分级</span>
+          <span class="pill-academic">优雅降级</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="14" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / BRIDGE SECURITY &amp; FALLBACK · 绝不能把支付与隐私钥匙交给陌生网页</p>
+        <h2 class="h2">JSBridge <em class="rust-em">域名白名单</em> 校验与权限拒绝降级</h2>
+        <p class="lede">App 内打开商家外链或社区帖子时，如果不校验来源域名，恶意页面也能调用特权桥接口。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🛡️ Native 侧三道安全防线</h3>
+          <ul>
+            <li><strong>来源校验：</strong>校验 WebView 当前 <code>origin</code>，仅放行 <code>https://*.starmall.com</code> 等受信任域名。</li>
+            <li><strong>能力分级：</strong>分享等基础能力开放；获取 Token、拉起支付仅限内部白名单域名。</li>
+            <li><strong>用户授权：</strong>涉及相机、定位时弹出系统权限提示，绝不静默越权。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📉 权限拒绝与老版本兜底降级</h3>
+          <ul>
+            <li><strong>标准错误码：</strong>返回 <code>403 无域名权限</code>、<code>401 用户取消授权</code>，前端可据此给出引导提示。</li>
+            <li><strong>老版本兼容：</strong>新增桥方法先调 <code>canIUse('facePay')</code>，不支持时自动退回输入支付密码弹窗。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 02 · JSBridge 双向通信抓包台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">模拟 H5 调起原生扫码与 FaceID 支付，切换域名白名单与权限查看完整双向报文</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_JSBridge双向通信抓包台_H5调用原生扫码与生物支付模拟.html" target="_blank">启动实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>暴露了原生能力之后，安全防线必须跟上。电商 App 经常需要打开品牌方或者合作快递的外链网页，如果对谁都能调用支付接口或读取账号信息，风险极高。因此原生侧在执行任何桥接命令前，必须核对当前网页的域名白名单与协议头。</p>
+      <p>同时前端也要做好优雅降级：遇到老版本客户端没有某个新能力，或者用户拒绝了摄像头权限，桥接返回标准错误码后，界面要顺滑退回手动输入码或密码支付。现在可以启动实验二，在抓包台里亲自触发扫码、开关权限观察双向报文。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：小程序逻辑层与渲染层双线程隔离原理 ==================== -->
+  <section class="slide" data-title="P15 · 小程序双线程隔离原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="current">04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">AppService</span>
+          <span class="pill-academic">WebView 渲染层</span>
+          <span class="pill-academic">双线程隔离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="15" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / MINI-PROGRAM DUAL THREAD · 阶段四：小程序双线程与编译</p>
+        <h2 class="h2">小程序的 <em class="accent-em">双线程隔离</em>：逻辑层 vs 渲染层</h2>
+        <p class="lede">不同于浏览器里 JS 与 DOM 住在同一线程，小程序故意把业务逻辑和界面渲染拆成两个互不直连的隔离环境。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">LOGIC THREAD</span><h4>逻辑层 AppService</h4><p>JSCore / V8 执行业务 JS，维护状态与发接口</p></div>
+        <div class="flow-arr">⇄</div>
+        <div class="flow-step"><span class="step-no">NATIVE BRIDGE</span><h4>微信客户端中转</h4><p>负责校验安全、序列化转发状态数据与交互事件</p></div>
+        <div class="flow-arr">⇄</div>
+        <div class="flow-step hl"><span class="step-no">VIEW THREAD</span><h4>渲染层 WebView</h4><p>解析 WXML 与 WXSS，绘制节点并派发点击事件</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔒 为什么要多此一举隔离双线程？</h3>
+          <p><strong>安全管控：</strong>禁止业务 JS 访问 <code>window</code>、<code>document</code> 或任意注入外挂跳转脚本，保证超级 App 生态安全与多页统一管控。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">⚡ 设计带来的代价</h3>
+          <p>逻辑层无法直接操作节点尺寸或修改样式，每次数据更新都必须经过 <strong>Native 中转跨线程序列化</strong>，这也是性能瓶颈所在。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第四阶段来看小程序双线程架构。很多同学好奇为什么小程序里不能写 document 获取节点，因为平台故意把逻辑层与渲染层拆分在两个隔离线程。</p>
+      <p>所有业务 JS 跑在独立引擎里，摸不到网页 DOM；界面交由 WebView 渲染层负责。双方仅靠客户端 Native 中转 JSON 数据与事件。这种设计守住了宿主安全底线，但也产生了跨线程序列化通信的开销。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：setData 跨线程序列化代价与增量路径更新 ==================== -->
+  <section class="slide" data-title="P16 · setData 序列化代价与增量更新">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="current">04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">setData</span>
+          <span class="pill-academic">JSON 序列化</span>
+          <span class="pill-academic">路径增量更新</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="16" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / SETDATA OPTIMIZATION · 90% 小程序卡顿的头号元凶</p>
+        <h2 class="h2"><code>setData</code> 跨线程代价与 <em class="accent-em">路径增量更新</em></h2>
+        <p class="lede">调用一次 <code>setData</code> 会依次经历 JSON 序列化、跨线程传输、反序列化与 Virtual DOM Diff 四道重工序。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>cart.js（修改购物车第一件商品数量）</span><span>Incremental Path</span></div>
+          <pre><span class="cmt">// ❌ 错误：只改 1 个数字，却重传整个 200 条商品列表</span>
+<span class="kw">this</span>.data.cart[0].qty += 1;
+<span class="kw">this</span>.<span class="bad">setData</span>({ cart: <span class="kw">this</span>.data.cart });
+
+<span class="cmt">// ✅ 正确：仅传递路径与新值，传输体积缩小 99%</span>
+<span class="kw">this</span>.<span class="fn">setData</span>({
+  [<span class="str">`cart[0].qty`</span>]: <span class="kw">this</span>.data.cart[0].qty + 1,
+  totalPrice: nextTotal
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="map-bad">
+            <strong>常见反模式：</strong>在 <code>onPageScroll</code> 里高频调用 <code>setData</code>，或把不参与界面渲染的计时器/大数组塞进 <code>data</code>（单次超 1024KB 直接阻塞掉帧）。
+          </div>
+          <div class="map-good">
+            <strong>标准优化原则：</strong>① 只传变动字段路径（如 <code>'cart[0].qty'</code>）；② 非渲染数据挂在 <code>this</code> 实例上；③ 合并同批次修改，一次 <code>setData</code> 提交。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>双线程需要 Native 中转，因此小程序性能优化核心在于管好 setData。假设购物车有两百件商品，买家仅调整首行数量，若重传整个 cart 数组，跨线程通道就要序列化几百 KB 文本并比对全量节点。</p>
+      <p>正确写法是传入精确路径字符串，只更新 cart[0].qty，传输体积立即降到几十字节。同时注意：非界面状态不要放进 data，滚动监听中也避免连续调用 setData。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：一码多端编译器 Taro 与 uni-app AST 转换定位（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P17 · Taro 与 uni-app 多端编译定位">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="current">04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Taro</span>
+          <span class="pill-academic">uni-app</span>
+          <span class="pill-academic">AST 抽象语法树</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="17" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / MULTI-MINIAPP COMPILERS · 不用为微信/支付宝/抖音各写一遍代码</p>
+        <h2 class="h2">一码多端编译器：<em class="accent-em">Taro</em> 与 <em class="amber-em">uni-app</em> 定位</h2>
+        <p class="lede">工程上用 React 或 Vue 写一套业务源码，在编译期通过 AST 转换和运行时适配同时输出各平台小程序。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">SOURCE</span><h4>React / Vue 源码</h4><p>统一组件、状态管理与 TypeScript 类型</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">COMPILER</span><h4>AST 模板与 API 转译</h4><p>将组件映射为各端模板标签与运行时桥接</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">TARGET</span><h4>多端产物包</h4><p>同步输出微信、支付宝、抖音小程序与 H5</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>⚛️ Taro 路线特点</h3>
+          <p>支持 React / Vue 多框架，利用自定义运行时将框架虚拟树接驳到小程序模板，适合 React 团队快速拓展小程序。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">🟩 uni-app 路线特点</h3>
+          <p>深度贴合 Vue 生态与插件市场，编译期直转静态模板，并支持在 App 端切换原生渲染视图提升长列表性能。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 03 · 小程序双线程与 setData 性能实验室</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">实测全量 setData 传输大列表 vs 路径增量更新的序列化字节量与帧耗时</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_小程序双线程与setData性能实验室_全量传输vs增量路径更新.html" target="_blank">启动实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>当 StarMall 需要同时上线微信、支付宝和抖音小程序时，各平台模板写法和 API 前缀各不相同，手动复制维护极易出错，这时就需要 Taro 或 uni-app 这类编译框架。</p>
+      <p>开发者用 React 或 Vue 写一套源码，编译器在构建阶段分析抽象语法树并结合适配器生成各端目标包。但底层依然依赖 setData 跨线程同步，大家可开启实验三对比全量与增量更新的性能差距。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：WebView 容器性能边界与切向原生/跨端契机（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P18 · WebView 性能边界与切向原生契机">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="current">04 小程序双线程与编译</li>
+          <li>05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">容器性能上限</span>
+          <span class="pill-academic">离线包对比</span>
+          <span class="pill-academic">技术升级契机</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="18" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / PERFORMANCE BOUNDARY · 离线包解决的是加载耗时，不是渲染上限</p>
+        <h2 class="h2">WebView 容器 <em class="rust-em">性能边界</em> 与切向原生/跨端契机</h2>
+        <p class="lede">分清哪些场景靠离线包优化就能达标，哪些场景必须升级到原生 Compose/SwiftUI、RN 或 Flutter。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✅ 继续留在 Hybrid WebView 的页面</h3>
+          <ul>
+            <li><strong>轻量营销会场：</strong>券包领取、品牌故事、规则弹窗，重热更轻复杂交互。</li>
+            <li><strong>中长尾低频页：</strong>积分兑换协议、帮助中心、物流轨迹查询。</li>
+            <li><strong>核心优化后达标：</strong>叠加离线包拦截后，首屏在 300ms 内可见即可满足要求。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🚀 切向原生 / RN / Flutter 的契机</h3>
+          <ul>
+            <li><strong>高频核心主链路：</strong>首页多列商品瀑布流快速滑动、购物车频繁增删算价。</li>
+            <li><strong>多手势联动交互：</strong>左滑删商品、共享元素转场动画、下拉二楼沉浸效果。</li>
+            <li><strong>内存与线程敏感：</strong>单页同时开启多视频预览或需要离线本地 SQLite 事务。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 04 · 离线包拦截加速器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换 4G/弱网环境，实测远程白屏加载 vs 本地离线包沙盒拦截的首屏耗时</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_离线包拦截加速器_远程弱网白屏vs本地沙盒命中对比.html" target="_blank">启动实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>离线包把首屏网络耗时消除了，是否意味着整个商城都可以只用 WebView 呢？其实不然。离线包解决的是下载与建连等待，页面打开后浏览器内核的 DOM 重排与内存上限依然存在。</p>
+      <p>因此团队要划清技术边界：活动专题和帮助中心留在混合容器性价比最高；遇到高速瀑布流、手势转场或本地数据库事务，应果断切向原生或自绘方案。打开实验四即可感受本地拦截的提速效果。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：小程序包体积限制与分包预下载策略 ==================== -->
+  <section class="slide" data-title="P19 · 小程序包体积限制与分包预下载">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="done">04 小程序双线程与编译</li>
+          <li class="current">05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">主包 2MB 限制</span>
+          <span class="pill-academic">独立分包</span>
+          <span class="pill-academic">preloadRule</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="19" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / SUBPACKAGES &amp; PRELOAD · 阶段五：分包排障与本篇验收</p>
+        <h2 class="h2">小程序包体积限制与 <em class="accent-em">分包预下载</em> 策略</h2>
+        <p class="lede">小程序平台严格限制单包不超过 <code>2MB</code>，大型电商必须按业务域拆包并提前静默预下载。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📦 StarMall 三层拆包规划</h3>
+          <ul>
+            <li><strong>主包（&lt; 1.5MB）：</strong>仅保留启动页、<code>tabBar</code> 四大核心页与公共运行时。</li>
+            <li><strong>普通分包：</strong>订单中心、售后评价、地址管理拆为独立子包，点到才按需加载。</li>
+            <li><strong>独立分包：</strong>618 外部广告落地页设为独立分包，不依赖主包可直接冷启动。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>app.json（分包与预下载配置）</span><span>Subpackages</span></div>
+          <pre>{
+  <span class="str">"subPackages"</span>: [
+    { <span class="str">"root"</span>: <span class="str">"pkg-order"</span>, <span class="str">"pages"</span>: [<span class="str">"list"</span>, <span class="str">"detail"</span>] },
+    { <span class="str">"root"</span>: <span class="str">"pkg-promo"</span>, <span class="str">"pages"</span>: [<span class="str">"flash"</span>], <span class="str">"independent"</span>: <span class="kw">true</span> }
+  ],
+  <span class="str">"preloadRule"</span>: {
+    <span class="str">"pages/home/index"</span>: {
+      <span class="str">"network"</span>: <span class="str">"all"</span>, <span class="str">"packages"</span>: [<span class="str">"pkg-order"</span>]
+    }
+  }
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第五阶段：分包排障与验收。小程序为了保证用户点开图标秒级打开，强制规定主包体积不能超过两兆，总分包也有上限。很多商城做到一半就超包无法预览，根源在于把所有图标、订单页、大促活动全堆在主包里。</p>
+      <p>规范的做法是主包只留底部导航涉及的首页、分类和购物车，订单和售后放普通分包，外部广告直接进入的秒杀页声明为独立分包跳过主包加载。同时配合 preloadRule 规则，在用户停留在首页逛街时后台悄悄把订单分包预下载好，点击跳转就不会等待。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：混合容器三类高频排障（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P20 · 混合容器三类高频排障">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="done">04 小程序双线程与编译</li>
+          <li class="current">05 分包排障与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">滚动穿透</span>
+          <span class="pill-academic">软键盘顶起</span>
+          <span class="pill-academic">版本回退</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="20" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / HYBRID TROUBLESHOOTING · 移动端真机联调最常见三类问题</p>
+        <h2 class="h2">混合容器 <em class="rust-em">三类高频排障</em> 指南</h2>
+        <p class="lede">桌面浏览器调试完全正常的页面，放进真机容器后常遇到穿透滑动、键盘遮挡和资源回退问题。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h4>1. 弹窗背景滚动穿透</h4>
+          <p>弹起规格弹窗滑动时底层商品页跟着跑。</p>
+          <div class="note-strip green">解法：弹窗设 <code>overscroll-behavior: contain</code> 并锁定外层容器滚动。</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h4 style="color:var(--accent-2)">2. 软键盘顶起底部栏</h4>
+          <p>填写收货人时底部「立即支付」条被键盘顶到屏幕中间挡住输入框。</p>
+          <div class="note-strip">解法：监听 <code>visualViewport</code> 缩放或输入框聚焦时隐藏固定底栏。</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h4 style="color:var(--accent-3)">3. 离线包更新与回退</h4>
+          <p>新发布的离线包出现兼容错误或半途解压损坏导致白屏。</p>
+          <div class="note-strip rust">解法：服务端下发版本号与回滚指令，校验失败立即删除本地包回源 CDN。</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 05 · SafeArea 与软键盘适配沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在 StarMall 结算页面开关刘海屏安全区与弹出软键盘，观察底栏遮挡与自动避让</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_移动端刘海屏SafeArea与软键盘适配沙盒_StarMall结算底栏.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>真机联调有三类高频问题。第一是弹窗滚动穿透，规格弹窗滑到底后底层列表跟着滚动，需靠 overscroll-behavior 与外层锁滚动解决。第二是软键盘弹出时视口缩水，把固定底栏顶到屏幕中间挡住表单。</p>
+      <p>常规解法是监听 visualViewport 变化在输入期间临时收起底栏。第三是离线包异常回退，校验失败立即清除本地坏包走线上兜底。打开实验五即可演练安全区与键盘避让。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：第一篇 6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P21 · 第一篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="done">04 小程序双线程与编译</li>
+          <li class="current">05 分包排障与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="21" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / LABS OVERVIEW · 阶段五：分包排障与本篇验收</p>
+        <h2 class="h2">第一篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">把四代跨端管线、JSBridge 抓包、setData 传输、离线包拦截与刘海屏真机沙盒都做成可操作的浏览器实验。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P06</span></div>
+          <h4>四代跨端渲染路线对比台</h4>
+          <p class="lab-card-desc">直观透视纯原生、WebView、RN 与 Flutter 的线程与光栅化渲染链。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P14</span></div>
+          <h4>JSBridge 双向通信抓包台</h4>
+          <p class="lab-card-desc">模拟扫码与生物支付，切换域名白名单与授权状态查看双向报文。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P17</span></div>
+          <h4>双线程与 setData 实验室</h4>
+          <p class="lab-card-desc">实测全量传输列表与路径增量更新的序列化字节量及帧耗时。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P18</span></div>
+          <h4>离线包拦截加速器</h4>
+          <p class="lab-card-desc">对比远程弱网加载白屏与本地沙盒磁盘拦截命中的首屏耗时。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P20</span></div>
+          <h4>SafeArea 与软键盘沙盒</h4>
+          <p class="lab-card-desc">在 StarMall 结算底栏演练刘海屏安全区避让与软键盘弹起适配。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P22</span></div>
+          <h4>第一篇 10 题随堂自测</h4>
+          <p class="lab-card-desc">涵盖混合容器、通信桥接、双线程原理与分包优化的综合检验题库。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第一篇互动实验大厅，按顺序演练全套跨端底层原理与真机适配沙盒</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第一篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页汇总了第一篇配套的六个互动实验，建议大家按课堂进度逐个实操验证。实验一对比四条技术路线的渲染流水线；实验二用抓包台演示安全白名单与 callbackId 异步回调。</p>
+      <p>实验三直观量化小程序路径更新对传输体积的压缩效果；实验四对比弱网在线打开与离线包本地直读；实验五模拟手机刘海屏和弹出键盘时的结算栏防遮挡策略；实验六则是一套包含十道精选单选的自测通关卷。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：第一篇随堂检验与下一篇入口 ==================== -->
+  <section class="slide" data-title="P22 · 第一篇随堂检验与第二篇衔接">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="done">04 小程序双线程与编译</li>
+          <li class="current">05 分包排障与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="22" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / CHECKPOINT &amp; NEXT · 混合容器底座验收与下一站</p>
+        <h2 class="h2">第一篇随堂检验与<em class="accent-em">原生工程衔接</em></h2>
+        <p class="lede">独立答出下面 4 个跨端底层关键问题，就可以顺利进入第二篇 Android 原生与 Compose 实战。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>为什么引入离线包后能大幅消除 H5 打开白屏，但仍无法取代原生列表？</b>
+            <p>→ 离线包跳过网络等待，但 WebView 内部 DOM 排版与跨桥成本上限不变</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>JSBridge 在并发调起扫码与支付时，如何保证异步结果准确归位？</b>
+            <p>→ 为每次调用分配全局唯一 callbackId 存入回调表，原生带回编号配对</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>小程序中只修改购物车第一行数量，为什么不推荐直接传整个数组？</b>
+            <p>→ 会触发全量跨线程 JSON 序列化，改用路径 'cart[0].qty' 可极大减少耗时</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>全面屏里设置 env(safe-area-inset-bottom) 却发现高度为 0 怎么处理？</b>
+            <p>→ 检查 html 的 viewport 元标签是否加上了 viewport-fit=cover 参数</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 多端工程拼图进度（1 / 6）：混合容器与通信底座就绪</div>
+          <div><b>✓ 容器与加速：</b>掌握双端 WebView 生命周期、预热池、离线包拦截与全面屏适配。</div>
+          <div><b>✓ 桥接与小程序：</b>掌握 <code>callbackId</code> 安全白名单、双线程隔离、路径更新与分包策略。</div>
+          <div><b>→ 下篇开启原生：</b>深入客户端内部，用 Kotlin 与 Jetpack Compose 打造高性能原生页。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第二篇：Android 原生与 Compose 实战</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">从 XML 跃迁至 Jetpack Compose，实战商品列表、ViewModel 与离线缓存</div>
+          <div class="bm-sub">建议先完成本篇 10 题自测检验基础，再开启 Android 原生学习之旅。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../大前端课程_第二篇_Android原生与Compose实战/slides/index.html" target="_blank">🤖 进入第二篇：Android 与 Compose →</a>
+            <a class="btn-scholar sm" href="../examples/06_第一篇随堂闯关自测_大前端全景与混合容器10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里第一篇二十二页内容全部讲完。回顾四道随堂检验：离线包消除网络等待但未突破 WebView 排版上限；JSBridge 靠 callbackId 与白名单保障异步安全和权限；小程序用路径增量更新减小序列化压力；全面屏安全留白需开启 viewport-fit。</p>
+      <p>你已就绪第一块工程拼图。完成实验六自测后，点击右下角即可进入第二篇 Kotlin 与 Jetpack Compose 原生实战。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：技术基线（2026 核对） ==================== -->
+  <section class="slide" data-title="P23 · 技术基线：第 5 条路线与鸿蒙原生">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">大前端全景与混合容器</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 大前端版图与渲染</li>
+          <li class="done">02 Hybrid 容器与离线包</li>
+          <li class="done">03 JSBridge 双向通信</li>
+          <li class="done">04 小程序双线程与编译</li>
+          <li class="done">05 分包排障与本篇验收</li>
+          <li class="current">06 技术基线 · 五条路线</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">鸿蒙原生</span>
+          <span class="pill-academic">ArkTS / ArkUI</span>
+          <span class="pill-academic">HAP / HSP / HAR</span>
+          <span class="pill-academic">RNOH</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="23" data-total="23"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / TECH BASELINE · 五条路线与鸿蒙补齐</p>
+        <h2 class="h2">原有四条路线不变，补上第 5 条<em class="accent-em">鸿蒙原生</em></h2>
+        <p class="lede">WebView/混合容器、React Native、Flutter、原生（iOS/Android）、鸿蒙是并列的 5 条路线。前面讲的 4 条不需要推翻，这一页只把鸿蒙的基线坐标补齐。</p>
+      </div>
+
+      <div class="grid g2" style="gap:14px">
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">① 语言与 UI：ArkTS + ArkUI</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            ArkTS 是 TypeScript 的超集，界面用 ArkUI 以声明式方式描述。Stage 模型是应用的组织方式：UIAbility 作为入口，负责窗口与生命周期；日常开发调试在 DevEco Studio 里完成。
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">② 工程产物：HAP / HSP / HAR</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            HAP 是对外分发的应用包；HSP 是动态共享包，HAR 是静态共享包，都用于多模块之间复用。应用最终上架走华为应用市场。
+          </p>
+        </div>
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <h3 style="font-size:21px">③ 跨端框架如何进入鸿蒙</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            React Native 有社区维护的 OpenHarmony 适配分支（RNOH）；Flutter 也有社区维护的鸿蒙适配分支。两者都属适配分支，不是官方主线，选型时要评估维护活跃度与生态缺口。
+          </p>
+        </div>
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <h3 style="font-size:21px">④ 选型表里的 RN：新架构基线</h3>
+          <p style="font-size:16.5px;line-height:1.55;margin:8px 0 0">
+            Fabric 新渲染器、TurboModules、JSI 三件套；0.76 起新架构默认开启，Hermes 是默认 JS 引擎，旧 Bridge 逐步退场（bridgeless）。换来同步调用、启动更快、列表与手势更稳。
+          </p>
+        </div>
+      </div>
+
+      <div class="note-strip" style="font-size:18px;margin-top:12px">
+        版本基线（2026-11 核对）：鸿蒙原生 = ArkTS + ArkUI · Stage 模型（UIAbility / 窗口 / 生命周期）· DevEco Studio 工具链；产物 HAP / HSP / HAR，上架华为应用市场。
+      </div>
+
+      <div class="note-strip" style="font-size:17.5px;border-left-color:var(--accent);margin-top:10px">
+        本课立场：WebView/混合容器、React Native、Flutter、原生、鸿蒙是并列的 5 条路线。原有 4 条的判断都不用改，这一页只是补齐第 5 条。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>最后补一页技术基线，把之前完全没提的鸿蒙这条线补上。先说立场：WebView 混合容器、React Native、Flutter、原生、鸿蒙是并列的五条路线，前面二十多页讲的四条一条都不用推翻，这页只是把第五条的坐标钉住。</p>
+      <p>鸿蒙原生这块记四件事：语言是 ArkTS，属于 TypeScript 超集；UI 用 ArkUI 以声明式方式描述；应用按 Stage 模型组织，UIAbility 负责窗口和生命周期，工具链是 DevEco Studio；工程产物分 HAP 应用包、HSP 动态共享包、HAR 静态共享包，上架走华为应用市场。</p>
+      <p>如果学员问「那 RN 和 Flutter 能不能直接跑鸿蒙」，答案是都有社区维护的适配分支——RN 那边叫 RNOH——但它们不是官方主线，选型时要单独评估维护活跃度和生态缺口，不能把主线的版本节奏直接套过来。顺带把 RN 自己的坐标也钉住：Fabric、TurboModules、JSI，0.76 起新架构默认开启，Hermes 是默认引擎，旧 Bridge 逐步退场。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：四代跨端渲染路线对比台（原生 / WebView / RN / Flutter）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .route-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .pipe-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .pipe-node { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+    .pipe-node.hl { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .pipe-node .tag { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); color: var(--accent); white-space: nowrap; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .metric .num { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .metric .lbl { font-size: 12px; color: var(--muted); }
+    .bar-track { height: 14px; border-radius: 999px; background: var(--surface); overflow: hidden; margin-top: 10px; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· 四代跨端渲染路线对比台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/6">返回 PPT 第 06 页</a>
+      <a class="nav-btn" href="02_JSBridge双向通信抓包台_H5调用原生扫码与生物支付模拟.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>四代跨端渲染路线透视：同一个「StarMall 商品卡片」怎么画到屏幕上？</h1>
+    <p class="sub">选择不同技术路线，观察 VSync 帧预算下的线程路径、单帧模拟耗时与对应架构代码片段。</p>
+
+    <div id="routeBtns" class="route-tabs"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h3 id="routeTitle" style="margin:0"></h3>
+          <button id="simScrollBtn" class="btn primary">⚡ 模拟 60Hz 列表快速滑动一帧</button>
+        </div>
+        <p id="routeDesc" style="margin:8px 0 0;font-size:13.5px;color:var(--ink-soft)"></p>
+        <div id="pipeList" class="pipe-list"></div>
+
+        <div style="margin-top:16px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700">
+            <span>单帧预算占用（以 60Hz = 16.6ms 为基准红线）</span>
+            <span id="frameBudgetTxt"></span>
+          </div>
+          <div class="bar-track"><div id="frameBar" class="bar-fill"></div></div>
+        </div>
+
+        <div id="metrics" class="metrics"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 StarMall 商品卡片关键渲染代码对照</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">观察同一商品卡（标题 + 价格 + 按钮）在当前路线下的真实描述方式。</p>
+        <pre id="codeView" class="code"></pre>
+        <div id="fitNote" style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--gold-soft);border-left:4px solid var(--gold);font-size:13.5px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ROUTES = {
+      native: {
+        label: '1. 纯原生 (Compose / SwiftUI)',
+        desc: '业务逻辑与 UI 树均运行在系统原生主线程，直接生成硬件纹理交由 GPU 合成。',
+        frameMs: 4.2,
+        fps: '120 FPS',
+        bundleDelta: '+0 MB',
+        hotfix: '需商店审核',
+        steps: [
+          ['UI 状态变更', 'Kotlin / Swift 状态更新触发重组', '原生主线程'],
+          ['测量与布局', '系统原生布局引擎一次遍历算坐标', '无跨语言桥接'],
+          ['GPU 光栅化', 'RenderThread 直接提交指令到 GPU 显示', '4.2ms / 帧']
+        ],
+        fit: '适用：首页高频瀑布流、购物车、结算收银台以及硬件扫码支付页。',
+        code: [
+          '// Kotlin Jetpack Compose 商品卡片段',
+          '@Composable fun SkuCard(item: Sku) {',
+          '  Row(Modifier.padding(12.dp)) {',
+          '    Text(item.title, fontWeight = Bold)',
+          '    Text("¥" + item.priceCent / 100)',
+          '  }',
+          '}'
+        ].join('\n')
+      },
+      webview: {
+        label: '2. Hybrid WebView 混合容器',
+        desc: '网页运行在 WKWebView / Chromium 沙盒，经 DOM 构建、CSS 样式计算与光栅化上屏。',
+        frameMs: 14.8,
+        fps: '50-60 FPS',
+        bundleDelta: '+0.2 MB',
+        hotfix: '秒级热更新',
+        steps: [
+          ['JS 执行与 DOM', 'Web JS 计算状态并改写 HTML DOM 节点', 'Web 内核线程'],
+          ['Style & Layout', '浏览器计算 CSS 选择器与流式重排', '重排成本较高'],
+          ['JSBridge 通信', '若需扫码或获取 Token 须跨桥调用原生', '异步序列开销']
+        ],
+        fit: '适用：618 促销专题、品牌故事页、退换货规则及客服帮助中心。',
+        code: [
+          '<!-- WebView H5 商品卡片段 -->',
+          '<div class="sku-card" onclick="openPay()">',
+          '  <h3>{{ item.title }}</h3>',
+          '  <span>¥{{ (item.priceCent / 100).toFixed(2) }}</span>',
+          '  <button>立即购买</button>',
+          '</div>'
+        ].join('\n')
+      },
+      rn: {
+        label: '3. React Native (JSI 原生映射)',
+        desc: 'JS 引擎跑 React 组件树，通过 Yoga 计算 Flexbox 布局并映射成真实的系统原生控件。',
+        frameMs: 8.6,
+        fps: '60 FPS',
+        bundleDelta: '+4.5 MB',
+        hotfix: '支持热更新',
+        steps: [
+          ['JS 逻辑计算', 'Hermes 引擎运行 React Diff 生成更新指令', 'JS 线程'],
+          ['Yoga 布局 + JSI', 'C++ JSI 直接调用原生接口完成位置计算', '零 JSON 序列化'],
+          ['原生视图绘制', '生成真实 Android View / UIView 交 GPU', '原生控件质感']
+        ],
+        fit: '适用：需要跨端复用、同时保留原生滚动手感与热更新的中大型商城页面。',
+        code: [
+          '// React Native 商品卡片段',
+          'export function SkuCard({ item }) {',
+          '  return (',
+          '    <View style={styles.row}>',
+          '      <Text>{item.title}</Text>',
+          '      <Text>¥{item.priceCent / 100}</Text>',
+          '    </View>',
+          '  );',
+          '}'
+        ].join('\n')
+      },
+      flutter: {
+        label: '4. Flutter (Dart + 自绘引擎)',
+        desc: 'Dart AOT 编译为机器码，绕过系统原生控件，直接调用 Skia / Impeller 在画布绘制每一像素。',
+        frameMs: 5.4,
+        fps: '120 FPS',
+        bundleDelta: '+7.8 MB',
+        hotfix: '按规范发版',
+        steps: [
+          ['Widget 树构建', 'Dart AOT 直接算好三棵树状态与约束', 'UI Runner'],
+          ['自研布局绘制', '不调用 UIKit/View，自己生成绘图指令列表', '双端完全一致'],
+          ['Impeller / Skia', 'Raster 线程直接向 GPU 栅格化全屏像素', '5.4ms / 帧']
+        ],
+        fit: '适用：追求双端 UI 像素级完全一致、高帧率动画以及统一团队研发效率的跨端客户端。',
+        code: [
+          '// Flutter Dart 商品卡片段',
+          'Widget build(BuildContext ctx) {',
+          '  return Row(children: [',
+          '    Text(item.title),',
+          '    Text("¥${item.priceCent / 100}")',
+          '  ]);',
+          '}'
+        ].join('\n')
+      }
+    };
+
+    let current = 'native';
+    let jitter = 0;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      const r = ROUTES[current];
+      document.getElementById('routeBtns').innerHTML = Object.entries(ROUTES).map(([k, v]) => {
+        const cls = 'btn' + (k === current ? ' active' : '');
+        return `<button class="${cls}" onclick="pickRoute('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      document.getElementById('routeTitle').textContent = r.label;
+      document.getElementById('routeDesc').textContent = r.desc;
+      document.getElementById('pipeList').innerHTML = r.steps.map((st, idx) => {
+        const cls = idx === 2 ? 'pipe-node hl' : 'pipe-node';
+        return [
+          `<div class="${cls}">`,
+          `<div><strong>${idx + 1}. ${esc(st[0])}</strong>`,
+          `<div style="font-size:13px;color:var(--ink-soft)">${esc(st[1])}</div></div>`,
+          `<span class="tag">${esc(st[2])}</span>`,
+          `</div>`
+        ].join('');
+      }).join('');
+
+      const ms = Math.min(22, +(r.frameMs + jitter).toFixed(1));
+      const pct = Math.min(100, Math.round((ms / 16.6) * 100));
+      const over = ms > 16.6;
+      const txt = `${ms} ms / 16.6 ms (${over ? '超过帧预算，存在掉帧风险' : '预算充足'})`;
+      document.getElementById('frameBudgetTxt').textContent = txt;
+      const bar = document.getElementById('frameBar');
+      bar.style.width = pct + '%';
+      bar.style.background = over ? '#c4593f' : (ms > 12 ? '#d88a3a' : '#2d7d6e');
+
+      document.getElementById('metrics').innerHTML = [
+        `<div class="metric"><div class="num">${esc(r.fps)}</div><div class="lbl">典型流畅度</div></div>`,
+        `<div class="metric"><div class="num">${esc(r.bundleDelta)}</div><div class="lbl">引擎包体积增量</div></div>`,
+        `<div class="metric"><div class="num">${esc(r.hotfix)}</div><div class="lbl">动态发版能力</div></div>`
+      ].join('');
+
+      document.getElementById('codeView').textContent = r.code;
+      document.getElementById('fitNote').innerHTML = '<strong>StarMall 业务选型建议：</strong>' + esc(r.fit);
+    }
+
+    window.pickRoute = (k) => { current = k; jitter = 0; render(); };
+    document.getElementById('simScrollBtn').addEventListener('click', () => {
+      jitter = current === 'webview' ? 3.2 : (current === 'rn' ? 1.5 : 0.4);
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

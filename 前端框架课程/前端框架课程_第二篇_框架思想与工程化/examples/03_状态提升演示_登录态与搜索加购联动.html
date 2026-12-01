@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：状态提升演示（StarMall 登录态与搜索加购联动）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f3efe4;
+      --ink: #1f1d18; --ink-soft: #5f5b52; --muted: #8c8578;
+      --border: #e6e1d3; --accent: #2d7d6e; --accent-soft: #e6f2ef;
+      --gold: #d88a3a; --gold-soft: #fbf2e4; --red: #c4593f; --red-soft: #fceee9;
+      --walnut: #282219; --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; display: flex; align-items: center; gap: 10px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .head h1 { margin: 0 0 6px; font-size: 26px; }
+    .head p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+    .mode-switch {
+      display: inline-flex; background: var(--surface); padding: 4px; border-radius: 12px; border: 1px solid var(--border); gap: 4px;
+    }
+    .mode-btn {
+      padding: 9px 16px; border: none; border-radius: 9px; font-size: 13px; font-weight: 700;
+      cursor: pointer; background: transparent; color: var(--ink-soft); transition: all 0.15s;
+    }
+    .mode-btn:hover { background: rgba(60,45,20,0.06); color: var(--ink); }
+    .mode-btn.active-bad, .mode-btn.active-bad:hover { background: #b5472f; color: #fff; }
+    .mode-btn.active-good, .mode-btn.active-good:hover { background: var(--accent); color: #fff; }
+
+    .banner {
+      padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 14px; font-weight: 600;
+      border-left: 4px solid var(--accent); background: var(--accent-soft); color: #1d574c;
+    }
+    .banner.bad { border-left-color: var(--red); background: var(--red-soft); color: #8c3420; }
+
+    .layout { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    .parent-box {
+      background: var(--card); border: 2px solid var(--accent); border-radius: 16px; padding: 18px; position: relative;
+    }
+    .parent-box.disconnected { border-color: var(--red); border-style: dashed; }
+    .parent-tag {
+      display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent); margin-bottom: 12px;
+    }
+    .parent-box.disconnected .parent-tag { background: var(--red-soft); color: var(--red); }
+
+    .brother {
+      background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .brother:last-child { margin-bottom: 0; }
+    .brother-title {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+      font-size: 13px; font-weight: 700; color: var(--ink-soft);
+    }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge-green { background: var(--accent-soft); color: var(--accent); }
+    .badge-gold { background: var(--gold-soft); color: #9c5b17; }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+
+    .topbar-inner { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .search-input {
+      flex: 1; min-width: 180px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff; color: var(--ink);
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+      border: 1px solid var(--border); background: #fff; color: var(--ink); transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: #eff7f5; }
+    .btn-vip { background: var(--gold-soft); border-color: #b4651e; color: #7a430d; }
+    .btn-vip:hover { background: #f6e6cc; border-color: #9a5416; color: #633408; }
+    .btn-vip.on, .btn-vip.on:hover { background: #b4651e; border-color: #b4651e; color: #fff; }
+    .btn-add { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-add:hover { background: #236457; border-color: #236457; color: #fff; }
+
+    .sku-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .sku-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .sku-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .sku-price { font-size: 13px; color: var(--ink-soft); margin-bottom: 8px; }
+    .sku-price strong { color: var(--red); font-size: 16px; }
+
+    .checkout-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .log-panel { background: var(--walnut); color: #f6efe2; border-radius: 14px; padding: 16px; font-family: ui-monospace, Menlo, monospace; }
+    .log-panel h3 { margin: 0 0 10px; font-size: 14px; color: #f4c078; font-family: "PingFang SC",sans-serif; }
+    .state-snap { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 12px; white-space: pre-wrap; line-height: 1.5; }
+    .log-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+    .log-item { padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.07); border-left: 3px solid #6bd4be; }
+    .log-item.err { border-left-color: #f08a72; color: #ffd4ca; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· 状态提升演示：登录态与搜索加购联动</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_组件树与Props_State拆解_星选商品墙.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/9">返回 PPT 第 09 页</a>
+      <a class="nav-btn" href="04_Vite工程化编译模拟器_从源码到浏览器.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>兄弟组件如何跨区联动？（Lifting State Up）</h1>
+        <p>在星选商城里试着：1）切换顶栏「VIP 会员登录」；2）搜索商品关键字；3）点击加购。对比两种架构的同步结果。</p>
+      </div>
+      <div class="mode-switch">
+        <button id="btnBad" class="mode-btn">❌ 反面：各自私藏 State（断线）</button>
+        <button id="btnGood" class="mode-btn active-good">✅ 正确：状态提升到 StarMallApp</button>
+      </div>
+    </div>
+
+    <div id="modeBanner" class="banner">
+      当前模式：状态提升已开启 —— isVip、keyword 与 cartItems 由公共父组件 &lt;StarMallApp /&gt; 统一保管并下发给三个兄弟组件。
+    </div>
+
+    <div class="layout">
+      <div id="parentBox" class="parent-box">
+        <div id="parentTag" class="parent-tag">🏠 公共父组件 &lt;StarMallApp /&gt;（统一管理 sharedState）</div>
+
+        <!-- 兄弟 1：TopNavbar -->
+        <div class="brother">
+          <div class="brother-title">
+            <span>兄弟组件 ①：&lt;TopNavbar /&gt;（搜索框 + VIP 登录切换）</span>
+            <span id="navBadge" class="badge badge-green">购物车：0 件</span>
+          </div>
+          <div class="topbar-inner">
+            <input id="searchInput" class="search-input" type="text" placeholder="输入关键词搜索：耳机 / 键盘 / 音箱..." />
+            <button id="vipToggleBtn" class="btn btn-vip">当前：普通访客（点击登录 VIP）</button>
+          </div>
+        </div>
+
+        <!-- 兄弟 2：ProductGrid -->
+        <div class="brother">
+          <div class="brother-title">
+            <span>兄弟组件 ②：&lt;ProductGrid /&gt;（商品展示墙）</span>
+            <span id="gridNote" class="badge badge-gold">接收词："全部商品"</span>
+          </div>
+          <div id="skuGrid" class="sku-grid"></div>
+        </div>
+
+        <!-- 兄弟 3：CheckoutPanel -->
+        <div class="brother">
+          <div class="brother-title">
+            <span>兄弟组件 ③：&lt;CheckoutPanel /&gt;（交易结算台）</span>
+            <span id="vipNote" class="badge badge-gold">价格身份：未享 VIP 折</span>
+          </div>
+          <div class="checkout-row">
+            <div>
+              已加购 <strong id="cartCountText">0</strong> 件商品 · 商品原价 ¥<span id="rawTotalText">0</span> ·
+              实付金额：<strong style="font-size:20px;color:var(--red)">¥<span id="payTotalText">0</span></strong>
+            </div>
+            <button id="clearCartBtn" class="btn">清空购物车</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="log-panel">
+        <h3>🔍 实时数据流监控台与状态提升代码对照</h3>
+        <pre id="stateSnap" class="state-snap" style="margin:0 0 10px"></pre>
+        <pre id="codeRef" class="state-snap" style="margin:0 0 12px;color:#b7ebdb"></pre>
+        <div id="logList" class="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SKUS = [
+      { id: 8848, name: '星选降噪蓝牙耳机 Pro', price: 600 },
+      { id: 9021, name: '星选矮轴无线机械键盘', price: 400 },
+      { id: 3305, name: '星选桌面蓝牙小音箱', price: 300 },
+      { id: 4102, name: '星选磁吸高速快充头', price: 120 }
+    ];
+
+    let mode = 'good'; // 'good' | 'bad'
+
+    // 提升模式下的公共父组件状态
+    const sharedState = { isVip: false, keyword: '', cart: [] };
+
+    // 断线模式下三个兄弟各自的私有状态
+    const isolatedState = {
+      nav: { isVip: false, keyword: '', localCartCount: 0 },
+      grid: { keyword: '', lastAdded: '无' },
+      checkout: { isVip: false, cart: [] }
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function addLog(msg, isErr = false) {
+      const item = document.createElement('div');
+      item.className = 'log-item' + (isErr ? ' err' : '');
+      const time = new Date().toTimeString().slice(0, 8);
+      item.textContent = `[${time}] ${msg}`;
+      el('logList').prepend(item);
+      if (el('logList').children.length > 14) {
+        el('logList').lastChild.remove();
+      }
+    }
+
+    function render() {
+      const isGood = mode === 'good';
+      el('btnGood').className = 'mode-btn' + (isGood ? ' active-good' : '');
+      el('btnBad').className = 'mode-btn' + (!isGood ? ' active-bad' : '');
+      el('parentBox').className = 'parent-box' + (isGood ? '' : ' disconnected');
+      el('parentTag').textContent = isGood
+        ? '🏠 公共父组件 <StarMallApp />（统一管理 sharedState，三兄弟自动联动）'
+        : '⚠️ 父组件未托管状态（三兄弟各自私藏 State，相互无法通信）';
+
+      el('modeBanner').className = 'banner' + (isGood ? '' : ' bad');
+      el('modeBanner').textContent = isGood
+        ? '当前模式：状态提升已开启 —— isVip、keyword 与 cart 由公共父组件统一保管并下发给三个兄弟组件。'
+        : '当前模式：断线模式 —— TopNavbar 改自己的 isVip 和 keyword，下面的商品墙与结算台完全收不到通知！';
+
+      // 读取各自视角下的数据
+      const navVip = isGood ? sharedState.isVip : isolatedState.nav.isVip;
+      const gridKeyword = isGood ? sharedState.keyword : isolatedState.grid.keyword;
+      const checkoutVip = isGood ? sharedState.isVip : isolatedState.checkout.isVip;
+      const checkoutCart = isGood ? sharedState.cart : isolatedState.checkout.cart;
+      const navBadgeCount = isGood ? sharedState.cart.length : isolatedState.nav.localCartCount;
+
+      el('vipToggleBtn').textContent = navVip ? '✅ 已登录：星选 VIP（享 9 折）' : '当前：普通访客（点击登录 VIP）';
+      el('vipToggleBtn').className = 'btn btn-vip' + (navVip ? ' on' : '');
+      el('navBadge').textContent = `购物车：${navBadgeCount} 件`;
+      el('gridNote').textContent = gridKeyword ? `接收词："${gridKeyword}"` : '接收词：""（全部显示）';
+      el('vipNote').textContent = checkoutVip ? '价格身份：VIP 9 折已生效' : '价格身份：未享 VIP 折';
+      el('vipNote').className = 'badge ' + (checkoutVip ? 'badge-green' : 'badge-red');
+
+      // 商品过滤与渲染
+      const filtered = SKUS.filter((s) => s.name.includes(gridKeyword.trim()));
+      el('skuGrid').innerHTML = filtered.length
+        ? filtered.map((s) => `
+            <div class="sku-card">
+              <div class="sku-name">${s.name}</div>
+              <div class="sku-price">单价：<strong>¥${s.price}</strong></div>
+              <button class="btn btn-add" onclick="handleAdd(${s.id})">+ 加入购物车</button>
+            </div>
+          `).join('')
+        : '<div style="grid-column:1/-1;color:var(--muted);padding:16px;text-align:center">没有匹配到商品</div>';
+
+      // 算价
+      const rawTotal = checkoutCart.reduce((sum, item) => sum + item.price, 0);
+      const payTotal = checkoutVip ? Math.round(rawTotal * 0.9) : rawTotal;
+      el('cartCountText').textContent = checkoutCart.length;
+      el('rawTotalText').textContent = rawTotal;
+      el('payTotalText').textContent = payTotal;
+
+      el('stateSnap').textContent = isGood
+        ? [
+            '// StarMallApp (唯一共享数据源)',
+            'sharedState = {',
+            `  isVip: ${sharedState.isVip},`,
+            `  keyword: "${sharedState.keyword}",`,
+            `  cartCount: ${sharedState.cart.length}`,
+            '}'
+          ].join('\n')
+        : [
+            '// 三个兄弟各自私藏（互不相通）',
+            `TopNavbar.state = { isVip: ${isolatedState.nav.isVip}, keyword: "${isolatedState.nav.keyword}" }`,
+            `ProductGrid.state = { keyword: "${isolatedState.grid.keyword}" }`,
+            `Checkout.state = { isVip: ${isolatedState.checkout.isVip}, cart: ${isolatedState.checkout.cart.length} }`
+          ].join('\n');
+
+      el('codeRef').textContent = isGood
+        ? [
+            '// 正确写法：状态放在父组件 StarMallApp',
+            '<TopNavbar isVip={isVip} onToggleVip={toggleVip} />',
+            '<ProductGrid keyword={keyword} onAddCart={addCart} />',
+            '<CheckoutPanel isVip={isVip} cart={cart} />'
+          ].join('\n')
+        : [
+            '// 错误写法：TopNavbar 与 CheckoutPanel 各存一份 isVip',
+            '// 顶栏点登录时只改了 TopNavbar 内部状态，结算台收不到通知'
+          ].join('\n');
+    }
+
+    window.handleAdd = function (id) {
+      const sku = SKUS.find((s) => s.id === id);
+      if (mode === 'good') {
+        sharedState.cart.push(sku);
+        addLog(`ProductGrid 上报回调 → StarMallApp.cart 新增「${sku.name}」→ 顶栏角标与结算台同步 +1`);
+      } else {
+        isolatedState.checkout.cart.push(sku);
+        addLog(`断线故障：只加进了本地列表，但 TopNavbar 私有角标仍显示 ${isolatedState.nav.localCartCount} 件！`, true);
+      }
+      render();
+    };
+
+    el('vipToggleBtn').addEventListener('click', () => {
+      if (mode === 'good') {
+        sharedState.isVip = !sharedState.isVip;
+        addLog(`TopNavbar 上报切换 VIP = ${sharedState.isVip} → CheckoutPanel 实付价立刻联动重算`);
+      } else {
+        isolatedState.nav.isVip = !isolatedState.nav.isVip;
+        addLog(`断线故障：TopNavbar 自己切成了 VIP=${isolatedState.nav.isVip}，但底部 Checkout 仍按原价算钱！`, true);
+      }
+      render();
+    });
+
+    el('searchInput').addEventListener('input', (e) => {
+      const val = e.target.value;
+      if (mode === 'good') {
+        sharedState.keyword = val;
+        addLog(`TopNavbar 输入 "${val}" → StarMallApp 刷新 → ProductGrid 实时过滤`);
+      } else {
+        isolatedState.nav.keyword = val;
+        addLog(`断线故障：搜索框输入 "${val}" 被锁在 TopNavbar 内部，商品墙毫无反应！`, true);
+      }
+      render();
+    });
+
+    el('clearCartBtn').addEventListener('click', () => {
+      sharedState.cart = [];
+      isolatedState.checkout.cart = [];
+      addLog('清空了购物车');
+      render();
+    });
+
+    el('btnGood').addEventListener('click', () => {
+      mode = 'good';
+      el('searchInput').value = sharedState.keyword;
+      addLog('切换到 ✅ 状态提升模式（数据统一交由 StarMallApp 管理）');
+      render();
+    });
+
+    el('btnBad').addEventListener('click', () => {
+      mode = 'bad';
+      isolatedState.nav.isVip = false;
+      isolatedState.nav.keyword = '';
+      isolatedState.grid.keyword = '';
+      isolatedState.checkout.isVip = false;
+      el('searchInput').value = '';
+      addLog('切换到 ❌ 私藏状态模式（请尝试点登录 VIP 或输入「耳机」观察断线）', true);
+      render();
+    });
+
+    addLog('实验就绪：先在正确模式下登录 VIP 并加购，再切到断线模式对比差异');
+    render();
+  </script>
+</body>
+</html>

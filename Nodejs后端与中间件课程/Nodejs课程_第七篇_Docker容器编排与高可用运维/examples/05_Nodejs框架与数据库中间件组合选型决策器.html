@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：Node.js 框架与数据库中间件组合选型决策器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .q-group { margin-bottom: 16px; }
+    .q-label { font-size: 14px; font-weight: 800; margin-bottom: 8px; color: var(--ink); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .stack-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+    .stack-card { padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); }
+    .stack-card .tag { font-size: 12px; font-weight: 800; color: var(--gold); }
+    .stack-card h4 { margin: 4px 0; font-size: 16px; color: var(--accent); }
+    .stack-card p { margin: 0; font-size: 13px; color: var(--ink-soft); }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· Node.js 框架与数据库中间件组合选型决策器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_敏感字段脱敏与后端8项安全漏洞体检室.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+      <a class="nav-btn" href="06_第七篇随堂闯关自测_容器运维与架构选型10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>全栈技术选型决策器：按业务特征匹配框架、ORM、存储与队列组合</h1>
+    <p class="sub">调整左侧 4 项工程需求参数（业务规模、吞吐延迟、数据结构与异步解耦场景），自动推导合理的技术组合与 Docker 清单。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 14px">🎛️ 业务与团队工程特征设定</h3>
+
+        <div class="q-group">
+          <div class="q-label">1. 项目复杂度与团队协作规模</div>
+          <div id="gScale" class="btn-row"></div>
+        </div>
+        <div class="q-group">
+          <div class="q-label">2. 接口吞吐延迟与序列化要求</div>
+          <div id="gPerf" class="btn-row"></div>
+        </div>
+        <div class="q-group">
+          <div class="q-label">3. 数据形态与事务一致性要求</div>
+          <div id="gData" class="btn-row"></div>
+        </div>
+        <div class="q-group">
+          <div class="q-label">4. 异步任务与跨服务解耦需求</div>
+          <div id="gMq" class="btn-row"></div>
+        </div>
+
+        <div id="rationaleBox" style="margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--gold-soft);border-left:4px solid var(--gold);font-size:13.5px"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 4px">🧭 推荐架构组合方案</h3>
+        <div id="stackGrid" class="stack-grid"></div>
+        <h4 style="margin:14px 0 4px">📄 对应 Docker Compose 服务清单预览</h4>
+        <pre id="composeView" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const OPTS = {
+      scale: [
+        { k: 'small', lbl: '个人 / 2人敏捷原型' },
+        { k: 'bff', lbl: '前端 BFF 聚合网关' },
+        { k: 'enterprise', lbl: '多人商业后端 (如 StarMall)' }
+      ],
+      perf: [
+        { k: 'normal', lbl: '常规 RESTful 业务并发' },
+        { k: 'extreme', lbl: '极高 QPS 纯 JSON 网关' }
+      ],
+      data: [
+        { k: 'acid', lbl: '强 ACID 事务 (订单/余额)' },
+        { k: 'mixed', lbl: '强事务 + 高频缓存 + 动态日志' }
+      ],
+      mq: [
+        { k: 'none', lbl: '暂无耗时异步任务' },
+        { k: 'node', lbl: '纯 Node 异步邮件/重试' },
+        { k: 'cross', lbl: '死信延迟关单 / 跨语言消费' }
+      ]
+    };
+
+    const sel = { scale: 'enterprise', perf: 'normal', data: 'mixed', mq: 'cross' };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function compute() {
+      let fw = 'Express';
+      let fwWhy = '上手快、生态包极全，适合快速交付小型接口。';
+      if (sel.scale === 'bff' && sel.perf === 'normal') {
+        fw = 'Koa 2';
+        fwWhy = '内核精简、洋葱模型优雅，适合拼装多个后端接口的 BFF 层。';
+      } else if (sel.scale !== 'enterprise' && sel.perf === 'extreme') {
+        fw = 'Fastify';
+        fwWhy = 'Schema 预编译与极速 JSON 序列化带来最高单机 QPS。';
+      } else if (sel.scale === 'enterprise') {
+        fw = sel.perf === 'extreme' ? 'NestJS + FastifyAdapter' : 'NestJS (Express)';
+        fwWhy = sel.perf === 'extreme'
+          ? '兼具 NestJS 严格模块化架构与 Fastify 底层高吞吐能力。'
+          : '依赖注入、五层请求切面与模块化最适合多人长期协作。';
+      }
+
+      const orm = sel.scale === 'enterprise' ? 'Prisma ORM' : 'Prisma / 原生连接池';
+      const ormWhy = 'Schema 声明式建模与完整 TypeScript 类型推导显著降低 SQL 错误。';
+
+      let db = 'MySQL 8.0 / PostgreSQL';
+      let dbWhy = '承载订单、支付与库存等强一致性关系型账本。';
+      if (sel.data === 'mixed') {
+        db = 'MySQL + Redis + MongoDB';
+        dbWhy = 'MySQL 保账本事务，Redis 扛热点缓存与锁，MongoDB 存动态规格与日志。';
+      } else if (sel.perf === 'extreme') {
+        db = 'MySQL + Redis';
+        dbWhy = 'MySQL 落盘持久，Redis 挡住高频读取保护关系库连接池。';
+      }
+
+      let mq = '无需引入独立 MQ';
+      let mqWhy = '当前业务直接同步请求响应即可，避免过度设计增加运维开销。';
+      if (sel.mq === 'node') {
+        mq = 'BullMQ (基于 Redis)';
+        mqWhy = '复用已有 Redis 即可支持延迟队列与指数退避重试，零额外运维。';
+      } else if (sel.mq === 'cross') {
+        mq = 'RabbitMQ (AMQP + 死信)';
+        mqWhy = '支持路由交换机、持久化确认与死信队列延迟关单，适应跨语言扩展。';
+      }
+
+      return { fw, fwWhy, orm, ormWhy, db, dbWhy, mq, mqWhy };
+    }
+
+    function renderGroup(elId, key) {
+      document.getElementById(elId).innerHTML = OPTS[key].map((o) => {
+        const cls = 'btn' + (sel[key] === o.k ? ' active' : '');
+        return `<button class="${cls}" onclick="pick('${key}','${o.k}')">${esc(o.lbl)}</button>`;
+      }).join('');
+    }
+
+    function render() {
+      renderGroup('gScale', 'scale');
+      renderGroup('gPerf', 'perf');
+      renderGroup('gData', 'data');
+      renderGroup('gMq', 'mq');
+
+      const res = compute();
+      document.getElementById('stackGrid').innerHTML = [
+        ['Web 框架层', res.fw, res.fwWhy],
+        ['ORM / 数据访问', res.orm, res.ormWhy],
+        ['数据库与缓存', res.db, res.dbWhy],
+        ['异步消息队列', res.mq, res.mqWhy]
+      ].map(([tag, title, why]) => [
+        `<div class="stack-card">`,
+        `<div class="tag">${esc(tag)}</div>`,
+        `<h4>${esc(title)}</h4>`,
+        `<p>${esc(why)}</p>`,
+        `</div>`
+      ].join('')).join('');
+
+      document.getElementById('rationaleBox').innerHTML = [
+        `<strong>架构选型总评：</strong> `,
+        `当前推荐以 <strong>${esc(res.fw)}</strong> 作为服务端骨架，`,
+        `配合 <strong>${esc(res.db)}</strong> 进行冷热与结构分层存储，`,
+        `异步层采用 <strong>${esc(res.mq)}</strong>。`
+      ].join('');
+
+      const svcs = ['  nginx:   # 反向代理与 TLS 卸载', '  api:     # ' + res.fw, '  mysql:   # 订单与库存账本'];
+      if (res.db.includes('Redis') || res.mq.includes('BullMQ')) svcs.push('  redis:   # 缓存、限流与分布式锁');
+      if (res.db.includes('MongoDB')) svcs.push('  mongodb: # 商品动态属性与审计日志');
+      if (res.mq.includes('RabbitMQ')) svcs.push('  rabbitmq: # 死信队列与延迟关单');
+
+      document.getElementById('composeView').textContent = [
+        '# 根据选型自动生成的最小集群拓扑',
+        'version: "3.9"',
+        'services:',
+        ...svcs,
+        'networks:',
+        '  starmall-net: { driver: bridge }'
+      ].join('\n');
+    }
+
+    window.pick = (k, v) => { sel[k] = v; render(); };
+    render();
+  </script>
+</body>
+</html>

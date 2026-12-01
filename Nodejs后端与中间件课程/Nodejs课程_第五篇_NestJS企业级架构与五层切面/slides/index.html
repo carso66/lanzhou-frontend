@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Node.js 服务端框架与数据库中间件 · 第五篇：NestJS 企业级架构与五层切面</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · NestJS 企业级架构与五层切面">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">NODE.JS BACKEND &amp; MIDDLEWARE MODULE 05 · 星选优品 STARMALL 服务端</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          NestJS 企业级架构与<br>
+          <em class="accent-em">五层切面实战</em>
+        </h1>
+        <p class="lede">当 StarMall API 接入 MySQL、Redis 与 MongoDB 后，自由目录结构导致多人协作分歧与单测困难。本篇系统引入 TypeScript 企业级框架 NestJS，掌握模块化边界、IoC/DI 容器与五层请求切面体系。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个 NestJS 互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 28 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">三大框架定位与适配（P02–P06）</strong><div class="bm-sub">多人协作工程诉求、Express/Koa/NestJS 定位对比与 Adapter 适配器切换</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">模块化与依赖注入（P07–P12）</strong><div class="bm-sub">TS 装饰器反射、@Module 导出边界、Controller/Service 隔离与 IoC 单测</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">请求生命周期五层切面（P13–P19）</strong><div class="bm-sub">Middleware、Guard 鉴权、Interceptor 包装、Pipe 安检与 Exception Filter</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">多数据库模块编排（P20–P23）</strong><div class="bm-sub">@Global() PrismaModule 优雅启停、useFactory 异步 Redis 与事务编排</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">OpenAPI 契约与验收（P24–P28）</strong><div class="bm-sub">Swagger 契约同步前端类型、目录规范核验、6 个实验与随堂自测</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Node.js 服务端框架与数据库中间件 · 第五篇：NestJS 企业级架构与五层切面 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="28"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到 Node.js 服务端框架与数据库中间件课程第五篇：NestJS 企业级架构与五层切面。随着 StarMall 电商后端接入关系型数据库、缓存和文档库，原本灵活自由的路由组织方式开始暴露出规范不统一和难以测试的问题。</p>
+      <p>本篇共二十八页，分五个阶段展开：从三大框架选型与底层适配器模式出发，深入模块化与依赖注入原理，再完整打通请求生命周期五层切面，最后完成多库模块编排与 Swagger 契约输出。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：百人协作下的工程诉求 ==================== -->
+  <section class="slide" data-title="P02 · 百人协作下“约法三章”工程诉求">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 三大框架定位与适配</li>
+          <li>02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">工程约束</span>
+          <span class="pill-academic">目录分歧</span>
+          <span class="pill-academic">横向切面</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="2" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / ENGINEERING DEMAND · 阶段一：三大框架定位与适配</p>
+        <h2 class="h2">StarMall 多库接入后，百人协作的 <em class="accent-em">工程约束诉求</em></h2>
+        <p class="lede">当业务扩展到商品、订单、优惠券等十余个领域并连接 MySQL、Redis 与 MongoDB 后，无约束的目录习惯会带来高昂沟通成本。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">1. 目录分歧与职责越界</h3>
+          <p>Express 与 Koa 不强制分层，A 团队把文件放 <code>routes/</code>，B 团队放 <code>controllers/</code>，甚至直接在路由回调里拼接 SQL 查询。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">2. 隐式实例耦合难以单测</h3>
+          <p>业务逻辑直接 <code>import prisma from '../db'</code> 或全局 Redis 单例，写单元测试时无法在不启动真实数据库的情况下替换依赖。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">3. 鉴权校验逻辑散落各处</h3>
+          <p>角色权限、参数格式校验、统一响应包装与异常格式分散在几十个路由处理器内，修改一项规范需全局排查。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>4. 后端字段与前端契约漂移</h3>
+          <p>接口入参与返回结构修改后，手写文档忘记同步更新，前端联调时才发现字段名或类型与预期不一致。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在课程前序阶段，StarMall 已经打通了 MySQL、Redis 和 MongoDB 三套数据存储。但在真实的多团队研发中，技术难点往往不只是数据库读写本身，而是十几个研发同时向同一个仓库提交代码时的结构失控。</p>
+      <p>自由目录让新人找不到代码入口，硬编码导入数据库连接使自动化单测难以脱离环境运行，鉴权与校验分散重复，接口文档也经常过期。这就是大型团队在架构上约法三章的直接原因。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：Express vs Koa vs NestJS 架构定位对比 ==================== -->
+  <section class="slide" data-title="P03 · Express vs Koa vs NestJS 架构定位对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 三大框架定位与适配</li>
+          <li>02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Express</span>
+          <span class="pill-academic">Koa</span>
+          <span class="pill-academic">NestJS</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="3" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / FRAMEWORK POSITIONING · 从微框架到全功能企业架构</p>
+        <h2 class="h2">Express、Koa 与 <em class="accent-em">NestJS</em> 架构定位对比</h2>
+        <p class="lede">三者并非简单的替代关系，而是对应不同团队规模与工程约束强度的分层定位。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">Express · 极简经典底座</h3>
+          <ul>
+            <li><strong>核心模型：</strong>线性中间件 + 内置路由。</li>
+            <li><strong>工程约束：</strong>零目录规定、无内置 IoC 与参数校验。</li>
+            <li><strong>适用场景：</strong>小型接口服务、快速原型与传统中间件生态复用。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">Koa · 现代轻量内核</h3>
+          <ul>
+            <li><strong>核心模型：</strong>async/await 洋葱模型 + <code>ctx</code> 封装。</li>
+            <li><strong>工程约束：</strong>路由、Body 解析与规范全靠自组插件。</li>
+            <li><strong>适用场景：</strong>BFF 聚合层、或大厂自研框架的底层内核。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>NestJS · 企业级架构平台</h3>
+          <ul>
+            <li><strong>核心模型：</strong>TS 装饰器 + 模块化 + IoC 容器 + 五层切面。</li>
+            <li><strong>工程约束：</strong>统一分层骨架、CLI 代码生成与强类型校验。</li>
+            <li><strong>适用场景：</strong>StarMall 等多团队协同演进的中大型核心后端。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>选型结论：</b>Express 与 Koa 解决的是「请求如何流过中间件」，而 NestJS 在此之上提供了「模块如何划分、依赖如何解耦、切面如何复用」的完整工程规范。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>我们来横向对比 Node.js 社区三大主流框架。Express 上手门槛最低、生态最广，但它几乎不约束你的文件组织方式；Koa 精简了内核，引入 async 洋葱模型让异步控制更加优雅，但依然只提供基础容器，路由与校验全部交给团队自选。</p>
+      <p>NestJS 则面向中大型工程而生，原生采用 TypeScript，直接内置模块边界、依赖注入容器和五层切面规范，确保十个人写出来的商品与订单模块保持一致的结构。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：NestJS 底层适配器模式 ==================== -->
+  <section class="slide" data-title="P04 · NestJS 底层适配器模式">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 三大框架定位与适配</li>
+          <li>02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">HttpAdapter</span>
+          <span class="pill-academic">适配器模式</span>
+          <span class="pill-academic">底层解耦</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="4" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / HTTP ADAPTER PATTERN · 不重复造 HTTP 服务器轮子</p>
+        <h2 class="h2">NestJS 底层 <em class="accent-em">HttpAdapter 适配器模式</em></h2>
+        <p class="lede">NestJS 自身并不直接解析原生 HTTP Socket 报文，而是通过抽象接口层适配 Express 或 Fastify 引擎。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">STEP 01</span><h4>客户端请求</h4><p>HTTP/1.1 或 JSON 报文进入端口</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 02</span><h4>底层引擎实例</h4><p>Express 或 Fastify 解析协议与路由</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>HttpAdapter 抽象层</h4><p>统一注册路由与读写请求响应</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>NestJS 业务层</h4><p>五层切面、Controller 与 Service</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>为什么采用适配器模式？</h3>
+          <ul>
+            <li><strong>默认 ExpressAdapter：</strong>开箱兼容海量现有 Express 中间件（如 <code>helmet</code>、<code>compression</code>）。</li>
+            <li><strong>抽象隔离业务：</strong>业务控制器使用 <code>@Param()</code>、<code>@Body()</code> 等装饰器，不绑定底层 API。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">何时会触发平台绑定风险？</h3>
+          <ul>
+            <li>如果在控制器里频繁手写 <code>@Res() res</code> 调用 Express 专属方法，就会破坏适配器可替换性。</li>
+            <li>推荐使用标准返回值由 NestJS 统一序列化输出。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多初学者会误以为 NestJS 重新实现了一套底层 HTTP 服务器，其实它非常聪明地采用了设计模式中的适配器模式。在最底层，HTTP 报文解析依然交给成熟的 Express 或 Fastify 来执行。</p>
+      <p>NestJS 定义了 HttpAdapter 抽象接口，把路由挂载、请求体读取和响应发送统一起来。只要业务代码遵守标准装饰器写法而不直接强依赖底层 Express 对象，就能享受上层业务与底层 HTTP 引擎彻底解耦的红利。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：ExpressAdapter 与 FastifyAdapter 零业务改写切换 ==================== -->
+  <section class="slide" data-title="P05 · 零业务改写切换 FastifyAdapter">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 三大框架定位与适配</li>
+          <li>02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ExpressAdapter</span>
+          <span class="pill-academic">FastifyAdapter</span>
+          <span class="pill-academic">JSON 吞吐</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="5" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / ZERO-REWRITE ADAPTER SWITCH · 应对大促高并发接口</p>
+        <h2 class="h2">高频接口 <em class="accent-em">零业务改写</em> 切换 FastifyAdapter</h2>
+        <p class="lede">当 StarMall 商品详情与秒杀读接口遇到 JSON 序列化吞吐瓶颈时，只需调整入口引导文件即可切换高性能引擎。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/main.ts（切换底层适配器）</span><span>TypeScript</span></div>
+          <pre><span class="kw">import</span> { NestFactory } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { FastifyAdapter, NestFastifyApplication }
+  <span class="kw">from</span> <span class="str">'@nestjs/platform-fastify'</span>;
+<span class="kw">import</span> { AppModule } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> NestFactory.<span class="fn">create</span>&lt;NestFastifyApplication&gt;(
+    AppModule, <span class="kw">new</span> <span class="fn">FastifyAdapter</span>({ logger: <span class="kw">false</span> }),
+  );
+  <span class="kw">await</span> app.<span class="fn">listen</span>(3000, <span class="str">'0.0.0.0'</span>);
+}</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>FastifyAdapter 性能来源</h3>
+            <ul>
+              <li><strong>基数树路由：</strong><code>find-my-way</code> 对海量路由实现常量级查找。</li>
+              <li><strong>Schema 加速：</strong>基于 <code>fast-json-stringify</code> 预编译序列化函数，显著降低大对象 JSON 输出耗时。</li>
+            </ul>
+          </div>
+          <div class="note-strip green">切换注意：Fastify 默认只监听 <code>127.0.0.1</code>，容器化部署时需显式传入 <code>'0.0.0.0'</code> 接收外部流量。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>默认调用 NestFactory.create 会挂载 ExpressAdapter。如果压测发现商品详情查询的 JSON 序列化占用过多 CPU，只需修改入口文件中的几行引导代码，传入 FastifyAdapter 即可。</p>
+      <p>切换过程对 Controller、Service 与 Guard 完全零侵入，业务代码无需改写。部署在容器内时请务必显式监听 0.0.0.0 接收外部流量。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：同题结构演进对比（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P06 · 同题商品模块工程结构对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 三大框架定位与适配</li>
+          <li>02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">同题工程结构</span>
+          <span class="pill-academic">文件边界</span>
+          <span class="pill-academic">架构迁移</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="6" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / STRUCTURE COMPARISON · 同一商品模块的三代工程组织</p>
+        <h2 class="h2">同题对比：StarMall <em class="accent-em">商品模块</em> 工程结构演进</h2>
+        <p class="lede">以「查询商品详情与创建商品」为例，观察代码是如何从自由拼装演进为 NestJS 标准化领域模块的。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="map-bad">
+          <strong>Express / Koa 自由组织（团队约定驱动）</strong><br>
+          路由注册、参数判空、SQL 调用与返回包装经常混在同一文件；不同成员建的文件夹层级各自不同，新接手者需逐行读源码才能理清边界。
+        </div>
+        <div class="map-good">
+          <strong>NestJS 标准模块（框架契约驱动）</strong><br>
+          统一拆为 <code>products.module.ts</code>、<code>products.controller.ts</code>、<code>products.service.ts</code> 与 <code>dto/</code>；职责固定，CLI 一键生成标准骨架。
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 01 · 三大框架同题工程结构对比台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换 Express、Koa 与 NestJS，对比 StarMall 商品模块的目录树、源码分层与 Adapter 切换</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_Express_Koa_NestJS同题商品模块工程结构对比台.html" target="_blank">启动实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页把前面讲的理论落地到同一个业务场景：StarMall 的商品模块。在 Express 和 Koa 里，虽然开发者也可以自己拆分文件夹，但缺少语言级和框架级的强制边界，时间一长就容易出现路由与数据库混写。</p>
+      <p>而在 NestJS 中，模块、控制器、服务与 DTO 都有固定的文件名和装饰器职责。大家可以打开下方实验一，亲手切换三种框架的同题实现和底层适配器模式。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：TS 装饰器与反射元数据 ==================== -->
+  <section class="slide" data-title="P07 · TS 装饰器与反射元数据">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="current">02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">装饰器</span>
+          <span class="pill-academic">reflect-metadata</span>
+          <span class="pill-academic">声明式路由</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="7" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / DECORATORS &amp; METADATA · 阶段二：模块化与依赖注入</p>
+        <h2 class="h2">TypeScript 装饰器与 <em class="accent-em">反射元数据</em> 机制</h2>
+        <p class="lede"><code>@Controller</code> 与 <code>@Get</code> 并不是执行业务逻辑的函数，而是在类加载阶段为目标贴上路由与参数类型标签。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>装饰器元数据标注与启动扫描</span><span>TypeScript</span></div>
+          <pre><span class="cmt">// 编译选项开启 emitDecoratorMetadata</span>
+<span class="fn">@Controller</span>(<span class="str">'products'</span>)
+<span class="kw">export class</span> ProductsController {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> svc: ProductsService) {}
+
+  <span class="fn">@Get</span>(<span class="str">':id'</span>)
+  <span class="fn">findOne</span>(<span class="fn">@Param</span>(<span class="str">'id'</span>) id: <span class="kw">string</span>) {
+    <span class="kw">return this</span>.svc.<span class="fn">findById</span>(id);
+  }
+}</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>启动期发生了什么？</h3>
+            <ul>
+              <li><strong>类定义阶段：</strong>装饰器通过 <code>Reflect.defineMetadata</code> 把路径 <code>'products'</code>、方法 <code>GET</code> 及构造函数参数类型写入元数据表。</li>
+              <li><strong>容器引导阶段：</strong>NestJS 扫描元数据表，自动实例化依赖并向 HttpAdapter 注册路由映射。</li>
+            </ul>
+          </div>
+          <div class="note-strip">重要前提：<code>tsconfig.json</code> 必须开启 <code>experimentalDecorators</code> 与 <code>emitDecoratorMetadata</code>，否则容器无法读取构造参数类型。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第二阶段：模块化与依赖注入。很多同学刚接触 NestJS 时会好奇，为什么写上 @Controller 和 @Get 就能自动变成 HTTP 接口，构造函数里只写参数类型却能拿到实例？背后的核心机制就是 TypeScript 装饰器配合 reflect-metadata 反射库。</p>
+      <p>当模块加载时，装饰器把路径字符串和参数类型记录到类关联的元数据映射表里；NestJS 在启动引导阶段统一读取这些元数据，一次性完成依赖装配和路由注册。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：@Module 领域封装与 imports/exports 边界 ==================== -->
+  <section class="slide" data-title="P08 · @Module 领域封装与导出边界">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="current">02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@Module</span>
+          <span class="pill-academic">exports 边界</span>
+          <span class="pill-academic">封装隔离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="8" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / MODULE ENCAPSULATION · 默认私有的模块化封装原则</p>
+        <h2 class="h2"><code>@Module</code> 领域封装与 <em class="accent-em">imports / exports</em> 边界</h2>
+        <p class="lede">在 NestJS 中，模块内注册的 Provider 默认对外完全私有，只有显式列入 <code>exports</code> 才允许其他模块注入复用。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>products.module.ts &amp; orders.module.ts</span><span>TypeScript</span></div>
+          <pre><span class="fn">@Module</span>({
+  controllers: [ProductsController],
+  providers: [ProductsService, InventoryHelper],
+  exports: [ProductsService], <span class="cmt">// 仅暴露服务</span>
+}) <span class="kw">export class</span> ProductsModule {}
+
+<span class="fn">@Module</span>({
+  imports: [ProductsModule], <span class="cmt">// 导入模块而非重复注册</span>
+  controllers: [OrdersController],
+  providers: [OrdersService],
+}) <span class="kw">export class</span> OrdersModule {}</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h3>四大核心元数据数组</h3>
+            <ul>
+              <li><code>imports</code>：声明本模块依赖哪些外部模块导出的能力。</li>
+              <li><code>controllers</code>：绑定本领域的 HTTP 路由入口类。</li>
+              <li><code>providers</code>：归属本模块的 Service 与辅助类实例。</li>
+              <li><code>exports</code>：对外公开的最小能力清单，未导出则不可跨模块注入。</li>
+            </ul>
+          </div>
+          <div class="note-strip rust">常见误区：直接把别模块的 Service 放进自己 <code>providers</code> 数组，会造成双份实例与状态分裂，必须改用 <code>imports</code> 导入。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>@Module 是 NestJS 最核心的封装边界。哪怕 OrdersModule 导入了 ProductsModule，如果对方未把 ProductsService 放进 exports 数组，跨模块注入依然会报错。</p>
+      <p>这样可以将内部辅助类隐藏在模块内部，外部只消费明确暴露的服务契约，防止多人协作时互相调用内部实现细节。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：Controller 薄路由与 Service 业务逻辑隔离 ==================== -->
+  <section class="slide" data-title="P09 · Controller 薄路由与 Service 业务逻辑隔离">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="current">02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">薄 Controller</span>
+          <span class="pill-academic">领域 Service</span>
+          <span class="pill-academic">单一职责</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="9" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / SEPARATION OF CONCERNS · 拒绝路由层膨胀</p>
+        <h2 class="h2">Controller <em class="accent-em">薄路由</em> 与 Service 业务逻辑隔离</h2>
+        <p class="lede">Controller 只负责接住 HTTP 请求并转交参数，所有业务规则、数据库读写与缓存编排全部沉降到 Service。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="stack">
+          <div class="map-bad">
+            <strong>胖 Controller 反模式</strong><br>
+            在路由函数里同时手写权限判断、字段判空、事务扣减库存以及拼装错误 HTTP 状态码，导致逻辑无法被消息队列或定时任务复用。
+          </div>
+          <div class="map-good">
+            <strong>薄 Controller + 纯净 Service</strong><br>
+            Controller 仅提取 <code>@Param</code> / <code>@Body</code> 调用 <code>service.create()</code>；同一套 <code>OrdersService</code> 既能响应 HTTP，也能被后台任务直接调用。
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>orders.controller.ts（薄路由示范）</span><span>TypeScript</span></div>
+          <pre><span class="fn">@Controller</span>(<span class="str">'orders'</span>)
+<span class="kw">export class</span> OrdersController {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> svc: OrdersService) {}
+  <span class="fn">@Post</span>()
+  <span class="fn">create</span>(<span class="fn">@Body</span>() dto: CreateOrderDto) {
+    <span class="kw">return this</span>.svc.<span class="fn">placeOrder</span>(dto);
+  }
+  <span class="fn">@Get</span>(<span class="str">':id'</span>)
+  <span class="fn">detail</span>(<span class="fn">@Param</span>(<span class="str">'id'</span>, ParseIntPipe) id: <span class="kw">number</span>) {
+    <span class="kw">return this</span>.svc.<span class="fn">findOrderById</span>(id);
+  } }</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在日常代码评审中，判断一个 NestJS 项目是否健康，最直接的信号就是看 Controller 有多薄。Controller 的职责只有一件：把 HTTP 协议世界里的路径参数、查询串、请求体提取出来，转交给 Service，再把返回值交回框架。</p>
+      <p>一旦你把库存扣减或算价逻辑留在 Controller，将来想在消息队列消费者或命令行脚本里复用下单逻辑时就会非常棘手。把纯业务留在 Service，就能实现多入口复用。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：IoC 容器托管生命周期与作用域 ==================== -->
+  <section class="slide" data-title="P10 · IoC 容器托管生命周期与作用域">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="current">02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">IoC 控制反转</span>
+          <span class="pill-academic">单例作用域</span>
+          <span class="pill-academic">Token 解析</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="10" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / IOC CONTAINER &amp; SCOPES · 从手动 new 到容器托管</p>
+        <h2 class="h2">IoC 容器托管机制与 <em class="accent-em">Provider 作用域</em></h2>
+        <p class="lede">开发者不再手动 <code>new Service()</code>，而是由 NestJS IoC 容器统一解析依赖树、创建实例并管理销毁时机。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">PHASE 01</span><h4>扫描依赖图</h4><p>读取 Module 与构造函数 Token</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">PHASE 02</span><h4>拓扑实例化</h4><p>先构造底层 DB 再装配上层 Service</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">PHASE 03</span><h4>缓存与注入</h4><p>按作用域复用并注入 Controller</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">PHASE 04</span><h4>优雅销毁</h4><p>停机时按逆序触发 OnModuleDestroy</p></div>
+      </div>
+
+      <div class="grid g3">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h4>DEFAULT（默认单例）</h4>
+          <p>全应用仅创建一次并缓存在容器内，零重复创建开销，99% 业务服务采用此模式。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h4 style="color:var(--accent-2)">REQUEST（请求级）</h4>
+          <p>每个 HTTP 请求单独创建并在响应后回收，会沿依赖链向上传染，高并发慎用。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h4 style="color:var(--accent-3)">TRANSIENT（瞬态）</h4>
+          <p>每次被注入时都生成独立新实例，互不共享内部状态，适合无复用需求的工具封装。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>IoC 控制反转的意思是把对象的创建权和组装权从业务代码交给容器。启动时 NestJS 会顺着构造函数参数建立一棵依赖拓扑树，先实例化底层的数据库连接和缓存模块，再逐层向上注入到 Service 和 Controller。</p>
+      <p>默认情况下所有 Provider 都是进程级单例，内存开销极低。只有需要存放单次请求链路上下文时才考虑 REQUEST 作用域，同时要注意它会沿着注入链导致上游控制器也变成每请求新建。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：构造函数 DI 实现单测无库 Mock ==================== -->
+  <section class="slide" data-title="P11 · 构造函数 DI 实现单测无库 Mock">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="current">02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">依赖注入</span>
+          <span class="pill-academic">TestModule</span>
+          <span class="pill-academic">useValue Mock</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="11" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / UNIT TEST WITH DI · 脱离真实数据库的毫秒级单元测试</p>
+        <h2 class="h2">构造函数 DI 实现 <em class="accent-em">无真实数据库</em> 单元测试</h2>
+        <p class="lede">因为数据库实例是通过构造函数传入的，测试时只需用 <code>useValue</code> 替换轻量内存对象，CI 流水线无需拉起 MySQL。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>products.service.spec.ts</span><span>Jest / Vitest</span></div>
+          <pre><span class="kw">const</span> mockPrisma = {
+  product: { findUnique: jest.<span class="fn">fn</span>().<span class="fn">mockResolvedValue</span>({ id: 1 }) },
+};
+<span class="kw">const</span> mod = <span class="kw">await</span> Test.<span class="fn">createTestingModule</span>({
+  providers: [
+    ProductsService,
+    { provide: PrismaService, useValue: mockPrisma },
+    { provide: RedisService, useValue: { get: jest.<span class="fn">fn</span>() } },
+  ],
+}).<span class="fn">compile</span>();
+<span class="kw">const</span> svc = mod.<span class="fn">get</span>(ProductsService);</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>DI 如何解决可测试性难题？</h3>
+            <ul>
+              <li><strong>无库直接跑：</strong><code>useValue</code> 把真实 TCP 连接替换成内存 Stub，上百个用例可在 1 秒内跑完。</li>
+              <li><strong>零侵入替换：</strong>被测 <code>ProductsService</code> 源码无需写任何 <code>if (process.env.NODE_ENV === 'test')</code> 分支。</li>
+            </ul>
+          </div>
+          <div class="note-strip green">工程收益：本地开发与 CI 自动化测试彻底与 MySQL/Redis 测试库状态隔离，失败结果可稳定复现。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>依赖注入在工程实践中最直接的收益体现在自动化测试上。过去在模块顶部直接导入全局数据库实例时，跑一个商品算价单测也要连接测试库，数据一旦被别人改掉用例就失败。</p>
+      <p>采用构造函数注入后，我们在测试里通过 Test.createTestingModule 创建隔离容器，用 useValue 把 PrismaService 和 RedisService 替换成内存桩对象。被测服务代码无需做任何环境判断，单测速度提升到毫秒级。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：Provider 注册方式与实验 02 挂载 ==================== -->
+  <section class="slide" data-title="P12 · Provider 多态注册与 DI 解耦演练">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="current">02 模块化与依赖注入</li>
+          <li>03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">useClass</span>
+          <span class="pill-academic">useFactory</span>
+          <span class="pill-academic">循环依赖</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="12" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / CUSTOM PROVIDERS · 灵活装配接口实现与避免循环依赖</p>
+        <h2 class="h2">自定义 Provider 策略与 <em class="accent-em">模块解耦</em> 实战</h2>
+        <p class="lede">当接口需要按环境切换实现，或存在异步初始化逻辑时，NestJS 提供四种标准 Provider 注册方式。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>三种常用自定义 Provider</h3>
+          <ul>
+            <li><code>useValue</code>：直接注入常量配置对象或测试 Mock 对象。</li>
+            <li><code>useClass</code>：按环境动态切换实现类（如沙盒支付 vs 正式支付网关）。</li>
+            <li><code>useFactory</code>：注入配置服务后异步构造 Redis/OSS 客户端实例。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">循环依赖优先解法</h3>
+          <ul>
+            <li>若 <code>OrdersModule</code> 与 <code>UsersModule</code> 互相导入，会阻塞容器拓扑排序。</li>
+            <li><strong>正确做法：</strong>提取公共的 <code>AccountCoreModule</code> 下沉复用，万不得已才使用 <code>forwardRef()</code>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 02 · IoC 容器与 DI 依赖注入及单测 Mock 模拟器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">对比紧耦合与 DI 注入，开关 exports 边界与 useValue Mock 观察容器装配日志</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_IoC容器与DI依赖注入解耦及单测Mock模拟器.html" target="_blank">启动实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>除了最简单的类直接注入，NestJS 还提供了 useValue、useClass 和 useFactory 三种自定义装配策略，分别应对静态配置与测试替换、多态实现切换以及依赖前置服务的异步初始化。</p>
+      <p>在模块拆分时如果遇到两个模块互相依赖，优先通过抽离第三方共享底层模块来化解环路。现在请点击下方实验二，在浏览器里亲手模拟容器解析依赖、触发未导出异常以及一键切换单测 Mock。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：NestJS 请求生命周期五层切面全景 ==================== -->
+  <section class="slide" data-title="P13 · NestJS 请求生命周期五层切面全景">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="current">03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">五层切面</span>
+          <span class="pill-academic">请求生命周期</span>
+          <span class="pill-academic">AOP 横切</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="13" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / REQUEST LIFECYCLE · 阶段三：请求生命周期五层切面</p>
+        <h2 class="h2">NestJS 请求进入至返回 <em class="accent-em">五层切面</em> 执行全景</h2>
+        <p class="lede">与 Express 单一中间件队列不同，NestJS 按职责将横切逻辑拆为严格有序的五层，职责互不越界。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">LAYER 01</span><h4>Middleware</h4><p>日志、CORS、TraceId</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">LAYER 02</span><h4>Guard</h4><p>登录态与角色鉴权</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">LAYER 03</span><h4>Interceptor 前</h4><p>记录起点与入参预处理</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">LAYER 04</span><h4>Pipe</h4><p>DTO 校验与类型转换</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">HANDLER</span><h4>Controller</h4><p>调用 Service 业务</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">LAYER 03/05</span><h4>响应 / 异常</h4><p>Interceptor 包装或 Filter 捕获</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>为什么严格分五层？</h3>
+          <p>鉴权失败应在解析大段 JSON DTO 之前拦截，因此 <strong>Guard 在 Pipe 之前</strong>；而格式化包装只在业务逻辑成功返回后执行，因此交给支持响应式流的 <strong>Interceptor</strong>。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">第五层 Exception Filter 的兜底范围</h3>
+          <p>Guard、Interceptor、Pipe 与 Controller 任一环节抛出异常，都会直接短路后续层并直达 <strong>Exception Filter</strong> 统一序列化报错 JSON。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第三阶段：请求生命周期五层切面。一个 HTTP 请求从入口到返回，依次经过 Middleware、Guard、Interceptor 前置、Pipe，再进入 Controller，成功返回后经过 Interceptor 后置包装。</p>
+      <p>若任意切面抛出异常，执行流会立即中断并跳过剩余步骤，直接由第五层 Exception Filter 统一序列化错误响应。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：第一层 Middleware ==================== -->
+  <section class="slide" data-title="P14 · 第一层：Middleware 日志与 CORS">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="current">03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">NestMiddleware</span>
+          <span class="pill-academic">MiddlewareConsumer</span>
+          <span class="pill-academic">TraceId</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="14" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / LAYER 01 · MIDDLEWARE · 请求入口最早的原始预处理</p>
+        <h2 class="h2">第一层：<em class="accent-em">Middleware</em> 日志追踪与 CORS 预处理</h2>
+        <p class="lede">Middleware 在路由匹配之前运行，拿不到即将执行的 Controller 方法元数据，适合只关心原始请求头的通用逻辑。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>trace.middleware.ts &amp; app.module.ts</span><span>TypeScript</span></div>
+          <pre><span class="fn">@Injectable</span>()
+<span class="kw">export class</span> TraceMiddleware <span class="kw">implements</span> NestMiddleware {
+  <span class="fn">use</span>(req: Request, res: Response, next: NextFunction) {
+    req.headers[<span class="str">'x-trace-id'</span>] ||= crypto.<span class="fn">randomUUID</span>();
+    <span class="fn">next</span>();
+  }
+}
+<span class="cmt">// 在模块中按路由前缀挂载</span>
+consumer.<span class="fn">apply</span>(TraceMiddleware).<span class="fn">forRoutes</span>(<span class="str">'*'</span>);</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>Middleware 的典型边界</h3>
+            <ul>
+              <li><strong>适合场景：</strong>注入链路追踪 <code>x-trace-id</code>、CORS 跨域头、静态请求体压缩与基础 IP 限流。</li>
+              <li><strong>能力局限：</strong>没有 <code>ExecutionContext</code>，不知道目标方法上贴了什么角色元数据，因此<strong>不做细粒度业务鉴权</strong>。</li>
+            </ul>
+          </div>
+          <div class="note-strip">提示：全局类中间件也可以通过 <code>app.use(helmet())</code> 挂载纯函数式 Express 中间件。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第一层是 Middleware 中间件，它与 Express 中间件几乎等价，拥有 req、res 和 next 三个参数。由于它在框架完成控制器方法反射解析之前触发，无法读取目标接口上的自定义元数据。</p>
+      <p>因此不要把角色校验硬塞在 Middleware 里去手动匹配 URL 字符串，Middleware 最适合承担链路 TraceId 注入、跨域预检、基础安全响应头和访问日志记录等纯协议级预处理。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：第二层 Guard 守卫鉴权 ==================== -->
+  <section class="slide" data-title="P15 · 第二层：Guard 与 Reflector 守卫鉴权">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="current">03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CanActivate</span>
+          <span class="pill-academic">@SetMetadata</span>
+          <span class="pill-academic">Reflector</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="15" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / LAYER 02 · GUARD · 声明式权限门禁</p>
+        <h2 class="h2">第二层：<em class="accent-em">Guard</em> 与 Reflector 鉴权</h2>
+        <p class="lede">Guard 实现 <code>CanActivate</code> 并读取 <code>ExecutionContext</code> 上的元数据标签，决定请求是否放行。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>roles.guard.ts（元数据角色守卫）</span><span>TypeScript</span></div>
+          <pre><span class="kw">export const</span> Roles = (...r: <span class="kw">string</span>[]) =&gt; <span class="fn">SetMetadata</span>(<span class="str">'roles'</span>, r);
+<span class="fn">@Injectable</span>()
+<span class="kw">export class</span> RolesGuard <span class="kw">implements</span> CanActivate {
+  <span class="kw">constructor</span>(<span class="kw">private</span> reflector: Reflector) {}
+  <span class="fn">canActivate</span>(ctx: ExecutionContext): <span class="kw">boolean</span> {
+    <span class="kw">const</span> need = <span class="kw">this</span>.reflector.<span class="fn">getAllAndOverride</span>&lt;<span class="kw">string</span>[]&gt;(
+      <span class="str">'roles'</span>, [ctx.<span class="fn">getHandler</span>(), ctx.<span class="fn">getClass</span>()],
+    );
+    <span class="kw">const</span> user = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>().user;
+    <span class="kw">return</span> !need || need.<span class="fn">includes</span>(user?.role);
+  } }</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>@SetMetadata + Reflector 协同流程</h3>
+            <ul>
+              <li><strong>贴标签：</strong>在管理端接口标注 <code>@Roles('admin')</code>。</li>
+              <li><strong>读标签：</strong><code>getAllAndOverride</code> 优先读方法级，再回退类级标签。</li>
+              <li><strong>拦截结果：</strong>返回 <code>false</code> 自动抛出 <code>403 Forbidden</code>。</li>
+            </ul>
+          </div>
+          <div class="note-strip green">执行时机：Guard 位于 Pipe 之前，未授权请求直接拦截，不消耗后续解析算力。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二层 Guard 守卫专门回答一个问题：当前请求有没有资格访问这个路由？与中间件最大的区别在于，Guard 的 canActivate 方法接收 ExecutionContext，能够精准获取到即将调用的控制器类和方法句柄。</p>
+      <p>我们自定义一个 @Roles 装饰器把允许访问的角色写入元数据，Guard 再注入框架提供的 Reflector 读出角色要求，并与当前登录用户的角色比对。只要返回 false，框架立刻抛出 403 拒绝请求。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：第三层 Interceptor 与 RxJS ==================== -->
+  <section class="slide" data-title="P16 · 第三层：Interceptor 与 RxJS 响应式包装">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="current">03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">NestInterceptor</span>
+          <span class="pill-academic">RxJS tap/map</span>
+          <span class="pill-academic">统一响应包装</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="16" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / LAYER 03 · INTERCEPTOR · 横跨方法调用前后的双向拦截</p>
+        <h2 class="h2">第三层：<em class="accent-em">Interceptor</em> 与 RxJS 统一包装及耗时统计</h2>
+        <p class="lede">Interceptor 借助 <code>CallHandler.handle()</code> 返回的 RxJS <code>Observable</code> 流，同时掌控控制器方法执行前后的状态。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>transform.interceptor.ts（统一响应 + 耗时）</span><span>TypeScript</span></div>
+          <pre><span class="fn">@Injectable</span>()
+<span class="kw">export class</span> TransformInterceptor <span class="kw">implements</span> NestInterceptor {
+  <span class="fn">intercept</span>(ctx: ExecutionContext, next: CallHandler) {
+    <span class="kw">const</span> start = Date.<span class="fn">now</span>();
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="fn">tap</span>(() =&gt; console.<span class="fn">log</span>(<span class="str">`cost=</span>${Date.<span class="fn">now</span>() - start}<span class="str">ms`</span>)),
+      <span class="fn">map</span>((data) =&gt; ({
+        code: 0, data, timestamp: Date.<span class="fn">now</span>(),
+      })),
+    );
+  } }</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>RxJS 操作符明确分工</h3>
+            <ul>
+              <li><code>next.handle()</code>：触发后续 Pipe 与 Controller 方法执行；调用前的代码属于前置切面。</li>
+              <li><code>tap()</code>：只观察副作用（打印耗时日志、写入审计队列），不改动返回数据。</li>
+              <li><code>map()</code>：将 Controller 返回的原始商品对象统一包装成 <code>{ code: 0, data, timestamp }</code>。</li>
+            </ul>
+          </div>
+          <div class="note-strip">额外能力：配合 <code>timeout()</code> 与 <code>catchError()</code> 还能为外部接口调用统一加上超时熔断保护。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第三层 Interceptor 拦截器同时包裹控制器方法执行前后。在调用 next.handle 之前记录起始时间，返回的 Observable 数据流会在方法返回之后经过 pipe 管道。</p>
+      <p>tap 操作符用来执行旁路耗时统计而不改动结果，map 操作符则把原始返回对象统一包装成包含 code、data 与 timestamp 的标准外壳。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：第四层 Pipe 与 class-validator ==================== -->
+  <section class="slide" data-title="P17 · 第四层：Pipe 与 class-validator 入参校验">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="current">03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">PipeTransform</span>
+          <span class="pill-academic">class-validator</span>
+          <span class="pill-academic">DTO 契约</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="17" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / LAYER 04 · PIPE &amp; DTO · 控制器执行前的最后一道入参安检</p>
+        <h2 class="h2">第四层：<em class="accent-em">Pipe</em> 与 class-validator DTO 声明式校验</h2>
+        <p class="lede">Pipe 在参数传入 Controller 方法前完成两件事：数据格式转换（如字符串转数字）与合法性校验。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>dto/create-order.dto.ts</span><span>TypeScript</span></div>
+          <pre><span class="kw">export class</span> CreateOrderDto {
+  <span class="fn">@IsString</span>()
+  <span class="fn">@IsNotEmpty</span>({ message: <span class="str">'skuId 不能为空'</span> })
+  skuId: <span class="kw">string</span>;
+
+  <span class="fn">@Type</span>(() =&gt; Number)
+  <span class="fn">@IsInt</span>({ message: <span class="str">'购买数量必须为整数'</span> })
+  <span class="fn">@Min</span>(1, { message: <span class="str">'购买数量至少为 1'</span> })
+  qty: <span class="kw">number</span>;
+}</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>内置管道与 DTO 类协同</h3>
+            <ul>
+              <li><strong>标量管道：</strong><code>@Param('id', ParseIntPipe)</code> 把路径字符串转为整数，非数字自动返回 <code>400</code>。</li>
+              <li><strong>对象安检：</strong>配合 <code>class-validator</code> 与 <code>class-transformer</code>，在 DTO 类中用装饰器声明字段规则，业务方法内无需再写冗长的 <code>if (!body.qty)</code>。</li>
+            </ul>
+          </div>
+          <div class="note-strip green">为什么用 class 而不是 TS interface？interface 编译成 JS 后会被擦除，只有 class 能在运行期保留元数据供校验器检查。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第四层 Pipe 管道紧贴在 Controller 方法参数绑定前执行。路径上的标量参数可使用 ParseIntPipe 等内置管道完成转换与校验。</p>
+      <p>复杂 JSON 请求体则通过 DTO 类配合 class-validator 装饰器声明规则。注意 DTO 必须写成 class 而非 interface，否则运行期元数据丢失无法校验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：全局 ValidationPipe 安全配置（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P18 · ValidationPipe 安全配置与防注入">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="current">03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">whitelist</span>
+          <span class="pill-academic">transform</span>
+          <span class="pill-academic">批量赋值防护</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="18" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / VALIDATION PIPE SECURITY · 拦截前端多余字段与类型漂移</p>
+        <h2 class="h2">全局 <code>ValidationPipe</code> <em class="accent-em">白名单与自动转换</em> 实战</h2>
+        <p class="lede">开启 <code>whitelist: true</code> 与 <code>transform: true</code> 是生产环境防越权字段注入的标准配置。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/main.ts（全局安全校验管道）</span><span>TypeScript</span></div>
+          <pre>app.<span class="fn">useGlobalPipes</span>(
+  <span class="kw">new</span> <span class="fn">ValidationPipe</span>({
+    whitelist: <span class="kw">true</span>,            <span class="cmt">// 剔除 DTO 未声明字段</span>
+    forbidNonWhitelisted: <span class="kw">true</span>, <span class="cmt">// 出现未知字段直接 400</span>
+    transform: <span class="kw">true</span>,            <span class="cmt">// 自动实例化 DTO 与转基础类型</span>
+    transformOptions: {
+      enableImplicitConversion: <span class="kw">true</span>,
+    },
+  }),
+);</pre>
+        </div>
+
+        <div class="stack">
+          <div class="map-bad">
+            <strong>未开 whitelist 的越权隐患</strong><br>
+            客户端多传 <code>{"role": "admin", "priceCent": 1}</code> 时，若后端直接把 body 透传给 ORM 更新，会导致权限或价格被篡改。
+          </div>
+          <div class="map-good">
+            <strong>开启白名单后的安检结果</strong><br>
+            未在 DTO 中用装饰器标注的字段会被自动剥离（或直接报错 400），确保传入 Service 的对象严格可控。
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 04 · DTO 装饰器 class-validator 入参安检排雷室</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">输入越权字段、字符串数量或残缺 JSON，开关 whitelist 与 transform 实时观察拦截结果</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_DTO装饰器class_validator入参安检排雷室.html" target="_blank">启动实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在生产环境启用全局 ValidationPipe 时，whitelist 设为 true 会自动过滤请求体里未在 DTO 声明的额外字段，防止恶意传入越权参数；配合 forbidNonWhitelisted 则直接返回 400。</p>
+      <p>transform 设为 true 可把纯 JSON 转为 DTO 类实例并完成类型转换。点击实验四可亲手测试拦截效果。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：第五层 Exception Filter 与五层中断总图（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P19 · 第五层：Exception Filter 与五层中断总图">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="current">03 请求生命周期五层切面</li>
+          <li>04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@Catch</span>
+          <span class="pill-academic">ExceptionFilter</span>
+          <span class="pill-academic">中断追踪</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="19" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / LAYER 05 · EXCEPTION FILTER · 异常短路与统一响应</p>
+        <h2 class="h2">第五层：<em class="accent-em">Exception Filter</em> 与中断总图</h2>
+        <p class="lede">任意层抛出异常都会立即终止正常流向并转入全局过滤器，输出一致的错误 JSON 结构。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>http-exception.filter.ts</span><span>TypeScript</span></div>
+          <pre><span class="fn">@Catch</span>(HttpException)
+<span class="kw">export class</span> AllHttpFilter <span class="kw">implements</span> ExceptionFilter {
+  <span class="fn">catch</span>(ex: HttpException, host: ArgumentsHost) {
+    <span class="kw">const</span> ctx = host.<span class="fn">switchToHttp</span>();
+    <span class="kw">const</span> req = ctx.<span class="fn">getRequest</span>&lt;Request&gt;();
+    <span class="kw">const</span> status = ex.<span class="fn">getStatus</span>();
+    ctx.<span class="fn">getResponse</span>&lt;Response&gt;().<span class="fn">status</span>(status).<span class="fn">json</span>({
+      code: status, path: req.url,
+      message: ex.<span class="fn">getResponse</span>(), timestamp: Date.<span class="fn">now</span>(),
+    });
+  } }</pre>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">五层异常中断对照表</h3>
+          <ul>
+            <li><strong>Middleware：</strong>限流或签名拦截 → 直接返回 <code>429 / 401</code>。</li>
+            <li><strong>Guard：</strong>权限不足返回 false → 抛出 <code>403</code> 进 Filter。</li>
+            <li><strong>Pipe：</strong>DTO 字段不合规 → 抛出 <code>400</code> 进 Filter。</li>
+            <li><strong>Service：</strong>库存不足抛 <code>ConflictException</code> → <code>409</code>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 03 · 请求五层切面执行顺序与异常中断追踪器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">单步追踪 POST /orders 在正常流与各层异常中断下的跳转路径与最终响应报文</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_NestJS请求五层切面执行顺序与异常中断追踪器.html" target="_blank">启动实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第五层 Exception Filter 负责异常兜底。通过 @Catch(HttpException) 或空参数 @Catch()，它可以统一捕获前四层和业务层抛出的异常并输出规范 JSON，避免堆栈泄露。</p>
+      <p>当 Guard 或 Pipe 抛出异常时，Interceptor 后置包装流不会执行，控制权直接转入 Filter。点击实验三可单步观察正常流转与各层短路路径。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：@Global() PrismaModule 优雅连接管理 ==================== -->
+  <section class="slide" data-title="P20 · @Global() PrismaModule 优雅连接管理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="current">04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@Global()</span>
+          <span class="pill-academic">OnModuleInit</span>
+          <span class="pill-academic">优雅停机</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="20" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / GLOBAL PRISMA MODULE · 阶段四：多数据库模块编排</p>
+        <h2 class="h2"><code>@Global() PrismaModule</code> 与生命周期优雅连接管理</h2>
+        <p class="lede">数据库连接池属于全应用共享的基础设施，通过 <code>@Global()</code> 全局注册并实现模块启停钩子安全连接与释放。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>prisma.service.ts &amp; prisma.module.ts</span><span>TypeScript</span></div>
+          <pre><span class="fn">@Injectable</span>()
+<span class="kw">export class</span> PrismaService <span class="kw">extends</span> PrismaClient
+  <span class="kw">implements</span> OnModuleInit, OnModuleDestroy {
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>() { <span class="kw">await this</span>.<span class="fn">$connect</span>(); }
+  <span class="kw">async</span> <span class="fn">onModuleDestroy</span>() { <span class="kw">await this</span>.<span class="fn">$disconnect</span>(); }
+}
+
+<span class="fn">@Global</span>()
+<span class="fn">@Module</span>({ providers: [PrismaService], exports: [PrismaService] })
+<span class="kw">export class</span> PrismaModule {}</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>为什么要加两个生命周期接口？</h3>
+            <ul>
+              <li><strong>启动预建池：</strong><code>onModuleInit</code> 在服务对外接收 HTTP 流量前先校验 MySQL 连通性并预热连接池。</li>
+              <li><strong>停机优雅释放：</strong>收到容器重启信号 <code>SIGTERM</code> 后，<code>onModuleDestroy</code> 等待在途事务结束并断开连接。</li>
+            </ul>
+          </div>
+          <div class="note-strip green">启动配置配合：必须在 <code>main.ts</code> 调用 <code>app.enableShutdownHooks()</code>，系统才会触发 <code>onModuleDestroy</code> 钩子。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第四阶段：编排 MySQL 与 Redis 模块。全站业务都要注入 PrismaService，在基础设施模块加上 @Global() 装饰器后，只需在根模块导入一次即可全局共享。</p>
+      <p>同时让服务实现 OnModuleInit 与 OnModuleDestroy 钩子并开启 enableShutdownHooks，就能保证发布重启时先完成在途事务再安全关闭连接池。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：useFactory 异步注册 RedisModule ==================== -->
+  <section class="slide" data-title="P21 · useFactory 异步注册 RedisModule">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="current">04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">DynamicModule</span>
+          <span class="pill-academic">useFactory</span>
+          <span class="pill-academic">ConfigService</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="21" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / ASYNC DYNAMIC MODULE · 消除环境变量读取时序竞争</p>
+        <h2 class="h2">自定义 <code>useFactory</code> 异步注册 <em class="accent-em">RedisModule</em></h2>
+        <p class="lede">生产环境不能把 Redis 地址硬编码在代码里，利用动态模块先注入 <code>ConfigService</code>，再异步创建客户端实例。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>app.module.ts（异步动态模块装配）</span><span>TypeScript</span></div>
+          <pre>RedisModule.<span class="fn">forRootAsync</span>({
+  imports: [ConfigModule],
+  inject: [ConfigService],
+  useFactory: <span class="kw">async</span> (cfg: ConfigService) =&gt; ({
+    host: cfg.<span class="fn">getOrThrow</span>(<span class="str">'REDIS_HOST'</span>),
+    port: cfg.<span class="fn">get</span>&lt;<span class="kw">number</span>&gt;(<span class="str">'REDIS_PORT'</span>, 6379),
+    password: cfg.<span class="fn">get</span>(<span class="str">'REDIS_PASS'</span>),
+    lazyConnect: <span class="kw">false</span>,
+  }),
+})</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">为什么不能直接读 process.env？</h3>
+            <ul>
+              <li>模块装饰器在文件导入时同步求值，此时 <code>ConfigModule</code> 尚未完成 <code>.env</code> 文件或远端配置中心拉取。</li>
+              <li><code>forRootAsync + useFactory</code> 保证容器先实例化 <code>ConfigService</code>，再把配置传入工厂函数构造 Redis 连接。</li>
+            </ul>
+          </div>
+          <div class="note-strip">同样模式可复用于 MongooseModule（MongoDB 评论库）、JwtModule 与 BullMQ 队列连接装配。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>接入 Redis 或 MongoDB 时，如果在模块装饰器参数里直接读 process.env，常因配置中心尚未完成 .env 解析而读到 undefined。正确方案是提供 forRootAsync 动态模块。</p>
+      <p>把 ConfigService 声明在 inject 数组后，IoC 容器会保证配置先加载完成，再调用 useFactory 异步构造并注册客户端实例。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：ProductService 编排 MySQL + Redis 缓存 ==================== -->
+  <section class="slide" data-title="P22 · ProductService 编排 MySQL + Redis 缓存">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="current">04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Cache-Aside</span>
+          <span class="pill-academic">双依赖注入</span>
+          <span class="pill-academic">随机 TTL</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="22" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / CACHE ORCHESTRATION · 服务层统一协调关系库与高速缓存</p>
+        <h2 class="h2"><code>ProductService</code> 编排 <em class="accent-em">MySQL + Redis</em> 缓存策略</h2>
+        <p class="lede">Controller 完全感知不到缓存存在，<code>ProductService</code> 通过构造函数同时注入双存储客户端执行 Cache-Aside 读写。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>products.service.ts（旁路缓存编排）</span><span>TypeScript</span></div>
+          <pre><span class="kw">async</span> <span class="fn">findDetail</span>(id: <span class="kw">number</span>) {
+  <span class="kw">const</span> key = <span class="str">`sku:detail:</span>${id}<span class="str">`</span>;
+  <span class="kw">const</span> hit = <span class="kw">await this</span>.redis.<span class="fn">get</span>(key);
+  <span class="kw">if</span> (hit) <span class="kw">return</span> JSON.<span class="fn">parse</span>(hit);
+  <span class="kw">const</span> row = <span class="kw">await this</span>.prisma.product.<span class="fn">findUnique</span>(
+    { where: { id } },
+  );
+  <span class="kw">if</span> (!row) <span class="kw">throw new</span> <span class="fn">NotFoundException</span>(<span class="str">'商品不存在'</span>);
+  <span class="kw">const</span> ttl = 300 + Math.<span class="fn">floor</span>(Math.<span class="fn">random</span>() * 60);
+  <span class="kw">await this</span>.redis.<span class="fn">setex</span>(key, ttl, JSON.<span class="fn">stringify</span>(row));
+  <span class="kw">return</span> row; }</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>服务层编排职责要点</h3>
+            <ul>
+              <li><strong>读路径：</strong>先查 Redis 缓存，未命中再查询 MySQL，并在过期时间加入随机抖动防止同一秒大面积失效。</li>
+              <li><strong>写路径：</strong>商品调价或上下架时先更新 MySQL，紧接着调用 <code>redis.del(key)</code> 淘汰旧缓存。</li>
+            </ul>
+          </div>
+          <div class="note-strip green">可测试性延续：单测只需注入 <code>mockPrisma</code> 与 <code>mockRedis</code>，即可验证缓存命中与回源两套分支。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>全局 PrismaModule 与异步 RedisModule 就绪后，ProductService 构造函数可同时接收双存储客户端执行旁路缓存。先读 Redis 命中直接返回，未命中再查 MySQL，找不到则抛出 NotFoundException 交给 Filter。</p>
+      <p>回写缓存时在 300 秒基准上叠加随机抖动，防止整批热销商品在同一秒集体过期。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：OrderService 事务编排示例 ==================== -->
+  <section class="slide" data-title="P23 · OrderService 事务编排示例">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="current">04 多数据库模块编排</li>
+          <li>05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">$transaction</span>
+          <span class="pill-academic">条件扣减</span>
+          <span class="pill-academic">跨库清理</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="23" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / TRANSACTION ORCHESTRATION · 原子下单与切面协同</p>
+        <h2 class="h2"><code>OrderService</code> 事务编排与 <em class="accent-em">并发超卖防护</em></h2>
+        <p class="lede">下单接口经历 AuthGuard 鉴权与 ValidationPipe 安检后，在服务层开启 MySQL 交互式事务完成原子扣减。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>orders.service.ts（原子事务下单）</span><span>TypeScript</span></div>
+          <pre><span class="kw">async</span> <span class="fn">placeOrder</span>(uid: <span class="kw">number</span>, dto: CreateOrderDto) {
+  <span class="kw">const</span> order = <span class="kw">await this</span>.prisma.<span class="fn">$transaction</span>(<span class="kw">async</span> (tx) =&gt; {
+    <span class="kw">const</span> res = <span class="kw">await</span> tx.product.<span class="fn">updateMany</span>({
+      where: { id: dto.skuId, stock: { gte: dto.qty } },
+      data: { stock: { decrement: dto.qty } },
+    });
+    <span class="kw">if</span> (res.count === 0) <span class="kw">throw new</span> <span class="fn">ConflictException</span>(<span class="str">'库存不足'</span>);
+    <span class="kw">return</span> tx.order.<span class="fn">create</span>({ data: { uid, ...dto } });
+  });
+  <span class="kw">await this</span>.redis.<span class="fn">del</span>(<span class="str">`sku:detail:</span>${dto.skuId}<span class="str">`</span>);
+  <span class="kw">return</span> order; }</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>切面与事务分层协作</h3>
+            <ul>
+              <li><strong>前置减负：</strong>进入业务前，身份与 <code>qty &gt;= 1</code> 已由 Guard 与 Pipe 保证。</li>
+              <li><strong>事务边界：</strong>扣库存与写订单共用 <code>tx</code>，提交成功后再删除 Redis 缓存。</li>
+            </ul>
+          </div>
+          <div class="callout green" style="margin:0">
+            <b>异常协同：</b><code>ConflictException</code> 自动回滚事务并由 Filter 返回 <code>409</code>。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>来看下单服务的事务编排。请求到达控制器前已通过 AuthGuard 与 ValidationPipe 安检，OrderService 可以专注核心的原子扣减。</p>
+      <p>在 prisma.$transaction 回调中附带 stock 大于等于 qty 条件更新库存，受影响行数为零即抛出 ConflictException 回滚事务，确认提交后再删除 Redis 缓存。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P24：@nestjs/swagger 自动生成 OpenAPI 文档 ==================== -->
+  <section class="slide" data-title="P24 · @nestjs/swagger 生成 OpenAPI 文档">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="done">04 多数据库模块编排</li>
+          <li class="current">05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@nestjs/swagger</span>
+          <span class="pill-academic">@ApiTags</span>
+          <span class="pill-academic">@ApiProperty</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="24" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / SWAGGER OPENAPI · 阶段五：OpenAPI 契约与验收</p>
+        <h2 class="h2"><code>@nestjs/swagger</code> 自动生成 <em class="accent-em">OpenAPI 3.0</em> 文档</h2>
+        <p class="lede">将接口文档直接绑定在 DTO 与控制器装饰器上，实现代码即契约，消除文档与实际代码脱节。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>main.ts &amp; DTO Swagger 标注</span><span>TypeScript</span></div>
+          <pre><span class="kw">const</span> cfg = <span class="kw">new</span> <span class="fn">DocumentBuilder</span>()
+  .<span class="fn">setTitle</span>(<span class="str">'StarMall API'</span>).<span class="fn">setVersion</span>(<span class="str">'1.0'</span>)
+  .<span class="fn">addBearerAuth</span>().<span class="fn">build</span>();
+<span class="kw">const</span> doc = SwaggerModule.<span class="fn">createDocument</span>(app, cfg);
+SwaggerModule.<span class="fn">setup</span>(<span class="str">'docs'</span>, app, doc);
+
+<span class="fn">@ApiTags</span>(<span class="str">'Orders'</span>)
+<span class="fn">@ApiBearerAuth</span>()
+<span class="kw">export class</span> OrdersController { ... }
+<span class="fn">@ApiProperty</span>({ example: 2, minimum: 1 }) qty: <span class="kw">number</span>;</pre>
+        </div>
+
+        <div class="stack">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>CLI 插件自动推导省去重复手写</h3>
+            <ul>
+              <li>在 <code>nest-cli.json</code> 启用 <code>@nestjs/swagger</code> 编译插件后，编译器会自动扫描 DTO 属性类型、是否可选与注释。</li>
+              <li>服务启动后直接暴露可视化页面 <code>/docs</code> 与机器可读规范文件 <code>/docs-json</code>。</li>
+            </ul>
+          </div>
+          <div class="note-strip green">安全约定：生产公网环境需通过环境变量开关或内网鉴权保护 <code>/docs</code> 端点，避免暴露全部内部接口结构。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第五阶段：OpenAPI 契约与验收。@nestjs/swagger 能直接读取控制器路由与 DTO 校验规则，自动生成标准 OpenAPI 3.0 文档，消除文档与代码脱节。</p>
+      <p>在 nest-cli.json 开启 Swagger 编译插件后，属性类型与必填状态自动提取，只需在特殊字段补充 @ApiProperty 示例即可。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P25：OpenAPI 与前端类型同步（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P25 · Swagger 契约与前端 TS 类型同步">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="done">04 多数据库模块编排</li>
+          <li class="current">05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">OpenAPI JSON</span>
+          <span class="pill-academic">前端类型同步</span>
+          <span class="pill-academic">编译期检查</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="25" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / CONTRACT SYNC · 从后端 DTO 到前端编译期类型安全</p>
+        <h2 class="h2">OpenAPI 契约导出与 <em class="accent-em">前端 TypeScript 类型同步</em></h2>
+        <p class="lede">将 <code>/docs-json</code> 接入前端构建脚本，把原本联调运行期才能发现的字段拼写错误提前到前端编译阶段暴露。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">SOURCE</span><h4>NestJS DTO</h4><p>@ApiProperty + class-validator</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">EXPORT</span><h4>openapi.json</h4><p>CI 导出 OpenAPI 3.0 契约</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">CODEGEN</span><h4>openapi-typescript</h4><p>自动生成前端 schema.d.ts</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">VERIFY</span><h4>TSC 编译拦截</h4><p>字段改名立即标红报错</p></div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 05 · 模块依赖图与 Swagger 契约实时预览沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">点击查看 StarMall 模块导入导出依赖图，增改 DTO @ApiProperty 实时生成 OpenAPI 与前端 TS 类型</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_NestJS模块依赖图与Swagger契约实时预览沙盒.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>OpenAPI 的工程价值在于机器可读的 JSON 契约文件。前端借助 openapi-typescript 或 orval，可以直接由后端导出的 openapi.json 生成强类型接口定义与请求客户端。</p>
+      <p>只要后端改动 DTO 字段，前端执行类型检查就会在编译阶段直接报错提示，点击实验五即可体验实时契约同步。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P26：企业级目录规范核验 ==================== -->
+  <section class="slide" data-title="P26 · StarMall 企业级目录规范核验">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="done">04 多数据库模块编排</li>
+          <li class="current">05 OpenAPI 契约与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">目录规范</span>
+          <span class="pill-academic">common 切面</span>
+          <span class="pill-academic">infra 基础层</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="26" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / DIRECTORY GOVERNANCE · 百人团队统一的项目骨架</p>
+        <h2 class="h2">StarMall NestJS <em class="accent-em">企业级目录规范</em> 核验</h2>
+        <p class="lede">清晰划分引导入口、全局切面、基础设施连接层与业务领域模块，让新成员 5 分钟准确定位任何代码。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="dom-tree">
+          <div class="dom-node"><span class="dom-tag">src/main.ts &amp; app.module.ts</span><span class="dom-meta">Adapter · 全局管道 · Swagger</span></div>
+          <div class="dom-node lv1"><span class="dom-tag">common/</span><span class="dom-meta">middleware / guards / interceptors / filters</span></div>
+          <div class="dom-node lv1"><span class="dom-tag">infra/</span><span class="dom-meta">@Global PrismaModule · Async RedisModule</span></div>
+          <div class="dom-node lv1"><span class="dom-tag">modules/products/</span><span class="dom-meta">module · controller · service · dto/</span></div>
+          <div class="dom-node lv2"><span class="dom-tag">products.service.spec.ts</span><span class="dom-meta">useValue Mock 隔离单测</span></div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>上线前架构核验四项清单</h3>
+          <ul>
+            <li><strong>边界检查：</strong>业务模块之间仅通过 <code>imports</code> 调用对方 <code>exports</code> 服务，禁止跨模块私自引入内部文件。</li>
+            <li><strong>切面归位：</strong>鉴权只放 Guard、包装只放 Interceptor、校验只放 Pipe + DTO、异常兜底只放 Filter。</li>
+            <li><strong>安检开启：</strong>全局 <code>ValidationPipe</code> 必须启用 <code>whitelist: true</code> 与 <code>transform: true</code>。</li>
+            <li><strong>启停安全：</strong><code>enableShutdownHooks()</code> 与数据库 <code>OnModuleDestroy</code> 就位。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在把整套架构交接给业务团队之前，我们来核验一遍企业级目录规范。左侧的目录树分为四层：入口文件负责适配器与全局管道，common 目录收纳所有五层切面，infra 目录承载全局 Prisma 与异步 Redis 等基础连接件，modules 下按电商业务域严格拆分。</p>
+      <p>上线前只需对照右侧四条清单逐项检查，就能保证团队成员在长期迭代中始终维持模块边界清晰和单元测试可靠。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P27：第五篇 6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P27 · 第五篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="done">04 多数据库模块编排</li>
+          <li class="current">05 OpenAPI 契约与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="27" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">27 / LABS OVERVIEW · 阶段五：OpenAPI 契约与验收</p>
+        <h2 class="h2">第五篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">将三大框架选型、IoC 单测注入、五层请求拦截流、DTO 安检排雷与 Swagger 契约生成做成可交互沙盒。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P06</span></div>
+          <h4>同题工程结构对比台</h4>
+          <p class="lab-card-desc">切换 Express、Koa 与 NestJS 商品模块目录、分层源码与 Adapter 适配。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P12</span></div>
+          <h4>IoC 容器与单测 Mock 模拟</h4>
+          <p class="lab-card-desc">对比紧耦合与 DI 注入，验证 exports 边界校验与 useValue 无库单测。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P19</span></div>
+          <h4>五层切面执行追踪器</h4>
+          <p class="lab-card-desc">单步演示 POST /orders 经过五层切面与各层异常短路的真实路径。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P18</span></div>
+          <h4>DTO 入参安检排雷室</h4>
+          <p class="lab-card-desc">注入越权或错误类型 JSON，体验 whitelist 与 transform 实时拦截。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P25</span></div>
+          <h4>模块图与 Swagger 契约沙盒</h4>
+          <p class="lab-card-desc">可视化模块导入导出图，增改 DTO 字段同步生成 OpenAPI 与 TS 类型。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P28</span></div>
+          <h4>第五篇 10 题随堂自测</h4>
+          <p class="lab-card-desc">覆盖框架适配、IoC/DI、五层切面、多库模块与 Swagger 契约检验题库。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第五篇互动实验大厅，依次实操演练 NestJS 架构与五层切面全部核心机制</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第五篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页汇集了第五篇全部六个配套互动实验。实验一对比三大框架写同一个商品模块的骨架差异；实验二模拟 IoC 容器装配和脱离数据库跑单元测试；实验三把五层切面的流转与异常短路路径单步可视化。</p>
+      <p>实验四专注检查 DTO 装饰器与白名单防越权注入；实验五打通模块依赖图和 Swagger 前后端类型同步；实验六则是十道精选综合自测题，建议大家课后逐个动手走一遍。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P28：第五篇随堂检验与第六篇衔接 ==================== -->
+  <section class="slide" data-title="P28 · 第五篇随堂检验与第六篇衔接">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">NestJS 企业级架构与五层切面</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 三大框架定位与适配</li>
+          <li class="done">02 模块化与依赖注入</li>
+          <li class="done">03 请求生命周期五层切面</li>
+          <li class="done">04 多数据库模块编排</li>
+          <li class="current">05 OpenAPI 契约与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="28" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">28 / CHECKPOINT &amp; NEXT · 企业架构验收与安全异步演进</p>
+        <h2 class="h2">第五篇随堂检验与<em class="accent-em">安全队列衔接</em></h2>
+        <p class="lede">独立答出下面 4 个核心架构问题，即可进入第六篇 JWT 双令牌安全与消息队列中间件实战。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>OrdersModule 已经 imports 了 ProductsModule，为什么注入仍报错找不到服务？</b>
+            <p>→ 模块内 Provider 默认私有，ProductsModule 必须在 exports 中显式导出</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>正常 HTTP 请求进入 NestJS 后，五层切面的严格先后顺序是什么？</b>
+            <p>→ Middleware → Guard → Interceptor(前) → Pipe → Controller → Interceptor(后)</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>全局 ValidationPipe 配置 whitelist: true 与 transform: true 分别解决什么问题？</b>
+            <p>→ whitelist 过滤 DTO 未声明的越权字段，transform 自动实例化并转换参数类型</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>为什么全局 PrismaService 要实现 OnModuleDestroy 并配合 enableShutdownHooks？</b>
+            <p>→ 确保收到停机信号后等待在途事务完成再执行 $disconnect() 释放连接池</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 后端工程拼图进度（5 / 8）：NestJS 企业架构与五层切面就绪</div>
+          <div><b>✓ 架构与容器：</b>掌握 HttpAdapter 切换、@Module 封装边界与 IoC 无库 Mock 单测。</div>
+          <div><b>✓ 切面与契约：</b>掌握五层请求切面、多库模块编排与 Swagger OpenAPI 类型同步。</div>
+          <div><b>→ 下篇安全异步：</b>在 Guard 与异步队列中落地 JWT 双令牌无感刷新与 BullMQ 削峰。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第六篇：JWT 双令牌安全与消息队列中间件</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">在 NestJS 中实战 Access/Refresh 双令牌轮转、RBAC 与 RabbitMQ / BullMQ 异步削峰</div>
+          <div class="bm-sub">建议先完成本篇 10 题自测巩固五层切面，再进入第六篇安全与消息队列实战。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../Nodejs课程_第六篇_JWT双令牌安全与消息队列中间件/slides/index.html" target="_blank">🔐 进入第六篇：JWT 安全与消息队列 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第五篇随堂闯关自测_NestJS核心与五层切面10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里第五篇二十八页内容全部完成。回顾四道随堂检验：模块导入后必须对方显式 exports 才能注入；请求依次走过中间件、守卫、拦截器前置、管道、控制器与拦截器后置；全局校验管道开启 whitelist 和 transform 守住入参安全；PrismaService 通过销毁钩子保障连接池优雅关闭。</p>
+      <p>你已经完成后端工程拼图的第五块。完成十题自测后，点击右下角即可进入第六篇 JWT 双令牌安全与消息队列中间件。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

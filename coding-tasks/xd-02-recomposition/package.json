@@ -1,0 +1,10 @@
+{
+  "name": "starmall-xd-02-recomposition",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 跨端第二篇配套动手任务：Compose 重组范围与状态依赖图",
+  "scripts": {
+    "test": "node --test"
+  }
+}

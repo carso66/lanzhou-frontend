@@ -1,0 +1,10 @@
+{
+  "name": "starmall-xd-01-safe-area",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 跨端第一篇配套动手任务：安全区与多端容器适配计算",
+  "scripts": {
+    "test": "node --test"
+  }
+}

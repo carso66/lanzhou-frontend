@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：Redis Lua 滑动窗口限流与分布式锁防并发重单沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: #8f3520; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .zset-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-height: 44px; padding: 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+    .pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; background: var(--accent-soft); color: #1f5c50; border: 1px solid rgba(45,125,110,0.3); font-family: ui-monospace, Menlo, monospace; }
+    .log-list { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); max-height: 180px; overflow-y: auto; font-size: 13px; }
+    .lock-box { margin-top: 12px; padding: 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); }
+    .lock-box.held { border-color: #2d7d6e; background: var(--accent-soft); }
+    .lock-box.broken { border-color: #8f3520; background: var(--red-soft); }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· Redis Lua 滑动窗口限流与分布式锁防并发重单沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_缓存穿透击穿与雪崩故障复现及三防开关演练台.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/20">返回 PPT 第 20 页</a>
+      <a class="nav-btn" href="04_Redis_ZSet实时商品热销排行榜动态计分器.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Lua 原子协调沙盒：滑动窗口 429 限流 &amp; 分布式锁归属核验</h1>
+    <p class="sub">切换两大工位，实操体验 Redis 单线程 Lua 脚本如何解决多条命令间插并发问题。</p>
+
+    <div class="tabs">
+      <button id="tabLimit" class="btn active">工位 A：ZSet + Lua 滑动窗口限流（5 秒最多 4 次）</button>
+      <button id="tabLock" class="btn">工位 B：SET NX PX 分布式锁与 uuid 防误删演练</button>
+    </div>
+
+    <div class="grid2">
+      <div id="leftPane" class="panel"></div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 当前工位 Redis Lua 原子脚本</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">Redis 在执行整段脚本期间拒绝其他命令插队，保证判断与修改原子完成。</p>
+        <pre id="codeView" class="code"></pre>
+        <div id="tipBox" style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--gold-soft);border-left:4px solid var(--gold);font-size:13.5px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LIMIT_CODE = [
+      '-- ZSet 滑动窗口限流 Lua 脚本',
+      'local key = KEYS[1]',
+      'local now = tonumber(ARGV[1])',
+      'local winStart = now - tonumber(ARGV[2])',
+      'redis.call("ZREMRANGEBYSCORE", key, 0, winStart)',
+      'if redis.call("ZCARD", key) >= tonumber(ARGV[3]) then',
+      '  return 0 -- 超过阈值，网关返回 429 Too Many Requests',
+      'end',
+      'redis.call("ZADD", key, now, ARGV[4])',
+      'redis.call("PEXPIRE", key, tonumber(ARGV[2]))',
+      'return 1'
+    ].join('\n');
+
+    const LOCK_CODE = [
+      '// 1. 加锁：原子设置互斥键、随机 uuid 与 5000ms 租期',
+      'const ok = await redis.set(lockKey, uuid, "NX", "PX", 5000);',
+      '',
+      '-- 2. 解锁 Lua：必须核验当前值等于自己持有的 uuid',
+      'if redis.call("GET", KEYS[1]) == ARGV[1] then',
+      '  return redis.call("DEL", KEYS[1])',
+      'else',
+      '  return 0 -- 锁已过期被他人抢占，拒绝误删',
+      'end'
+    ].join('\n');
+
+    let tab = 'limit';
+    const WIN_MS = 5000;
+    const LIMIT_MAX = 4;
+    let zset = [];
+    let limitLogs = ['[INIT] 窗口 5000ms，阈值 4 次/人，准备接收下单请求。'];
+
+    let lockMode = 'lua';
+    let lockOwner = null;
+    let lockExpiresAt = 0;
+    let lockLogs = ['[INIT] 分布式锁 starmall:lock:order:u88 空闲。'];
+    let orderCount = 0;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function pruneZset() {
+      const cutoff = Date.now() - WIN_MS;
+      zset = zset.filter((item) => item.ts > cutoff);
+    }
+
+    window.sendReq = () => {
+      pruneZset();
+      const now = Date.now();
+      const id = 'req_' + (now % 100000);
+      if (zset.length >= LIMIT_MAX) {
+        limitLogs.unshift(`[429 BLOCKED] 窗口内已有 ${zset.length} 条记录，拒绝 ${id}！`);
+      } else {
+        zset.push({ ts: now, id });
+        limitLogs.unshift(`[200 OK] 放行 ${id}，当前窗口计数 ${zset.length} / ${LIMIT_MAX}`);
+      }
+      render();
+    };
+
+    window.burstReq = () => {
+      for (let i = 0; i < 6; i++) {
+        pruneZset();
+        const now = Date.now() + i;
+        const id = 'burst_' + i;
+        if (zset.length >= LIMIT_MAX) {
+          limitLogs.unshift(`[429 BLOCKED] 突发 ${id} 被 Lua 滑动窗口拦截！`);
+        } else {
+          zset.push({ ts: now, id });
+          limitLogs.unshift(`[200 OK] 放行突发 ${id} (${zset.length}/${LIMIT_MAX})`);
+        }
+      }
+      render();
+    };
+
+    window.resetLimit = () => {
+      zset = [];
+      limitLogs = ['[RESET] 已清空 ZSet 限流键。'];
+      render();
+    };
+
+    window.setLockMode = (m) => { lockMode = m; render(); };
+
+    window.simLockRace = () => {
+      lockLogs = [];
+      orderCount = 0;
+      lockOwner = 'uuid-A-101';
+      lockExpiresAt = Date.now() + 5000;
+      lockLogs.push('1. [请求 A] SET NX PX 5000 加锁成功，持有 uuid-A-101，开始下单...');
+      lockLogs.push('2. [模拟卡顿] 请求 A 调用下游慢了 6000ms，Redis 于第 5000ms 自动释放锁！');
+      lockOwner = 'uuid-B-202';
+      orderCount += 1;
+      lockLogs.push('3. [请求 B] 趁锁释放成功抢锁，写入 uuid-B-202，正在落库创建订单 #1');
+      if (lockMode === 'rawDel') {
+        lockOwner = null;
+        orderCount += 1;
+        lockLogs.push('4. [请求 A 醒来误删！] 直接执行 DEL，把 B 持有的锁删掉了！');
+        lockLogs.push('5. [请求 C 乘虚而入] 立即抢锁成功并发创建重复订单 #2（重单故障）！');
+      } else {
+        orderCount = 1;
+        lockLogs.push('4. [请求 A 醒来解锁] 执行 Lua 核验：GET 返回 uuid-B-202 != uuid-A-101，安全返回 0！');
+        lockLogs.push('5. [互斥守住] 请求 B 的锁完好无损，最终仅生成 1 笔订单。');
+      }
+      render();
+    };
+
+    window.resetLock = () => {
+      lockOwner = null;
+      orderCount = 0;
+      lockLogs = ['[RESET] 锁已重置为空闲状态。'];
+      render();
+    };
+
+    function render() {
+      document.getElementById('tabLimit').className = 'btn' + (tab === 'limit' ? ' active' : '');
+      document.getElementById('tabLock').className = 'btn' + (tab === 'lock' ? ' active' : '');
+      const left = document.getElementById('leftPane');
+
+      if (tab === 'limit') {
+        pruneZset();
+        left.innerHTML = [
+          `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">`,
+          `<h3 style="margin:0">ZSet 滑动窗口限流器（5s 窗口 / 上限 4 次）</h3>`,
+          `<span style="font-size:13px;font-weight:700;color:var(--accent)">当前窗口：${zset.length} / 4</span></div>`,
+          `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">`,
+          `<button class="btn primary" onclick="sendReq()">▶ 发送 1 次秒杀请求</button>`,
+          `<button class="btn amber" onclick="burstReq()">⚡ 连续突发 6 次点击</button>`,
+          `<button class="btn danger" onclick="resetLimit()">↺ 清空窗口</button></div>`,
+          `<div style="margin-top:12px;font-size:13px;font-weight:700">ZSet 窗口现存成员（5 秒后自动过期移出）：</div>`,
+          `<div class="zset-list">`,
+          zset.length
+            ? zset.map((z) => `<span class="pill">${esc(z.id)}</span>`).join('')
+            : '<span style="color:var(--muted);font-size:13px">窗口当前为空</span>',
+          `</div>`,
+          `<div class="log-list">${limitLogs.map((l) => `<div>${esc(l)}</div>`).join('')}</div>`
+        ].join('');
+        document.getElementById('codeView').textContent = LIMIT_CODE;
+        document.getElementById('tipBox').innerHTML = '<strong>观察要点：</strong>连续点击 4 次后第 5 次会立刻被拦截返回 429；等待 5 秒后窗口自动滑动腾出配额。';
+      } else {
+        const broken = lockMode === 'rawDel' && orderCount > 1;
+        left.innerHTML = [
+          `<h3 style="margin:0 0 8px">分布式锁：超时误删他人锁 vs Lua 归属校验</h3>`,
+          `<div style="display:flex;gap:8px;flex-wrap:wrap">`,
+          `<button class="btn ${lockMode === 'rawDel' ? 'active' : ''}" onclick="setLockMode('rawDel')">1. 错用普通 DEL 解锁</button>`,
+          `<button class="btn ${lockMode === 'lua' ? 'active' : ''}" onclick="setLockMode('lua')">2. 规范 Lua 核验 uuid 解锁</button></div>`,
+          `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">`,
+          `<button class="btn amber" onclick="simLockRace()">⚡ 模拟请求 A 处理超时 (6s &gt; 5s)</button>`,
+          `<button class="btn danger" onclick="resetLock()">↺ 重置沙盒</button></div>`,
+          `<div class="lock-box ${broken ? 'broken' : (lockOwner ? 'held' : '')}">`,
+          `<div><strong>锁当前持有者：</strong><code>${esc(lockOwner || '无 (空闲)')}</code> · <strong>已创建订单数：</strong>${orderCount}</div></div>`,
+          `<div class="log-list">${lockLogs.map((l) => `<div>${esc(l)}</div>`).join('')}</div>`
+        ].join('');
+        document.getElementById('codeView').textContent = LOCK_CODE;
+        document.getElementById('tipBox').innerHTML = '<strong>观察要点：</strong>超时场景下只有用 Lua 对比持有者 uuid 才不会误删掉请求 B 的新锁。';
+      }
+    }
+
+    document.getElementById('tabLimit').addEventListener('click', () => { tab = 'limit'; render(); });
+    document.getElementById('tabLock').addEventListener('click', () => { tab = 'lock'; render(); });
+    setInterval(() => { if (tab === 'limit' && zset.length) render(); }, 900);
+    render();
+  </script>
+</body>
+</html>

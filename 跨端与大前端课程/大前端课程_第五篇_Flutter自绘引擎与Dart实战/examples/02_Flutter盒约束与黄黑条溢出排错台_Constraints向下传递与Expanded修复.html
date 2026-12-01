@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：Flutter 盒约束与黄黑条溢出排错台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn.on-r, .btn.on-r:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .stage-box { border: 2px solid var(--ink); border-radius: 14px; padding: 14px; background: #fff; margin-top: 12px; overflow: hidden; }
+    .row-sim { display: flex; align-items: center; gap: 10px; border: 1.5px dashed var(--border); padding: 10px; border-radius: 10px; position: relative; background: var(--bg); }
+    .thumb { width: 64px; height: 64px; border-radius: 10px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; font-size: 12px; }
+    .hazard { position: absolute; right: 0; top: 0; bottom: 0; width: 28px; background: repeating-linear-gradient(-45deg, #facc15, #facc15 6px, #111827 6px, #111827 12px); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; }
+    .tree-log { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--surface); font-size: 13px; }
+    pre.code { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .slider-row { margin-top: 10px; display: flex; align-items: center; gap: 12px; font-size: 13.5px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· 盒约束与黄黑条溢出排错台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/10">返回 PPT 第 10 页</a>
+      <a class="nav-btn" href="03_Flutter三棵树Diff透视实验室_Widget重建vs_RenderObject原地复用计次.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Constraints go down, Sizes go up：复现并修复 RenderFlex 黄黑条溢出</h1>
+    <p class="sub">拖动屏幕模拟宽度并切换布局包装方式，观察父级如何向子级下发约束、何时溢出以及 Expanded 如何强制收敛空间。</p>
+
+    <div class="grid2">
+      <section class="panel">
+        <h3 style="margin:0 0 8px">📱 1. 屏幕画布模拟与溢出复现</h3>
+        <div id="modeBtns"></div>
+        <div class="slider-row">
+          <span>模拟容器宽度：<strong id="wVal">320</strong> px</span>
+          <input id="wSlider" type="range" min="240" max="480" value="320" style="flex:1" />
+        </div>
+        <div id="phoneBox" class="stage-box" style="width:320px">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Row(children: [SkuThumb(64), Text(...)])</div>
+          <div class="row-sim" id="rowSim"></div>
+        </div>
+        <div class="tree-log" id="constraintLog"></div>
+      </section>
+
+      <section class="panel">
+        <h3 style="margin:0 0 8px">🧾 2. 对应 Flutter 源码与诊断结果</h3>
+        <pre id="codeView" class="code"></pre>
+        <div id="diagResult" style="margin-top:12px;padding:12px;border-radius:10px;font-size:13.5px;font-weight:700"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const MODES = [
+      { id: 'raw', label: '❌ 裸放长 Text（触发黄黑条）', bad: true },
+      { id: 'expanded', label: '✅ 包裹 Expanded + ellipsis', bad: false },
+      { id: 'flexible', label: '✅ 包裹 Flexible（按需收缩）', bad: false },
+      { id: 'scroll', label: '✅ 外层允许横向滚动', bad: false }
+    ];
+
+    let curMode = 'raw';
+    let boxW = 320;
+    const TITLE = 'StarMall 旗舰主动降噪蓝牙头戴式耳机 Ultra 2026 典藏版';
+
+    function render() {
+      document.getElementById('modeBtns').innerHTML = MODES.map((m) => {
+        const cls = curMode === m.id ? (m.bad ? 'btn on-r' : 'btn on-g') : 'btn';
+        return `<button class="${cls}" onclick="setMode('${esc(m.id)}')">${esc(m.label)}</button>`;
+      }).join('');
+
+      document.getElementById('wVal').textContent = String(boxW);
+      const phoneBox = document.getElementById('phoneBox');
+      phoneBox.style.width = boxW + 'px';
+
+      const remain = boxW - 28 - 20 - 64 - 10;
+      const textNeed = 340;
+      const overflowPx = Math.max(0, textNeed - remain);
+      const row = document.getElementById('rowSim');
+
+      if (curMode === 'raw') {
+        const isOver = overflowPx > 0;
+        row.innerHTML = [
+          '<div class="thumb">SKU<br>64px</div>',
+          `<div style="white-space:nowrap;font-size:14px;font-weight:700">${esc(TITLE)}</div>`,
+          isOver ? '<div class="hazard"></div>' : ''
+        ].join('');
+        document.getElementById('constraintLog').innerHTML = [
+          `<div><b>Step 1 (Down)：</b>Row 收到 <code>maxWidth=${boxW}</code>，对 Text 传入 <code>maxWidth=Infinity</code></div>`,
+          `<div><b>Step 2 (Up)：</b>Text 不换行回报自身所需宽度 <code>${textNeed}px</code></div>`,
+          `<div><b>Step 3 (Alert)：</b>${isOver ? `超出剩余 ${remain}px，溢出 ${overflowPx}px！` : '当前宽度充足暂未溢出'}</div>`
+        ].join('');
+        document.getElementById('codeView').textContent = [
+          'Row(',
+          '  children: [',
+          '    const SkuThumb(size: 64),',
+          '    const SizedBox(width: 10),',
+          '    Text(sku.longTitle), // ❌ 主轴无界，超宽直接溢出',
+          '  ],',
+          ')'
+        ].join('\n');
+        const dr = document.getElementById('diagResult');
+        dr.style.background = isOver ? 'var(--red-soft)' : 'var(--accent-soft)';
+        dr.style.color = isOver ? 'var(--red)' : 'var(--accent)';
+        dr.textContent = isOver
+          ? `A RenderFlex overflowed by ${overflowPx} pixels on the right.`
+          : '窄屏时才会触发溢出，试着向左拖动滑块缩小模拟宽度！';
+      } else if (curMode === 'expanded') {
+        row.innerHTML = [
+          '<div class="thumb">SKU<br>64px</div>',
+          `<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:700">${esc(TITLE)}</div>`
+        ].join('');
+        document.getElementById('constraintLog').innerHTML = [
+          `<div><b>Step 1 (Down)：</b>Row 先减去头像占用，对 Expanded 传入紧约束 <code>w=${remain}px</code></div>`,
+          `<div><b>Step 2 (Up)：</b>Text 被限制在 <code>${remain}px</code> 内截断显示省略号</div>`,
+          '<div><b>Step 3 (Ok)：</b>尺寸严格匹配父级剩余空间，零溢出</div>'
+        ].join('');
+        document.getElementById('codeView').textContent = [
+          'Row(',
+          '  children: [',
+          '    const SkuThumb(size: 64),',
+          '    const SizedBox(width: 10),',
+          '    Expanded( // ✅ 强制收敛为剩余有限宽度',
+          '      child: Text(sku.longTitle, maxLines: 1, overflow: TextOverflow.ellipsis),',
+          '    ),',
+          '  ],',
+          ')'
+        ].join('\n');
+        const dr = document.getElementById('diagResult');
+        dr.style.background = 'var(--accent-soft)';
+        dr.style.color = 'var(--accent)';
+        dr.textContent = '✅ 布局正常：Expanded 将无限主轴约束收紧为剩余可用像素。';
+      } else if (curMode === 'flexible') {
+        row.innerHTML = [
+          '<div class="thumb">SKU<br>64px</div>',
+          `<div style="flex:0 1 auto;min-width:0;font-size:13.5px;font-weight:700;line-height:1.35">${esc(TITLE)}</div>`
+        ].join('');
+        document.getElementById('constraintLog').innerHTML = [
+          `<div><b>Step 1 (Down)：</b>Flexible 下发松约束 <code>0..${remain}px</code></div>`,
+          '<div><b>Step 2 (Up)：</b>短文本按内容包裹，长文本到边界后自动折行</div>',
+          '<div><b>Step 3 (Ok)：</b>不强行撑满剩余空白，兼顾紧缩与换行</div>'
+        ].join('');
+        document.getElementById('codeView').textContent = [
+          'Row(',
+          '  children: [',
+          '    const SkuThumb(size: 64),',
+          '    const SizedBox(width: 10),',
+          '    Flexible( // ✅ 最大不超过剩余宽度，短文案不强撑满',
+          '      child: Text(sku.longTitle, maxLines: 2),',
+          '    ),',
+          '  ],',
+          ')'
+        ].join('\n');
+        const dr = document.getElementById('diagResult');
+        dr.style.background = 'var(--accent-soft)';
+        dr.style.color = 'var(--accent)';
+        dr.textContent = '✅ 布局正常：Flexible(Fit.loose) 允许子级在最大边界内自动换行。';
+      } else {
+        row.innerHTML = [
+          '<div style="display:flex;align-items:center;gap:10px;overflow-x:auto;width:100%">',
+          '<div class="thumb">SKU<br>64px</div>',
+          `<div style="white-space:nowrap;font-size:14px;font-weight:700">${esc(TITLE)}</div>`,
+          '</div>'
+        ].join('');
+        document.getElementById('constraintLog').innerHTML = [
+          '<div><b>Step 1 (Down)：</b>SingleChildScrollView 合法提供无限虚拟滚动宽度</div>',
+          '<div><b>Step 2 (Up)：</b>内部 Row 在滚动视口内展开完整长文本</div>',
+          '<div><b>Step 3 (Ok)：</b>用户可左右滑动查看完整商品规格标题</div>'
+        ].join('');
+        document.getElementById('codeView').textContent = [
+          'SingleChildScrollView(',
+          '  scrollDirection: Axis.horizontal,',
+          '  child: Row(',
+          '    children: [',
+          '      const SkuThumb(size: 64),',
+          '      const SizedBox(width: 10),',
+          '      Text(sku.longTitle), // ✅ 滚动容器允许主轴无限延伸',
+          '    ],',
+          '  ),',
+          ')'
+        ].join('\n');
+        const dr = document.getElementById('diagResult');
+        dr.style.background = 'var(--accent-soft)';
+        dr.style.color = 'var(--accent)';
+        dr.textContent = '✅ 布局正常：滚动容器接管了无限主轴约束，适合横向标签栏。';
+      }
+    }
+
+    window.setMode = (m) => { curMode = m; render(); };
+    document.getElementById('wSlider').addEventListener('input', (e) => {
+      boxW = Number(e.target.value);
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

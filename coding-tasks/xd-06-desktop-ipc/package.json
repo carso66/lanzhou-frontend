@@ -1,0 +1,10 @@
+{
+  "name": "starmall-xd-06-desktop-ipc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 跨端第六篇配套动手任务：Electron / Tauri 主渲染进程 IPC 路由与权限模型",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第四篇随堂闯关自测（Vue 3 核心实战 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第四篇 Vue 3 随堂闯关（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_Vue3思路同题实战_星选优品交易台与双码对比.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/28">返回 PPT 第 28 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">紧扣第四篇 29 页 Vue 3 核心与 React 同题对比</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · Proxy 响应式机制',
+        q: '为什么在 Vue 3 里写 cart.value.push(sku) 就能直接触发购物车更新，而不用像 React 那样换全新数组？',
+        opts: [
+          'A. Vue 3 通过 ES6 Proxy 拦截对象的读取与修改，改值瞬间就能精准通知相关节点更新',
+          'B. Vue 3 每秒钟强行整页重画 60 次',
+          'C. 因为浏览器专门给 Vue 开了特权',
+          'D. Vue 3 禁止删除购物车商品'
+        ],
+        ans: 0,
+        why: 'Proxy 代理了 get（收集谁读了数据）和 set（数据变动时精准通知对应依赖），所以原地增改也能触发局部刷新。',
+        lab: '01_Proxy响应式原理_自动追踪与精准刷新实验室.html'
+      },
+      {
+        tag: 'Q02 · ref vs reactive',
+        q: '关于 ref() 与 reactive()，为什么实战更推荐平时统一优先用 ref()？',
+        opts: [
+          'A. reactive 不能存放对象和数组',
+          'B. ref 支持所有类型，且避免 reactive 直接解构属性或整换变量后丢失响应式',
+          'C. ref 不需要引入就能用',
+          'D. reactive 会让打包体积变成十倍'
+        ],
+        ans: 1,
+        why: 'reactive() 只能包对象且解构会断链；ref() 既支持基本值又支持对象，在模板里还能自动解开 .value，最稳妥。',
+        lab: '../slides/index.html#/4'
+      },
+      {
+        tag: 'Q03 · 模板简写与事件修饰符',
+        q: '在 Vue 登录表单里写 <form @submit.prevent="submit">，其中的 .prevent 起到什么作用？',
+        opts: [
+          'A. 防止用户多点两下',
+          'B. 自动调用 e.preventDefault()，拦截表单提交导致的整页刷新跳转',
+          'C. 加密提交的手机号',
+          'D. 禁止键盘回车提交'
+        ],
+        ans: 1,
+        why: '.prevent 是 Vue 提供的事件修饰符，省去手写 e.preventDefault() 样板代码。',
+        lab: '02_指令与v-model实验室_登录表单与搜索过滤.html'
+      },
+      {
+        tag: 'Q04 · v-if vs v-show',
+        q: '星选商品墙右侧的「多条件筛选抽屉」用户会频繁点击打开又合上，应该用哪个指令？',
+        opts: [
+          'A. v-show（用 CSS display:none 隐藏，节点始终保留不反复销毁重建）',
+          'B. v-if（每次合上都彻底销毁节点）',
+          'C. v-for',
+          'D. v-bind'
+        ],
+        ans: 0,
+        why: '高频显隐切勿使用 v-if 反复拆装真实 DOM；低频或权限控制不该渲染的板块用 v-if，高频切换用 v-show。',
+        lab: '02_指令与v-model实验室_登录表单与搜索过滤.html'
+      },
+      {
+        tag: 'Q05 · v-model 真相',
+        q: '对输入框写 <input v-model.trim="keyword" />，下面哪句描述最准确？',
+        opts: [
+          'A. 它只是绑定 :value 与监听 @input 并顺手 trim() 去空格的语法糖',
+          'B. 它可以让子组件直接修改父组件的只读 Props',
+          'C. 它只能用在复选框上',
+          'D. 它会把输入框内容上传到服务器'
+        ],
+        ans: 0,
+        why: 'v-model 编译后会拆成 :value 绑定和 @input 更新事件，.trim 修饰符负责自动过滤前后多余空格。',
+        lab: '../slides/index.html#/10'
+      },
+      {
+        tag: 'Q06 · computed 缓存机制',
+        q: '在结算台模板里 3 处地方同时显示 {{ finalPay }}，且旁边无关的秒杀计时器每秒都在跳，用 computed 有什么优势？',
+        opts: [
+          'A. computed 靠依赖缓存，只要购物车/VIP/优惠券没变，画面跳动时绝不重复算账',
+          'B. computed 可以直接发网络 Fetch 请求',
+          'C. computed 每次都会强制重算 3 遍',
+          'D. computed 必须手写依赖数组'
+        ],
+        ans: 0,
+        why: 'computed 基于响应式依赖自动缓存计算结果，无关状态变动不会导致重复计算。',
+        lab: '03_computed缓存与watch防串台_算价与详情实验室.html'
+      },
+      {
+        tag: 'Q07 · watch 防竞态清理',
+        q: '用 watch(skuId, async (id, oldId, onCleanup) => ...) 请求商品详情时，onCleanup 的作用是什么？',
+        opts: [
+          'A. 自动把购物车清零',
+          'B. 当用户秒切到下一件商品或组件卸载时触发，用来作废过期慢请求或清定时器防串台',
+          'C. 加密接口参数',
+          'D. 刷新整个网页'
+        ],
+        ans: 1,
+        why: 'onCleanup 等价于 React useEffect 返回的清理函数，在下次回调重跑前执行，防止慢接口返回后覆盖最新商品。',
+        lab: '03_computed缓存与watch防串台_算价与详情实验室.html'
+      },
+      {
+        tag: 'Q08 · defineProps / defineEmits',
+        q: '在 <SkuCard> 子组件中点击加购按钮，如何规范地通知父组件修改购物车数量？',
+        opts: [
+          'A. 在子组件直接写 props.cart.push(sku)',
+          'B. 用 defineEmits 声明事件并调用 emit("add-cart", skuId)，交由父组件统一修改状态',
+          'C. 用 document.querySelector 去硬改父组件数字',
+          'D. 用 v-model 绑定父组件按钮'
+        ],
+        ans: 1,
+        why: 'Vue 同样严守单向数据流，子组件不可直接篡改 Props，必须通过 emit 向上汇报。',
+        lab: '04_组件通信与插槽演示_Props_Emit与多槽位弹窗.html'
+      },
+      {
+        tag: 'Q09 · 具名插槽 & style scoped',
+        q: '关于 Vue 的 #header 具名插槽和 <style scoped>，以下说法正确的是？',
+        opts: [
+          'A. 具名插槽允许同一个弹窗外壳在头、中、尾多个区域分别接收不同内容；scoped 让 CSS 样式只对当前组件生效',
+          'B. 一个组件只能有 1 个 slot，不能起名字',
+          'C. 写了 scoped 后，子组件 CSS 会自动影响全站所有页面',
+          'D. 具名插槽只能放纯文字，不能放按钮标签'
+        ],
+        ans: 0,
+        why: '具名插槽支持多区域内容注入，style scoped 编译加唯一属性选择器彻底防止样式污染。',
+        lab: '04_组件通信与插槽演示_Props_Emit与多槽位弹窗.html'
+      },
+      {
+        tag: 'Q10 · React vs Vue 3 对照',
+        q: '对比 React 与 Vue 3 同题实现 StarMall 交易台，下面哪个对比关系最准确？',
+        opts: [
+          'A. React 的 props.children ↔ Vue 的 <slot>；React 的 useEffect ↔ Vue 的 watch / 生命周期',
+          'B. React 必须用 HTML 文件，Vue 只能写 JSX',
+          'C. React 用 index 当 key 不会错位，只有 Vue 会错位',
+          'D. Vue 不支持组件化拆分'
+        ],
+        ans: 0,
+        why: '两大框架在组件树、单向数据流、唯一 key 与防竞态清理思想上完全相通，仅响应式机制与模板语法表现不同。',
+        lab: '05_Vue3思路同题实战_星选优品交易台与双码对比.html'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      document.getElementById('okNum').textContent = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => { state.picked = {}; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>软件研发岗位的分与合：从单人全包、专业细分到 AI 全栈</title>
+  <link rel="stylesheet" href="assets/fonts.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.11);
+      --text-1: #0f172a;
+      --text-2: #334155;
+      --text-3: #64748b;
+      --accent: #0f766e;
+      --accent-2: #b45309;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 44px 24px 64px;
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: var(--font-sans);
+      line-height: 1.62;
+      letter-spacing: 0.015em;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 36px 40px;
+      box-shadow: var(--shadow);
+    }
+
+    .kicker {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      margin: 0 0 10px;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .lede {
+      margin: 0 0 26px;
+      font-size: 17px;
+      color: var(--text-2);
+      max-width: 66ch;
+    }
+
+    .actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); opacity: 0.93; }
+    .btn-primary { background: var(--accent); color: #ffffff; }
+    .btn-outline { background: var(--surface); color: var(--accent); border: 1.5px solid var(--accent); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text-2);
+    }
+
+    .kbd-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .kbd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .kbd-item {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+      color: var(--text-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    kbd {
+      font-family: var(--font-mono);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <p class="kicker">软件工程与研发岗位演进专题课件</p>
+      <h1>软件研发岗位的分与合：从单人全包、专业细分到 AI 全栈</h1>
+      <p class="lede">系统梳理软件研发近三十年的协作模式演变，拆解测试、前端、后端、大前端与运维在不同时期的能力要求与工作重心，为个人技术方向选择提供清晰参照。</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="slides/index.html">开始播放 24 页幻灯片 →</a>
+        <a class="btn btn-outline" href="slides/index.html#/18">查看三阶段岗位汇总表（P18）</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>01｜合 → 分 → 再合演进脉络</h3>
+        <p>梳理单人全包期、专业细分期与 AI 融合期三大阶段背后的系统复杂度变化与组织效率权衡。</p>
+      </div>
+      <div class="card">
+        <h3>02｜五大岗位能力要求变迁</h3>
+        <p>详细对照 Web 前端、移动大前端、后端、测试开发与云原生运维在各个时期的技能标准与侧重点。</p>
+      </div>
+      <div class="card">
+        <h3>03｜T 型能力与方向对照参考</h3>
+        <p>结合个人技术反馈偏好、计算机四大基础原理及实践路线，提供客观的研发方向规划参考。</p>
+      </div>
+    </section>
+
+    <section class="kbd-box">
+      <h3 style="margin:0;font-size:18px;font-weight:600">演示快捷键速查（进入幻灯片后使用）</h3>
+      <div class="kbd-grid">
+        <div class="kbd-item"><span>上下页翻页</span><kbd>← / → / Space</kbd></div>
+        <div class="kbd-item"><span>全屏演示</span><kbd>F</kbd></div>
+        <div class="kbd-item"><span>双屏提词器窗口</span><kbd>S</kbd></div>
+        <div class="kbd-item"><span>本页底部看讲稿</span><kbd>N</kbd></div>
+        <div class="kbd-item"><span>24 页缩略图总览</span><kbd>O</kbd></div>
+        <div class="kbd-item"><span>循环切换 6 套主题</span><kbd>T</kbd></div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

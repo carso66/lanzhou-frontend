@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Node.js 服务端框架与数据库中间件全栈课程 · 第八篇：从 0 到 1 高并发电商后端实战大作业</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · 第八篇：从 0 到 1 高并发电商后端实战大作业">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">CAPSTONE PROJECT MODULE 08 · 星选优品 STARMALL 高并发电商后端</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          从 0 到 1 构建<br>
+          <em class="accent-em">高并发电商双端后端</em>
+        </h1>
+        <p class="lede">将 NestJS 分层架构、MySQL 事务锁、Redis 缓存与分布式锁、MongoDB 审计流、RabbitMQ 延迟队列与 Docker 编排整合落地为「星选优品 StarMall 双端后端系统」（金额统一整数分 <code>priceCent</code>）。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开大作业设计台与总控系统</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">毕业大作业架构路线图 · StarMall</span>
+          <span class="pill-academic">共 30 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">业务边界与存储分工（P02–P06）</strong><div class="bm-sub">C 端 6 模块与 B 端 4 模块范围、四库一队列职责、7 大领域模块与全篇装配映射</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">四库建模与接口字典（P07–P12）</strong><div class="bm-sub">MySQL 5 表联合索引与快照、Redis 5 类 Key 规范、MongoDB 审计与双端 REST 契约</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">认证权限与商品缓存联动（P13–P18）</strong><div class="bm-sub">双 Token 踢下线、IDOR 归属校验、MongoDB 审计拦截器与改价删缓存热榜联动</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">高并发下单与关单竞态（P19–P24）</strong><div class="bm-sub">Hash 购物车合并、6 步原子下单链路、5 状态机与支付回调/死信关单 CAS 互斥</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">开发排期与联调验收（P25–P30）</strong><div class="bm-sub">5 阶段里程碑、8 项正向与 10 项异常压测用例、复盘问答与全栈交互总控制台</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Node.js 服务端框架与数据库中间件全栈课程 · 第八篇：从 0 到 1 高并发电商后端实战大作业 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="30"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎进入课程第八篇毕业总大作业专篇。前面七篇我们分模块拆解了运行时流处理、Web 中间件、MySQL 事务索引、Redis 与 MongoDB、NestJS 五层切面、双令牌安全队列以及 Docker 运维。本篇用三十页将全部能力整合为可交付的 StarMall 双端电商后端，覆盖四库建模、权限审计、缓存联动、高并发锁单与竞态防护。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：大作业核心范围与边界 ==================== -->
+  <section class="slide" data-title="P02 · 大作业必须交付核心范围与边界">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 业务边界与存储分工</li>
+          <li>02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">C 端 6 模块</span>
+          <span class="pill-academic">B 端 4 模块</span>
+          <span class="pill-academic">范围控制</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="2" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / DELIVERY SCOPE · 阶段一：业务边界与存储分工</p>
+        <h2 class="h2">核心交付范围：<em class="accent-em">C 端 6 模块 + B 端 4 模块</em> 与边界克制</h2>
+        <p class="lede">毕业大作业首先划清必交主链路与暂不开发的扩展项，防止需求膨胀导致核心交易链路半途失控。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛒 C 端买家必交（6 大模块）</h3>
+          <ul>
+            <li><strong>1. 注册登录与续期</strong>：密码加盐存储、双 Token 签发与刷新。</li>
+            <li><strong>2. 商品与热榜查询</strong>：Redis 详情缓存、分类分页与 ZSet 热榜。</li>
+            <li><strong>3. Redis 购物车</strong>：Hash 存 SKU 数量，读取合并 MySQL 现价。</li>
+            <li><strong>4. 高并发下单</strong>：<code>Idempotency-Key</code> 幂等、条件扣库存与入队。</li>
+            <li><strong>5. 支付回调与关单</strong>：模拟第三方支付回调与超时自动关单。</li>
+            <li><strong>6. 本人订单履约</strong>：IDOR 归属校验、待支付取消与确认收货。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🛠️ B 端商家必交（4 大模块）与禁区</h3>
+          <ul>
+            <li><strong>1. 多规格发品</strong>：创建 SPU + 多条 SKU，写静态与动态属性。</li>
+            <li><strong>2. 改价与软下架</strong>：改库后删缓存与热榜，禁物理删除订单商品。</li>
+            <li><strong>3. 审单录单发货</strong>：校验已支付状态，录入物流单号推进发货。</li>
+            <li><strong>4. 审计日志检索</strong>：Interceptor 异步落 MongoDB，支持按时间筛选。</li>
+            <li><strong>暂不做（防失控）</strong>：多商户清分结算、Seata 分布式事务、客服 IM、ElasticSearch 全文检索引擎。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>启动后端工程前，先把需求边界定死。必交范围围绕双端核心交易：C 端涵盖认证、商品热榜、购物车、并发下单、支付回调与本人订单管理六块；B 端涵盖发品、改价软下架、录单发货与审计日志四块。明确排除多商户清分、IM 聊天与 Seata 等重型外围模块，集中精力把单库事务、缓存联动和死信队列做稳。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：多存储分工全景图 ==================== -->
+  <section class="slide" data-title="P03 · 多存储与中间件分工全景图">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 业务边界与存储分工</li>
+          <li>02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">四库一队列</span>
+          <span class="pill-academic">职责正交</span>
+          <span class="pill-academic">高并发协同</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="3" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / STORAGE TOPOLOGY · NestJS + 四库一队列协同架构</p>
+        <h2 class="h2">多存储分工全景：<em class="accent-em">MySQL · Redis · MongoDB · RabbitMQ</em> 各司其职</h2>
+        <p class="lede">每类数据按一致性要求、读写频次与结构灵活性落入最合适的引擎，不把所有负载压给单台关系库。</p>
+      </div>
+
+      <div class="stack" style="gap:12px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>API LAYER</small>NestJS 服务层</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>HTTP 接入与五层切面</strong><span>traceId 中间件 → JWT/Roles 守卫 → 审计拦截器 → DTO 校验管道</span></div>
+            <div class="arch-cell"><strong>核心业务编排（Service）</strong><span>统一采用整数分 <code>priceCent</code> 算价，不信任客户端传入金额</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>ACID STORE</small>MySQL + Prisma</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>强一致交易事实表</strong><span>用户、商品 SPU、SKU 库存单价、订单主表与快照明细表</span></div>
+            <div class="arch-cell hl"><strong>事务与条件防超卖</strong><span><code>$transaction</code> 内执行 <code>stock &gt;= qty</code> 与 CAS 状态机更新</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>SPEED &amp; LOCK</small>Redis + ioredis</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>高频缓存、热榜与购物车</strong><span>RefreshToken 凭证、商品详情缓存、ZSet 销量榜、Hash 购物车</span></div>
+            <div class="arch-cell"><strong>并发锁与接口防重</strong><span>分布式锁 <code>SET NX PX</code>、下单 <code>Idempotency-Key</code> 幂等锁与限流</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>LOG &amp; ASYNC</small>MongoDB + RabbitMQ</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>MongoDB（审计与动态属性）</strong><span>B 端改价/下架操作前后快照流水、异构品类扩展参数文档</span></div>
+            <div class="arch-cell hl"><strong>RabbitMQ（延迟与异步解耦）</strong><span>订单 15 分钟 TTL 死信延迟关单、超时库存回滚与重试队列</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这张分工全景图定义了大作业的存储骨架：NestJS 作为编排中枢，按事务强弱分流数据。资金、库存与订单状态等强一致数据全部落 MySQL；高频读的商品详情、临时购物车、令牌黑名单、热榜和并发锁交给 Redis 抗流量；字段多变的 B 端审计快照与品类扩展属性放 MongoDB；十五分钟超时关单和异步通知则交给 RabbitMQ 死信队列消化。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：NestJS 7 大领域模块划界 ==================== -->
+  <section class="slide" data-title="P04 · NestJS 七大领域模块边界划分">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 业务边界与存储分工</li>
+          <li>02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">7 大领域模块</span>
+          <span class="pill-academic">单向依赖</span>
+          <span class="pill-academic">Common 底座</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="4" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / DOMAIN MODULES · 模块化拆分与依赖隔离规范</p>
+        <h2 class="h2">NestJS 工程骨架：<em class="accent-em">7 大领域模块</em> 职责划界与依赖树</h2>
+        <p class="lede">通过全局基础设施底座导出数据库连接，业务模块之间保持清晰的单向调用，严禁模块循环依赖。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:16px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h4>1. AuthModule 认证</h4>
+          <p>注册登录、密码校验、双 Token 签发刷新、Redis 强制踢下线与 <code>JwtAuthGuard</code>。</p>
+        </div>
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h4>2. UserModule 用户</h4>
+          <p>买家/商家档案查询、收货地址管理、角色标识维护（<code>BUYER / MERCHANT</code>）。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h4>3. ProductModule 商品</h4>
+          <p>多规格发品、改价与软下架、MySQL 与 Redis 详情缓存/ZSet 热榜联动。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h4>4. CartModule 购物车</h4>
+          <p>Redis Hash 增删改查、实时聚合 MySQL 价格库存并拦截已下架失效项。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h4>5. OrderModule 订单</h4>
+          <p>幂等防重锁、条件扣库存事务、5 状态流转、MQ 延迟投递与死信关单消费。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h4>6. PaymentModule 支付</h4>
+          <p>回调验签、支付成功回调 CAS 更新状态、重复支付或超时后退款补偿触发。</p>
+        </div>
+      </div>
+
+      <div class="wire-panel" style="padding:14px 20px">
+        <div class="wire-row" style="padding:12px 16px">
+          <span><span class="comp-tag">7. AuditModule 审计</span> B 端 <code>AuditLogInterceptor</code> 拦截改价/上下架/发货，异步写入 MongoDB <code>audit_logs</code></span>
+          <span class="comp-tag amber">InfraModule (@Global)：Prisma / Redis / Mongo / RMQ</span>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在 NestJS 代码组织上，将后端拆成七个边界清晰的功能模块加一个全局基础设施模块。InfraModule 统一初始化 Prisma、ioredis、Mongoose 和 RabbitMQ 通道，避免各业务模块重复建连接池。Auth 与 User 管身份与地址，Product 与 Cart 管供给与选购，Order 与 Payment 承接并发交易与退款补偿，Audit 专门承接管理端操作留痕。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：全 8 篇核心能力在大作业中的装配映射表 ==================== -->
+  <section class="slide" data-title="P05 · 全 8 篇核心能力在大作业中的装配映射">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 业务边界与存储分工</li>
+          <li>02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">能力装配图</span>
+          <span class="pill-academic">工程落地</span>
+          <span class="pill-academic">全栈贯通</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="5" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / CAPABILITY MAPPING · 课程全栈技术在大作业中的具体落位</p>
+        <h2 class="h2">全 8 篇能力装配表：把每篇技术 <em class="accent-em">装进 StarMall 核心链路</em></h2>
+        <p class="lede">每一篇学的底层机制都不是孤立练习，在本篇都会装配成 StarMall 线上架构的真实组件。</p>
+      </div>
+
+      <div class="wire-panel" style="gap:10px;padding:16px 20px">
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">第 1～2 篇 · 运行时与中间件</span> Event Loop 防阻塞 + REST 状态码规范 + <code>traceId</code> 请求日志洋葱流</span>
+          <span style="color:var(--accent);font-weight:700">落位：全局异常与日志中间件</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">第 3 篇 · MySQL 与 Prisma</span> 5 表 ER 建模、联合索引最左前缀、订单快照与事务 <code>stock &gt;= qty</code></span>
+          <span style="color:var(--accent);font-weight:700">落位：核心交易表与防超卖事务</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag amber">第 4 篇 · Redis 与 MongoDB</span> Cache-Aside 删缓存、ZSet 热榜、<code>SET NX</code> 限流锁 + Mongo 审计/动态 SKU</span>
+          <span style="color:var(--accent-2);font-weight:700">落位：商品加速、购物车与审计</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag amber">第 5 篇 · NestJS 企业架构</span> IoC 依赖注入、<code>Guard / Interceptor / Pipe / Filter</code> 五层切面与 Swagger</span>
+          <span style="color:var(--accent-2);font-weight:700">落位：7 大领域模块标准化底座</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag rust">第 6～7 篇 · 安全队列与容器</span> 双 Token 踢下线、IDOR 防护、RabbitMQ 死信关单、Docker Compose 与压测</span>
+          <span style="color:var(--accent-3);font-weight:700">落位：权限防线、超时关单与部署</span>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这张能力装配表帮你建立全局视角：第一二篇的流控制与洋葱请求流，落位为全局 traceId 中间件与统一错误信封；第三篇的联合索引与条件扣库存，落位在 MySQL 交易核心；第四篇的 Redis 锁、ZSet 与 MongoDB 管道，直接支撑热榜缓存、购物车与操作审计；第五到七篇的 NestJS 五层切面、双令牌、RabbitMQ 死信队列与 Docker 编排，最终拼成完整的生产级后端。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：一致性基线与工程约束 ==================== -->
+  <section class="slide" data-title="P06 · 金额精度、软下架与双端一致性基线">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 业务边界与存储分工</li>
+          <li>02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">整数分 priceCent</span>
+          <span class="pill-academic">软下架约束</span>
+          <span class="pill-academic">服务端重算</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="6" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / ENGINEERING BASELINE · 阶段一：业务边界与存储分工收束</p>
+        <h2 class="h2">四大工程底线：<em class="accent-em">整数分、服务端算价、软下架与幂等</em></h2>
+        <p class="lede">在设计具体表结构和接口之前，先把全站统一遵守的四条工程约束固化到每个服务模块。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>1. 金额统一整数分（priceCent）</h3>
+          <p>数据库 <code>INT</code> 存储分值（如 <code>59900</code> 代表 599.00 元），杜绝 JS 浮点数 <code>0.1 + 0.2</code> 精度偏差与对账差错。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">2. 严禁信任客户端传入金额</h3>
+          <p>下单接口只接收 <code>items[{ skuId, qty }]</code> 与地址 ID，所有单价、VIP 折扣与实付总额均由服务端按实时数据重算。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">3. 商品只软下架不物理删除</h3>
+          <p>已关联历史订单的商品仅允许改为 <code>OFF_SHELF</code>，前台停止展示并拦截加购结算，同时完整保留历史账单与退库依据。</p>
+        </div>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>4. 写接口与消费者全链路幂等</h3>
+          <p>下单入口校验 <code>Idempotency-Key</code>，支付回调与死信关单采用数据库前置状态 CAS 更新，防止重放造成双扣或双退。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第一阶段收束时记住四条硬约束：全站金额统一用整数分 priceCent 计算与落库；前端传来的任何价格字段一律忽略，只收规格 ID 和数量，由后端实时重算；商家停售商品只能走软下架修改状态字段，不能 DELETE 破坏历史订单关联；任何可能被重试的下单、支付和队列消费都要用幂等键和条件状态锁兜底。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：MySQL 5 表核心字段与联合索引设计 ==================== -->
+  <section class="slide" data-title="P07 · MySQL 五表核心字段与联合索引设计">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="current">02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">InnoDB 5 表</span>
+          <span class="pill-academic">联合索引</span>
+          <span class="pill-academic">最左前缀</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="7" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / MYSQL SCHEMA · 阶段二：四库建模与接口字典</p>
+        <h2 class="h2">MySQL 5 表模型：<em class="accent-em">核心字段边界</em> 与高频查询联合索引</h2>
+        <p class="lede">按「筛选等值列在前、范围或排序列在后」原则设计联合索引，让买家检索与我的订单列表直走索引覆盖。</p>
+      </div>
+
+      <div class="wire-panel" style="gap:10px;padding:16px 20px">
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">1. users</span> <code>id, email, password_hash, role(BUYER/MERCHANT), is_vip, status</code></span>
+          <span class="comp-tag amber">UNIQUE(email)</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">2. products</span> <code>id, merchant_id, title, category_id, status(ON_SALE/OFF_SHELF), sales_cnt</code></span>
+          <span class="comp-tag amber">INDEX(status, category_id, id)</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">3. skus</span> <code>id, product_id, spec_name, price_cent(INT), stock(INT UNSIGNED), version</code></span>
+          <span class="comp-tag amber">INDEX(product_id)</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag rust">4. orders</span> <code>id, order_no, user_id, total_cent, pay_cent, status, address_snap, tracking_no</code></span>
+          <span class="comp-tag amber">UNIQUE(order_no) · IDX(user_id, status, id)</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag rust">5. order_items</span> <code>id, order_id, sku_id, title_snap, spec_snap, price_cent, qty</code></span>
+          <span class="comp-tag amber">INDEX(order_id) · INDEX(sku_id)</span>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>索引提示：</b>买家端列表查询 <code>WHERE status = 'ON_SALE' AND category_id = ? ORDER BY id DESC</code> 完整命中 <code>(status, category_id, id)</code> 最左前缀，避免回表全表扫描。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>来看第二阶段四库建模。MySQL 用五张核心表支撑全部交易主数据：users 存加盐哈希密码与角色；products 存公共属性与上下架状态，配合 status 加 category_id 加 id 联合索引加速首页分页；skus 存整数分单价与无符号库存防止负库存；orders 与 order_items 则通过 order_no 唯一索引与 user_id 加 status 联合索引支撑高频订单查询。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：Orders + OrderItems 历史价格快照表结构 ==================== -->
+  <section class="slide" data-title="P08 · Orders 与 OrderItems 历史价格快照结构">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="current">02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">交易快照</span>
+          <span class="pill-academic">Prisma Schema</span>
+          <span class="pill-academic">历史防污染</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="8" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / ORDER SNAPSHOT · 订单主表与明细表历史快照隔离设计</p>
+        <h2 class="h2">交易快照设计：<em class="accent-em">Orders + OrderItems</em> 冻结下单瞬间价格与标题</h2>
+        <p class="lede">商家改价、改标题或买家修改默认收货地址后，已生成的历史订单金额与履约地址绝不允许随之变动。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>prisma/schema.prisma（核心快照字段）</span><span>MySQL</span></div>
+          <pre>model Order {
+  id          BigInt      @id @default(autoincrement())
+  orderNo     String      @unique @db.VarChar(32)
+  userId      BigInt
+  payCent     Int
+  status      OrderStatus @default(PENDING_PAYMENT)
+  addressSnap String      @db.VarChar(255)
+  items       OrderItem[]
+  createdAt   DateTime    @default(now())
+  @@index([userId, status, id])
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="code-card dense">
+            <div class="code-head"><span>OrderItem 明细快照</span><span>Immutable</span></div>
+            <pre>model OrderItem {
+  id        BigInt @id @default(autoincrement())
+  orderId   BigInt
+  skuId     BigInt
+  titleSnap String @db.VarChar(120)
+  specSnap  String @db.VarChar(80)
+  priceCent Int
+  qty       Int
+  order     Order  @relation(fields: [orderId], references: [id])
+}</pre>
+          </div>
+          <div class="note-strip green">
+            快照原则：即使 <code>skus.price_cent</code> 从 59900 调价至 49900，历史订单明细仍读取 <code>order_items.price_cent</code>。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>电商订单中最常见的数据一致性事故就是外键直连商品价格：今天买家花五百九十九买的耳机，明天商家大促改价成四百九十九，如果订单表只存 skuId 不存价格快照，用户历史账单就会变成四百九十九。因此 Order 表冻结 addressSnap 与 payCent，OrderItem 明细表冻结 titleSnap、specSnap 与成交单价 priceCent，保证财务与物流对账永久可溯。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：Redis 5 类标准 Key 命名空间、数据类型与 TTL 规范表 ==================== -->
+  <section class="slide" data-title="P09 · Redis 五类标准 Key 命名空间与 TTL 规范">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="current">02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Key 命名规范</span>
+          <span class="pill-academic">5 种结构</span>
+          <span class="pill-academic">TTL 随机抖动</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="9" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / REDIS KEY DICTIONARY · 命名空间隔离、结构选型与过期策略</p>
+        <h2 class="h2">Redis Key 字典：<em class="accent-em">5 类标准命名空间</em>、数据类型与 TTL 规范</h2>
+        <p class="lede">统一采用 <code>业务域:模块:实体:标识</code> 冒号分层命名，全部缓存 Key 强制配置过期时间或抖动值防雪崩。</p>
+      </div>
+
+      <div class="wire-panel" style="gap:10px;padding:16px 20px">
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">String · 会话凭证</span> <code>starmall:auth:rt:{userId}</code> · 存 RefreshToken 哈希与版本</span>
+          <span class="comp-tag amber">TTL: 7d (踢下线直删)</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">String · 商品详情</span> <code>starmall:prod:detail:{prodId}</code> · 存序列化 SPU+SKU JSON</span>
+          <span class="comp-tag amber">TTL: 300s + rand(0~60s)</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">ZSet · 销量热榜</span> <code>starmall:prod:hot</code> · Member=<code>prodId</code>，Score=近 7 日销量权重</span>
+          <span class="comp-tag amber">常驻更新 · 下架 ZREM</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">Hash · 购物车</span> <code>starmall:cart:{userId}</code> · Field=<code>skuId</code>，Value=<code>qty</code></span>
+          <span class="comp-tag amber">TTL: 30d (滑动续期)</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag rust">String NX · 锁与幂等</span> <code>starmall:lock:sku:{skuId}</code> / <code>starmall:idem:order:{key}</code></span>
+          <span class="comp-tag rust">PX: 5000ms / TTL: 24h</span>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Redis 键设计应避免随意起名和永不过期。这里制定了五类标准 Key：认证刷新凭证用 String 存七天，踢人直接 DEL；商品详情用 String 加三百秒基础 TTL 再叠加零到六十秒随机抖动，防止同时失效造成雪崩；销量热榜用 ZSet 存商品得分，下架时用 ZREM 移除；购物车用 Hash 存规格 ID 和数量；分布式锁与下单幂等键用 String 配合 NX 与 PX 毫秒级过期。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：MongoDB 商家敏感审计日志与动态 SKU 属性文档结构 ==================== -->
+  <section class="slide" data-title="P10 · MongoDB 审计日志与动态 SKU 属性结构">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="current">02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">AuditLog</span>
+          <span class="pill-academic">动态规格扩展</span>
+          <span class="pill-academic">Schema-less</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="10" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / MONGODB DOCUMENTS · 非结构化变更留痕与跨品类属性扩展</p>
+        <h2 class="h2">MongoDB 双集合建模：<em class="accent-em">商家审计日志</em> 与 <em class="amber-em">动态 SKU 属性</em></h2>
+        <p class="lede">将异构且高频追加的日志与差异化规格参数交给文档库，避免在 MySQL 主表频繁执行改表迁移。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>audit_logs（B 端敏感操作审计流水）</span><span>Collection</span></div>
+          <pre>{
+  "_id": ObjectId("6748a1..."),
+  "traceId": "req-9f2a-4c11",
+  "actorId": 1001,
+  "action": "SKU_PRICE_UPDATE",
+  "targetId": "sku:884801",
+  "before": { "priceCent": 59900 },
+  "after":  { "priceCent": 49900 },
+  "createdAt": "2026-11-29T10:15:00Z"
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>product_specs_ext（动态品类属性扩展）</span><span>Collection</span></div>
+          <pre>{
+  "productId": 8848,
+  "category": "音频数码",
+  "attrs": {
+    "bluetooth": "5.4",
+    "ancDepthDb": 48,
+    "batteryHours": 36
+  },
+  "extBadges": ["主动降噪", "空间音频"]
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>索引策略：</b><code>audit_logs</code> 建立 <code>{ targetId: 1, createdAt: -1 }</code> 与 <code>TTL 索引 (180天)</code>；<code>product_specs_ext</code> 建立 <code>{ productId: 1 }</code> 唯一索引。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为什么还需要 MongoDB？因为两类数据在关系表里很难优雅表达：第一类是 B 端敏感操作审计日志，改价记录的是价格前后对比，发货记录的是承运商与单号，每条操作字段结构各异，用文档的 before 与 after 子对象直接存下最直观；第二类是商品动态扩展属性，耳机有蓝牙版本与降噪深度，键盘有轴体和键数，交给文档集合免去了频繁加减列。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：C 端买家核心 RESTful API 契约与 DTO 校验字典 ==================== -->
+  <section class="slide" data-title="P11 · C 端买家核心 RESTful API 与 DTO 契约">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="current">02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">C 端接口契约</span>
+          <span class="pill-academic">DTO 白名单</span>
+          <span class="pill-academic">Idempotency-Key</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="11" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / C-END API CONTRACT · 买家端核心接口路径、鉴权与入参 DTO 校验</p>
+        <h2 class="h2">C 端买家接口字典：<em class="accent-em">认证、商品、购物车与下单支付</em></h2>
+        <p class="lede">统一挂载 <code>/api/v1</code> 前缀，写接口通过 <code>ValidationPipe({ whitelist: true, forbidNonWhitelisted: true })</code> 剔除恶意字段。</p>
+      </div>
+
+      <div class="wire-panel" style="gap:10px;padding:16px 20px">
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">POST /auth/login · /refresh</span> 校验 <code>@IsEmail()</code> 与 <code>@MinLength(6)</code>，返回双 Token</span>
+          <span class="comp-tag amber">Public (防爆破限流)</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">GET /products · /products/:id</span> 分页关键词、分类与 ZSet 热榜，仅回显 <code>ON_SALE</code></span>
+          <span class="comp-tag amber">Public + Redis 缓存</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag">PUT /cart/items</span> 入参 <code>skuId</code> 与 <code>@Int() @Min(1) @Max(99) qty</code>，写 Redis Hash</span>
+          <span class="comp-tag">JwtAuthGuard</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag rust">POST /orders</span> Header 必传 <code>Idempotency-Key</code>，Body 仅收 <code>skuIds + addressId</code></span>
+          <span class="comp-tag rust">Jwt + 幂等锁 + 事务</span>
+        </div>
+        <div class="wire-row" style="padding:11px 16px">
+          <span><span class="comp-tag rust">POST /payments/callback · /orders/:id/cancel</span> 校验签名或 IDOR 归属，执行 CAS 条件更新</span>
+          <span class="comp-tag rust">签名 / 本人校验</span>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看买家端核心契约：所有接口挂载在 api/v1 下。认证接口公开但需要限流防爆破；商品接口优先走 Redis 缓存并过滤掉下架项；加购接口严格校验数量为 1 到 99 的整数；最核心的创建订单接口在请求头强制要求 Idempotency-Key，请求体绝不允许传单价和总价字段，并配合 forbidNonWhitelisted 直接拒绝多余字段注入。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：B 端商家 API 契约与四库协同总览（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P12 · B 端商家 REST 契约与实验 01 速查台">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="current">02 四库建模与接口字典</li>
+          <li>03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">B 端契约</span>
+          <span class="pill-academic">RolesGuard</span>
+          <span class="pill-academic">多库拓扑</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="12" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / B-END API CONTRACT · 商家端接口契约与四库拓扑速查</p>
+        <h2 class="h2">B 端商家接口字典：<em class="accent-em">发品、改价、发货与审计流水</em></h2>
+        <p class="lede">商家接口统一挂载在 <code>/api/v1/merchant/*</code>，由类级别守卫与审计拦截器统一兜底。</p>
+      </div>
+
+      <div class="wire-panel" style="gap:10px;padding:14px 18px">
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag amber">POST /merchant/products</span> 事务写入 MySQL SPU/SKU，扩展属性写入 MongoDB</span>
+          <span class="comp-tag">@Roles('MERCHANT')</span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag amber">PATCH /merchant/skus/:id/price</span> 校验整数分 <code>priceCent &gt; 0</code> → 删缓存 → 记审计</span>
+          <span class="comp-tag">AuditLogInterceptor</span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag amber">PATCH /merchant/products/:id/status</span> 切换 <code>ON_SALE / OFF_SHELF</code> → 同步更新 ZSet</span>
+          <span class="comp-tag">Cache + ZSet 联动</span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag rust">POST /merchant/orders/:id/ship · GET /merchant/audit-logs</span> CAS 仅限 <code>PAID</code> 发货并查审计</span>
+          <span class="comp-tag rust">状态锁定 + 审计检索</span>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 01 · 多数据库拓扑与 Key/表契约速查台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">交互检索 StarMall 四库一队列职责拓扑、MySQL 5 表联合索引与 Redis Key 规范</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_多数据库与中间件职责拓扑及Key_表契约速查台.html" target="_blank">启动实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>B 端商家路由全部放在 merchant 前缀下，在 Controller 类顶部直接标注 Roles('MERCHANT') 与 AuditLogInterceptor，确保发品、改价、上下架和发货全部受控且留痕。完成四库建模与契约字典后，请启动下方实验 01，在交互速查台中逐一核对各业务场景下 MySQL、Redis、MongoDB 与 RabbitMQ 的表结构与 Key 规范。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：登录注册与双 Token 刷新踢下线时序 ==================== -->
+  <section class="slide" data-title="P13 · 双 Token 刷新轮转与 Redis 强制踢下线时序">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="current">03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">双 Token 轮转</span>
+          <span class="pill-academic">Redis RT 校验</span>
+          <span class="pill-academic">即时踢下线</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="13" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / AUTHENTICATION FLOW · 阶段三：认证权限与商品缓存联动</p>
+        <h2 class="h2">认证时序：<em class="accent-em">双 Token 无感刷新</em> 与 <em class="rust-em">Redis 强制踢下线</em></h2>
+        <p class="lede">短效 AccessToken 负责高并发无状态鉴权，长效 RefreshToken 托管于 Redis 以支持轮转吊销与即时踢出。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step">
+          <div class="step-no">STEP 01 · 登录签发</div>
+          <h4>argon2 验密写 RT</h4>
+          <p>签发 15m <code>AT</code> 与 7d <code>RT</code>；将 <code>RT</code> 哈希写入 <code>starmall:auth:rt:{uid}</code>。</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step">
+          <div class="step-no">STEP 02 · 业务请求</div>
+          <h4>AT 本地验签</h4>
+          <p>普通请求直接校验 <code>AT</code> 签名与有效期，零 Redis 查询开销。</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl">
+          <div class="step-no">STEP 03 · 无感轮转</div>
+          <h4>换新 AT 并覆盖 RT</h4>
+          <p><code>AT</code> 过期调 <code>/refresh</code>，比对 Redis 哈希通过后覆写新 <code>RT</code>（旧 <code>RT</code> 作废）。</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step">
+          <div class="step-no">STEP 04 · 踢下线</div>
+          <h4>DEL RT 吊销会话</h4>
+          <p>登出、改密或封号直接删除 Redis Key，15 分钟内无法再续期。</p>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>安全增强：</b>若检测到已被轮转作废的旧 <code>RefreshToken</code> 再次提交刷新，说明令牌疑似泄露，立即删除该用户 Redis <code>rt</code> Key 强制重新登录。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>纯 JWT 最大的短板是签发后无法在服务端主动失效。StarMall 采用双 Token 协同方案：AccessToken 有效期设十五分钟，业务接口本地验签不查库；RefreshToken 有效期七天，同时把它的哈希摘要存进 Redis。当用户登出、修改密码或被管理员禁用时，直接删除 Redis 里的凭证，后续刷新请求立刻被拒，兼顾性能与会话可控性。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：JwtAuthGuard + RolesGuard 与 IDOR 订单归属双重校验 ==================== -->
+  <section class="slide" data-title="P14 · 角色守卫与 IDOR 订单归属双重校验">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="current">03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">RolesGuard</span>
+          <span class="pill-academic">IDOR 越权防护</span>
+          <span class="pill-academic">资源归属校验</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="14" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / AUTHORIZATION &amp; IDOR · 纵向角色隔离与横向数据归属校验</p>
+        <h2 class="h2">双重鉴权：<em class="accent-em">JwtAuthGuard + RolesGuard</em> 与 <em class="rust-em">IDOR 归属防线</em></h2>
+        <p class="lede">角色守卫防住买家误闯商家后台（纵向越权），服务层归属条件防住买家篡改订单号偷看他人账单（横向越权）。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>order.service.ts（IDOR 归属双重校验）</span><span>NestJS</span></div>
+          <pre>async getBuyerOrder(orderNo: string, uid: bigint) {
+  const order = await this.prisma.order.findFirst({
+    where: { orderNo, userId: uid },
+    include: { items: true },
+  });
+  if (!order) {
+    throw new ForbiddenException('订单不存在或无权访问');
+  }
+  return order;
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="map-bad">
+            <b>错误做法（存在 IDOR 漏洞）：</b><br>
+            仅按 <code>WHERE orderNo = ?</code> 查询订单详情或取消订单，任意登录买家遍历订单号即可读取或取消他人订单。
+          </div>
+          <div class="map-good">
+            <b>规范做法（双重隔离）：</b><br>
+            ① <code>@UseGuards(JwtAuthGuard, RolesGuard)</code> 拦截 <code>role</code> 不匹配的接口请求；<br>
+            ② Service 查询条件强制拼接 <code>userId: req.user.sub</code>。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>权限校验必须守住纵向和横向两道关口。纵向靠 JwtAuthGuard 和 RolesGuard 配合 Reflector 读取接口元数据，普通买家调用商家接口直接返回 403；横向则是电商高频隐患 IDOR 越权，绝不能只拿前端传入的 orderNo 去查库或取消订单，必须把当前登录态解析出的 userId 一并写进 SQL WHERE 条件，从数据访问层彻底锁死归属。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：B 端 AuditLogInterceptor 异步写入 MongoDB 审计流水 ==================== -->
+  <section class="slide" data-title="P15 · B 端 AuditLogInterceptor 异步写 MongoDB 审计">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="current">03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">AuditLogInterceptor</span>
+          <span class="pill-academic">MongoDB 异步留痕</span>
+          <span class="pill-academic">切面解耦</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="15" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / AUDIT INTERCEPTOR · 管理端敏感操作无侵入审计流</p>
+        <h2 class="h2">B 端审计留痕：<em class="accent-em">AuditLogInterceptor</em> 异步写入 MongoDB</h2>
+        <p class="lede">通过 NestJS 拦截器与自定义装饰器 <code>@Audit('SKU_PRICE_UPDATE')</code> 收集上下文与变更快照，主响应返回后异步入库。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>audit-log.interceptor.ts</span><span>RxJS tap</span></div>
+          <pre>return next.handle().pipe(
+  tap((result) =&gt; {
+    void this.auditService.recordAsync({
+      traceId: req.traceId, actorId: req.user.sub,
+      action, targetId: req.params.id,
+      before: result?.auditBefore,
+      after:  result?.auditAfter,
+    });
+  }),
+);</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">切面解耦三要点</h3>
+          <ul>
+            <li><strong>无侵入业务代码：</strong>控制器只需挂 <code>@Audit(...)</code>，不污染主业务事务逻辑。</li>
+            <li><strong>异步不阻塞响应：</strong>审计写 MongoDB 采用异步投递并内部 <code>try/catch</code> 兜底，避免日志库波动拖慢商家改价接口。</li>
+            <li><strong>全链路可回溯：</strong>同步携带 <code>AsyncLocalStorage</code> 中的 <code>traceId</code>，支持从日志一键关联 HTTP 请求。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在 B 端商家管理中，改价、上下架和录入物流单号属于高危敏感操作，事后一旦发生纠纷必须能追溯操作人与前后数据变化。我们借助 NestJS Interceptor 的 tap 算子在响应成功路径后采集操作人、目标资源、traceId 与前后快照异步写入 MongoDB，既不让每个 Service 散落重复的写日志代码，也不阻塞主接口响应耗时。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：NestJS 五层请求切面与统一异常信封 ==================== -->
+  <section class="slide" data-title="P16 · NestJS 五层请求切面与统一异常信封">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="current">03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">五层切面</span>
+          <span class="pill-academic">ValidationPipe</span>
+          <span class="pill-academic">ExceptionFilter</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="16" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / REQUEST LIFECYCLE · 标准化后端请求处理链路</p>
+        <h2 class="h2">请求五层切面：<em class="accent-em">安检逐层过滤</em> 与统一异常响应信封</h2>
+        <p class="lede">每个 HTTP 请求进入 StarMall 后严格按五层固定秩序执行，任何异常最终收口为结构化业务错误码。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step">
+          <div class="step-no">LAYER 01</div>
+          <h4>Middleware</h4>
+          <p>注入全局 <code>traceId</code>、Helmet 安全头与脱敏请求日志。</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step">
+          <div class="step-no">LAYER 02</div>
+          <h4>Guard 守卫</h4>
+          <p><code>JwtAuthGuard</code> 验令牌，<code>RolesGuard</code> 校验双端角色。</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl">
+          <div class="step-no">LAYER 03</div>
+          <h4>Interceptor 前置</h4>
+          <p>响应统一封装 <code>{ code: 0, data, traceId }</code> 与审计采集。</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl">
+          <div class="step-no">LAYER 04</div>
+          <h4>Pipe 安检</h4>
+          <p><code>ValidationPipe</code> 强转类型并拒绝未声明的脏字段。</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step">
+          <div class="step-no">LAYER 05</div>
+          <h4>Filter 兜底</h4>
+          <p>捕获异常映射错误码并隐藏 SQL 堆栈明细。</p>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>统一响应信封：</b>成功固定返回 <code>{ code: 0, message: 'ok', data, traceId }</code>；业务异常返回如 <code>40301</code>（越权）或 <code>40901</code>（库存不足），便于前端精准提示。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>梳理一下请求进入 NestJS 的标准执行序：最外层 Middleware 生成 traceId 贯穿上下文；第二层 Guard 完成身份与角色放行；第三层 Interceptor 前置统计耗时、后置包装统一响应并触发审计；第四层 ValidationPipe 按 DTO 白名单清洗转换参数；一旦任意环节抛错，全站唯一的 ExceptionFilter 负责收口脱敏并附带 traceId 返回。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：全栈联调模拟接口契约（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P17 · 全栈联调错误码契约与实验 02 模拟请求器">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="current">03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">联调契约</span>
+          <span class="pill-academic">业务错误码</span>
+          <span class="pill-academic">DTO 拦截</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="17" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / INTEGRATION CONTRACT · 前后端联调标准状态码与响应规范</p>
+        <h2 class="h2">全栈联调契约：<em class="accent-em">HTTP 状态码 + 细粒度业务码</em> 双重约定</h2>
+        <p class="lede">前端拦截器依据 HTTP 状态码处理鉴权续期，业务视图依据 <code>code</code> 精准分支提示。</p>
+      </div>
+
+      <div class="wire-panel" style="gap:10px;padding:14px 18px">
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag">400 · 40001</span> DTO 参数校验失败（如 <code>priceCent</code> 非整数、多余字段 <code>role</code> 注入）</span>
+          <span style="color:var(--accent-3);font-weight:700">ValidationPipe 直接拒收</span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag">401 · 40101</span> AccessToken 过期或失效，前端静默调 <code>/auth/refresh</code> 换新重发</span>
+          <span style="color:var(--accent-2);font-weight:700">JwtAuthGuard 拦截</span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag rust">403 · 40301 / 40302</span> 角色权限不足或 IDOR 访问他人订单，立即阻断</span>
+          <span style="color:var(--accent-3);font-weight:700">RolesGuard / 归属校验</span>
+        </div>
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag rust">409 · 40901 / 40902</span> 库存不足扣减失败、状态机非法跃迁或幂等键并发冲突</span>
+          <span style="color:var(--accent-3);font-weight:700">核心交易冲突码</span>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 02 · NestJS 双端 REST 接口与 DTO 模拟联调请求器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换 4 种身份 Token 发送 C/B 端请求，实时观察五层切面轨迹、DTO 拦截与越权返回</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_NestJS双端REST接口与DTO模拟联调请求器.html" target="_blank">启动实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>全栈联调效率取决于错误码约定是否清晰：40001 代表入参格式或白名单字段不合法；40101 触发前端静默刷新令牌；40301 与 40302 分别对应角色越权和订单归属越权；40901 与 40902 则明确告诉前端库存不足或状态冲突。现在可以启动实验 02，在浏览器中携带不同身份令牌逐一测试双端 REST 接口与恶意字段注入。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：商品改价/上下架 MySQL 与 Redis 缓存同步机制（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P18 · 商品改价上下架与 Redis 缓存热榜同步">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="current">03 认证权限与商品缓存联动</li>
+          <li>04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Cache-Aside</span>
+          <span class="pill-academic">ZSet 热榜同步</span>
+          <span class="pill-academic">防穿透击穿</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="18" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / CACHE &amp; RANKING SYNC · 商品写操作时的四端数据协同时序</p>
+        <h2 class="h2">缓存与热榜联动：<em class="accent-em">MySQL 落库 → 删详情缓存 → 更新 ZSet 热榜</em></h2>
+        <p class="lede">B 端发布、改价或软下架后采用「先写库、再删缓存」并同步维护热榜集合，兼顾读性能与最终一致性。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>写路径：改价与软下架四步同步</h3>
+          <ul>
+            <li><strong>Step 1 写 MySQL：</strong>事务内更新 <code>price_cent</code> 或置 <code>status='OFF_SHELF'</code>。</li>
+            <li><strong>Step 2 删详情缓存：</strong>执行 <code>DEL starmall:prod:detail:{id}</code>，下一次读自动回源重建。</li>
+            <li><strong>Step 3 同步 ZSet 热榜：</strong>下架时执行 <code>ZREM starmall:prod:hot {id}</code>；上架/成交加分执行 <code>ZINCRBY</code>。</li>
+            <li><strong>Step 4 异步记审计：</strong>写入 MongoDB <code>audit_logs</code> 保留改价前后快照。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">读路径：穿透与击穿双重防护</h3>
+          <ul>
+            <li><strong>防缓存穿透：</strong>查询不存在的商品 ID 时向 Redis 写入短效空占位值 <code>"NULL"</code>（TTL 60s），拦截恶意刷库。</li>
+            <li><strong>防缓存击穿：</strong>热点商品过期瞬间使用互斥锁 <code>starmall:lock:cache:{id}</code>，仅放行单请求回源 MySQL 重建缓存。</li>
+            <li><strong>防缓存雪崩：</strong>统一给详情缓存基础 TTL 叠加随机抖动 <code>+ rand(0, 60)s</code>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 03 · 商品改价上下架 MySQL 与 Redis 缓存同步时序沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">对比「先写库再删缓存」与「先删缓存再写库」并发脏读差异，并实测穿透空值与击穿互斥锁</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_商品改价上下架MySQL与Redis缓存同步时序沙盒.html" target="_blank">启动实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>商品模块是读多写少的高频入口。商家改价或下架时坚持先提交 MySQL 事务，提交成功后立即 DEL 删除详情缓存并同步清理 ZSet 热榜成员，同时由拦截器写入 MongoDB 审计日志。读路径遇到缓存未命中则结合短效空值防穿透、互斥重建防击穿和随机 TTL 抖动防雪崩。请通过实验 03 对比并发读写顺序带来的脏数据现象。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：购物车 Redis Hash 合并 MySQL 实时价格与状态校验 ==================== -->
+  <section class="slide" data-title="P19 · 购物车 Redis Hash 与 MySQL 实时状态校验">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="current">04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Redis Hash 购物车</span>
+          <span class="pill-academic">实时状态合并</span>
+          <span class="pill-academic">整数分算价</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="19" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / CART AGGREGATION · 阶段四：高并发下单与关单竞态</p>
+        <h2 class="h2">购物车聚合：<em class="accent-em">Redis Hash 存数量</em> 合并 <em class="amber-em">MySQL 实时价格与上下架状态</em></h2>
+        <p class="lede">购物车里绝不缓存商品单价与标题，每次读取实时对齐商品现价、库存与上下架状态，识别失效项并拦截结算。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>cart.service.ts（读取聚合与状态标记）</span><span>NestJS</span></div>
+          <pre>const rawMap = await this.redis.hgetall(`starmall:cart:${uid}`);
+const skus = await this.prisma.sku.findMany({
+  where: { id: { in: skuIds } },
+  include: { product: true },
+});
+// 标记状态：VALID | OFF_SHELF | INSUFFICIENT_STOCK
+const available = sku.product.status === 'ON_SALE'
+  &amp;&amp; sku.stock &gt;= qty;</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>聚合算价三项核心规则</h3>
+          <ul>
+            <li><strong>1. 轻量存储：</strong>Redis Hash <code>starmall:cart:{uid}</code> 仅存 <code>skuId -&gt; qty</code>，支持单品数量 <code>HINCRBY</code> 原子增减。</li>
+            <li><strong>2. 实时失效识别：</strong>若商家已将该商品 <code>OFF_SHELF</code> 或库存小于加购数量，标记为失效禁止勾选结算，提示降量或移除。</li>
+            <li><strong>3. 整数分纯函数算价：</strong>仅对有效项按 <code>Math.round(sumCent * vipRate) - couponCent</code> 计算实付分值。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第四阶段高并发下单与竞态防护。先看购物车：买家加购改数量非常频繁，用 Redis Hash 存 skuId 到 qty 的映射，单键占用极小。但读取购物车准备结算时，必须按 skuId 批量读取最新 SKU 与 SPU 状态，合并实时整数分单价、当前余量与上下架标识，一旦发现商品已软下架或库存不足，立刻标出失效并阻断结算。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：高并发创建订单 6 步核心链路 ==================== -->
+  <section class="slide" data-title="P20 · 高并发创建订单六步核心链路详解">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="current">04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">6 步下单链路</span>
+          <span class="pill-academic">条件扣库存</span>
+          <span class="pill-academic">延迟队列投递</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="20" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / ORDER PIPELINE · 幂等校验、事务锁库与异步延迟关单编排</p>
+        <h2 class="h2">高并发下单 <em class="accent-em">6 步核心链路</em>：从幂等防重到延迟队列投递</h2>
+        <p class="lede">将强一致扣库与快照写入收束在短事务内，购物车清理与消息队列投递在事务提交后顺次执行。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:16px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h4>① Idempotency-Key 幂等锁</h4>
+          <p><code>SET starmall:idem:order:{key} PENDING NX EX 86400</code>，重放请求直接返回已建单号。</p>
+        </div>
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h4>② 校验商品状态与地址</h4>
+          <p>查明全部商品均处于 <code>ON_SALE</code>、收货地址归属当前买家且 <code>qty &gt; 0</code>。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h4>③ 事务内条件扣库存</h4>
+          <p>按 <code>skuId</code> 升序防死锁，执行 <code>stock = stock - qty WHERE stock &gt;= qty</code>。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h4>④ 生成主单与价格快照</h4>
+          <p>写入 <code>orders</code>（<code>PENDING_PAYMENT</code>）与 <code>order_items</code> 冻结单价标题。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h4>⑤ 清空 Redis 购物车</h4>
+          <p>事务提交后执行 <code>HDEL starmall:cart:{uid} ...skuIds</code>，仅删本次下单项。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h4>⑥ 投递 15 分钟延迟队列</h4>
+          <p>向 RabbitMQ 延迟队列发送 <code>{ orderNo, createdAt }</code>，到期触发自动关单检查。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>创建订单是大作业最核心的六步链路：第一步靠 Redis SET NX 检查请求头幂等键，防止用户连点建两单；第二步核对商品上架状态和地址；第三步在 Prisma 数据库事务内按升序 SKU 编号执行条件扣库存，受影响行数为零立即整体回滚；第四步写入主单和明细快照；事务提交后，第五步删掉购物车已买 SKU，第六步投递十五分钟延迟关单消息。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：事务内条件扣库存与防死锁策略 ==================== -->
+  <section class="slide" data-title="P21 · 事务内条件扣库存、升序加锁与超卖防护">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="current">04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">条件扣库存</span>
+          <span class="pill-academic">行锁顺序</span>
+          <span class="pill-academic">防超卖 SQL</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="21" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / ATOMIC STOCK DEDUCTION · 杜绝并发查余量后超卖与交叉加锁死锁</p>
+        <h2 class="h2">防超卖关键：<em class="accent-em">条件扣库存 SQL</em> 与多件下单 <em class="amber-em">升序加锁</em></h2>
+        <p class="lede">把库存判断与扣减合并进同一条原子 SQL 语句，利用 InnoDB 行锁保证任何并发下库存永不为负。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>order.service.ts（Prisma 事务原子扣库）</span><span>MySQL InnoDB</span></div>
+          <pre>const sorted = [...items].sort((a, b) =&gt; a.skuId - b.skuId);
+await this.prisma.$transaction(async (tx) =&gt; {
+  for (const item of sorted) {
+    const res = await tx.sku.updateMany({
+      where: { id: item.skuId, stock: { gte: item.qty } },
+      data:  { stock: { decrement: item.qty } },
+    });
+    if (res.count === 0) throw new ConflictException('库存不足');
+  }
+  await tx.order.create({ data: orderPayload });
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="map-bad">
+            <b>先查后改反例（并发必超卖）：</b><br>
+            50 个请求同时读取 <code>stock = 1</code> 均校验通过，随后各自执行 <code>stock - 1</code>，导致卖出 50 件库存扣成负数。
+          </div>
+          <div class="map-good">
+            <b>升序加锁 + 条件更新：</b><br>
+            ① <code>WHERE stock &gt;= qty</code> 由数据库行锁串行判定，<code>res.count === 0</code> 整单回滚；<br>
+            ② 固定按 <code>skuId</code> 从小到大扣减，消除「A 锁 1 等 2、B 锁 2 等 1」的事务死锁。
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这段代码揭示了并发下单防超卖的两个精妙细节：第一，严禁先 findUnique 查出库存再做减法，而要把 gte 条件直接写进 updateMany 的 WHERE 里，利用行锁保证只有一个并发能拿到最后一件；第二，当买家一次买多个 SKU 时，先对数组按 skuId 升序排列再依次扣库，彻底避免两个订单交叉申请行锁导致的死锁报错。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：高并发秒杀压测与幂等防重验证（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P22 · 秒杀并发压测与幂等防重实验 04">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="current">04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">秒杀并发压测</span>
+          <span class="pill-academic">幂等重放</span>
+          <span class="pill-academic">RabbitMQ 入队</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="22" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / CONCURRENCY &amp; IDEMPOTENCY · 极端并发与连点重放防线验证</p>
+        <h2 class="h2">压测与防重：<em class="accent-em">50 并发抢 5 件库存</em> 与 <em class="amber-em">Idempotency-Key</em> 重放</h2>
+        <p class="lede">区分「不同用户的真实并发争抢」与「同一用户网络超时重传」，分别靠条件扣库与幂等锁精准处置。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⚡ 真实热点秒杀：Redis 锁 + 条件扣库</h3>
+          <ul>
+            <li>瞬时高并发先经 Redis 令牌桶限流与 <code>starmall:lock:sku:{id}</code> 排队或 Lua 预扣，保护 MySQL 连接池。</li>
+            <li>落库层仍保留 <code>WHERE stock &gt;= qty</code> 作为最终防线，确保零超卖、剩余库存精确归零。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🔁 客户端连点重试：Idempotency-Key</h3>
+          <ul>
+            <li>首次携带 <code>idemKey</code> 写入占位状态 <code>PENDING</code>，建单成功后将原 <code>orderNo</code> 回写 Redis 缓存 24 小时。</li>
+            <li>同一请求重传直接原样返回首个 <code>orderNo</code>，不扣二次库存，也不重复投递 RabbitMQ 延迟消息。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 04 · 高并发秒杀下单事务锁与幂等防重压测模拟器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">对比无锁超卖、条件扣库与 Redis 分布式锁在 50 并发下的表现，并实测连点幂等重放</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_高并发秒杀下单事务锁与幂等防重压测模拟器.html" target="_blank">启动实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>并发下单必须分清两种流量：五十个不同买家抢五件库存是真实竞争，靠数据库条件更新加 Redis 限流分布式锁保零超卖；同一个买家因为网络抖动连续点了五次提交按钮携带相同的 Idempotency-Key，则是幂等重放，后端应当原样返回第一次创建的订单号。请启动实验 04，亲手对比无锁和加锁模式下的压测结果与 RabbitMQ 入队明细。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：订单 5 状态机合法流转 ==================== -->
+  <section class="slide" data-title="P23 · 订单五状态机与合法跃迁约束矩阵">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="current">04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">5 状态机</span>
+          <span class="pill-academic">合法跃迁</span>
+          <span class="pill-academic">非法拦截</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="23" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / ORDER STATE MACHINE · 全生命周期状态迁移定义</p>
+        <h2 class="h2">订单 5 状态机：<em class="accent-em">合法流转路径</em> 与 <em class="rust-em">非法跃迁拦截</em></h2>
+        <p class="lede">将状态枚举严格限定在五个标准节点，任何绕过前置状态的跃迁在接口与数据库层双重拦截。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl">
+          <div class="step-no">STATE 01</div>
+          <h4>PENDING_PAYMENT</h4>
+          <p>待支付（已锁库存，15 分钟内可付或取消）</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl">
+          <div class="step-no">STATE 02</div>
+          <h4>PAID</h4>
+          <p>已支付待发货（支持商家录运单发货）</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step">
+          <div class="step-no">STATE 03</div>
+          <h4>SHIPPED</h4>
+          <p>已发货运输中（等待买家确认收货）</p>
+        </div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step">
+          <div class="step-no">STATE 04</div>
+          <h4>COMPLETED</h4>
+          <p>已完成终态（累计热榜销量权重）</p>
+        </div>
+      </div>
+
+      <div class="grid g2">
+        <div class="map-good">
+          <b>STATE 05 · CLOSED（已关闭终态）：</b><br>
+          仅允许从 <code>PENDING_PAYMENT</code>（买家取消或 15 分钟死信超时关单）流转进入，并在同一事务内执行库存回滚 <code>stock + qty</code>。
+        </div>
+        <div class="map-bad">
+          <b>严禁的非法状态跃迁：</b><br>
+          禁止 <code>PENDING_PAYMENT</code> 直接发货；禁止 <code>SHIPPED</code> / <code>COMPLETED</code> 直接关单回滚库存；禁止 <code>CLOSED</code> 订单重复退库。
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>StarMall 的订单生命周期包含五个明确状态：待支付、已支付、已发货、已完成以及已关闭。正向主干从待支付走到已支付、已发货再到已完成；支线则是由待支付因买家主动取消或十五分钟超时走进已关闭并回滚库存。任何跳过前置状态的操作——例如商家对未支付订单点发货，或对已关闭订单二次退库存——都会返回 409 状态冲突错误。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P24：核心竞态防护：14m59s 支付回调与 15m 死信关单互斥（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P24 · 支付回调与死信超时关单 CAS 竞态防护">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="current">04 高并发下单与关单竞态</li>
+          <li>05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CAS 条件更新</span>
+          <span class="pill-academic">14m59s 竞态</span>
+          <span class="pill-academic">退款补偿</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="24" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / CRITICAL RACE GUARD · 第 14 分 59 秒支付回调 vs 15 分钟死信超时关单</p>
+        <h2 class="h2">竞态互斥防线：<em class="accent-em">CAS 状态机条件更新</em> 与 <em class="rust-em">退款补偿方案</em></h2>
+        <p class="lede">利用数据库行级写锁，以 <code>WHERE status = 'PENDING_PAYMENT'</code> 作为原子互斥裁判，杜绝既收款又退库的双重资损。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>CAS 状态互斥更新（支付回调 vs 死信关单）</span><span>SQL</span></div>
+          <pre>-- 支付回调线程：
+UPDATE orders SET status = 'PAID', paid_at = NOW()
+WHERE order_no = ? AND status = 'PENDING_PAYMENT';
+-- 若 affectedRows === 0 且库中已为 CLOSED → 触发退款补偿
+
+-- 死信超时关单消费者（事务内）：
+UPDATE orders SET status = 'CLOSED'
+WHERE order_no = ? AND status = 'PENDING_PAYMENT';
+-- 仅当 affectedRows === 1 时才执行 stock + qty 回滚！</pre>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">两种到达顺序的精确结果</h3>
+          <ul>
+            <li><strong>情况 A（支付先赢 1ms）：</strong>支付将状态置为 <code>PAID</code>；随后死信消费者更新返回 <code>0</code> 行，直接 <code>ACK</code> 跳过关单，绝不误退库存。</li>
+            <li><strong>情况 B（关单先赢 1ms）：</strong>死信先关单并退回库存；随后支付回调返回 <code>0</code> 行，识别订单已 <code>CLOSED</code> 后自动写入 <code>refund_tasks</code> 发起原路退款补偿，保证钱货两清。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 05 · 订单五状态机与支付回调竞态死信关单互斥推演台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">毫秒级模拟 14m59s 支付回调与 15m 死信关单并发对撞，观察 CAS 互斥与自动退款补偿</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_订单五状态机与支付回调竞态死信关单互斥推演台.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这是电商后端最具代表性的边界竞态：第十四分五十九秒支付回调与十五分钟死信超时关单同时到达。两条 UPDATE 都带上 WHERE status = 'PENDING_PAYMENT'，由数据库行锁裁决唯一胜者：支付赢了，关单受影响行数为零直接跳过退库；关单赢了退回库存，支付回调返回零行后自动触发原路退款补偿。请启动实验 05 逐帧推演。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P25：五阶段开发里程碑与环境启动指令 ==================== -->
+  <section class="slide" data-title="P25 · 五阶段开发里程碑与 Docker 环境启动指令">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="done">04 高并发下单与关单竞态</li>
+          <li class="current">05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">5 阶段里程碑</span>
+          <span class="pill-academic">Docker Compose</span>
+          <span class="pill-academic">Prisma Migrate</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="25" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / ROADMAP &amp; BOOTSTRAP · 阶段五：开发排期与联调验收</p>
+        <h2 class="h2">施工排期与环境启动：<em class="accent-em">五阶段增量交付</em> 与一键编排</h2>
+        <p class="lede">先用 Docker Compose 拉起四库一队列基础设施，再按「底座 → 认证 → 商品缓存 → 交易队列 → 压测运维」五阶段逐段验收。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="wire-panel" style="gap:9px;padding:14px 18px">
+          <div class="wire-row" style="padding:10px 14px">
+            <span><span class="comp-tag">P1 · 底座</span> Docker 四库一队列 + Prisma 建表 + <code>traceId</code> 信封</span>
+            <span style="color:var(--accent);font-weight:700">里程碑 1</span>
+          </div>
+          <div class="wire-row" style="padding:10px 14px">
+            <span><span class="comp-tag">P2 · 认证</span> 双 Token 轮转踢下线 + <code>RolesGuard</code> + Swagger</span>
+            <span style="color:var(--accent);font-weight:700">里程碑 2</span>
+          </div>
+          <div class="wire-row" style="padding:10px 14px">
+            <span><span class="comp-tag amber">P3 · 商品</span> 发品、改价删缓存、ZSet 热榜 + MongoDB 审计</span>
+            <span style="color:var(--accent-2);font-weight:700">里程碑 3</span>
+          </div>
+          <div class="wire-row" style="padding:10px 14px">
+            <span><span class="comp-tag rust">P4 · 交易</span> Redis Hash 车 + 幂等事务下单 + MQ 死信与 CAS</span>
+            <span style="color:var(--accent-3);font-weight:700">里程碑 4</span>
+          </div>
+          <div class="wire-row" style="padding:10px 14px">
+            <span><span class="comp-tag rust">P5 · 验收</span> Jest 集成测试 + 并发压测 + 优雅停机全联调</span>
+            <span style="color:var(--accent-3);font-weight:700">里程碑 5</span>
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>本地四库一队列环境启动指令</span><span>Shell</span></div>
+          <pre># 1. 拉起 MySQL / Redis / MongoDB / RabbitMQ 容器
+docker compose -f docker-compose.dev.yml up -d
+# 2. 校验环境变量并执行数据库结构迁移与种子初始化
+npx prisma migrate deploy &amp;&amp; npx prisma db seed
+# 3. 启动 NestJS 开发热重载服务与 Swagger 文档
+npm run start:dev
+# 4. 运行端到端并发集成测试套件
+npm run test:e2e</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第五阶段排期与验收。工程实施建议分五个里程碑小步提交：第一步先用 Docker Compose 拉起 MySQL、Redis、MongoDB 和 RabbitMQ 并跑通 Prisma 迁移；第二步做双令牌认证与角色守卫；第三步把商品发品、改价删缓存与 MongoDB 审计串通；第四步攻克购物车、并发锁单和死信关单；第五步补齐 e2e 集成测试与 SIGTERM 优雅停机。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P26：8 项正向全流程业务验收清单 ==================== -->
+  <section class="slide" data-title="P26 · 八项正向全流程业务验收清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="done">04 高并发下单与关单竞态</li>
+          <li class="current">05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">正向验收</span>
+          <span class="pill-academic">A01–A08</span>
+          <span class="pill-academic">四库协同</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="26" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / POSITIVE ACCEPTANCE · C 端与 B 端正向主流程逐项核验</p>
+        <h2 class="h2">正向业务验收清单：<em class="accent-em">8 项端到端全链路</em> 核验标准</h2>
+        <p class="lede">交付评审时逐条调用接口并观察四库数据变更，确认正向交易链条的每个节点准确无误。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛍️ 认证、供给与加购（A01–A04）</h3>
+          <ul>
+            <li><strong>A01 双 Token 登录：</strong>登录成功返回 <code>AT/RT</code>，Redis 写入 <code>starmall:auth:rt:{uid}</code>，<code>/refresh</code> 轮转新旧凭证。</li>
+            <li><strong>A02 商家发品：</strong><code>POST /merchant/products</code> 同时落 MySQL SPU/SKU、MongoDB 扩展属性与审计日志。</li>
+            <li><strong>A03 改价缓存联动：</strong>改价后 MySQL 生效、Redis 详情缓存立即删除，下次读取自动回源重建新价。</li>
+            <li><strong>A04 购物车合并：</strong><code>PUT /cart/items</code> 写 Redis Hash，读取时正确聚合现价与整数分总计。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📦 下单、支付与履约（A05–A08）</h3>
+          <ul>
+            <li><strong>A05 原子下单入队：</strong><code>POST /orders</code> 扣减 MySQL 库存、写入快照、清空购物车已买项并入 RabbitMQ 延迟队列。</li>
+            <li><strong>A06 支付推进：</strong>模拟支付回调推进 <code>PENDING_PAYMENT → PAID</code>，记录支付流水并更新热榜销量分值。</li>
+            <li><strong>A07 商家发货：</strong><code>POST /merchant/orders/:id/ship</code> 录入运单推进 <code>SHIPPED</code>，MongoDB 生成发货审计文档。</li>
+            <li><strong>A08 确认收货：</strong>买家本人调用确认收货推进 <code>COMPLETED</code>，历史订单价格不受后续改价影响。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>来看八项正向主流程验收标准：A01 验证登录签发双 Token 且能轮转刷新；A02 和 A03 验证商家发品与改价时 MySQL、MongoDB 扩展属性审计和 Redis 缓存能够同步动作；A04 和 A05 验证购物车读时合并与下单事务扣库、清空购物车、投递队列一气呵成；A06 到 A08 验证支付、商家录单发货和买家确认收货全状态走通。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P27：10 项异常并发压力与越权验收用例 ==================== -->
+  <section class="slide" data-title="P27 · 十项异常并发压力与越权验收用例">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="done">04 高并发下单与关单竞态</li>
+          <li class="current">05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">10 项异常压测</span>
+          <span class="pill-academic">越权与穿透</span>
+          <span class="pill-academic">竞态复现</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="27" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">27 / STRESS &amp; SECURITY CASES · 并发超卖、权限漏洞与竞态边界测试</p>
+        <h2 class="h2">异常与压测验收：<em class="rust-em">10 项高危边界用例</em>（E01–E10）</h2>
+        <p class="lede">衡量后端工程成熟度的核心不在正常路径，而在下面十项极端并发、越权访问与异常投递能否零事故通过。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">🔒 安全、越权与缓存防线（E01–E05）</h3>
+          <ul>
+            <li><strong>E01 角色越权：</strong>买家 Token 调用 <code>/merchant/*</code> 改价或发货，必须返回 <code>403</code>。</li>
+            <li><strong>E02 IDOR 横向越权：</strong>买家 A 查询或取消买家 B 的订单号，必须返回 <code>403</code>。</li>
+            <li><strong>E03 踢下线生效：</strong>封号或登出删除 Redis <code>rt</code> 后，旧 RefreshToken 立刻报 <code>401</code>。</li>
+            <li><strong>E04 DTO 脏字段拦截：</strong>下单体夹带 <code>priceCent: 1</code> 或注册夹带 <code>role: 'MERCHANT'</code> 直接 <code>400</code> 拒收。</li>
+            <li><strong>E05 缓存穿透与软下架：</strong>查不存在商品命中空值缓存；下架商品从热榜移除且拦结算。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">⚡ 并发压测、幂等与竞态（E06–E10）</h3>
+          <ul>
+            <li><strong>E06 并发防超卖：</strong>50 并发抢 5 件库存，仅成功 5 单且剩余库存精准为 0。</li>
+            <li><strong>E07 幂等连点防重：</strong>相同 <code>Idempotency-Key</code> 连发 5 次只生成 1 单且只扣 1 次库存。</li>
+            <li><strong>E08 改价快照隔离：</strong>商家改价后，历史订单实付总额与 <code>priceCent</code> 保持原样。</li>
+            <li><strong>E09 支付 vs 关单竞态：</strong>第 14m59s 支付回调与 15m 死信同时到达，CAS 互斥不双花也不误退库。</li>
+            <li><strong>E10 消费者重复投递：</strong>RabbitMQ 重放同一条超时关单消息，库存只退 1 次不叠加。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>真正区分普通演示项目和商用级后端的，是这十条异常与压测用例：前五条守住安全和缓存防线，测试角色越权、IDOR 订单号遍历、踢下线失效、恶意传价字段拦截和缓存穿透空值兜底；后五条直击高并发和分布式并发边界，验证五十并发抢五件不超卖、幂等键连点不重单、支付与死信关单并发互斥以及消费者重复投递不双倍退库。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P28：架构复盘自检问答 ==================== -->
+  <section class="slide" data-title="P28 · 后端架构复盘自检四问">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="done">04 高并发下单与关单竞态</li>
+          <li class="current">05 开发排期与联调验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">架构复盘</span>
+          <span class="pill-academic">技术选型归因</span>
+          <span class="pill-academic">竞态原理解析</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="28" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">28 / ARCHITECTURE REVIEW · 核心架构决策复盘自检</p>
+        <h2 class="h2">架构复盘自检：<em class="accent-em">4 个高频面试与评审必问问题</em></h2>
+        <p class="lede">在启动全栈总控台验收前，对照以下四道核心架构问题检验自己对四库协同与竞态方案的理解深度。</p>
+      </div>
+
+      <div class="grid g2" style="gap:14px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>为什么审计日志和动态规格放 MongoDB，而不全塞进 MySQL 表？</b>
+            <p>→ 操作前后快照与跨品类规格结构多变，MongoDB 免改表且写入不争夺交易表行锁</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>商家改价后为何删除 Redis 详情缓存，而不是直接覆盖新 JSON？</b>
+            <p>→ 并发写易造成覆盖顺序错乱产生长期脏缓存；先写库再删缓存由读回源更稳妥</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>第 14m59s 支付回调和 15m 死信关单同时到达，CAS 如何避免资损？</b>
+            <p>→ 两路均带 WHERE status='PENDING_PAYMENT' 更新，库行锁裁决唯一胜者，败者跳过或退款</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>为什么既有 Idempotency-Key 幂等锁，事务内仍要写 stock &gt;= qty？</b>
+            <p>→ 幂等锁防同一用户连点重发，条件扣库防多个不同买家并发抢最后几件库存</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在最终演示交付前，先自检这四个最容易在项目答辩和面试中被追问的架构问题：第一，四库分工依据事务强弱与结构稳定性；第二，改价坚持 Cache-Aside 删缓存而非直接覆盖更新；第三，支付回调和死信超时关单靠数据库前置状态 CAS 互斥裁决并配退款补偿；第四，幂等键解决单用户重放，条件扣库存解决多用户竞争，二者缺一不可。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P29：第 8 篇 6 个配套设计台与总控系统清单（省略 term-wrap） ==================== -->
+  <section class="slide" data-title="P29 · 第八篇六个配套设计台与全栈总控系统清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="done">04 高并发下单与关单竞态</li>
+          <li class="current">05 开发排期与联调验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="29" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">29 / ARCHITECTURE WORKBENCHES · 第八篇全套交互设计工具导览</p>
+        <h2 class="h2">第 8 篇 <em class="accent-em">6 个配套设计台与全栈总控系统</em> 清单</h2>
+        <p class="lede">将本篇四库契约、REST 鉴权、缓存热榜联动、并发锁压测与竞态互斥全部做成浏览器可实操设计台。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:16px">
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P12</span></div>
+          <h4>四库拓扑与契约速查台</h4>
+          <p class="lab-card-desc">透视四库一队列职责拓扑、MySQL 5 表联合索引与 Redis 5 类 Key 规范。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:16px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P17</span></div>
+          <h4>NestJS REST 与 DTO 请求器</h4>
+          <p class="lab-card-desc">切换双端令牌模拟联调，直击五层切面、DTO 拦截与 IDOR 403。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P18</span></div>
+          <h4>改价删缓存与热榜沙盒</h4>
+          <p class="lab-card-desc">推演先库后删缓存与 ZSet 同步，复现穿透空值与互斥防击穿。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:16px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P22</span></div>
+          <h4>秒杀并发锁与幂等压测台</h4>
+          <p class="lab-card-desc">模拟 50 并发抢购与连点重放，验证条件扣库零超卖与幂等锁。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:16px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P24</span></div>
+          <h4>支付与死信关单竞态推演台</h4>
+          <p class="lab-card-desc">毫秒级对撞 14m59s 支付与 15m 关单，验证 CAS 互斥与退款补偿。</p>
+        </div>
+
+        <div class="concept-box" style="padding:16px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">SYSTEM 06</span><span class="pill-academic">对应 P30</span></div>
+          <h4>StarMall 全栈后端总控制台</h4>
+          <p class="lab-card-desc">10 项自动打卡 + 双端 API 操作 + 四库一队列实时数据透视面板。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 第八篇架构设计实验大厅</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入实验大厅浏览全部 5 个专项设计台与 StarMall 全栈总控系统</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">打开实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为了协助大家把理论落地成可运行工程，第八篇配备了五个专项架构设计台和一套全栈总控系统。前面如果对 Redis 缓存删除时机、五十并发防超卖锁机制或十四分五十九秒竞态还有任何疑问，都可以直接打开实验大厅中的 01 到 05 号独立工具动手推演，再进入 06 号全栈总控台进行端到端联调验收。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P30：全栈交付最终检验与总控系统直达入口（省略 term-wrap） ==================== -->
+  <section class="slide" data-title="P30 · 全栈交付最终检验与后端全栈总控系统入口">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第八篇</div>
+        <div class="sub-brand">高并发电商后端大作业</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 业务边界与存储分工</li>
+          <li class="done">02 四库建模与接口字典</li>
+          <li class="done">03 认证权限与商品缓存联动</li>
+          <li class="done">04 高并发下单与关单竞态</li>
+          <li class="current">05 开发排期与联调验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 08</span><span class="slide-number" data-current="30" data-total="30"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">30 / FINAL DELIVERY · 毕业大作业全栈工程交付总检验</p>
+        <h2 class="h2">全栈交付最终检验与 <em class="accent-em">StarMall 后端总控制台</em></h2>
+        <p class="lede">在总控制台中打通双端 API 操作与高并发压测，同步透视四库一队列实时数据并点亮 10 项验收清单。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:12px;justify-content:center;font-size:20px">
+          <div style="font-size:23px;font-weight:800;color:var(--accent)">🧩 后端工程拼图完成（8 / 8）</div>
+          <div><b>① 模块与契约：</b>NestJS 7 大领域模块、统一响应信封与 DTO 白名单校验。</div>
+          <div><b>② 四库协同流：</b>MySQL 强一致快照、Redis 缓存锁榜、MongoDB 异步审计。</div>
+          <div><b>③ 并发与竞态：</b>条件扣库防超卖、幂等防重、RabbitMQ 死信与 CAS 关单互斥。</div>
+          <div><b>④ 运维与验收：</b>Docker Compose 容器编排、traceId 全链路与 18 项端到端用例。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center;gap:16px">
+          <div class="ex-label">✦ CAPSTONE CONSOLE · 06 号全栈后端交互总控制台</div>
+          <div style="font-size:23px;font-weight:700;color:var(--text-1)">实时透视 MySQL / Redis / MongoDB / RabbitMQ 并自动点亮 10 项交付验收</div>
+          <div class="bm-sub">内置核心源码/SQL/Lua 对照区、双端 API 模拟器、并发秒杀压测与 15 分钟死信快进推演。</div>
+          <div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../examples/06_StarMall后端全栈架构交互式总控制台_含四库实时透视与验收清单.html" target="_blank">🚀 启动后端全栈总控制台 →</a>
+            <a class="btn-scholar sm outline" href="../examples/index.html" target="_blank">🧪 返回设计实验大厅</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="wire-panel" style="padding:14px 20px">
+        <div class="wire-row" style="padding:10px 16px">
+          <span><span class="comp-tag">交付检查</span> 确认代码仓含 <code>docker-compose.yml</code>、Prisma 迁移脚本、Jest 并发用例与 Swagger 契约文档</span>
+          <span class="comp-tag amber">全系列 208 页 · 48 项实验就绪</span>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里，Node.js 服务端框架与数据库中间件全栈课程第八篇以及全套八篇课程全部讲授完毕。从最初的原生事件循环、中间件洋葱模型，到关系数据库事务、缓存分布式锁、NestJS 企业级五层切面、双令牌安全消息队列和容器运维，八块后端工程拼图至此完整装配到 StarMall 高并发电商系统中。现在请启动 06 号全栈交互总控制台，在右侧四库实时透视面板的见证下亲手点亮全部十项验收标准。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

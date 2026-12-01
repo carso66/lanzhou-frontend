@@ -1,0 +1,11 @@
+{
+  "name": "starmall-fe-05-ts-utils",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 前端第五篇配套动手任务：TypeScript 订单金额与优惠券叠加",
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  }
+}

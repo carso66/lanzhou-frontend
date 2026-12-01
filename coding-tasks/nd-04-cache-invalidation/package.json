@@ -1,0 +1,10 @@
+{
+  "name": "starmall-nd-04-cache-invalidation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall Node 第四篇配套动手任务：缓存穿透/击穿/雪崩、分布式锁续期与延迟双删",
+  "scripts": {
+    "test": "node --test"
+  }
+}

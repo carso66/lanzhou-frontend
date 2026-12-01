@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>跨端与大前端全景指南 · 第二篇：Android 原生与 Jetpack Compose 实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · Android 原生与 Jetpack Compose 实战">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">ANDROID &amp; COMPOSE MODULE 02 · 星选优品 STARMALL 客户端</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          Android 原生开发与<br>
+          <em class="accent-em">Jetpack Compose 实战</em>
+        </h1>
+        <p class="lede">构建跨端架构前，必须理解底层系统如何调度界面、线程与权限。本篇以「星选优品 StarMall Android 客户端」为主线，拆解五层系统架构、四大组件生命周期、Kotlin 空安全与协程并发、Jetpack Compose 声明式重组，以及原生宿主嵌入跨端视图与安全存储方案。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个 Android 原生互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 22 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">系统架构与四大组件（P02–P06）</strong><div class="bm-sub">五层系统栈、工程清单、四大组件、Activity 生命周期与 Intent</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">Kotlin 与协程并发（P07–P10）</strong><div class="bm-sub">空安全、data class 整数分模型、IO/Main 协程调度与 XML 对比</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">Jetpack Compose 实战（P11–P15）</strong><div class="bm-sub">@Composable 重组、Modifier 链式顺序、LazyColumn 与 ViewModel</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">权限存储与宿主集成（P16–P19）</strong><div class="bm-sub">运行时权限、Room/DataStore/Keystore、R8 构建与跨端容器嵌入</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">排障总结与本篇验收（P20–P22）</strong><div class="bm-sub">ANR 与单位排障速查、6 个互动实验导览与随堂检验</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>跨端与大前端全景指南 · 第二篇：Android 原生与 Jetpack Compose 实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="22"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到第二篇：Android 原生与 Jetpack Compose 实战。在学习跨端框架之前，先扎稳 Android 原生工程基石至关重要，因为所有跨端容器最终都要运行在原生宿主之上。</p>
+      <p>本篇共二十二页，围绕星选优品 StarMall Android 客户端展开，依次讲解五层系统架构、四大组件与生命周期、Kotlin 空安全与协程防卡顿、声明式 Compose 布局与状态管理，最后打通权限存储、构建签名及原生容器集成。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：Android 五层系统架构 ==================== -->
+  <section class="slide" data-title="P02 · Android 五层系统架构全景">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统架构与四大组件</li>
+          <li>02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ART 运行时</span>
+          <span class="pill-academic">HAL 硬件抽象</span>
+          <span class="pill-academic">System API</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="2" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / ANDROID ARCHITECTURE · 阶段一：系统架构与四大组件</p>
+        <h2 class="h2">自底向上的 <em class="accent-em">Android 五层系统架构</em></h2>
+        <p class="lede">星选优品客户端在手机上的每一次滑动与扫码，都依赖这五层从应用到内核的分工协作。</p>
+      </div>
+
+      <div class="stack" style="gap:10px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>LAYER 05</small>应用层 Apps</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>StarMall 商城客户端</strong><span>商品详情、购物车、扫码核销与订单中心</span></div>
+            <div class="arch-cell"><strong>系统预装应用</strong><span>相机、通讯录、短信与系统浏览器</span></div>
+          </div>
+        </div>
+        <div class="arch-tier">
+          <div class="arch-label"><small>LAYER 04</small>Java API Framework</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell"><strong>ActivityManager</strong><span>管理页面任务栈与生命周期</span></div>
+            <div class="arch-cell"><strong>View / Compose</strong><span>渲染树绘制与触摸事件分发</span></div>
+            <div class="arch-cell"><strong>Notification / Location</strong><span>推送通知与定位系统服务</span></div>
+          </div>
+        </div>
+        <div class="arch-tier">
+          <div class="arch-label"><small>LAYER 03</small>ART 运行时 &amp; 原生库</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Android Runtime (ART)</strong><span>执行 DEX 字节码、AOT/JIT 编译与垃圾回收</span></div>
+            <div class="arch-cell"><strong>C/C++ Native Libraries</strong><span>Skia 图形引擎、SQLite 数据库与 WebKit</span></div>
+          </div>
+        </div>
+        <div class="arch-tier">
+          <div class="arch-label"><small>LAYER 02 &amp; 01</small>HAL 与 Linux Kernel</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>HAL 硬件抽象层</strong><span>为相机、蓝牙、传感器提供统一标准接口</span></div>
+            <div class="arch-cell"><strong>Linux 内核层</strong><span>进程隔离、Binder 跨进程通信、内存与驱动管理</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>我们先俯瞰 Android 五层系统架构。顶层是应用层，即 StarMall 商城和系统自带相机；第四层是 Java API 框架层，封装窗口管理、通知栏与定位服务接口。</p>
+      <p>第三层是执行字节码的 ART 运行时与 Skia、SQLite 等底层原生库。最下两层是 HAL 硬件抽象层与 Linux 内核，负责屏蔽厂商硬件差异，并完成进程隔离与 Binder 跨进程通信。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：工程目录、AndroidManifest.xml 与 build.gradle.kts ==================== -->
+  <section class="slide" data-title="P03 · Android 工程目录与核心配置文件">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统架构与四大组件</li>
+          <li>02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">AndroidManifest</span>
+          <span class="pill-academic">build.gradle.kts</span>
+          <span class="pill-academic">minSdk / targetSdk</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="3" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / PROJECT STRUCTURE · 识别 Android Studio 标准项目骨架</p>
+        <h2 class="h2">工程目录、<em class="accent-em">AndroidManifest.xml</em> 与 <em class="amber-em">Gradle 配置</em></h2>
+        <p class="lede">每个 Android 应用的入口声明、权限清单和第三方依赖版本，都集中在这两份核心配置文件中。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📁 标准工程目录分工</h3>
+          <div class="dom-tree">
+            <div class="dom-node"><span class="dom-tag">app/src/main/</span><span class="dom-meta">核心代码与资源根目录</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">AndroidManifest.xml</span><span class="dom-meta">组件注册、权限与启动页声明</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">kotlin+java/</span><span class="dom-meta">Activity、ViewModel 与 Compose</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">res/</span><span class="dom-meta">drawable 图标、values 颜色文案</span></div>
+            <div class="dom-node"><span class="dom-tag">app/build.gradle.kts</span><span class="dom-meta">SDK 版本、包名与依赖管理</span></div>
+          </div>
+          <div class="note-strip green">没有在 Manifest 声明的 Activity，启动时系统会直接抛出 ActivityNotFoundException。</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>app/build.gradle.kts 核心配置片段</span><span>KOTLIN DSL</span></div>
+<pre><span class="fn">android</span> {
+  namespace = <span class="str">"com.starmall.shop"</span>
+  compileSdk = <span class="kw">35</span>
+  defaultConfig {
+    applicationId = <span class="str">"com.starmall.shop"</span>
+    minSdk = <span class="kw">24</span>       <span class="cmt">// 最低兼容 Android 7.0</span>
+    targetSdk = <span class="kw">35</span>    <span class="cmt">// 适配最新系统行为规范</span>
+    versionCode = <span class="kw">102</span>
+  }
+  buildFeatures { compose = <span class="kw">true</span> }
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>新建 Android 工程后需重点看两份文件。首先是 AndroidManifest.xml，应用声明网络或相机权限、注册页面入口，都必须在这里向系统报备。</p>
+      <p>其次是模块级 build.gradle.kts 脚本，它定义了唯一包名 applicationId、最低兼容版本 minSdk、目标版本 targetSdk，并通过 buildFeatures 开启 Jetpack Compose 编译开关与依赖管理。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：Android 四大基础组件 ==================== -->
+  <section class="slide" data-title="P04 · Android 四大基础组件全景">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统架构与四大组件</li>
+          <li>02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Activity</span>
+          <span class="pill-academic">Service</span>
+          <span class="pill-academic">BroadcastReceiver</span>
+          <span class="pill-academic">ContentProvider</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="4" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / FOUR COMPONENTS · 由系统统一调度激活的四类基石</p>
+        <h2 class="h2">Android <em class="accent-em">四大基础组件</em>在 StarMall 中的分工</h2>
+        <p class="lede">不同于 Web 的单一网页模型，Android 应用按「交互界面、后台任务、系统广播、跨应用数据」拆分为四类独立组件。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📱 1. Activity（界面交互窗口）</h3>
+          <p>负责承载屏幕视图并响应点击滑动，例如星选优品的主壳页、扫码核销页与支付收银页。现代实践推荐单 Activity 承载多 Compose 页面。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">⚙️ 2. Service（后台长时任务）</h3>
+          <p>无可视化界面，在后台持续运行，例如大促离线资源包下载、直播讲解音频播放或前置通知栏进度同步（需配合 WorkManager 处理周期任务）。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📡 3. BroadcastReceiver（事件广播）</h3>
+          <p>监听系统或应用内部发出的广播消息，如网络断线重连切换、电池低电量降级动画、或系统时区变更校对秒杀倒计时。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🗄️ 4. ContentProvider（跨应用共享）</h3>
+          <p>安全暴露或读取跨应用结构化数据，例如从系统相册选取晒单图片、调取通讯录快捷填写收货人手机号，受权限严格隔离保护。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Android 系统不是靠单一入口启动，而是按需唤醒四大组件。Activity 负责屏幕界面与手势交互；Service 专司后台无界面长时任务，如下载大促资源包与前台进度同步。</p>
+      <p>BroadcastReceiver 监听网络切换、低电量等系统广播事件；ContentProvider 则以统一 URI 接口安全共享相册照片或通讯录，受权限隔离保护。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：Activity 生命周期与旋转重建（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P05 · Activity 生命周期与屏幕旋转重建">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统架构与四大组件</li>
+          <li>02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">onCreate / onDestroy</span>
+          <span class="pill-academic">onStart / onResume</span>
+          <span class="pill-academic">配置变更重建</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="5" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / ACTIVITY LIFECYCLE · 前后台切换与屏幕旋转时的系统调度</p>
+        <h2 class="h2">Activity <em class="accent-em">生命周期回调链</em>与旋转重建机制</h2>
+        <p class="lede">系统会在切后台、接听来电或旋转屏幕时销毁并重建 Activity；若把购物车选品只存在普通变量里，转屏就会丢失。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">创建初始化</span><h4>onCreate</h4><p>绑定视图与状态初始化</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">可见未聚焦</span><h4>onStart</h4><p>界面已入屏准备显示</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">前台可交互</span><h4>onResume</h4><p>获得焦点、开启定时器</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">失去焦点</span><h4>onPause / Stop</h4><p>切后台暂停动画节省电量</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">销毁释放</span><h4>onDestroy</h4><p>转屏重建或页面关闭退出</p></div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">操作「切后台 / 接弹窗 / 旋转横竖屏」，实时追踪生命周期回调序列与变量丢失对比</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_Activity生命周期状态机模拟器_前后台切换与旋转重建追踪.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Activity 启动依次经历 onCreate 初始化、onStart 变为可见、onResume 获得焦点可点击。弹窗遮挡触发 onPause，按 Home 切桌面则进入 onStop。</p>
+      <p>屏幕旋转等配置变更会触发 onPause、onStop、onDestroy 销毁旧实例并重建新实例。因此临时选品状态不能存在普通成员变量里，可打开实验一观察重建时的变量差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：显式与隐式 Intent 与 SKU 传参 ==================== -->
+  <section class="slide" data-title="P06 · 显式/隐式 Intent 与商品参数传递">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 系统架构与四大组件</li>
+          <li>02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">显式 Intent</span>
+          <span class="pill-academic">隐式 Intent</span>
+          <span class="pill-academic">DeepLink</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="6" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / INTENT &amp; NAVIGATION · 组件间通信与电商 DeepLink 唤起</p>
+        <h2 class="h2">显式与隐式 <em class="accent-em">Intent</em> 跳转及 SKU 参数传递</h2>
+        <p class="lede"><code>Intent</code> 是组件之间传递跳转意图与轻量数据的信封，既能跳转应用内部详情页，也能唤起系统拨号或接收短信链接。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🎯 显式 Intent（应用内部精确跳转）</h3>
+          <p>直接指定目标类名，用于站内跳页并携带商品 ID 或 SKU 编号：</p>
+          <ul>
+            <li>通过 <code>putExtra("sku_id", "SKU_8848")</code> 塞入基本类型或 <code>Parcelable</code> 对象。</li>
+            <li>单 Activity + Compose 架构下，内部跳页多由 <code>NavController</code> 替代，但跨容器仍用 Intent。</li>
+          </ul>
+          <div class="note-strip green">避免在 Intent 中塞入大图 Bitmap，跨进程 Binder 缓冲区上限约 1MB。</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>显式传参 &amp; 隐式唤起系统客服电话</span><span>KOTLIN</span></div>
+<pre><span class="cmt">// 1. 显式跳转原生容器页并携带 SKU ID</span>
+<span class="kw">val</span> detailIntent = Intent(<span class="kw">this</span>, HybridHostActivity::<span class="kw">class</span>.java).<span class="fn">apply</span> {
+  <span class="fn">putExtra</span>(<span class="str">"sku_id"</span>, <span class="str">"SKU_8848"</span>)
+  <span class="fn">putExtra</span>(<span class="str">"price_cent"</span>, <span class="kw">29900</span>)
+}
+<span class="fn">startActivity</span>(detailIntent)
+
+<span class="cmt">// 2. 隐式 Intent：不指定类名，声明动作交由系统拨号器响应</span>
+<span class="kw">val</span> dialIntent = Intent(Intent.ACTION_DIAL, Uri.<span class="fn">parse</span>(<span class="str">"tel:4008009999"</span>))
+<span class="fn">startActivity</span>(dialIntent)</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Intent 是组件间传递跳转意图与数据的信封。显式 Intent 直接指定目标类名，适合应用内部精确跳转，例如携带 sku_id 与整数分价格跳往宿主详情页。</p>
+      <p>隐式 Intent 只声明动作与 URI，如唤起系统拨号或浏览器。注意 Intent 底层通过 Binder 跨进程传递，缓冲区上限约一兆字节，只应传关键编号而非大图。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：为什么现代 Android 首选 Kotlin ==================== -->
+  <section class="slide" data-title="P07 · 为什么现代 Android 开发首选 Kotlin">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="current">02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Null Safety</span>
+          <span class="pill-academic">扩展函数</span>
+          <span class="pill-academic">Java 互操作</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="7" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / WHY KOTLIN · 阶段二：Kotlin 与协程并发</p>
+        <h2 class="h2">为什么现代 Android 开发首选 <em class="accent-em">Kotlin</em>？</h2>
+        <p class="lede">Google 官方已将 Kotlin 设为 Android 首选语言，且 Jetpack Compose 仅支持 Kotlin 编译器插件。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛡️ 1. 编译期空安全（消灭常见闪退）</h3>
+          <p>在类型层面区分非空 <code>String</code> 与可空 <code>String?</code>，把服务端缺字段导致的空指针拦截在编译报错阶段，大幅降低线上闪退率。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">⚡ 2. 结构化协程替代多层回调</h3>
+          <p>用同步顺序写法写异步请求（先查登录态、再拉商品详情、再刷新界面），不再出现深层嵌套回调与内存泄漏隐患。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🧩 3. 扩展函数与简洁表达</h3>
+          <p>无需继承修改系统类，即可直接为 <code>Int</code> 扩展 <code>toYuanText()</code> 格式化分转元金额，代码密度低且语义直观。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🤝 4. 与 Java 100% 无缝互操作</h3>
+          <p>Kotlin 同样编译为 JVM/ART 字节码，同一模块中 Kotlin 可以直接调用历史 Java SDK，老项目可按文件渐进式迁移。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入 Kotlin 与协程并发阶段。早期 Java 常见空指针闪退与多层嵌套回调，Kotlin 从语言层给出了四项改进。</p>
+      <p>一是编译期空安全区分可空类型；二是结构化协程用顺序写法处理异步与线程切换；三是扩展函数与数据类简化格式化与模型定义；四是与 Java 百分之百互操作，方便老项目平滑迁移并接入 Compose。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：Kotlin 空安全与 data class ProductSku ==================== -->
+  <section class="slide" data-title="P08 · Kotlin 空安全与整数分 SKU 模型">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="current">02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">? / ?. / ?:</span>
+          <span class="pill-academic">data class</span>
+          <span class="pill-academic">priceCent</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="8" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / NULL SAFETY &amp; MODEL · 用类型守住空字段与交易金额精度</p>
+        <h2 class="h2">Kotlin <em class="accent-em">空安全操作符</em>与 <code>data class ProductSku</code></h2>
+        <p class="lede">电商接口常有可选的促销副标题；同时商品价格必须使用整数分 <code>priceCent: Long</code> 避免浮点误差。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔑 空安全三件基础操作符</h3>
+          <ul>
+            <li><code>String?</code>：显式声明该字段允许为 <code>null</code>（如优惠券备注）。</li>
+            <li><code>sku.promoTag?.trim()</code>：安全调用，若为 null 则短路返回 null。</li>
+            <li><code>promoTag ?: "暂无促销"</code>：Elvis 兜底，遇到 null 给默认文本。</li>
+            <li>慎用强制非空断言 <code>!!</code>，除非逻辑上能确保绝对非空。</li>
+          </ul>
+          <div class="note-strip green">搭配 <code>data class</code> 自动生成 <code>equals / copy</code>，契合 Compose 不可变状态！</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 商品 SKU 模型与分转元扩展</span><span>KOTLIN</span></div>
+<pre><span class="kw">data class</span> ProductSku(
+  <span class="kw">val</span> skuId: String,
+  <span class="kw">val</span> title: String,
+  <span class="kw">val</span> priceCent: Long,       <span class="cmt">// 整数分存储，严禁 Double</span>
+  <span class="kw">val</span> promoTag: String? = <span class="kw">null</span>
+)
+
+<span class="kw">fun</span> Long.<span class="fn">toYuanText</span>(): String =
+  <span class="str">"¥${this / 100}.${(this % 100).toString().padStart(2, '0')}"</span>
+
+<span class="kw">val</span> badge = sku.promoTag?.<span class="fn">uppercase</span>() ?: <span class="str">"热销现货"</span></pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Kotlin 普通 String 不可为 null，加问号的 String? 才允许为空。读取时用问号点安全调用，搭配 Elvis 运算符提供默认值即可温和兜底。</p>
+      <p>右侧 ProductSku 类将价格设为 Long 整数分 priceCent，规避浮点算价误差；扩展函数 toYuanText 格式化展示，data class 自带的 copy 也为 Compose 不可变更新打好基础。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：Kotlin 协程安全切线程防卡顿（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P09 · Kotlin 协程与 IO/Main 调度防主线程卡顿">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="current">02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">suspend</span>
+          <span class="pill-academic">Dispatchers.IO</span>
+          <span class="pill-academic">viewModelScope</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="9" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / COROUTINES · 主线程只管渲染 UI，耗时网络请求自动切入 IO 线程池</p>
+        <h2 class="h2">Kotlin 协程：用 <em class="accent-em">suspend</em> 与 <em class="amber-em">Dispatcher</em> 防主线程卡顿</h2>
+        <p class="lede">Android 规定 60Hz 屏幕每帧只有 16.6ms 绘制预算；网络请求或数据库读写若留在 <code>Main</code> 线程，轻则掉帧、重则触发 ANR。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>viewModelScope + withContext 安全切线程</span><span>KOTLIN</span></div>
+<pre><span class="kw">fun</span> <span class="fn">loadProductDetail</span>(skuId: String) {
+  viewModelScope.<span class="fn">launch</span> {          <span class="cmt">// 默认跑在 Main 主线程</span>
+    _uiState.value = UiState.Loading
+    <span class="kw">val</span> sku = <span class="fn">withContext</span>(Dispatchers.IO) {
+      api.<span class="fn">fetchSkuDetail</span>(skuId)    <span class="cmt">// 挂起切到 IO 线程拉接口</span>
+    }
+    _uiState.value = UiState.<span class="fn">Success</span>(sku) <span class="cmt">// 自动切回 Main 更新 UI</span>
+  }
+}</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🔀 三大常用调度器分工</h3>
+          <ul>
+            <li><code>Dispatchers.Main</code>：UI 主线程，仅做界面刷新与轻量状态赋值。</li>
+            <li><code>Dispatchers.IO</code>：磁盘读写、Retrofit 网络请求、Room 查询。</li>
+            <li><code>Dispatchers.Default</code>：JSON 大报文解析、图片滤镜或排序计算。</li>
+          </ul>
+          <div class="note-strip"><code>viewModelScope</code> 会在页面退出清理时自动取消未完成协程，避免请求泄漏！</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换「主线程阻塞请求」vs「Dispatchers.IO 协程挂起」，测试 16.6ms 掉帧与 ANR 告警</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_Kotlin空安全与协程线程调度台_Main主线程防ANR演练.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Android UI 主线程既要响应触摸，又要每十六点六毫秒完成一帧绘制。若在主线程直接同步请求网络或读文件，页面立刻掉帧，阻塞超五秒还会触发系统 ANR 弹窗。</p>
+      <p>Kotlin 协程在 viewModelScope 启动后，通过 withContext 切至 Dispatchers.IO 执行耗时接口，数据返回时自动切回 Main 线程更新界面。点开实验二可直观对比卡顿与协程帧率。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：传统 XML + findViewById 到 Compose 演进对比 ==================== -->
+  <section class="slide" data-title="P10 · 从 XML 命令式视图到 Compose 声明式演进">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="current">02 Kotlin 与协程并发</li>
+          <li>03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">XML 命令式</span>
+          <span class="pill-academic">findViewById</span>
+          <span class="pill-academic">声明式 Compose</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="10" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / XML VS COMPOSE · 为什么 Android 界面层告别 XML 走向声明式</p>
+        <h2 class="h2">从传统 <em class="rust-em">XML + findViewById</em> 到 <em class="accent-em">Jetpack Compose</em></h2>
+        <p class="lede">传统 View 体系需要把布局写在 XML、逻辑写在 Kotlin 里再用指令逐个改写控件属性，状态一多极易出现显示不同步。</p>
+      </div>
+
+      <div class="stack" style="gap:16px">
+        <div class="map-row">
+          <div class="map-bad"><strong>❌ 传统 XML：布局与逻辑物理割裂</strong><br>先用 <code>activity_sku.xml</code> 写死树结构，再到 Activity 里 <code>findViewById</code> 拿到控件手动 <code>setText / setVisibility</code>。</div>
+          <div style="text-align:center;font-size:26px;font-weight:800;color:var(--accent)">→</div>
+          <div class="map-good"><strong>✅ Jetpack Compose：全 Kotlin 声明式描述</strong><br>界面就是普通 Kotlin 函数，直接用 <code>if / for</code> 控制元素显隐和列表，源码即视图结构。</div>
+        </div>
+
+        <div class="map-row">
+          <div class="map-bad"><strong>❌ 状态变更靠人工补丁同步</strong><br>加购件数变了，既要改数字文本、又要改按钮禁用态、还要改总价标签，漏改一处即显示错乱。</div>
+          <div style="text-align:center;font-size:26px;font-weight:800;color:var(--accent)">→</div>
+          <div class="map-good"><strong>✅ 界面由状态单向驱动（UI = f(State)）</strong><br>只需修改 <code>cartCount</code> 等核心状态，Compose 运行时自动计算差异并局部重组刷新对应文本。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>早期 Android 沿用 XML 写界面、findViewById 找控件再手动 setText 的命令式写法。哪怕只改一件商品数量，也得同步修改多个控件属性，漏改一处就会显示错乱。</p>
+      <p>Jetpack Compose 放弃 XML，全部用 Kotlin 函数声明界面。状态变化时无需手动查找控件，框架自动计算差异并局部刷新对应片段，实现单一数据源驱动。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：@Composable 函数组件与 UI = f(State) 重组 ==================== -->
+  <section class="slide" data-title="P11 · @Composable 函数与 UI = f(State) 重组原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="current">03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@Composable</span>
+          <span class="pill-academic">UI = f(State)</span>
+          <span class="pill-academic">Recomposition</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="11" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / COMPOSABLE &amp; RECOMPOSITION · 阶段三：Jetpack Compose 实战</p>
+        <h2 class="h2"><code>@Composable</code> 函数与 <em class="accent-em">UI = f(State)</em> 重组机制</h2>
+        <p class="lede">加上 <code>@Composable</code> 注解后，函数不再返回视图对象，而是向 Compose 树发射界面描述；状态一变即触发重组。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 商品价格与库存角标组件</span><span>COMPOSE</span></div>
+<pre><span class="kw">@Composable</span>
+<span class="kw">fun</span> <span class="fn">SkuHeaderCard</span>(sku: ProductSku, inCart: Int) {
+  Column(modifier = Modifier.<span class="fn">padding</span>(<span class="kw">16</span>.dp)) {
+    Text(text = sku.title, fontSize = <span class="kw">20</span>.sp)
+    Text(text = sku.priceCent.<span class="fn">toYuanText</span>())
+    <span class="kw">if</span> (inCart > <span class="kw">0</span>) {
+      Text(text = <span class="str">"已加购 $inCart 件"</span>)
+    }
+  }
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔄 理解重组（Recomposition）三条准则</h3>
+          <ul>
+            <li><strong>无副作用纯描述</strong>：<code>@Composable</code> 函数可能被高频重新执行，不要在函数体直接发网络请求。</li>
+            <li><strong>参数驱动跳过</strong>：当传入的 <code>sku</code> 与 <code>inCart</code> 未变化时，Compose 会直接跳过该函数的重算。</li>
+            <li><strong>命名首字母大写</strong>：所有无返回值、发射 UI 的可组合函数均采用大驼峰命名（如 <code>SkuHeaderCard</code>）。</li>
+          </ul>
+          <div class="note-strip green">重组只重算读取了变化 State 的最小作用域，其余节点保持复用。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入 Jetpack Compose 实战。Compose 的基础单元是带 @Composable 注解的函数，它不返回视图对象，而是向界面树发射节点描述。</p>
+      <p>左侧商品卡组件接收不可变 sku 与加购数，直接用 if 控制提示显隐。参数改变时会触发重组重新执行该函数；若参数未变则直接跳过。编写时需保持函数纯净，切勿在函数体直接发网络请求。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：Column / Row / Box 与 Modifier 链式顺序敏感性 ==================== -->
+  <section class="slide" data-title="P12 · 三大基础容器与 Modifier 链式顺序敏感性">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="current">03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Column / Row / Box</span>
+          <span class="pill-academic">Modifier 链式顺序</span>
+          <span class="pill-academic">padding vs background</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="12" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / LAYOUT &amp; MODIFIER · 排布方向容器与修饰符的包裹顺序规则</p>
+        <h2 class="h2"><code>Column / Row / Box</code> 与 <em class="amber-em">Modifier</em> 顺序敏感性</h2>
+        <p class="lede">Compose 用三大容器取代了繁杂的嵌套布局，并通过 <code>Modifier</code> 链式修饰尺寸、边距、背景与点击热区。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h3>⬇️ Column</h3>
+          <p>垂直纵向排布子元素，适合商品详情流与订单卡片主轴。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h3 style="color:var(--accent-2)">➡️ Row</h3>
+          <p>水平横向排布子元素，适合规格标签栏与底部结算操作条。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h3 style="color:var(--accent-3)">🗂️ Box</h3>
+          <p>层叠覆盖容器，适合在商品主图右上角叠加「热卖」角标。</p>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box left-green" style="padding:18px 24px">
+          <h3>⚠️ Modifier 从外向内逐层包裹</h3>
+          <p>写法 A：<code>Modifier.padding(16.dp).background(Teal)</code> → 先留外边距，再涂内部背景（等效 CSS <code>margin</code>）。</p>
+          <p>写法 B：<code>Modifier.background(Teal).padding(16.dp)</code> → 先涂满背景，再缩进内部文字（等效 CSS <code>padding</code>）。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 24px">
+          <h3 style="color:var(--accent-2)">👆 点击热区同样受顺序影响</h3>
+          <p>把 <code>.clickable()</code> 写在 <code>.padding()</code> 之前，外留白区域也能点击响应；写在 <code>.padding()</code> 之后，则只有内部核心区域可点。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Compose 排版只需 Column 竖排、Row 横排与 Box 层叠三种容器，尺寸、圆角和点击事件则交给 Modifier 链式修饰。</p>
+      <p>Modifier 严格从左向右、由外向内包裹：先写 padding 再写 background，留白在背景外等价于外边距；先写 background 再写 padding，留白落在背景内等价于内边距。clickable 热区同样受顺序影响。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：remember { mutableStateOf() } 与状态提升（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P13 · remember 与状态提升实现局部重组">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="current">03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">remember</span>
+          <span class="pill-academic">mutableStateOf</span>
+          <span class="pill-academic">State Hoisting</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="13" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / STATE HOISTING · 记住重组间的状态并把状态提升给父级统筹</p>
+        <h2 class="h2"><code>remember { mutableStateOf() }</code> 与<em class="accent-em">状态提升</em></h2>
+        <p class="lede"><code>mutableStateOf</code> 追踪数值变化；<code>remember</code> 防止重组重置初始值；状态提升让子组件无状态且易于复用。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>无状态子组件 + 状态提升至父组件</span><span>COMPOSE</span></div>
+<pre><span class="kw">@Composable</span> <span class="kw">fun</span> <span class="fn">SkuDetailScreen</span>() {
+  <span class="kw">var</span> qty <span class="kw">by remember</span> { mutableStateOf(<span class="kw">1</span>) }
+  <span class="fn">QuantityStepper</span>(count = qty, onChange = { qty = it })
+}
+<span class="kw">@Composable</span>
+<span class="kw">fun</span> <span class="fn">QuantityStepper</span>(count: Int, onChange: (Int) -> Unit) {
+  Row {
+    Button(onClick = { onChange(maxOf(<span class="kw">1</span>, count - <span class="kw">1</span>)) }) { Text(<span class="str">"-"</span>) }
+    Text(<span class="str">"$count"</span>); Button(onClick = { onChange(count + <span class="kw">1</span>) }) { Text(<span class="str">"+"</span>) }
+  }
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✨ 智能局部重组机制</h3>
+          <ul>
+            <li><strong>读取追踪</strong>：只有读取了 <code>qty</code> 的作用域才会在变化时重算，商品图文卡片不会被连带重绘。</li>
+            <li><strong>状态提升规范</strong>：子组件向下收值、向上触发回调，既方便预览测试，也便于父级汇总总价。</li>
+            <li>若需跨屏幕旋转保留局部输入，可用 <code>rememberSaveable</code>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">调换 Modifier 顺序观察盒模型差异，并点击步进器透视 Compose 局部重组范围</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_JetpackCompose重组与Modifier实验室_顺序差异与局部刷新透视.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>重组会重新执行 Composable 函数，因此需要 mutableStateOf 汇报数据变化，并靠 remember 在多次重组之间缓存住状态值。</p>
+      <p>在电商页面中应遵循状态提升原则：步进器等子组件不私藏状态，而是由父级传入数量并接收变更回调，方便父级统筹算总价。打开实验三可试调 Modifier 顺序并观察智能局部重组的高亮区域。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：LazyColumn 列表回收与唯一 key ==================== -->
+  <section class="slide" data-title="P14 · LazyColumn 视口回收与唯一 key 绑定">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="current">03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">LazyColumn</span>
+          <span class="pill-academic">视口按需组合</span>
+          <span class="pill-academic">key = { it.skuId }</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="14" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / LAZYCOLUMN &amp; KEY · 长商品列表的视口虚拟化与身份锚定</p>
+        <h2 class="h2"><code>LazyColumn</code> 列表回收与唯一 <em class="accent-em">key</em></h2>
+        <p class="lede">星选首页或购物车往往有上百件商品；用普通 <code>Column</code> 会一次创建全部节点卡死内存，必须使用 <code>LazyColumn</code>。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>StarMall 购物车 LazyColumn 标准写法</span><span>COMPOSE</span></div>
+<pre><span class="fn">LazyColumn</span>(verticalArrangement = Arrangement.<span class="fn">spacedBy</span>(<span class="kw">12</span>.dp)) {
+  <span class="fn">items</span>(
+    items = cartSkus,
+    key = { item -> item.skuId }  <span class="cmt">// 必传业务唯一主键！</span>
+  ) { item ->
+    <span class="fn">CartItemRow</span>(
+      sku = item,
+      onRemove = { viewModel.<span class="fn">removeSku</span>(item.skuId) }
+    )
+  }
+}</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🔑 为什么必须写 <code>key = { it.skuId }</code>？</h3>
+          <ul>
+            <li><strong>视口按需组合</strong>：<code>LazyColumn</code> 只组合和渲染当前屏幕可见区域内的十几行，滑出屏幕即回收复用。</li>
+            <li><strong>默认用索引的隐患</strong>：若不传 <code>key</code>，系统按列表下标 0、1、2 识别条目；删除第 0 项后，第 1 项顶上来会错误继承原下标的内部记住状态并触发整列多余重组。</li>
+            <li>指定稳定唯一的 <code>skuId</code> 后，增删排序只刷新受影响的那一行！</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>展示星选优品上百条商品流或购物车列表时，不能用普通 Column 一次性创建全部节点，而应选用 LazyColumn 按视口懒加载，仅组合屏幕可见的十几条卡片。</p>
+      <p>同时 items 中务必指定唯一业务键 skuId。若省略 key，框架默认用列表下标识别，删除首行后其余行下标前移会导致状态错位与整列多余重绘。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：ViewModel + StateFlow 单向数据流 ==================== -->
+  <section class="slide" data-title="P15 · ViewModel + StateFlow 单向数据流架构">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="current">03 Jetpack Compose 实战</li>
+          <li>04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ViewModel</span>
+          <span class="pill-academic">StateFlow</span>
+          <span class="pill-academic">collectAsState</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="15" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / MVVM ARCHITECTURE · 跨旋转存留状态且实现 UI 与业务解耦</p>
+        <h2 class="h2"><code>ViewModel + StateFlow</code> 守护跨旋转<em class="accent-em">购物车状态</em></h2>
+        <p class="lede"><code>ViewModel</code> 的生命周期长于旋转重建的 Activity；配合 <code>StateFlow</code> 形成标准单向数据流（UDF）。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>ShopViewModel 暴露只读 StateFlow</span><span>KOTLIN</span></div>
+<pre><span class="kw">class</span> <span class="fn">ShopViewModel</span> : ViewModel() {
+  <span class="kw">private val</span> _state = <span class="fn">MutableStateFlow</span>(ShopUiState())
+  <span class="kw">val</span> state: StateFlow&lt;ShopUiState&gt; = _state.<span class="fn">asStateFlow</span>()
+
+  <span class="kw">fun</span> <span class="fn">addToCart</span>(sku: ProductSku) {
+    _state.<span class="fn">update</span> { cur ->
+      cur.<span class="fn">copy</span>(cart = cur.cart + sku)
+    }
+  }
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔁 单向数据流（UDF）两层分工</h3>
+          <ul>
+            <li><strong>状态向下流动</strong>：UI 层通过 <code>collectAsStateWithLifecycle()</code> 订阅只读 <code>state</code>，随状态自动重组。</li>
+            <li><strong>事件向上传递</strong>：点击按钮仅调用 <code>viewModel.addToCart(sku)</code>，界面层无权直接篡改 <code>_state</code>。</li>
+            <li><strong>旋转不丢失</strong>：屏幕旋转导致 Activity 重建后，新界面重新连上同一个活着的 <code>ViewModel</code>，购物车件数分毫不差。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>前面提到屏幕旋转会重建 Activity，若把购物车留在界面里就会清空。ViewModel 的存活期跨越配置变更，直到页面真正关闭退出才清理。</p>
+      <p>规范写法是在 ViewModel 内部用私有 MutableStateFlow 更新状态，对外暴露只读 StateFlow。UI 层订阅流向下渲染，点击交互向上调用方法，形成清晰单向数据流。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：Android 运行时危险权限申请与拒绝引导 ==================== -->
+  <section class="slide" data-title="P16 · 运行时危险权限申请与拒绝后引导">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="done">03 Jetpack Compose 实战</li>
+          <li class="current">04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">危险权限</span>
+          <span class="pill-academic">PermissionLauncher</span>
+          <span class="pill-academic">Rationale 解释</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="16" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / RUNTIME PERMISSIONS · 阶段四：权限存储与宿主集成</p>
+        <h2 class="h2">Android <em class="accent-em">运行时危险权限</em>申请与拒绝后引导</h2>
+        <p class="lede">访问相机扫码核销、获取定位匹配附近门店，不能只在 Manifest 声明，必须在用户点击功能时动态弹窗请求授权。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">STEP 01</span><h4>检查现有状态</h4><p>核对是否已具备 <code>CAMERA</code> 授权</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 02</span><h4>解释使用理由</h4><p>首次被拒后展示透明用途说明弹窗</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 03</span><h4>系统授权弹窗</h4><p>用 <code>ActivityResultLauncher</code> 发起</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 04</span><h4>永久拒绝兜底</h4><p>连续拒绝时引导跳转系统设置页开启</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 24px">
+          <h3>📷 权限分类与合规原则</h3>
+          <p><code>INTERNET</code> 网络访问属于普通权限，安装即授予；<code>CAMERA</code>、<code>ACCESS_FINE_LOCATION</code> 等涉及隐私属于危险权限，需按需在场景触发时申请，禁止启动首页连续弹窗。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 24px">
+          <h3 style="color:var(--accent-3)">🚫 连续两次拒绝后的系统限制</h3>
+          <p>Android 11+ 中用户连续拒绝两次后，系统将不再弹出原生授权窗。此时必须弹出友好提示，提供按钮通过 <code>ACTION_APPLICATION_DETAILS_SETTINGS</code> 跳往应用设置页。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入权限存储与宿主集成阶段。Android 区分普通权限与危险权限：联网等普通权限声明即可；相机扫码与精确定位等危险权限须在触发功能时动态申请。</p>
+      <p>合规做法是点击扫码先查权限，未授权再发起弹窗；首次被拒后展示用途说明；连续两次拒绝导致系统不再弹窗时，需提供按钮引导跳转至系统应用设置页手动开启。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：本地持久化对比与硬件加密 Keystore（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P17 · DataStore、Room 与 Keystore 安全存储">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="done">03 Jetpack Compose 实战</li>
+          <li class="current">04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">DataStore</span>
+          <span class="pill-academic">Room SQLite</span>
+          <span class="pill-academic">Android Keystore</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="17" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / LOCAL STORAGE &amp; SECURITY · 按数据类型选择原生存储方案</p>
+        <h2 class="h2">本地持久化对比：<em class="accent-em">DataStore</em>、<em class="amber-em">Room</em> 与 <em class="rust-em">Keystore</em></h2>
+        <p class="lede">偏好设置、离线订单表、登录身份 Token 绝不能全用明文 <code>SharedPreferences</code> 一把存放，需按安全与结构分级选型。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h3>⚙️ Preferences DataStore</h3>
+          <p><strong>适用场景：</strong>主题深浅模式、字体大小、是否已看引导页等轻量键值对。</p>
+          <div class="note-strip green">基于协程 Flow 异步读写，取代易卡主线程的 SharedPreferences。</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h3 style="color:var(--accent-2)">🗄️ Room 数据库</h3>
+          <p><strong>适用场景：</strong>本地购物车草稿、离线历史订单与浏览足迹等复杂结构化列表。</p>
+          <div class="note-strip">编译期校验 SQL 语句，原生返回 <code>Flow&lt;List&gt;</code> 自动通知 UI。</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h3 style="color:var(--accent-3)">🔐 Keystore + 加密存储</h3>
+          <p><strong>适用场景：</strong>登录访问 Token、刷新令牌与支付凭证等敏感信息。</p>
+          <div class="note-strip rust">主密钥托管于设备 TEE 硬件安全芯片，Root 后也无法直接明文导出。</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">体验扫码相机权限流转，并对比明文 prefs 存储与 Keystore 硬件加密存放 Token 差异</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_Android运行时权限与Keystore安全沙盒_扫码授权状态流转.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>本地存储按结构与安全级别选型。深浅色开关等轻量键值对用协程异步读写的 DataStore，取代易阻塞主线程的 SharedPreferences；购物车与离线订单表用编译期校验 SQL 的 Room。</p>
+      <p>登录访问 Token 绝不能明文落盘，需结合 Android Keystore 硬件安全模块加密存储。点开实验四可演练相机权限流转并对比明文与密文差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：Gradle 构建变体、R8 混淆瘦身与 .apk/.aab ==================== -->
+  <section class="slide" data-title="P18 · 构建变体、R8 混淆瘦身与打包签名">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="done">03 Jetpack Compose 实战</li>
+          <li class="current">04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Build Variants</span>
+          <span class="pill-academic">R8 混淆压缩</span>
+          <span class="pill-academic">APK vs AAB</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="18" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / BUILD &amp; RELEASE · 从开发调试包到应用商店上架产物</p>
+        <h2 class="h2">Gradle 构建变体、<em class="accent-em">R8 混淆瘦身</em>与 <code>.apk / .aab</code> 签名</h2>
+        <p class="lede">发版前必须隔离测试域名与正式环境、移除未用代码并缩小体积，再使用正式签名密钥库打包。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛠️ 构建变体与 R8 混淆规则</h3>
+          <ul>
+            <li><strong>BuildType 区分环境</strong>：<code>debug</code> 开启日志与测试环境 API；<code>release</code> 关闭调试标志并切换正式 HTTPS 域名。</li>
+            <li><strong>R8 压缩与混淆</strong>：开启 <code>isMinifyEnabled = true</code> 与 <code>isShrinkResources = true</code>，自动删掉无用类与资源并缩短符号名防反编译。</li>
+            <li><strong>Keep 规则</strong>：JSON 实体类与跨端 JSBridge 反射方法须加 <code>@Keep</code> 防止被混淆改名。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📦 .apk 与 .aab 分发产物对比</h3>
+          <ul>
+            <li><strong>.apk（安装包）</strong>：包含全量 CPU 架构与屏幕密度资源，适合内测分发、官网直接下载安装。</li>
+            <li><strong>.aab（Android App Bundle）</strong>：上传应用商店的动态分包格式，由商店按买家手机精确下发所需 CPU 与语言切片，平均省流约 30%。</li>
+            <li><strong>数字签名（Keystore）</strong>：覆盖升级时新旧包的签名指纹必须一致，签名证书需严格离线托管。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>应用发版前，Gradle 构建系统把关三项工作：用构建变体隔离 debug 调试与 release 正式接口域名；开启 R8 代码与资源压缩混淆减小体积并提高反编译门槛。</p>
+      <p>同时需为 JSON 实体类及 JSBridge 反射方法加上 @Keep 防止被改名。分发格式上，内测直接安装 APK，上架应用商店推荐动态分包的 AAB 格式，并离线妥善保管签名证书。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：原生 Activity 嵌入 WebView / RN / Flutter 容器（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P19 · 原生 Activity 作为跨端混合宿主容器">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="done">03 Jetpack Compose 实战</li>
+          <li class="current">04 权限存储与宿主集成</li>
+          <li>05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Hybrid 宿主</span>
+          <span class="pill-academic">WebView / JSBridge</span>
+          <span class="pill-academic">跨端 View 挂载</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="19" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / HYBRID HOST · 原生底座如何承接多端技术栈</p>
+        <h2 class="h2">原生 <code>Activity</code> 作为跨端容器嵌入 <em class="accent-em">WebView / RN / Flutter</em></h2>
+        <p class="lede">大型商用 App 很少只用单一技术栈；Android 原生壳负责启动页、导航与权限底座，内嵌各类跨端页面。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="wire-panel" style="gap:10px;padding:18px">
+          <div class="wire-row"><span class="comp-tag">Compose 原生壳</span><span>承接首页主 Tab、登录与收银台高可靠模块</span></div>
+          <div class="wire-row"><span class="comp-tag amber">AndroidView + WebView</span><span>挂载大促活动 H5，通过 <code>@JavascriptInterface</code> 调扫码</span></div>
+          <div class="wire-row"><span class="comp-tag">ReactRootView 容器</span><span>在原生 Activity 中加载 RN 订单列表或优惠券 JS Bundle</span></div>
+          <div class="wire-row"><span class="comp-tag rust">FlutterActivity / View</span><span>承载多端一致的高帧率自绘商品定制器</span></div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>Compose 中嵌入原生 WebView 与桥接接口</span><span>COMPOSE</span></div>
+<pre><span class="kw">@Composable</span>
+<span class="kw">fun</span> <span class="fn">PromoWebContainer</span>(url: String, onScan: () -> Unit) {
+  <span class="fn">AndroidView</span>(factory = { ctx ->
+    WebView(ctx).<span class="fn">apply</span> {
+      settings.javaScriptEnabled = <span class="kw">true</span>
+      <span class="fn">addJavascriptInterface</span>(<span class="fn">StarMallBridge</span>(onScan), <span class="str">"StarNative"</span>)
+      <span class="fn">loadUrl</span>(url)
+    }
+  })
+}</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05 · Compose 综合业务沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">操作 StarMall 原生商品多规格切换、购物车 StateFlow 派生算价与旋转保持模拟</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_Compose实战_StarMall原生商品规格与购物车MVVM模拟器.html" target="_blank">打开实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>所有跨端视图在 Android 手机上最终都必须挂载进原生 Activity 或 View 容器运行。例如在 Compose 里通过 AndroidView 嵌入 WebView 承接活动 H5，并用 addJavascriptInterface 暴露原生扫码接口。</p>
+      <p>同理，React Native 根视图与 Flutter 容器也依赖原生宿主转发周期与桥接能力。打开实验五可实操一次完整的 Compose 商品规格与购物车联动。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：Android 高频故障速查 ==================== -->
+  <section class="slide" data-title="P20 · Android 高频故障排查速查表">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="done">03 Jetpack Compose 实战</li>
+          <li class="done">04 权限存储与宿主集成</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ANR 5秒超时</span>
+          <span class="pill-academic">Modifier 顺序</span>
+          <span class="pill-academic">dp vs sp</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="20" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / TROUBLESHOOTING · 阶段五：排障总结与本篇验收</p>
+        <h2 class="h2">Android 高频故障速查：<em class="rust-em">ANR 超时</em>、Modifier 错位与 <em class="amber-em">dp/sp 单位</em></h2>
+        <p class="lede">遇到界面无响应、卡片间距异常或字体缩放错乱时，先对照下面三类最典型成因快速定位。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 22px">
+          <h3 style="color:var(--accent-3)">⏱️ 1. 主线程阻塞 5 秒触发 ANR</h3>
+          <p><strong>现象：</strong>界面冻结，系统弹出「应用无响应」等待或关闭提示。</p>
+          <p><strong>根因与解法：</strong>在 Main 线程做了同步网络请求、大图解码或密集循环；立即用 <code>withContext(Dispatchers.IO)</code> 或 <code>Default</code> 迁出耗时操作。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">📐 2. Modifier 链式顺序写反</h3>
+          <p><strong>现象：</strong>设置了圆角背景或内边距，但阴影被裁掉或边缘空白可点不了。</p>
+          <p><strong>根因与解法：</strong>牢记从左向右由外向内包裹：先 <code>padding</code> 是外边距，后 <code>padding</code> 是内边距；<code>clickable</code> 放在视觉修饰之前或之后按热区需求决定。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>📏 3. dp 与 sp 单位混用</h3>
+          <p><strong>现象：</strong>系统开启大字体无障碍模式后，按钮高度不变文字却被截断。</p>
+          <p><strong>根因与解法：</strong>布局宽高边距统一用 <code>dp</code>（密度无关像素）；所有文字字号一律用 <code>sp</code>（随系统字体比例缩放），并给容器留足换行余量。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>排障速查聚焦三类高频故障。第一是主线程阻塞超过五秒触发 ANR 弹窗，需借助调度器把网络请求和大图解码迁出 Main 线程。</p>
+      <p>第二是 Modifier 顺序写反导致的留白与热区错位，编写时按从左到右由外向内逐层核对即可。第三是单位混用：布局宽高边距用 dp 保持屏幕比例一致，文字一律用 sp 适配系统字号缩放并预留换行余量。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：第二篇 6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P21 · 第二篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="done">03 Jetpack Compose 实战</li>
+          <li class="done">04 权限存储与宿主集成</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="21" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / LABS OVERVIEW · 无需安装 Android Studio 即可在浏览器直观演练</p>
+        <h2 class="h2">第二篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">将生命周期、协程调度、Compose 重组、权限沙盒与 MVVM 购物车组装为可交互实验台，随时点击核验。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P05</span></div>
+          <h4>Activity 生命周期模拟器</h4>
+          <p class="lab-card-desc">模拟前后台切换、弹窗遮挡与屏幕旋转，追踪回调顺序与状态存留。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P09</span></div>
+          <h4>Kotlin 空安全与协程台</h4>
+          <p class="lab-card-desc">对比 Main 线程阻塞 ANR 与 IO 调度协程防卡顿，测试空安全操作符。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P13</span></div>
+          <h4>Compose 重组与 Modifier</h4>
+          <p class="lab-card-desc">切换 padding/background 顺序，点击步进器透视智能局部重组。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P17</span></div>
+          <h4>权限与 Keystore 沙盒</h4>
+          <p class="lab-card-desc">走通相机扫码权限两级拒绝引导，对比明文 prefs 与 Keystore 加密。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P19</span></div>
+          <h4>StarMall Compose MVVM</h4>
+          <p class="lab-card-desc">实操原生商品规格选择、LazyColumn key 与旋转保持购物车计算。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P22</span></div>
+          <h4>第二篇 10 题综合自测</h4>
+          <p class="lab-card-desc">覆盖五大阶段重难点的 10 道随堂闯关单选题，即时批改与定位复习。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第二篇 Android 原生与 Compose 实验大厅，逐一动手操作并验证源码</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第二篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二篇配备了六个纯浏览器可交互的实验页面，方便大家在脱离重型编译环境的条件下快速理解机制。实验一演示生命周期与转屏重建；实验二对比主线程卡死与协程调度；实验三直观揭示 Modifier 顺序和局部重组范围。</p>
+      <p>实验四模拟运行时权限两次拒绝后的设置引导及 Keystore 加密对比；实验五则是结合星选优品业务搭建的完整规格与购物车 MVVM 模拟器；实验六提供十道综合检验题。点击底部按钮进入大厅即可逐个体验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：随堂检验与进入第三篇 ==================== -->
+  <section class="slide" data-title="P22 · 第二篇随堂检验与第三篇 iOS 预告">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">Android 原生与 Compose</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 系统架构与四大组件</li>
+          <li class="done">02 Kotlin 与协程并发</li>
+          <li class="done">03 Jetpack Compose 实战</li>
+          <li class="done">04 权限存储与宿主集成</li>
+          <li class="current">05 排障总结与本篇验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="22" data-total="22"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / CHECKPOINT &amp; NEXT · 本篇核心知识检验与跨端拼图进阶</p>
+        <h2 class="h2">第二篇随堂检验与<em class="accent-em">第三篇 iOS 预告</em></h2>
+        <p class="lede">独立答出下面 4 道核心问题，即顺利完成 Android 原生与 Compose 模块学习。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>屏幕旋转后 Activity 会怎样？为什么购物车应放进 ViewModel？</b>
+            <p>→ 系统销毁并重建实例；ViewModel 跨越配置变更存活，StateFlow 数据不丢失</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>网络请求在主线程执行为什么危险，Kotlin 协程如何处理？</b>
+            <p>→ 超 16.6ms 掉帧、超 5 秒触发 ANR；用 Dispatchers.IO 切线程再回 Main 更新</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>LazyColumn 为什么须绑定唯一 key，Modifier 顺序有何讲究？</b>
+            <p>→ 绑定 skuId 防止增删错位；Modifier 从左到右由外向内包裹影响边距与热区</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>普通配置、离线订单和登录 Token 在 Android 上分别存哪里？</b>
+            <p>→ 配置用 DataStore，订单表用 Room，敏感 Token 经 Keystore 硬件加密存放</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 多端工程拼图进度（2 / 6）：Android 原生底座与 Compose 就绪</div>
+          <div><b>✓ 宿主并发：</b>五层架构、旋转重建规避与协程 <code>IO/Main</code> 调度。</div>
+          <div><b>✓ 声明式 UI：</b><code>@Composable</code> 重组、<code>LazyColumn</code> 与 <code>ViewModel</code>。</div>
+          <div><b>✓ 安全容器：</b>扫码权限引导、<code>Keystore</code> 加密与跨端宿主挂载。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第三篇：iOS 原生与 SwiftUI 实战</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">对比 Apple 生态：UIViewController 生命周期、Swift 并发与 SwiftUI</div>
+          <div class="bm-sub">带着 Android 与 Compose 经验进入第三篇，双端原生架构将全面贯通。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../大前端课程_第三篇_iOS原生与SwiftUI实战/slides/index.html" target="_blank">🍎 进入第三篇 iOS 课件 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第二篇随堂闯关自测_Android原生与Compose10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二篇 Android 原生与 Jetpack Compose 的二十二页内容已全部学完。请对照四道检验题回顾：旋转重建与 ViewModel 存活、协程 IO 调度防 ANR、LazyColumn 唯一键与 Modifier 顺序，以及三类本地存储选型。</p>
+      <p>至此，多端工程拼图已点亮 Android 原生底座。请先完成实验六的十道自测题巩固知识，再点击右下角进入第三篇 iOS 原生与 SwiftUI 实战！</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

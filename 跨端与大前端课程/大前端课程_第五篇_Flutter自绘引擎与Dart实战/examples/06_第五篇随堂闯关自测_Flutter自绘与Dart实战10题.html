@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第五篇随堂闯关自测（Flutter 自绘与 Dart 实战 10 题）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; position: sticky; top: 64px; z-index: 10; }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn { text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none; background: var(--surface); border-left: 4px solid var(--accent); }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; transition: all 0.15s; }
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第五篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_Flutter商城实战工作台_StarMall多规格选品与Sliver吸顶预览.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">跨端与大前端全景指南 · 第五篇 Flutter 自绘引擎与 Dart 实战 10 题验收</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · 自绘引擎机制',
+        q: '为什么 Flutter 应用在 iOS 和 Android 上能够做到圆角、阴影和排版像素级一致？',
+        opts: [
+          'A. 它自带图形引擎直接向 GPU 绘制界面像素，不依赖系统原生 UI 控件样式',
+          'B. 它内部运行了一个隐藏的桌面浏览器内核',
+          'C. 它要求苹果与安卓厂商提前预装同一款字体库',
+          'D. 它把所有页面都预生成为静态图片展示'
+        ],
+        ans: 0,
+        why: 'Flutter 只向宿主申请画布表面与触控事件，控件全由自身引擎计算并提交给 GPU 渲染。',
+        lab: '../slides/index.html#/2'
+      },
+      {
+        tag: 'Q02 · Impeller 引擎演进',
+        q: '新一代渲染引擎 Impeller 相比早期 Skia 解决了什么关键性能问题？',
+        opts: [
+          'A. 在构建期离线预编译着色器，消除复杂动画首帧编译导致的掉帧卡顿',
+          'B. 取消了 GPU 硬件加速改用纯 CPU 绘图',
+          'C. 让 Flutter 可以直接运行 Java 字节码',
+          'D. 自动把图片压缩成纯文本'
+        ],
+        ans: 0,
+        why: 'Skia 首次遇到新特效时在运行时现编 Shader 易超 16.6ms，Impeller 提前预编译消除该停顿。',
+        lab: '../slides/index.html#/3'
+      },
+      {
+        tag: 'Q03 · JIT 与 AOT 双编译',
+        q: 'Dart 开发期使用 JIT 而发布期切换为 AOT，它们各自最核心的优势是？',
+        opts: [
+          'A. JIT 支持保留当前状态的毫秒级热重载，AOT 直接输出原生 ARM 机器码保障运行速度',
+          'B. JIT 体积更小，AOT 支持运行期修改源码热重载',
+          'C. 两者都会在用户手机上开启解释器脚本运行',
+          'D. AOT 只能编译成网页 HTML 文件'
+        ],
+        ans: 0,
+        why: 'Debug 阶段依托 JIT 保留界面现场快速调样式，Release 阶段靠 AOT 直出原生二进制。',
+        lab: '01_Dart空安全与JIT_AOT双编译模式模拟器_热重载保状态与机器码对比.html'
+      },
+      {
+        tag: 'Q04 · Isolate 并发解析',
+        q: 'StarMall 启动时需要解析几兆大小的全部商品目录 JSON，为什么要用 Isolate.run() 处理？',
+        opts: [
+          'A. 主 Isolate 负责事件循环与界面绘制，后台 Isolate 拥有独立内存堆不会阻塞主帧率',
+          'B. Isolate 可以直接绕过 HTTPS 证书校验',
+          'C. Isolate 会把 JSON 自动缓存进系统相册',
+          'D. 不使用 Isolate 就无法调用 jsonDecode'
+        ],
+        ans: 0,
+        why: '主 Isolate 耗时超过 16.6ms 会引发画面停滞，Isolate.run 在独立内存隔离区无锁完成计算。',
+        lab: '../slides/index.html#/6'
+      },
+      {
+        tag: 'Q05 · 盒约束基础法则',
+        q: '概括 Flutter 布局单趟遍历核心原理的十二字英文法则是？',
+        opts: [
+          'A. Constraints go down, Sizes go up, Parent sets position',
+          'B. Sizes go down, Constraints go up, Child sets position',
+          'C. Margin goes down, Padding goes up, Window sets color',
+          'D. Events go down, Pixels go up, GPU sets constraints'
+        ],
+        ans: 0,
+        why: '父级下发宽高范围约束，子级在允许范围内回报尺寸，最后由父级决定子级位置。',
+        lab: '../slides/index.html#/9'
+      },
+      {
+        tag: 'Q06 · Row 黄黑条溢出修复',
+        q: '商品横排 Row 里直接放入很长的商品标题 Text，常报错 RenderFlex overflowed，原因与正确修法是？',
+        opts: [
+          'A. Row 主轴默认给普通子项传入无限宽度约束；用 Expanded 包裹并配合 ellipsis 截断',
+          'B. 把 Row 强行改写为 Column 并禁止输入中文',
+          'C. 把字体尺寸设为 1px 隐藏文字',
+          'D. 在 Text 外面直接套一个 Center'
+        ],
+        ans: 0,
+        why: 'Expanded 通知 Row 先扣除其他固定宽度节点，再把剩余有限宽度作为紧约束发给长文本。',
+        lab: '02_Flutter盒约束与黄黑条溢出排错台_Constraints向下传递与Expanded修复.html'
+      },
+      {
+        tag: 'Q07 · 三棵树与 ValueKey',
+        q: '在购物车可删除列表中为条目绑定 ValueKey(item.skuId) 并对静态子组件使用 const，作用分别是？',
+        opts: [
+          'A. ValueKey 帮 Element 精准对应并复用 RenderObject 与 State；const 跳过重复 Diff',
+          'B. ValueKey 用于加密商品价格；const 用来向服务器发请求',
+          'C. 两者都会强制每次重建全新的 RenderObject',
+          'D. 只为了满足代码格式化工具检查'
+        ],
+        ans: 0,
+        why: 'Element.canUpdate 检查类型与 Key，稳定 Key 防状态错位，const 让 identical 判断直接跳过更新。',
+        lab: '03_Flutter三棵树Diff透视实验室_Widget重建vs_RenderObject原地复用计次.html'
+      },
+      {
+        tag: 'Q08 · 跨页状态与算价',
+        q: '使用 Riverpod 管理 StarMall 购物车数据时，关于金额字段设计最稳妥的做法是？',
+        opts: [
+          'A. 仅存各条目单价整数分与数量，通过派生 Provider 实时累加总分值并格式化为元',
+          'B. 用 double 存小数金额并同时单独手存一份 totalYuan 字段',
+          'C. 把金额放在全局变量字符串里靠正则替换',
+          'D. 每改一件数量就刷新整个 MaterialApp'
+        ],
+        ans: 0,
+        why: '整数分避免浮点小数误差，派生计算保障条目与合计总额永远同步一致。',
+        lab: '05_Flutter商城实战工作台_StarMall多规格选品与Sliver吸顶预览.html'
+      },
+      {
+        tag: 'Q09 · 原生通道与 PlatformView',
+        q: '调起宿主手机指纹支付、监听蓝牙电量流、以及混排高德物流地图，应分别选用什么方案？',
+        opts: [
+          'A. MethodChannel、EventChannel、PlatformView（按需权衡纹理开销）',
+          'B. 全部使用 PlatformView 嵌套三个网页',
+          'C. 全部用 Isolate.run 直接调用硬件驱动',
+          'D. 全部改用 LocalStorage 轮询'
+        ],
+        ans: 0,
+        why: '一问一答用 MethodChannel，连续事件流用 EventChannel，嵌入重型原生视图才用 PlatformView。',
+        lab: '04_PlatformChannel原生通信沙盒_MethodChannel调用生物支付与蓝牙流.html'
+      },
+      {
+        tag: 'Q10 · 异步挂载安全检查',
+        q: '在点击提交订单 await 等待接口返回后准备关闭弹窗或跳转路由，应该先校验什么？',
+        opts: [
+          'A. 检查 if (!context.mounted) return; 确认当前页面上下文尚未被销毁',
+          'B. 重新启动整个 Dart 虚拟机',
+          'C. 把 StatelessWidget 强转成 RenderObject',
+          'D. 手动调用 dispose() 释放路由器'
+        ],
+        ans: 0,
+        why: '异步等待期间用户可能已点返回退出当前页，先查 context.mounted 可杜绝访问已卸载节点报错。',
+        lab: '../slides/index.html#/20'
+      }
+    ];
+
+    const state = { picked: {} };
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      document.getElementById('quizWrap').innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        const optsHtml = item.opts.map((opt, oi) => {
+          let cls = 'opt-btn';
+          if (answered) {
+            if (oi === item.ans) cls += ' correct';
+            else if (oi === p) cls += ' wrong';
+          }
+          const dis = answered ? 'disabled' : '';
+          return `<button class="${cls}" ${dis} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+        }).join('');
+        return [
+          '<div class="q-card">',
+          `  <div class="q-meta">${esc(item.tag)}</div>`,
+          `  <h3 class="q-title">${esc(item.q)}</h3>`,
+          `  <div class="opts">${optsHtml}</div>`,
+          `  <div class="explain ${answered ? 'show' : ''}">`,
+          `    <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>`,
+          `    ${esc(item.why)}`,
+          `    <a href="${esc(item.lab)}">去复习对应页 / 实验 →</a>`,
+          '  </div>',
+          '</div>'
+        ].join('');
+      }).join('');
+      document.getElementById('doneNum').textContent = Object.keys(state.picked).length;
+      const ok = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('okNum').textContent = ok;
+    }
+
+    window.pick = (qIdx, oIdx) => { state.picked[qIdx] = oIdx; render(); };
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    render();
+  </script>
+</body>
+</html>

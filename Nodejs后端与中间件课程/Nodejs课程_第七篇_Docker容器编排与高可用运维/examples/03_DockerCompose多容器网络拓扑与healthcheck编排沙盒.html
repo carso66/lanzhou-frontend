@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：DockerCompose 多容器网络拓扑与 healthcheck 编排沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; background: var(--card); border: 1.5px solid var(--border); padding: 14px 16px; border-radius: 14px; }
+    .btn { padding: 8px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: #8f3520; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .topo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+    .svc-card { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface); }
+    .svc-card.healthy { border-color: var(--accent); background: var(--accent-soft); }
+    .svc-card.starting { border-color: var(--gold); background: var(--gold-soft); }
+    .svc-card.failed { border-color: var(--red); background: var(--red-soft); color: #8f3520; }
+    .svc-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; }
+    .svc-meta { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .log-box { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 130px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· DockerCompose 多容器网络拓扑与 healthcheck 编排沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_暴力强杀丢单坏账vs_SIGTERM优雅停机排空连接对比台.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="04_敏感字段脱敏与后端8项安全漏洞体检室.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Docker Compose 集群编排：service_healthy 启动秩序与内网 DNS 排障</h1>
+    <p class="sub">演练 6 大容器在 <code>starmall-net</code> 网桥中的编排过程，对比「无健康检查抢跑」、「容器内误填 localhost」与「标准 service_healthy」三种状态。</p>
+
+    <div class="ctrl-bar">
+      <button id="scenHealthyBtn" class="btn primary">✅ 方案 A：service_healthy 有序启动</button>
+      <button id="scenRaceBtn" class="btn danger">⚠️ 方案 B：仅写 depends_on 无序抢跑</button>
+      <button id="scenLocalBtn" class="btn danger">🔌 方案 C：环境变量误填 localhost</button>
+      <button id="toggleRedisDownBtn" class="btn amber">🧪 模拟 Redis 故障断连</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h3 style="margin:0">🕸️ starmall-net 容器拓扑与实时探活状态</h3>
+          <span id="overallStatus" style="font-size:13px;font-weight:700;color:var(--accent)"></span>
+        </div>
+        <div id="topoGrid" class="topo-grid"></div>
+        <div id="bootLogs" class="log-box"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 对应 docker-compose.yml 与排障要点</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">观察 <code>depends_on</code> 条件与环境变量连接串的写法差异。</p>
+        <pre id="codeView" class="code"></pre>
+        <div id="tipBox" style="margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--gold-soft);border-left:4px solid var(--gold);font-size:13.5px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let scenario = 'healthy';
+    let redisFault = false;
+    let stepTimer = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function runSimulation() {
+      if (stepTimer) clearTimeout(stepTimer);
+      const baseSvcs = [
+        { name: 'mysql', port: '内网 :3306', role: '主库订单账本 (mysql_data 卷)', st: 'starting', note: '初始化表空间中 (需 6s)...' },
+        { name: 'redis', port: '内网 :6379', role: '热点缓存与分布式锁', st: redisFault ? 'failed' : 'starting', note: redisFault ? '容器退出：PING 无响应' : '加载 AOF 持久化...' },
+        { name: 'mongodb', port: '内网 :27017', role: '评论与审计日志归档', st: 'starting', note: '等待 wiredTiger 引擎就绪...' },
+        { name: 'rabbitmq', port: '内网 :5672', role: '死信延迟关单队列', st: 'starting', note: '启动 Erlang VM 与 AMQP 监听...' },
+        { name: 'api (NestJS)', port: '内网 :3000', role: 'StarMall 业务后端服务', st: 'starting', note: '等待启动指令...' },
+        { name: 'nginx', port: '公网 :80/443', role: '唯一对外反向代理入口', st: 'starting', note: '等待上游 api:3000 就绪...' }
+      ];
+
+      if (scenario === 'race') {
+        baseSvcs[4].st = 'failed';
+        baseSvcs[4].note = '抢跑启动报错：ECONNREFUSED mysql:3306 尚未就绪！';
+        baseSvcs[5].st = 'failed';
+        baseSvcs[5].note = '上游 api:3000 不可达，返回 502 Bad Gateway';
+        renderView(baseSvcs, [
+          '[0.1s] docker compose up：6 个容器同时启动（无 healthcheck 等待）。',
+          '[0.8s] api 容器 1 秒内率先启动并尝试 Prisma 连接 mysql:3306...',
+          '[0.9s] ❌ 报错：MySQL 仍在初始化 InnoDB，API 连接拒绝直接退出！',
+          '[1.2s] nginx 转发请求至 api:3000 失败，公网全站返回 502。'
+        ]);
+        return;
+      }
+
+      if (scenario === 'localhost') {
+        baseSvcs[0].st = 'healthy'; baseSvcs[0].note = 'Healthcheck 通过';
+        baseSvcs[1].st = redisFault ? 'failed' : 'healthy';
+        baseSvcs[1].note = redisFault ? '模拟故障中' : 'Healthcheck 通过';
+        baseSvcs[2].st = 'healthy'; baseSvcs[2].note = 'Healthcheck 通过';
+        baseSvcs[3].st = 'healthy'; baseSvcs[3].note = 'Healthcheck 通过';
+        baseSvcs[4].st = 'failed';
+        baseSvcs[4].note = 'ERR: connect ECONNREFUSED 127.0.0.1:3306 (填错主机名)';
+        baseSvcs[5].st = 'failed';
+        baseSvcs[5].note = '上游 api 未通过 /ready 检查';
+        renderView(baseSvcs, [
+          '[3.0s] 四大存储容器均已健康，但 api 环境变量误写为 mysql://127.0.0.1:3306。',
+          '[3.2s] ❌ 在容器内部，127.0.0.1 指向 api 容器自身环回网卡！',
+          '[3.3s] 修正方法：同网桥必须改写服务名 DNS，即 mysql://mysql:3306。'
+        ]);
+        return;
+      }
+
+      renderView(baseSvcs, ['[0.2s] Layer 1：拉起 MySQL / Redis / MongoDB / RabbitMQ 并等待各自 healthcheck...']);
+
+      stepTimer = setTimeout(() => {
+        baseSvcs[0].st = 'healthy'; baseSvcs[0].note = 'mysqladmin ping 通过';
+        baseSvcs[2].st = 'healthy'; baseSvcs[2].note = 'mongosh ping 通过';
+        baseSvcs[3].st = 'healthy'; baseSvcs[3].note = 'rabbitmq-diagnostics 通过';
+        if (redisFault) {
+          baseSvcs[1].st = 'failed'; baseSvcs[1].note = 'Redis 异常停止，PING 超时！';
+          baseSvcs[4].st = 'failed'; baseSvcs[4].note = '由于 redis 未 healthy，api 暂缓拉起（或 /ready 报 503）';
+          baseSvcs[5].st = 'failed'; baseSvcs[5].note = '已隔离故障节点，不导入坏流量';
+          renderView(baseSvcs, [
+            '[3.5s] MySQL / MongoDB / RabbitMQ 已转绿通过健康检查。',
+            '[4.0s] ❌ 检测到 Redis 容器故障，api 的 condition: service_healthy 阻塞拉起。',
+            '[4.1s] 保护机制生效：不会放出带病实例接管公网流量！'
+          ]);
+        } else {
+          baseSvcs[1].st = 'healthy'; baseSvcs[1].note = 'redis-cli ping -> PONG';
+          baseSvcs[4].st = 'healthy'; baseSvcs[4].note = '四库就绪后拉起！GET /ready -> 200 OK';
+          baseSvcs[5].st = 'healthy'; baseSvcs[5].note = 'proxy_pass http://api:3000 正常路由';
+          renderView(baseSvcs, [
+            '[4.0s] Layer 1 完成：四库一队列均通过 healthcheck 转为 healthy。',
+            '[4.5s] Layer 2 启动：NestJS API 连接服务名 DNS 成功，/ready 返回 200。',
+            '[5.0s] Layer 3 就绪：Nginx 对外开放 80/443，全链路集群启动成功！'
+          ]);
+        }
+      }, 650);
+    }
+
+    function renderView(svcs, logLines) {
+      const okCount = svcs.filter((s) => s.st === 'healthy').length;
+      document.getElementById('overallStatus').textContent = `健康容器 ${okCount} / ${svcs.length}`;
+      document.getElementById('topoGrid').innerHTML = svcs.map((s) => {
+        const badge = s.st === 'healthy' ? '🟢 healthy' : (s.st === 'failed' ? '🔴 failed' : '🟡 starting');
+        return [
+          `<div class="svc-card ${s.st}">`,
+          `<div class="svc-head"><span>${esc(s.name)}</span><span>${esc(badge)}</span></div>`,
+          `<div class="svc-meta"><strong>端口：</strong>${esc(s.port)} · ${esc(s.role)}</div>`,
+          `<div class="svc-meta">${esc(s.note)}</div>`,
+          `</div>`
+        ].join('');
+      }).join('');
+
+      document.getElementById('bootLogs').innerHTML = logLines.map((l) => `<div>${esc(l)}</div>`).join('');
+
+      if (scenario === 'race') {
+        document.getElementById('codeView').textContent = [
+          'services:',
+          '  api:',
+          '    build: .',
+          '    # 缺陷：简写 depends_on 仅等容器创建，不等数据库就绪',
+          '    depends_on:',
+          '      - mysql',
+          '      - redis'
+        ].join('\n');
+        document.getElementById('tipBox').innerHTML = '<strong>排障结论：</strong> 容器进程启动 ≠ 服务可接受连接。必须配合 <code>healthcheck</code>。';
+      } else if (scenario === 'localhost') {
+        document.getElementById('codeView').textContent = [
+          'services:',
+          '  api:',
+          '    environment:',
+          '      # 错误：容器内 127.0.0.1 指向容器自己',
+          '      DATABASE_URL: "mysql://root:pass@127.0.0.1:3306/mall"',
+          '      # 正确：使用 Docker Compose 内置服务名 DNS',
+          '      # DATABASE_URL: "mysql://root:pass@mysql:3306/mall"'
+        ].join('\n');
+        document.getElementById('tipBox').innerHTML = '<strong>排障结论：</strong> 同一自定义网桥内容器互相访问请直接写服务名（如 <code>mysql</code>、<code>redis</code>）。';
+      } else {
+        document.getElementById('codeView').textContent = [
+          'services:',
+          '  mysql:',
+          '    image: mysql:8.0',
+          '    volumes: ["mysql_data:/var/lib/mysql"]',
+          '    healthcheck:',
+          '      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]',
+          '      interval: 5s',
+          '  api:',
+          '    depends_on:',
+          '      mysql: { condition: service_healthy }',
+          '      redis: { condition: service_healthy }',
+          '    stop_grace_period: 15s'
+        ].join('\n');
+        document.getElementById('tipBox').innerHTML = '<strong>编排最佳实践：</strong> 仅 Nginx 暴露 <code>80/443</code> 端口，数据库留在自定义内网并挂载持久化卷。';
+      }
+    }
+
+    document.getElementById('scenHealthyBtn').addEventListener('click', () => { scenario = 'healthy'; runSimulation(); });
+    document.getElementById('scenRaceBtn').addEventListener('click', () => { scenario = 'race'; runSimulation(); });
+    document.getElementById('scenLocalBtn').addEventListener('click', () => { scenario = 'localhost'; runSimulation(); });
+    document.getElementById('toggleRedisDownBtn').addEventListener('click', () => {
+      redisFault = !redisFault;
+      document.getElementById('toggleRedisDownBtn').textContent = redisFault
+        ? '🔧 恢复 Redis 健康状态'
+        : '🧪 模拟 Redis 故障断连';
+      runSimulation();
+    });
+    runSimulation();
+  </script>
+</body>
+</html>

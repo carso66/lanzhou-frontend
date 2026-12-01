@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>设计台 01 · 多数据库与中间件职责拓扑及 Key/表契约速查台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none;
+      border: 1px solid var(--border); color: #2a2418; background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #ffffff; }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 22px 48px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn:hover { background: #eff7f5; color: #1f5c50; border-color: var(--accent); }
+    .btn.active { background: #2d7d6e; border-color: #2d7d6e; color: #ffffff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #ffffff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #ffffff; }
+    .topo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 12px; }
+    @media (max-width: 960px) { .topo-grid { grid-template-columns: 1fr 1fr; } }
+    .node-box {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--bg);
+      transition: all 0.15s; min-height: 126px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .node-box.lit { border-color: #2d7d6e; background: var(--accent-soft); box-shadow: 0 6px 16px rgba(45,125,110,0.12); }
+    .node-box.lit-amber { border-color: #a45b16; background: var(--gold-soft); }
+    .node-tag { font-size: 12px; font-weight: 800; color: #1f5c50; }
+    .node-title { font-size: 15px; font-weight: 800; margin: 4px 0; }
+    .node-desc { font-size: 12.5px; color: var(--ink-soft); }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .grid2 { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); color: var(--ink-soft); font-weight: 800; }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; background: var(--surface); padding: 2px 5px; border-radius: 4px; color: #1f5c50; }
+    pre.code {
+      background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 14px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; overflow: auto; margin: 0; line-height: 1.55; max-height: 390px;
+    }
+    .step-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .step-item { padding: 8px 12px; border-radius: 8px; background: var(--surface); border-left: 4px solid var(--accent); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 设计台 01 <span>· 多数据库与中间件职责拓扑及 Key/表契约速查台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/12">返回 PPT 第 12 页</a>
+      <a class="nav-btn" href="02_NestJS双端REST接口与DTO模拟联调请求器.html">下一设计台 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="panel">
+      <h3><span>🗺️ 第一步：选择 StarMall 业务链路，观察四库一队列职责高亮与流转顺序</span></h3>
+      <div class="btn-row" id="scnBtns"></div>
+      <div class="topo-grid" id="topoGrid"></div>
+      <div class="step-list" id="scnSteps"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3><span>📘 第二步：四库一队列契约字典速查</span></h3>
+        <div class="btn-row" id="tabBtns" style="margin-bottom:12px"></div>
+        <div class="btn-row" id="subBtns" style="margin-bottom:12px"></div>
+        <div id="dictView"></div>
+      </div>
+
+      <div class="panel">
+        <h3><span id="codeTitle">📄 对应 Schema / Key / 拓扑源码定义</span></h3>
+        <pre class="code" id="codeView"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const SCENARIOS = [
+      {
+        id: 'auth', label: '① 双 Token 登录与踢下线',
+        nodes: { nest: 'lit', mysql: 'lit', redis: 'lit', mongo: '', rmq: '' },
+        desc: {
+          nest: 'AuthController + argon2 校验 + JwtService',
+          mysql: 'users 表按 email 唯一索引校验密码哈希与状态',
+          redis: '写入 starmall:auth:rt:{uid} (TTL 7d)；踢人直接 DEL',
+          mongo: '不介入普通登录，仅记录异常封号审计',
+          rmq: '不介入同步认证链路'
+        },
+        steps: [
+          '1. NestJS AuthService 查 MySQL users.email 验证密码哈希与账户启用状态。',
+          '2. 签发 15 分钟 AccessToken 与 7 天 RefreshToken，将 RT 哈希写入 Redis String。',
+          '3. 登出或管理员禁用账号时执行 DEL starmall:auth:rt:{uid}，使后续刷新即刻失效。'
+        ]
+      },
+      {
+        id: 'prod', label: '② 商家改价 / 软下架联动',
+        nodes: { nest: 'lit', mysql: 'lit', redis: 'lit', mongo: 'lit-amber', rmq: '' },
+        desc: {
+          nest: 'RolesGuard + AuditLogInterceptor 切面拦截',
+          mysql: '事务更新 skus.price_cent 或 products.status',
+          redis: 'DEL starmall:prod:detail:{id}；下架同步 ZREM 热榜',
+          mongo: '异步写入 audit_logs（含 traceId 与 before/after 快照）',
+          rmq: '不介入同步改价链路'
+        },
+        steps: [
+          '1. RolesGuard 校验 MERCHANT 角色，Pipe 校验 priceCent 为正整数分。',
+          '2. MySQL 提交更新后，立即删除 Redis 商品详情缓存并同步更新 ZSet 热榜。',
+          '3. AuditLogInterceptor 在响应路径异步把改价前后快照写入 MongoDB audit_logs。'
+        ]
+      },
+      {
+        id: 'order', label: '③ 高并发下单与 15m 延迟关单',
+        nodes: { nest: 'lit', mysql: 'lit', redis: 'lit', mongo: '', rmq: 'lit-amber' },
+        desc: {
+          nest: 'OrderService 6 步链路 + Prisma $transaction',
+          mysql: '条件扣库存 stock >= qty，生成 orders 与 order_items 快照',
+          redis: '检查 Idempotency-Key 幂等锁，下单后 HDEL 购物车已购项',
+          mongo: '不阻塞高并发下单主路径',
+          rmq: '投递 order.delay.15m 延迟队列，到期进死信关单回滚库存'
+        },
+        steps: [
+          '1. Redis SET NX 校验 Idempotency-Key 防止同一用户连点建两单。',
+          '2. MySQL 事务内按 skuId 升序执行 stock >= qty 条件扣库存并冻结历史价格快照。',
+          '3. 事务提交后清理 Redis Hash 购物车，并向 RabbitMQ 投递 15 分钟 TTL 延迟消息。'
+        ]
+      },
+      {
+        id: 'race', label: '④ 14m59s 支付回调与关单竞态',
+        nodes: { nest: 'lit', mysql: 'lit', redis: 'lit', mongo: 'lit-amber', rmq: 'lit-amber' },
+        desc: {
+          nest: 'PaymentCallback 与 DLQ Consumer 并发执行',
+          mysql: '行锁裁决 WHERE status = "PENDING_PAYMENT" CAS 更新',
+          redis: '消费端去重标记 + 支付成功后 ZINCRBY 提升热榜分值',
+          mongo: '记录退款补偿工单或异常竞态审计事件',
+          rmq: '死信队列消费超时订单；若 affectedRows=0 则跳过退库'
+        },
+        steps: [
+          '1. 支付回调与 RabbitMQ 死信消费者同时竞争 UPDATE ... WHERE status="PENDING_PAYMENT"。',
+          '2. 若支付先胜出，死信消费者受影响行数为 0，直接 ACK 跳过库存回滚。',
+          '3. 若死信先关单退库，支付回调受影响行数为 0 且发现状态为 CLOSED，触发原路退款补偿。'
+        ]
+      }
+    ];
+
+    const MYSQL_TABLES = [
+      {
+        id: 'users', name: 'users (用户)',
+        rows: [
+          ['id', 'BIGINT PK', '自增主键'],
+          ['email', 'VARCHAR(120)', 'UNIQUE 唯一登录邮箱'],
+          ['password_hash', 'VARCHAR(128)', 'argon2id 加盐密码摘要'],
+          ['role', 'ENUM', 'BUYER | MERCHANT'],
+          ['is_vip', 'TINYINT(1)', '是否 VIP（9 折结算标识）'],
+          ['status', 'ENUM', 'ACTIVE | DISABLED（禁登踢出）']
+        ],
+        code: [
+          'CREATE TABLE users (',
+          '  id BIGINT PRIMARY KEY AUTO_INCREMENT,',
+          '  email VARCHAR(120) NOT NULL UNIQUE,',
+          '  password_hash VARCHAR(128) NOT NULL,',
+          "  role ENUM('BUYER','MERCHANT') NOT NULL DEFAULT 'BUYER',",
+          '  is_vip TINYINT(1) NOT NULL DEFAULT 0,',
+          "  status ENUM('ACTIVE','DISABLED') NOT NULL DEFAULT 'ACTIVE',",
+          '  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)',
+          ');'
+        ].join('\n')
+      },
+      {
+        id: 'products', name: 'products (商品SPU)',
+        rows: [
+          ['id', 'BIGINT PK', '商品主键'],
+          ['merchant_id', 'BIGINT', '归属商家 ID'],
+          ['title', 'VARCHAR(120)', '商品标题'],
+          ['category_id', 'INT', '类目编号'],
+          ['status', 'ENUM', 'ON_SALE | OFF_SHELF (软下架)'],
+          ['IDX 联合索引', '(status, category_id, id)', '覆盖首页筛选与分页排序']
+        ],
+        code: [
+          'CREATE TABLE products (',
+          '  id BIGINT PRIMARY KEY AUTO_INCREMENT,',
+          '  merchant_id BIGINT NOT NULL,',
+          '  title VARCHAR(120) NOT NULL,',
+          '  category_id INT NOT NULL,',
+          "  status ENUM('ON_SALE','OFF_SHELF') DEFAULT 'ON_SALE',",
+          '  KEY idx_prod_status_cat (status, category_id, id)',
+          ');'
+        ].join('\n')
+      },
+      {
+        id: 'skus', name: 'skus (多规格库存)',
+        rows: [
+          ['id', 'BIGINT PK', 'SKU 规格主键'],
+          ['product_id', 'BIGINT', '关联商品 SPU（INDEX）'],
+          ['spec_name', 'VARCHAR(80)', '规格描述（如 曜石黑/标准版）'],
+          ['price_cent', 'INT UNSIGNED', '单价（统一整数分）'],
+          ['stock', 'INT UNSIGNED', '可用库存（数据库层禁负）'],
+          ['version', 'INT', '乐观锁版本号']
+        ],
+        code: [
+          '-- 事务内防超卖条件更新：',
+          'UPDATE skus',
+          'SET stock = stock - :qty, version = version + 1',
+          'WHERE id = :skuId AND stock >= :qty;',
+          '-- affectedRows === 0 立即抛出 409 库存不足回滚事务'
+        ].join('\n')
+      },
+      {
+        id: 'orders', name: 'orders (订单主表)',
+        rows: [
+          ['id', 'BIGINT PK', '订单自增 ID'],
+          ['order_no', 'VARCHAR(32)', 'UNIQUE 业务订单号 SM...'],
+          ['user_id', 'BIGINT', '买家 ID（IDOR 归属校验）'],
+          ['pay_cent', 'INT UNSIGNED', '实付总金额（整数分）'],
+          ['status', 'ENUM', 'PENDING_PAYMENT/PAID/SHIPPED/COMPLETED/CLOSED'],
+          ['address_snap', 'VARCHAR(255)', '下单瞬间收货地址快照'],
+          ['IDX 联合索引', '(user_id, status, id)', '买家按状态分页查本人订单']
+        ],
+        code: [
+          'model Order {',
+          '  id          BigInt      @id @default(autoincrement())',
+          '  orderNo     String      @unique @db.VarChar(32)',
+          '  userId      BigInt',
+          '  payCent     Int',
+          '  status      OrderStatus @default(PENDING_PAYMENT)',
+          '  addressSnap String      @db.VarChar(255)',
+          '  trackingNo  String?     @db.VarChar(64)',
+          '  @@index([userId, status, id])',
+          '}'
+        ].join('\n')
+      },
+      {
+        id: 'order_items', name: 'order_items (快照明细)',
+        rows: [
+          ['id', 'BIGINT PK', '明细主键'],
+          ['order_id', 'BIGINT', '关联 orders.id (INDEX)'],
+          ['sku_id', 'BIGINT', '关联 skus.id (INDEX)'],
+          ['title_snap', 'VARCHAR(120)', '下单瞬间商品标题快照'],
+          ['spec_snap', 'VARCHAR(80)', '下单瞬间规格快照'],
+          ['price_cent', 'INT UNSIGNED', '下单瞬间成交单价（整数分）'],
+          ['qty', 'INT UNSIGNED', '购买数量']
+        ],
+        code: [
+          'model OrderItem {',
+          '  id        BigInt @id @default(autoincrement())',
+          '  orderId   BigInt',
+          '  skuId     BigInt',
+          '  titleSnap String @db.VarChar(120)',
+          '  specSnap  String @db.VarChar(80)',
+          '  priceCent Int',
+          '  qty       Int',
+          '  @@index([orderId])',
+          '  @@index([skuId])',
+          '}'
+        ].join('\n')
+      }
+    ];
+
+    const DICT_TABS = [
+      { id: 'mysql', label: 'MySQL 5 表与索引' },
+      { id: 'redis', label: 'Redis 5 类 Key 规范' },
+      { id: 'mongo', label: 'MongoDB 双集合' },
+      { id: 'rmq', label: 'RabbitMQ 延迟拓扑' }
+    ];
+
+    let curScn = 'auth';
+    let curTab = 'mysql';
+    let curMysql = 'users';
+
+    function render() {
+      const scn = SCENARIOS.find(s => s.id === curScn) || SCENARIOS[0];
+      document.getElementById('scnBtns').innerHTML = SCENARIOS.map(s =>
+        `<button class="btn ${s.id === curScn ? 'active' : ''}" onclick="pickScn('${s.id}')">${esc(s.label)}</button>`
+      ).join('');
+
+      const nodeMeta = [
+        ['nest', '⚙️ NestJS 应用层', '业务编排与切面'],
+        ['mysql', '🗄️ MySQL + Prisma', '强一致交易主库'],
+        ['redis', '⚡ Redis + ioredis', '缓存/锁/购物车/榜'],
+        ['mongo', '🍃 MongoDB', '审计日志与动态属性'],
+        ['rmq', '🐇 RabbitMQ', '延迟队列与死信关单']
+      ];
+      document.getElementById('topoGrid').innerHTML = nodeMeta.map(([k, title, tag]) => {
+        const cls = scn.nodes[k] || '';
+        return `<div class="node-box ${cls}"><div><div class="node-tag">${esc(tag)}</div>` +
+          `<div class="node-title">${esc(title)}</div></div>` +
+          `<div class="node-desc">${esc(scn.desc[k])}</div></div>`;
+      }).join('');
+
+      document.getElementById('scnSteps').innerHTML = scn.steps.map(st =>
+        `<div class="step-item">${esc(st)}</div>`
+      ).join('');
+
+      document.getElementById('tabBtns').innerHTML = DICT_TABS.map(t =>
+        `<button class="btn ${t.id === curTab ? 'amber' : ''}" onclick="pickTab('${t.id}')">${esc(t.label)}</button>`
+      ).join('');
+
+      const subEl = document.getElementById('subBtns');
+      const viewEl = document.getElementById('dictView');
+      const codeEl = document.getElementById('codeView');
+      const codeTitle = document.getElementById('codeTitle');
+
+      if (curTab === 'mysql') {
+        subEl.innerHTML = MYSQL_TABLES.map(tb =>
+          `<button class="btn ${tb.id === curMysql ? 'active' : ''}" onclick="pickTbl('${tb.id}')">${esc(tb.name)}</button>`
+        ).join('');
+        const tbl = MYSQL_TABLES.find(tb => tb.id === curMysql) || MYSQL_TABLES[0];
+        viewEl.innerHTML = `<table><thead><tr><th>字段 / 索引</th><th>类型定义</th><th>约束说明</th></tr></thead><tbody>` +
+          tbl.rows.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('') +
+          `</tbody></table>`;
+        codeTitle.textContent = `📄 MySQL · ${tbl.name} 建表与索引契约`;
+        codeEl.textContent = tbl.code;
+      } else if (curTab === 'redis') {
+        subEl.innerHTML = '';
+        const rows = [
+          ['starmall:auth:rt:{userId}', 'String', '7d', '存 RefreshToken 哈希；踢下线直接 DEL'],
+          ['starmall:prod:detail:{id}', 'String', '300s+rand(60)', '商品详情 JSON；空值 "NULL" 设 60s 防穿透'],
+          ['starmall:prod:hot', 'ZSet', '常驻', '销量热榜；下单加分 ZINCRBY，下架 ZREM'],
+          ['starmall:cart:{userId}', 'Hash', '30d 滑动', 'Field=skuId，Value=qty；读取时合现价'],
+          ['starmall:lock:sku:{id}', 'String NX', '5000ms PX', '互斥锁防击穿/并发；幂等键 idem 存 24h']
+        ];
+        viewEl.innerHTML = `<table><thead><tr><th>Key 模板</th><th>类型</th><th>TTL</th><th>用途与淘汰规则</th></tr></thead><tbody>` +
+          rows.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('') +
+          `</tbody></table>`;
+        codeTitle.textContent = '📄 Redis 5 类 Key 操作规范示例';
+        codeEl.textContent = [
+          '// 1. 写入带随机抖动的详情缓存',
+          'const ttl = 300 + Math.floor(Math.random() * 60);',
+          'await redis.set(`starmall:prod:detail:${id}`, json, "EX", ttl);',
+          '',
+          '// 2. 下单幂等防重锁',
+          'const ok = await redis.set(',
+          '  `starmall:idem:order:${key}`, "PENDING", "EX", 86400, "NX"',
+          ');',
+          '',
+          '// 3. 商品软下架同步删缓存与热榜',
+          'await redis.multi()',
+          '  .del(`starmall:prod:detail:${id}`)',
+          '  .zrem("starmall:prod:hot", String(id))',
+          '  .exec();'
+        ].join('\n');
+      } else if (curTab === 'mongo') {
+        subEl.innerHTML = '';
+        const rows = [
+          ['audit_logs', 'traceId, actorId, action, targetId, before, after, createdAt', 'B 端改价/上下架/发货留痕，TTL 180 天'],
+          ['product_specs_ext', 'productId (UNIQUE), category, attrs{}, extBadges[]', '跨品类动态扩展参数，避免频繁改 MySQL 表']
+        ];
+        viewEl.innerHTML = `<table><thead><tr><th>集合名称</th><th>核心文档字段</th><th>架构分工与索引</th></tr></thead><tbody>` +
+          rows.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('') +
+          `</tbody></table>`;
+        codeTitle.textContent = '📄 MongoDB 集合 Schema 与索引定义';
+        codeEl.textContent = [
+          '// audit_logs 文档示例',
+          '{',
+          '  traceId: "req-8a2c-1091",',
+          '  actorId: 1001,',
+          '  action: "SKU_PRICE_UPDATE",',
+          '  targetId: "sku:884801",',
+          '  before: { priceCent: 59900 },',
+          '  after:  { priceCent: 49900 },',
+          '  createdAt: new Date()',
+          '}',
+          '// TTL 索引 (180 天):',
+          'db.audit_logs.createIndex(',
+          '  { createdAt: 1 },',
+          '  { expireAfterSeconds: 15552000 }',
+          ')'
+        ].join('\n');
+      } else {
+        subEl.innerHTML = '';
+        const rows = [
+          ['starmall.order.exchange', 'Direct Exchange', '接收新建订单延迟路由消息'],
+          ['order.delay.15m', 'TTL Queue (无消费者)', 'x-message-ttl=900000，死信转发至 dlx'],
+          ['starmall.order.dlx', 'Dead Letter Exchange', '接收 15 分钟超时到期订单消息'],
+          ['order.close.dlq', 'Consumer Queue', '消费关单，执行 CAS 更新与库存回滚']
+        ];
+        viewEl.innerHTML = `<table><thead><tr><th>组件名称</th><th>AMQP 类型</th><th>职责说明</th></tr></thead><tbody>` +
+          rows.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('') +
+          `</tbody></table>`;
+        codeTitle.textContent = '📄 RabbitMQ 15 分钟死信延迟队列声明';
+        codeEl.textContent = [
+          '// 延迟队列声明（15 分钟 TTL 到期转入死信交换机）',
+          "await ch.assertExchange('starmall.order.dlx', 'direct', { durable: true });",
+          "await ch.assertQueue('order.close.dlq', { durable: true });",
+          "await ch.bindQueue('order.close.dlq', 'starmall.order.dlx', 'order.close');",
+          "await ch.assertQueue('order.delay.15m', {",
+          '  durable: true,',
+          '  arguments: {',
+          "    'x-message-ttl': 900000,",
+          "    'x-dead-letter-exchange': 'starmall.order.dlx',",
+          "    'x-dead-letter-routing-key': 'order.close'",
+          '  }',
+          '});'
+        ].join('\n');
+      }
+    }
+
+    window.pickScn = function(id) { curScn = id; render(); };
+    window.pickTab = function(id) { curTab = id; render(); };
+    window.pickTbl = function(id) { curMysql = id; render(); };
+    render();
+  </script>
+</body>
+</html>

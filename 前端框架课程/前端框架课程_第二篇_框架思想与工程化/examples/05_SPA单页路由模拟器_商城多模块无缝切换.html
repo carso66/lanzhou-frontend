@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：SPA 单页路由模拟器（StarMall 多模块无缝切换）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f3efe4;
+      --ink: #1f1d18; --ink-soft: #5f5b52; --muted: #8c8578;
+      --border: #e6e1d3; --accent: #2d7d6e; --accent-soft: #e6f2ef;
+      --gold: #d88a3a; --gold-soft: #fbf2e4; --red: #c4593f; --red-soft: #fceee9;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .head h1 { margin: 0 0 6px; font-size: 26px; }
+    .head p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+
+    .layout { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    /* 模拟浏览器外壳 */
+    .browser-shell { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(31,29,24,0.06); }
+    .browser-bar {
+      background: var(--surface); padding: 10px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .dots { display: flex; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #d4cdbd; }
+    .url-box {
+      flex: 1; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: var(--accent); font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .hist-btn {
+      padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border); background: #fff;
+      cursor: pointer; font-size: 12px; font-weight: 700;
+    }
+    .hist-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* 常驻 Layout 外框 */
+    .app-layout { padding: 16px; background: var(--bg); }
+    .app-header {
+      background: var(--card); border: 1.5px solid var(--accent); border-radius: 12px; padding: 12px 16px;
+      margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .app-header-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .route-link {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+      cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink-soft);
+    }
+    .route-link.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .draft-input {
+      padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; width: 200px;
+    }
+
+    /* 路由 Outlet 内容区 */
+    .outlet-box {
+      background: var(--card); border: 1.5px dashed var(--gold); border-radius: 12px; padding: 18px; min-height: 290px;
+    }
+    .outlet-tag {
+      font-size: 12px; font-weight: 700; color: #9c5b17; background: var(--gold-soft);
+      padding: 3px 10px; border-radius: 999px; display: inline-block; margin-bottom: 12px;
+    }
+    .item-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .item-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--bg); }
+
+    /* 右侧路由表诊断 */
+    .diag-card { background: var(--walnut); color: #f6efe2; border-radius: 14px; padding: 16px; }
+    .diag-card h3 { margin: 0 0 10px; font-size: 15px; color: #f4c078; }
+    .route-row {
+      padding: 8px 10px; border-radius: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+      margin-bottom: 6px; background: rgba(255,255,255,0.06); border: 1px solid transparent;
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+    .route-row.hit { background: rgba(45,125,110,0.38); border-color: #6bd4be; color: #fff; font-weight: 700; }
+    .stat-row {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,0.08);
+      font-size: 13px; line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· SPA 单页路由模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_Vite工程化编译模拟器_从源码到浏览器.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="06_第二篇随堂闯关自测_框架思想与工程化10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>为什么只打包出 1 个 index.html，商城却能切几十个页面？</h1>
+        <p>先在顶部外框搜索栏随便敲几个字（如「无线耳机」），再去切换各个页面或商品详情，观察外框草稿会不会丢、浏览器有没有重刷！</p>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="browser-shell">
+        <div class="browser-bar">
+          <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <button id="backBtn" class="hist-btn">← 后退</button>
+          <div class="url-box">
+            <span id="urlDisplay">https://starmall.demo/</span>
+            <span style="font-size:12px;color:var(--muted)">📄 始终同一个 index.html</span>
+          </div>
+        </div>
+
+        <div class="app-layout">
+          <div class="app-header">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong style="color:var(--accent)">&lt;Layout&gt; 公共顶栏</strong>
+              <input id="keepDraft" class="draft-input" type="text" placeholder="在此输入字，切页看是否保留" />
+            </div>
+            <div class="app-header-nav">
+              <button class="route-link" data-to="/">首页 /</button>
+              <button class="route-link" data-to="/login">登录 /login</button>
+              <button class="route-link" data-to="/cart">购物车 /cart</button>
+              <button class="route-link" data-to="/orders">订单 /orders</button>
+              <button class="route-link" data-to="/admin/products">商家后台 /admin/products</button>
+            </div>
+          </div>
+
+          <div class="outlet-box">
+            <span id="outletTag" class="outlet-tag">&lt;Outlet /&gt; 当前挂载组件：&lt;HomePage /&gt;</span>
+            <div id="outletView"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="diag-card">
+        <h3>🧭 路由器实时匹配表（Router Table）</h3>
+        <div class="route-row" data-rule="/"><span>/</span><span>&lt;HomePage /&gt;</span></div>
+        <div class="route-row" data-rule="/login"><span>/login</span><span>&lt;LoginPage /&gt;</span></div>
+        <div class="route-row" data-rule="/item/:id"><span>/item/:id</span><span>&lt;ItemDetailPage /&gt;</span></div>
+        <div class="route-row" data-rule="/cart"><span>/cart</span><span>&lt;CartPage /&gt;</span></div>
+        <div class="route-row" data-rule="/orders"><span>/orders</span><span>&lt;OrderListPage /&gt;</span></div>
+        <div class="route-row" data-rule="/admin/products"><span>/admin/products</span><span>&lt;AdminProductPage /&gt;</span></div>
+        <div class="route-row" data-rule="*"><span>* (兜底)</span><span>&lt;NotFound404 /&gt;</span></div>
+
+        <div id="diagStat" class="stat-row"></div>
+        <pre id="routeCode" style="margin:12px 0 0;padding:12px;border-radius:10px;background:#1e1913;color:#b7ebdb;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.55;white-space:pre-wrap"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const PRODUCTS = {
+      '8848': { name: '星选降噪蓝牙耳机 Pro', price: 599, stock: 12, onShelf: true, desc: '45dB 深度主动降噪，40 小时续航，支持开箱免息分期。' },
+      '9021': { name: '星选矮轴无线机械键盘', price: 429, stock: 7, onShelf: true, desc: '三模连接热插拔，PBT 双色键帽，Mac/Win 双系统适配。' },
+      '3305': { name: '星选桌面蓝牙高保真音箱', price: 299, stock: 19, onShelf: true, desc: '双声道全频单元，胡桃木纹机身，USB-C 一线直连。' }
+    };
+
+    const historyStack = ['/'];
+    let reloadCount = 1; // 首次打开算 1 次，之后 SPA 跳转永远不增！
+    let spaJumpCount = 0;
+    let cartItems = ['星选降噪蓝牙耳机 Pro'];
+    let loggedUser = '未登录访客';
+
+    function matchRoute(path) {
+      if (path === '/') return { rule: '/', comp: '<HomePage />', params: {} };
+      if (path === '/login') return { rule: '/login', comp: '<LoginPage />', params: {} };
+      if (path === '/cart') return { rule: '/cart', comp: '<CartPage />', params: {} };
+      if (path === '/orders') return { rule: '/orders', comp: '<OrderListPage />', params: {} };
+      if (path === '/admin/products') return { rule: '/admin/products', comp: '<AdminProductPage />', params: {} };
+      const itemMatch = path.match(/^\/item\/([^/]+)$/);
+      if (itemMatch) return { rule: '/item/:id', comp: '<ItemDetailPage />', params: { id: itemMatch[1] } };
+      return { rule: '*', comp: '<NotFound404 />', params: {} };
+    }
+
+    window.navigate = function (path, push = true) {
+      if (push && historyStack[historyStack.length - 1] !== path) {
+        historyStack.push(path);
+        spaJumpCount++;
+      }
+      render(path);
+    };
+
+    window.quickLogin = function () {
+      loggedUser = '星选 VIP · 林同学';
+      navigate('/orders');
+    };
+
+    window.addItem = function (name) {
+      cartItems.push(name);
+      navigate('/cart');
+    };
+
+    window.toggleShelf = function (id) {
+      if (PRODUCTS[id]) {
+        PRODUCTS[id].onShelf = !PRODUCTS[id].onShelf;
+        render('/admin/products');
+      }
+    };
+
+    function render(path) {
+      const matched = matchRoute(path);
+      document.getElementById('urlDisplay').textContent = `https://starmall.demo${path}`;
+      document.getElementById('backBtn').disabled = historyStack.length <= 1;
+      document.getElementById('outletTag').textContent = `<Outlet /> 当前挂载组件：${matched.comp}`;
+
+      document.querySelectorAll('.route-link').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.to === path);
+      });
+      document.querySelectorAll('.route-row').forEach((row) => {
+        row.classList.toggle('hit', row.dataset.rule === matched.rule);
+      });
+
+      const view = document.getElementById('outletView');
+      if (matched.rule === '/') {
+        view.innerHTML = `
+          <h3 style="margin:0 0 10px">🏠 星选优品首页（点击商品进入同一个 /item/:id 详情组件）</h3>
+          <div class="item-cards">
+            ${Object.entries(PRODUCTS).map(([id, p]) => {
+              const badge = p.onShelf
+                ? '<span style="color:var(--accent);font-weight:700">在售中</span>'
+                : '<span style="color:var(--red);font-weight:700">后台已下架</span>';
+              return `
+                <div class="item-card" style="opacity:${p.onShelf ? 1 : 0.65}">
+                  <div style="font-weight:700">${p.name}</div>
+                  <div style="font-size:13px;color:var(--ink-soft);margin:4px 0 8px">SKU: ${id} · ¥${p.price} · ${badge}</div>
+                  <button class="route-link" onclick="navigate('/item/${id}')">访问 /item/${id} →</button>
+                </div>
+              `;
+            }).join('')}
+            <div class="item-card">
+              <div style="font-weight:700">测试乱输网址（404 兜底）</div>
+              <div style="font-size:13px;color:var(--ink-soft);margin:4px 0 8px">查看未匹配路由怎么处理</div>
+              <button class="route-link" onclick="navigate('/item-wrong-url')">访问 /item-wrong-url →</button>
+            </div>
+          </div>
+        `;
+      } else if (matched.rule === '/item/:id') {
+        const sku = PRODUCTS[matched.params.id];
+        view.innerHTML = sku ? `
+          <h3 style="margin:0 0 8px">📦 共用商品详情组件 &lt;ItemDetailPage /&gt;</h3>
+          <p style="font-size:13.5px;color:var(--accent);font-weight:700">useParams() 实时抽出参数：{ id: "${matched.params.id}" }</p>
+          <div style="padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg)">
+            <h4 style="margin:0 0 6px">${sku.name}（¥${sku.price}）</h4>
+            <p style="margin:0 0 10px;font-size:14px;color:var(--ink-soft)">${sku.desc}（剩余库存：${sku.stock} 件）</p>
+            ${sku.onShelf
+              ? `<button class="route-link active" onclick="addItem('${sku.name}')">加入购物车并跳去 /cart</button>`
+              : '<span style="color:var(--red);font-weight:700;font-size:13.5px">⚠️ 该商品已被管理员软下架，暂不可购买</span>'}
+          </div>
+        ` : `<p>未找到编号为 ${matched.params.id} 的商品</p>`;
+      } else if (matched.rule === '/login') {
+        view.innerHTML = `
+          <h3 style="margin:0 0 8px">🔐 登录认证页（&lt;LoginPage /&gt;）</h3>
+          <p style="font-size:14px;color:var(--ink-soft)">当前登录态：<strong>${loggedUser}</strong></p>
+          <button class="route-link active" onclick="quickLogin()">模拟验证码一键登录 VIP（并跳转 /orders）</button>
+        `;
+      } else if (matched.rule === '/cart') {
+        view.innerHTML = `
+          <h3 style="margin:0 0 8px">🛒 购物车（&lt;CartPage /&gt;，共 ${cartItems.length} 件）</h3>
+          <ul style="padding-left:20px;font-size:14px">${cartItems.map((c) => `<li>${c}</li>`).join('')}</ul>
+          <button class="route-link" onclick="navigate('/')">继续逛首页 /</button>
+        `;
+      } else if (matched.rule === '/orders') {
+        view.innerHTML = `
+          <h3 style="margin:0 0 8px">🧾 我的订单（&lt;OrderListPage /&gt;）</h3>
+          <p style="font-size:14px;color:var(--ink-soft)">账号：<strong>${loggedUser}</strong></p>
+          <div style="padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:13.5px">
+            订单 #SM20261128：星选降噪蓝牙耳机 Pro · 状态：<span style="color:var(--accent);font-weight:700">已发货配送中</span>
+          </div>
+        `;
+      } else if (matched.rule === '/admin/products') {
+        const rows = Object.entries(PRODUCTS).map(([id, p]) => {
+          const st = p.onShelf ? '✅ 在售（点击下架）' : '⛔ 已下架（点击上架）';
+          const cls = p.onShelf ? 'active' : '';
+          const rowStyle = [
+            'display:flex;justify-content:space-between;align-items:center;',
+            'padding:8px 12px;border:1px solid var(--border);',
+            'border-radius:8px;background:var(--bg)'
+          ].join('');
+          return [
+            `<div style="${rowStyle}">`,
+            `  <span><strong>${esc(p.name)}</strong> · ¥${p.price} · 库存 ${p.stock}</span>`,
+            `  <button class="route-link ${cls}" onclick="toggleShelf('${id}')">${esc(st)}</button>`,
+            '</div>'
+          ].join('');
+        }).join('');
+        view.innerHTML = [
+          '<h3 style="margin:0 0 8px">🛠️ 商家商品管理台（&lt;AdminLayout&gt; + &lt;AdminProductPage /&gt;）</h3>',
+          '<p style="font-size:13px;color:var(--ink-soft);margin:0 0 10px">',
+          '点击切换在售状态后切回首页 /，可直观感受同源双端路由的数据联动。</p>',
+          `<div style="display:flex;flex-direction:column;gap:8px">${rows}</div>`
+        ].join('');
+      } else {
+        view.innerHTML = `
+          <h3 style="color:var(--red);margin:0 0 8px">404 · 未找到该页面</h3>
+          <p style="font-size:14px">路径 <code>${path}</code> 未命中任何规则，触发兜底路由 <code>*</code>。</p>
+          <button class="route-link active" onclick="navigate('/')">回到首页 /</button>
+        `;
+      }
+
+      document.getElementById('diagStat').innerHTML = `
+        <div>命中规则：<code>${matched.rule}</code></div>
+        <div>提取动态参数：<code>${JSON.stringify(matched.params)}</code></div>
+        <div>整页 HTML 网络重载次数：<strong style="color:#6bd4be">${reloadCount} 次</strong>（始终不刷新！）</div>
+        <div>SPA 无刷新局部切换次数：<strong>${spaJumpCount} 次</strong></div>
+      `;
+      const isAdmin = matched.rule.startsWith('/admin');
+      document.getElementById('routeCode').textContent = isAdmin
+        ? [
+            '// B 端管理端独立嵌套外框写法：',
+            '<Route path="/admin" element={<AdminLayout />}>',
+            `  <Route path="products" element={${matched.comp}} />`,
+            '</Route>',
+            '// 同一个 SPA 工程通过不同 Layout 支撑前后台双端切换'
+          ].join('\n')
+        : [
+            '// C 端买家商城嵌套外框写法：',
+            '<Route element={<MallLayout />}>',
+            `  <Route path="${matched.rule}" element={${matched.comp}} />`,
+            '</Route>',
+            matched.params.id
+              ? `// 详情页内部获取参数：const { id } = useParams(); // "${matched.params.id}"`
+              : '// 公共 <MallLayout /> 外框保留搜索草稿，仅 <Outlet /> 换装'
+          ].join('\n');
+    }
+
+    document.querySelectorAll('.route-link[data-to]').forEach((btn) => {
+      btn.addEventListener('click', () => navigate(btn.dataset.to));
+    });
+    document.getElementById('backBtn').addEventListener('click', () => {
+      if (historyStack.length > 1) {
+        historyStack.pop();
+        spaJumpCount++;
+        render(historyStack[historyStack.length - 1]);
+      }
+    });
+
+    render('/');
+  </script>
+</body>
+</html>

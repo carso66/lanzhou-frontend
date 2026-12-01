@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>现代前端框架全景指南 · 全 8 篇课程总导航（StarMall 全链路）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1240px; margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .brand { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .sub-pill { font-size: 13px; color: var(--ink-soft); background: var(--surface); padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); font-weight: 600; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 6px solid var(--accent); border-radius: 18px; padding: 30px 34px; margin-bottom: 28px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero h1 { margin: 0 0 10px; font-size: 32px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 16px; max-width: 82ch; }
+    .stats { display: flex; gap: 14px; flex-wrap: wrap; }
+    .stat-pill { padding: 8px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 14px; font-weight: 700; color: var(--accent); }
+
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card.full-span { grid-column: 1 / -1; border-color: var(--accent); border-width: 2px; background: linear-gradient(135deg, #ffffff 60%, #eff7f5 100%); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mod-tag { font-size: 12.5px; font-weight: 800; padding: 4px 11px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .pages-tag { font-size: 12.5px; font-weight: 700; color: var(--gold); background: var(--gold-soft); padding: 4px 10px; border-radius: 999px; }
+    .card h2 { margin: 8px 0; font-size: 22px; }
+    .card p { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ 现代前端框架全景指南 · 全 8 篇课程总导航</div>
+      <div class="sub-pill">贯穿项目：星选优品 StarMall 电商系统</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>从 1 个网页说明书到从 0 到 1 交付商用双端商城：完整 8 篇体系课程</h1>
+      <p>全系列围绕「星选优品 StarMall」电商业务展开（登录注册认证、用户会员、多规格商品发布上下架、购物车算价、订单追踪与管理员后台履约），每篇包含配套课件（按 <code>S</code> 键查看讲稿）与互动实验，并在第八篇独立输出详细的需求、架构与技术设计大作业。</p>
+      <div class="stats">
+        <span class="stat-pill">📚 共 8 大篇章</span>
+        <span class="stat-pill">📽️ 合计 216 页课程 PPT</span>
+        <span class="stat-pill">🧪 合计 49 个互动实验与双端全流程系统</span>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 01 · 第一篇</span><span class="pages-tag">28 页 PPT · 7 个实验</span></div>
+          <h2>基础篇：Web 运行机制、核心三件套与原生开发局限</h2>
+          <p>HTTP 报文与浏览器渲染管线、语义化 HTML 与 Flex/Grid 响应式布局、DOM 事件委托、ES6+ 异步与本地存储，以及原生开发多节点同步、字符串拼接与全量重绘三类工程局限。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="前端框架课程_第一篇_基础篇/slides/index.html" target="_blank">📽️ 打开第 1 篇 PPT</a>
+          <a class="btn" href="前端框架课程_第一篇_基础篇/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 02 · 第二篇</span><span class="pages-tag">25 页 PPT · 6 个实验</span></div>
+          <h2>框架核心思想与前端工程化</h2>
+          <p><code>UI = f(State)</code>、整数分派生算价、组件树与 Props/State、状态提升、Vite 构建与 C/B 双端同源 SPA 嵌套路由。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="前端框架课程_第二篇_框架思想与工程化/slides/index.html" target="_blank">📽️ 打开第 2 篇 PPT</a>
+          <a class="btn" href="前端框架课程_第二篇_框架思想与工程化/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 03 · 第三篇</span><span class="pages-tag">27 页 PPT · 6 个实验</span></div>
+          <h2>React 核心原理与电商实战</h2>
+          <p>JSX 与插槽、不可变更新（含默认地址排他切换）、唯一 key、注册登录双模式受控校验、useEffect 防竞态及交易台实战。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="前端框架课程_第三篇_React核心实战/slides/index.html" target="_blank">📽️ 打开第 3 篇 PPT</a>
+          <a class="btn" href="前端框架课程_第三篇_React核心实战/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 04 · 第四篇</span><span class="pages-tag">29 页 PPT · 6 个实验</span></div>
+          <h2>Vue 3 响应式核心与同题实战</h2>
+          <p>.vue 单文件三段式、Proxy 依赖追踪、v-model 注册登录同题校验、computed 整数分缓存算价、watch 防串台与双码对照。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="前端框架课程_第四篇_Vue3响应式实战/slides/index.html" target="_blank">📽️ 打开第 4 篇 PPT</a>
+          <a class="btn" href="前端框架课程_第四篇_Vue3响应式实战/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 05 · 第五篇</span><span class="pages-tag">28 页 PPT · 6 个实验</span></div>
+          <h2>中大型工程生态与 TypeScript 实战</h2>
+          <p>告别五层 Props 透传（Zustand/Pinia）、B 端上下架与发货组件、Tailwind 隔离、订单 5 状态与 SPU/SKU TS 建模、Axios 401 跳登与 403 角色守卫。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="前端框架课程_第五篇_工程生态与TypeScript/slides/index.html" target="_blank">📽️ 打开第 5 篇 PPT</a>
+          <a class="btn" href="前端框架课程_第五篇_工程生态与TypeScript/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 06 · 第六篇</span><span class="pages-tag">26 页 PPT · 6 个实验</span></div>
+          <h2>Next.js 全栈框架与混合渲染实战</h2>
+          <p>CSR/SSR/SSG/ISR 与水合、App Router 文件路由、RSC 边界、服务端重算价与订单快照、ISR 精确清缓存及双端网关拦截。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="前端框架课程_第六篇_Nextjs全栈与渲染/slides/index.html" target="_blank">📽️ 打开第 6 篇 PPT</a>
+          <a class="btn" href="前端框架课程_第六篇_Nextjs全栈与渲染/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 07 · 第七篇</span><span class="pages-tag">23 页 PPT · 6 个实验</span></div>
+          <h2>项目部署上线、性能优化与技术选型</h2>
+          <p>Nginx try_files、环境变量隔离、Web Vitals 优化、XSS 防护、场景选型矩阵、能力组装地图及全 8 篇演进总览。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="前端框架课程_第七篇_上线优化与选型指南/slides/index.html" target="_blank">📽️ 打开第 7 篇 PPT</a>
+          <a class="btn" href="前端框架课程_第七篇_上线优化与选型指南/examples/index.html" target="_blank">🧪 打开实验大厅</a>
+        </div>
+      </article>
+
+      <article class="card full-span">
+        <div>
+          <div class="card-head"><span class="mod-tag">MODULE 08 · 第八篇（独立毕业大作业章节）</span><span class="pages-tag">32 页 PPT · 6 个设计台与全流程参考系统</span></div>
+          <h2>从 0 到 1 双端电商系统实战大作业（需求 · 架构 · 详细技术设计）</h2>
+          <p>完整拆解用户端与管理员端双视角需求规格（PRD）、三层架构与目录规范、5 表 ER 数据模型与 REST 接口契约、注册登录与三级路由守卫、多规格 SKU 发布上下架与购物车校验、交易订单 5 状态机与库存回滚、施工排期及 16 项验收用例；配套 6 个专项设计工具与含 10 项自动打卡的旗舰全流程参考系统。</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="前端框架课程_第八篇_从0到1双端电商实战大作业/slides/index.html" target="_blank">📽️ 打开第 8 篇 PPT（32 页详细设计）</a>
+          <a class="btn" href="前端框架课程_第八篇_从0到1双端电商实战大作业/examples/index.html" target="_blank">🧪 打开大作业实验大厅</a>
+          <a class="btn" href="前端框架课程_第八篇_从0到1双端电商实战大作业/examples/06_StarMall双端全流程完整参考系统_含验收自检清单.html" target="_blank">🏗️ 直接启动全流程参考系统</a>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

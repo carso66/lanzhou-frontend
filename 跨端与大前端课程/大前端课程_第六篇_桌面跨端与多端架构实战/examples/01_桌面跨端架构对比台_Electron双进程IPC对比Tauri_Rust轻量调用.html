@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 01：桌面跨端架构对比台（Electron IPC vs Tauri Rust）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 4px 4px 0; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-a, .btn.on-a:hover { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .btn.on-r, .btn.on-r:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .m-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .m-card small { display: block; font-size: 12px; color: var(--muted); }
+    .m-card strong { font-size: 18px; color: var(--accent); }
+    .trace-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; min-height: 150px; margin-top: 10px; font-size: 13px; }
+    .trace-step { padding: 7px 10px; border-radius: 8px; margin-bottom: 6px; background: var(--card); border-left: 4px solid var(--accent); }
+    .trace-step.warn { border-left-color: var(--red); background: var(--red-soft); }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 01 <span>· 桌面跨端架构对比台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/4">返回 PPT 第 04 页</a>
+      <a class="nav-btn" href="02_四端同题源码实时对照台_SwiftUI_Compose_RN与Flutter同步驱动商品卡.html">下一实验 02 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>门店桌面收银架构对比：Electron 双进程 IPC vs Tauri Rust 命令调用</h1>
+    <p class="sub">切换安全隔离模式与运行架构，点击模拟「门店热敏小票打印」与「本地离线库存入库」，观察通信链路、内存与安装包体积变化。</p>
+
+    <div class="panel" style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+        <div>
+          <strong>1. 选择触发的门店硬件 / 本地操作：</strong>
+          <button id="actPrint" class="btn on-g">🖨️ 打印 58mm 热敏收银小票</button>
+          <button id="actDb" class="btn">💾 写入本地 SQLite 离线核销流水</button>
+        </div>
+        <div>
+          <strong>2. Electron 安全开关：</strong>
+          <button id="secGood" class="btn on-g">✅ contextIsolation: true (Preload 白名单)</button>
+          <button id="secBad" class="btn">🚨 关闭隔离（nodeIntegration: true）</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 8px;color:var(--gold)">⚡ Electron（Chromium + Node.js 双进程）</h3>
+        <div class="metric-row">
+          <div class="m-card"><small>安装包体积</small><strong>~92 MB</strong></div>
+          <div class="m-card"><small>空载常驻内存</small><strong>~185 MB</strong></div>
+          <div class="m-card"><small>系统 UI 一致性</small><strong>全平台一致</strong></div>
+        </div>
+        <div id="elTrace" class="trace-box"></div>
+        <pre id="elCode" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px;color:var(--accent)">🦀 Tauri（系统 WebView + Rust Core）</h3>
+        <div class="metric-row">
+          <div class="m-card"><small>安装包体积</small><strong>~4.8 MB</strong></div>
+          <div class="m-card"><small>空载常驻内存</small><strong>~46 MB</strong></div>
+          <div class="m-card"><small>本地指令性能</small><strong>原生二进制</strong></div>
+        </div>
+        <div id="taTrace" class="trace-box"></div>
+        <pre id="taCode" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { action: 'print', isolated: true };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('actPrint').className = 'btn' + (state.action === 'print' ? ' on-g' : '');
+      document.getElementById('actDb').className = 'btn' + (state.action === 'db' ? ' on-g' : '');
+      document.getElementById('secGood').className = 'btn' + (state.isolated ? ' on-g' : '');
+      document.getElementById('secBad').className = 'btn' + (!state.isolated ? ' on-r' : '');
+
+      const isPrint = state.action === 'print';
+      const cmdDesc = isPrint ? '打印 StarMall 小票 #SM-8848' : '写入离线核销单到本地 SQLite';
+
+      const elSteps = state.isolated ? [
+        `1. Renderer 渲染层调用 window.posApi.${isPrint ? 'printReceipt' : 'saveOfflineOrder'}(...)`,
+        `2. Preload 脚本通过 contextBridge 白名单转发至 ipcRenderer.invoke(...)`,
+        `3. Main 主进程 (Node.js) 校验参数合法后执行：${cmdDesc}，回传结构化结果`
+      ] : [
+        `🚨 危险模式：Renderer 直接开启 nodeIntegration: true`,
+        `⚠️ 页面一旦加载受污染脚本，可直接 require('child_process').exec('rm -rf ...')`,
+        `⚠️ 绕过 IPC 权限边界执行系统命令，存在高危安全隐患！`
+      ];
+
+      document.getElementById('elTrace').innerHTML = elSteps.map((t) => {
+        const cls = state.isolated ? 'trace-step' : 'trace-step warn';
+        return `<div class="${cls}">${esc(t)}</div>`;
+      }).join('');
+
+      document.getElementById('elCode').textContent = state.isolated
+        ? [
+            '// preload.ts — contextBridge 白名单隔离（安全）',
+            "import { contextBridge, ipcRenderer } from 'electron';",
+            "contextBridge.exposeInMainWorld('posApi', {",
+            isPrint
+              ? "  printReceipt: (id: string) => ipcRenderer.invoke('pos:print', id)"
+              : "  saveOfflineOrder: (o: object) => ipcRenderer.invoke('db:save', o)",
+            '});'
+          ].join('\n')
+        : [
+            '// main.ts — 危险配置示例（禁止在生产开启）',
+            'new BrowserWindow({',
+            '  webPreferences: {',
+            '    nodeIntegration: true,   // 危险：渲染层直通 Node',
+            '    contextIsolation: false  // 危险：关闭上下文隔离',
+            '  }',
+            '});'
+          ].join('\n');
+
+      const taSteps = [
+        `1. 系统 WebView 前端调用 invoke('${isPrint ? 'print_receipt' : 'save_offline_order'}', payload)`,
+        `2. Tauri Core 通过 Capabilities 权限清单校验命令白名单`,
+        `3. Rust #[tauri::command] 原生函数编译直连驱动：${cmdDesc}（无 Node 运行时）`
+      ];
+      document.getElementById('taTrace').innerHTML = taSteps.map((t) => {
+        return `<div class="trace-step">${esc(t)}</div>`;
+      }).join('');
+
+      document.getElementById('taCode').textContent = [
+        '// src-tauri/src/lib.rs — Rust 原生命令',
+        '#[tauri::command]',
+        isPrint
+          ? 'fn print_receipt(order_id: String) -> Result<String, String> {'
+          : 'fn save_offline_order(order_id: String) -> Result<String, String> {',
+        isPrint
+          ? '  // 直连门店 USB 串口热敏打印机驱动'
+          : '  // 写入本地加密 SQLite 离线核销表',
+        '  Ok(format!("已处理: {}", order_id))',
+        '}'
+      ].join('\n');
+    }
+
+    document.getElementById('actPrint').addEventListener('click', () => { state.action = 'print'; render(); });
+    document.getElementById('actDb').addEventListener('click', () => { state.action = 'db'; render(); });
+    document.getElementById('secGood').addEventListener('click', () => { state.isolated = true; render(); });
+    document.getElementById('secBad').addEventListener('click', () => { state.isolated = false; render(); });
+    render();
+  </script>
+</body>
+</html>

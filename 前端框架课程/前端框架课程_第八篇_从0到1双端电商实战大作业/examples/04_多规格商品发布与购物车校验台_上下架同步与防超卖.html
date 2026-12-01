@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：多规格 SKU 商品发布与购物车失效拦截校验台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 24px 20px 54px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16.5px; display: flex; justify-content: space-between; align-items: center; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      font-weight: 700; font-size: 12.5px; cursor: pointer; color: var(--ink);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-g { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-g:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn-r { background: var(--red-soft); border-color: rgba(166,61,36,0.45); color: #a63d24; }
+    .btn-r:hover:not(:disabled) { background: #fbe5e0; border-color: #a63d24; color: #8e311b; }
+    .inp { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg); font-size: 13px; }
+    .sku-item {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .spec-chip {
+      padding: 6px 11px; border-radius: 8px; border: 1.5px solid var(--border); background: #fff;
+      font-size: 12.5px; font-weight: 700; cursor: pointer; margin: 0 6px 6px 0;
+    }
+    .spec-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .spec-chip.zero { opacity: 0.5; text-decoration: line-through; }
+    pre.code {
+      margin: 16px 0 0; background: var(--walnut); color: #f4f1e8; padding: 14px; border-radius: 10px;
+      font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap;
+    }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 大作业实验 04 <span>· 多规格发品与购物车防超卖校验台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_双角色RBAC鉴权与路由守卫演练_Token拦截与越权防护.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/23">返回 PPT 第 23 页</a>
+      <a class="nav-btn" href="05_订单状态机与库存事务模拟器_并发防超卖与取消回滚.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>多规格 SKU 动态发布与上下架联动：观察买家货架与购物车如何同步拦截失效项</h1>
+    <p class="sub">左边扮演管理员增删 SKU、下架或清空库存；右边扮演买家选择规格加购——如果商品已加购后被后台下架，购物车会自动标红失效拦截。</p>
+
+    <div class="grid2">
+      <div class="panel" style="border-top:4px solid var(--gold)">
+        <h3>
+          <span>🛠️ 管理员端：SPU「星选降噪蓝牙耳机 Pro」</span>
+          <button id="btnToggleSpu" class="btn"></button>
+        </h3>
+        <div id="adminSkuList"></div>
+        <div style="border-top:1px dashed var(--border);padding-top:12px;margin-top:10px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px">新增一个多规格 SKU（颜色 / 版本）：</div>
+          <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:8px">
+            <input id="inpSpec" class="inp" placeholder="如：钛金灰 / 降噪版" />
+            <input id="inpPrice" class="inp" type="number" value="649" placeholder="元" />
+            <input id="inpStock" class="inp" type="number" value="5" placeholder="库存" />
+            <button id="btnAddSku" class="btn btn-g">+ 添加 SKU</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="border-top:4px solid var(--accent)">
+        <h3><span>👤 买家端：多规格挑选 &amp; 购物车失效拦截</span><button id="btnReset" class="btn">重置</button></h3>
+        <div id="buyerBox"></div>
+        <h4 style="margin:14px 0 8px">🛒 当前购物车与派生算价检查</h4>
+        <div id="cartBox"></div>
+        <div id="calcBox" style="margin-top:10px;padding:12px;border-radius:10px;background:var(--surface);font-size:13.5px"></div>
+      </div>
+    </div>
+
+    <pre class="code">// 购物车校验核心原则：不把单价写死在购物车中，始终联表 products/skus 实时核对状态与库存
+const validItems = cart.filter(c => {
+  const sku = findSku(c.skuId);
+  return sku && sku.spu.status === 'on_sale' && sku.stock >= c.qty;
+});
+// 若存在已下架或超库存的 invalidItems，前端标红提示并禁止点击「提交结算」</pre>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function seed() {
+      return {
+        spu: { id: 8848, title: '🎧 星选降噪蓝牙耳机 Pro', status: 'on_sale' },
+        skus: [
+          { skuId: 884801, specLabel: '曜石黑 / 标准版', priceCent: 59900, stock: 6 },
+          { skuId: 884802, specLabel: '远山白 / 尊享礼盒', priceCent: 69900, stock: 2 },
+          { skuId: 884803, specLabel: '限定松绿 / 限量版', priceCent: 74900, stock: 0 }
+        ],
+        selectedSkuId: 884801,
+        cart: [{ skuId: 884801, qty: 1 }],
+        nextSkuId: 884804
+      };
+    }
+
+    let state = seed();
+
+    function render() {
+      const onSale = state.spu.status === 'on_sale';
+      const tBtn = document.getElementById('btnToggleSpu');
+      tBtn.textContent = onSale ? '状态：上架中（点击下架）' : '状态：已下架（点击上架）';
+      tBtn.className = 'btn ' + (onSale ? 'btn-g' : 'btn-r');
+
+      document.getElementById('adminSkuList').innerHTML = state.skus.map(s => `
+        <div class="sku-item">
+          <div>
+            <strong>${esc(s.specLabel)}</strong> <code style="color:var(--muted)">#${s.skuId}</code>
+            <div style="font-size:12.5px;color:var(--ink-soft)">¥${(s.priceCent / 100).toFixed(0)} · 库存：<b>${s.stock}</b></div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn" onclick="adjStock(${s.skuId}, -1)">-1</button>
+            <button class="btn" onclick="adjStock(${s.skuId}, 5)">补货+5</button>
+            <button class="btn btn-r" onclick="zeroStock(${s.skuId})">清零售罄</button>
+          </div>
+        </div>
+      `).join('');
+
+      const bBox = document.getElementById('buyerBox');
+      if (!onSale) {
+        bBox.innerHTML = [
+          '<div style="padding:14px;border-radius:10px;background:var(--red-soft);color:var(--red);font-weight:700">',
+          '⚠️ 管理员已将此商品软下架（off_shelf）：前台首页已自动隐藏，无法加入购物车或结算！',
+          '</div>'
+        ].join('');
+      } else {
+        const active = state.skus.find(x => x.skuId === state.selectedSkuId) || state.skus[0];
+        const chips = state.skus.map(s => {
+          const cls = `spec-chip ${s.skuId === active.skuId ? 'on' : ''} ${s.stock <= 0 ? 'zero' : ''}`;
+          return `<button class="${cls}" onclick="pickSku(${s.skuId})">${esc(s.specLabel)}</button>`;
+        }).join('');
+        const soldOut = active.stock <= 0;
+        bBox.innerHTML = `
+          <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg)">
+            <div style="font-weight:800;margin-bottom:6px">${esc(state.spu.title)}</div>
+            <div>${chips}</div>
+            <div style="margin-top:8px;font-size:14px">
+              规格单价：<strong style="color:var(--red);font-size:18px">¥${(active.priceCent / 100).toFixed(0)}</strong>
+              <span style="margin-left:10px;color:var(--ink-soft)">可选库存：<b>${active.stock}</b> 件</span>
+            </div>
+            <button class="btn btn-g" style="margin-top:10px" ${soldOut ? 'disabled' : ''} onclick="addCart(${active.skuId})">
+              ${esc(soldOut ? '当前规格已售罄（禁用）' : '+ 加入购物车')}
+            </button>
+          </div>
+        `;
+      }
+
+      let validTotal = 0;
+      let hasInvalid = false;
+      document.getElementById('cartBox').innerHTML = state.cart.length ? state.cart.map(c => {
+        const sku = state.skus.find(x => x.skuId === c.skuId);
+        const badReason = !onSale ? '商品已下架' : (!sku || sku.stock <= 0 ? '该规格已售罄' : (sku.stock < c.qty ? '超出剩余库存' : ''));
+        if (badReason) hasInvalid = true;
+        else validTotal += (sku.priceCent * c.qty);
+        const tagHtml = badReason
+          ? `<span style="color:var(--red);font-weight:800">[失效：${esc(badReason)}]</span>`
+          : `<span style="color:var(--accent);font-weight:700">有效小计 ¥${((sku.priceCent * c.qty) / 100).toFixed(0)}</span>`;
+        return `
+          <div class="sku-item">
+            <div>
+              <strong>${esc(sku ? sku.specLabel : c.skuId)}</strong> × ${c.qty}
+              <div style="font-size:12.5px">${tagHtml}</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn" onclick="chgQty(${c.skuId}, 1)">+1</button>
+              <button class="btn btn-r" onclick="rmCart(${c.skuId})">移除</button>
+            </div>
+          </div>
+        `;
+      }).join('') : '<div style="color:var(--muted);font-size:13px">购物车为空</div>';
+
+      document.getElementById('calcBox').innerHTML = hasInvalid
+        ? '<strong style="color:var(--red)">❌ 结算已拦截：购物车存在「已下架/售罄/超库存」商品，请先移除失效项！</strong>'
+        : `<strong style="color:var(--accent)">✅ 全部商品校验通过，实付派生总额：¥${(validTotal / 100).toFixed(0)}</strong>`;
+    }
+
+    window.adjStock = (id, d) => {
+      const s = state.skus.find(x => x.skuId === id);
+      if (s) s.stock = Math.max(0, s.stock + d);
+      render();
+    };
+    window.zeroStock = (id) => {
+      const s = state.skus.find(x => x.skuId === id);
+      if (s) s.stock = 0;
+      render();
+    };
+    window.pickSku = (id) => { state.selectedSkuId = id; render(); };
+    window.addCart = (id) => {
+      const s = state.skus.find(x => x.skuId === id);
+      if (!s || s.stock <= 0) return;
+      const ex = state.cart.find(c => c.skuId === id);
+      if (ex) {
+        if (ex.qty < s.stock) ex.qty += 1;
+      } else {
+        state.cart.push({ skuId: id, qty: 1 });
+      }
+      render();
+    };
+    window.chgQty = (id, d) => {
+      const s = state.skus.find(x => x.skuId === id);
+      const ex = state.cart.find(c => c.skuId === id);
+      if (!ex || !s) return;
+      if (ex.qty + d <= s.stock) ex.qty += d;
+      render();
+    };
+    window.rmCart = (id) => { state.cart = state.cart.filter(c => c.skuId !== id); render(); };
+
+    document.getElementById('btnToggleSpu').addEventListener('click', () => {
+      state.spu.status = state.spu.status === 'on_sale' ? 'off_shelf' : 'on_sale';
+      render();
+    });
+    document.getElementById('btnAddSku').addEventListener('click', () => {
+      const label = document.getElementById('inpSpec').value.trim();
+      const price = Number(document.getElementById('inpPrice').value);
+      const stock = Number(document.getElementById('inpStock').value);
+      if (!label || price <= 0 || stock < 0) return;
+      state.skus.push({ skuId: state.nextSkuId++, specLabel: label, priceCent: Math.round(price * 100), stock });
+      document.getElementById('inpSpec').value = '';
+      render();
+    });
+    document.getElementById('btnReset').addEventListener('click', () => { state = seed(); render(); });
+    render();
+  </script>
+</body>
+</html>

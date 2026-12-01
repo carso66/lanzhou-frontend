@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：OTA 热更新边界判定器（JS 补丁 vs 原生重审）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .case-row { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: var(--bg); }
+    .case-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); cursor: pointer; font-weight: 700; font-size: 12.5px; color: var(--ink); }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn.ok, .btn.ok:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.wrong, .btn.wrong:hover { background: var(--red); border-color: var(--red); color: #fff; }
+    .why { margin-top: 8px; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--surface); }
+    pre.code { margin: 10px 0 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· OTA 热更新边界判定器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_移动端页面栈导航与UI线程动画沙盒_Stack压栈保活与Worklet流畅度.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="05_ReactNative商城实战沙盒_StarMall移动商品流与底部SKU抽屉.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>OTA 热更新边界演练：纯 JS 补丁下发 vs 原生二进制重提商店审核</h1>
+    <p class="sub">面对下面 8 个星选优品紧急变更需求，请判断哪些可以通过 <code>EAS Update</code> 下发 JS 补丁，哪些必须重新打包提审。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong>📋 8 项上线变更研判（已答 <span id="doneCnt">0</span> / 8 · 正确 <span id="okCnt">0</span>）</strong>
+          <button class="btn" onclick="resetCases()">🔄 重置全部</button>
+        </div>
+        <div id="caseWrap"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">⚙️ 原生兼容性锚点：<code>runtimeVersion</code></h3>
+        <p style="font-size:13.5px;color:var(--ink-soft)">只要原生层代码、第三方原生 SDK 或系统权限清单发生任何改动，就必须升级 <code>runtimeVersion</code> 并重新提交应用商店打包，防止旧壳客户端误拉新版 JS 引发闪退。</p>
+        <pre class="code">// app.json (Expo EAS Update 配置)
+{
+  "expo": {
+    "version": "2.4.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/starmall-app"
+    }
+  }
+}</pre>
+        <div style="margin-top:12px;padding:12px;border-radius:10px;background:var(--red-soft);color:var(--red);font-size:13px;font-weight:700">
+          🚨 商店合规边界：即使只修改 JS，也不得通过热更新改变核心应用用途或绕过苹果/谷歌应用内购买支付规则。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CASES = [
+      {
+        title: '1. 修复购物车满减计算少减 100 分（仅修改 TS 算价函数）',
+        ans: 'ota',
+        why: '仅涉及 JS 逻辑变更，不触及原生二进制模块，可通过 EAS Update 秒级下发。',
+      },
+      {
+        title: '2. 接入需要配置相机与相册原生 SDK 的第三方 AR 试戴库',
+        ans: 'store',
+        why: '引入包含 Swift/Kotlin 代码的新原生依赖，必须重新打包原生壳并提交审核。',
+      },
+      {
+        title: '3. 调整商品详情页价格文字字号、颜色与活动 Banner 文案',
+        ans: 'ota',
+        why: '纯 TSX 样式和本地文案资源改动完全运行在 Hermes 字节码层，允许 OTA。',
+      },
+      {
+        title: '4. 在 Info.plist 新增人脸识别 FaceID 权限描述字符串',
+        ans: 'store',
+        why: '修改系统原生配置文件 Info.plist / AndroidManifest 必须重走安装包提审流程。',
+      },
+      {
+        title: '5. 修复商品列表页缺少 keyExtractor 导致的重复条目渲染问题',
+        ans: 'ota',
+        why: '属于纯 React 组件代码修复，未新增原生桥接接口，可直接 OTA 推送。',
+      },
+      {
+        title: '6. 将 React Native 框架从 0.74 升级至 0.76 新架构大版本',
+        ans: 'store',
+        why: '底层的 C++ Fabric 与 Hermes 引擎二进制已更新，必须提升 runtimeVersion 重新发包。',
+      },
+      {
+        title: '7. 新增蓝牙小票打印机自定义 TurboModule（含 Android Java 类）',
+        ans: 'store',
+        why: 'JS 若直接调用旧包里不存在的蓝牙原生模块会导致运行期找不到宿主对象而闪退。',
+      },
+      {
+        title: '8. 热更把所有虚拟数字商品从官方应用内购擅自改成外链第三方支付',
+        ans: 'store',
+        why: '严重违反 App Store 审核条款，热更新不得绕过平台内购规则或改变核心业务性质。',
+      },
+    ];
+
+    const picked = {};
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function judge(idx, choice) {
+      picked[idx] = choice;
+      render();
+    }
+
+    function resetCases() {
+      Object.keys(picked).forEach((k) => delete picked[k]);
+      render();
+    }
+
+    function render() {
+      let done = 0;
+      let ok = 0;
+      document.getElementById('caseWrap').innerHTML = CASES.map((c, i) => {
+        const p = picked[i];
+        if (p) done += 1;
+        if (p === c.ans) ok += 1;
+        const clsOta = p === 'ota' ? (c.ans === 'ota' ? 'btn ok' : 'btn wrong') : 'btn';
+        const clsStore = p === 'store' ? (c.ans === 'store' ? 'btn ok' : 'btn wrong') : 'btn';
+        const verdict = p === c.ans ? '✅ 判定准确：' : '❌ 判定偏差：';
+        const whyHtml = p ? `<div class="why"><strong>${verdict}</strong>${esc(c.why)}</div>` : '';
+        return [
+          '<div class="case-row">',
+          '  <div class="case-head">',
+          `    <span style="font-size:14px;font-weight:700">${esc(c.title)}</span>`,
+          '    <div>',
+          `      <button class="${clsOta}" onclick="judge(${i},'ota')">⚡ 允许 OTA 热更</button>`,
+          `      <button class="${clsStore}" onclick="judge(${i},'store')">📦 必须重提审核</button>`,
+          '    </div>',
+          '  </div>',
+          `  ${whyHtml}`,
+          '</div>',
+        ].join('');
+      }).join('');
+      document.getElementById('doneCnt').textContent = done;
+      document.getElementById('okCnt').textContent = ok;
+    }
+
+    window.judge = judge;
+    window.resetCases = resetCases;
+    render();
+  </script>
+</body>
+</html>

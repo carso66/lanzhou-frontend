@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：StarMall 混合渲染全栈模拟器（SEO 直出到下单）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px 20px 44px; }
+    .layout { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; align-items: start; }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+    .shell { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 14px; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-weight: 700; font-size: 13px; }
+    .btn.on, .btn.on:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .stage-box { border: 1.5px solid var(--border); border-radius: 12px; padding: 16px; background: var(--bg); min-height: 230px; }
+    .dark { background: var(--walnut); color: #f4f1e8; border-radius: 16px; padding: 16px; position: sticky; top: 72px; }
+    .trace-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; min-height: 240px; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 混合渲染全栈模拟器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_全栈下单与ISR缓存模拟器_改价秒级再生演示.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/23">返回 PPT 第 23 页</a>
+      <a class="nav-btn" href="06_第六篇随堂闯关自测_Nextjs与混合渲染10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="layout">
+      <div class="shell">
+        <div class="bar">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn on" data-nav="/item/8848">/item/8848 (ISR+RSC)</button>
+            <button class="btn" data-nav="/cart">/cart (CSR 算价)</button>
+            <button class="btn" data-nav="/checkout">/checkout (middleware 拦截)</button>
+            <button class="btn" data-nav="/login">/login (登录页)</button>
+          </div>
+          <div>
+            <span id="cookieTag" style="font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--red);color:#fff">Cookie: 无</span>
+          </div>
+        </div>
+
+        <div id="viewStage" class="stage-box"></div>
+      </div>
+
+      <aside class="dark">
+        <h3 style="margin:0 0 10px;font-size:15px;color:#f4c078">📡 Next.js 服务端 + 客户端流水线追踪</h3>
+        <div id="fullTrace" class="trace-box"></div>
+        <h3 style="margin:12px 0 6px;font-size:13.5px;color:#6bd4be">📄 middleware 拦截 + Server Action 下单核心代码</h3>
+        <pre style="margin:0;background:rgba(255,255,255,0.06);color:#f4f1e8;padding:10px;border-radius:10px;font-size:12px;line-height:1.45;white-space:pre-wrap">// src/middleware.ts：页面渲染前先行拦截未登录访问
+if (!req.cookies.get('starmall_token')) return NextResponse.redirect('/login');
+// src/actions/order.ts ('use server')：服务端二次核价入库</pre>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    let route = '/item/8848';
+    let hasCookie = false;
+    let cartQty = 1;
+    let orderResult = '';
+
+    function go(target) {
+      const trace = [];
+      // 1. middleware 拦截 /checkout
+      if (target === '/checkout' && !hasCookie) {
+        trace.push(`① 请求路径：GET /checkout`);
+        trace.push(`② middleware.ts 检查 Cookie['starmall_token'] → 缺失！`);
+        trace.push(`③ 服务端网关直接 307 重定向至 /login（未浪费渲染半行结算页 HTML）`);
+        route = '/login';
+        render(trace);
+        return;
+      }
+
+      route = target;
+      if (target === '/item/8848') {
+        trace.push(`① 请求路径：GET /item/8848`);
+        trace.push(`② generateMetadata 生成 SEO 标题："<title>降噪耳机 Pro - ¥599</title>"`);
+        trace.push(`③ 命中 ISR 缓存直接返回完整商品详情 HTML，随后水合 AddToCartBtn ('use client')`);
+      } else if (target === '/cart') {
+        trace.push(`① <Link href="/cart"> 无刷新客户端切换`);
+        trace.push(`② 全客户端交互区：无需 SEO，本地极速算价并维护数量`);
+      } else if (target === '/checkout') {
+        trace.push(`① 请求路径：GET /checkout`);
+        trace.push(`② middleware.ts 验证 Cookie['starmall_token'] ✅ 放行`);
+        trace.push(`③ 准备由 Server Action (submitOrder) 在服务端二次核价入库`);
+      } else if (target === '/login') {
+        trace.push(`① 处于 /login 认证页面`);
+      }
+      render(trace);
+    }
+
+    window.addOne = () => { cartQty++; go('/cart'); };
+    window.doLogin = () => {
+      hasCookie = true;
+      orderResult = '';
+      go('/checkout');
+    };
+    window.doLogout = () => { hasCookie = false; orderResult = ''; go('/item/8848'); };
+    window.doServerSubmit = () => {
+      const pay = cartQty * 599;
+      orderResult = `🎉 Server Action 入库成功！订单号 #NX${Math.floor(1000+Math.random()*9000)} · 服务端复核金额 ¥${pay}`;
+      go('/checkout');
+    };
+
+    function render(trace) {
+      document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === route));
+      const ct = document.getElementById('cookieTag');
+      ct.textContent = hasCookie ? 'Cookie: starmall_token=OK' : 'Cookie: 未登录';
+      ct.style.background = hasCookie ? 'var(--accent)' : 'var(--red)';
+
+      const st = document.getElementById('viewStage');
+      if (route === '/item/8848') {
+        st.innerHTML = `
+          <span style="font-size:12px;font-weight:800;color:var(--accent)">[RSC 服务端直出 HTML + 水合叶节点按钮]</span>
+          <h2 style="margin:6px 0">🎧 星选降噪蓝牙耳机 Pro（¥599）</h2>
+          <p style="font-size:14px;color:var(--ink-soft)">SEO 元数据已写入 &lt;head&gt;；详图表格留在服务端 0 JS 下发，唯独下方按钮加了 'use client'。</p>
+          <button class="btn on" onclick="addOne()">+ 加入购物车（当前 ${cartQty} 件）</button>
+        `;
+      } else if (route === '/cart') {
+        st.innerHTML = `
+          <span style="font-size:12px;font-weight:800;color:var(--gold)">[CSR 客户端高交互区]</span>
+          <h2 style="margin:6px 0">🛒 购物车（共 ${cartQty} 件 · 总额 ¥${cartQty * 599}）</h2>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn" onclick="addOne()">+ 数量加 1</button>
+            <button class="btn on" onclick="go('/checkout')">去结算 /checkout →</button>
+          </div>
+        `;
+      } else if (route === '/login') {
+        st.innerHTML = `
+          <span style="font-size:12px;font-weight:800;color:var(--red)">[/login · 已被 middleware 拦回或主动访问]</span>
+          <h2 style="margin:6px 0">🔐 星选账号安全认证</h2>
+          <p style="font-size:14px;color:var(--ink-soft)">登录后服务端写入 HttpOnly Cookie 通行证，再次访问结算页自动放行。</p>
+          <button class="btn on" onclick="doLogin()">一键登录并直达 /checkout →</button>
+        `;
+      } else if (route === '/checkout') {
+        st.innerHTML = `
+          <span style="font-size:12px;font-weight:800;color:var(--accent)">[middleware 放行 · Server Action 安全提交]</span>
+          <h2 style="margin:6px 0">💳 确认订单并提交</h2>
+          <p style="font-size:14px">商品：降噪耳机 Pro × ${cartQty} · 前端预估 ¥${cartQty * 599}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn on" onclick="doServerSubmit()">提交订单（调用 'use server' Action）</button>
+            <button class="btn" onclick="doLogout()">退出登录清 Cookie</button>
+          </div>
+          ${orderResult ? [
+            '<div style="margin-top:12px;padding:10px;border-radius:8px;background:var(--accent-soft);',
+            `color:var(--accent);font-weight:800">${orderResult}</div>`
+          ].join('') : ''}
+        `;
+      }
+
+      document.getElementById('fullTrace').textContent = trace.join('\n\n');
+    }
+
+    document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => go(b.dataset.nav)));
+    go('/item/8848');
+  </script>
+</body>
+</html>

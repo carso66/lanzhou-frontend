@@ -1,0 +1,876 @@
+/* tpl-course-module-part1 · 1920×1080 课程演示样式表 */
+.tpl-course-module-part1 {
+  --bg: #fbfaf6;
+  --bg-soft: #f4f1e8;
+  --surface: #ffffff;
+  --surface-2: #f6f3ea;
+  --border: rgba(60, 45, 20, 0.13);
+  --border-strong: rgba(60, 45, 20, 0.26);
+  --text-1: #2a2418;
+  --text-2: #5a5140;
+  --text-3: #8a7f68;
+  --accent: #2d7d6e;
+  --accent-2: #d88a3a;
+  --accent-3: #c4593f;
+  --accent-ink: #ffffff;
+  --good: #2d7d6e;
+  --warn: #d88a3a;
+  --bad: #c4593f;
+  --grad: linear-gradient(135deg, #2d7d6e, #4ea893);
+  --radius: 14px;
+  --radius-sm: 9px;
+  --radius-lg: 20px;
+  --shadow: 0 10px 26px rgba(60, 45, 20, 0.065), 0 1px 3px rgba(60, 45, 20, 0.04);
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+}
+
+.tpl-course-module-part1 .slide {
+  padding: 34px 56px 40px;
+  background: var(--bg);
+  display: grid;
+  grid-template-columns: 276px 1fr;
+  gap: 44px;
+  align-content: stretch;
+  align-items: stretch;
+}
+
+.tpl-course-module-part1 .slide.full {
+  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 52px 72px;
+}
+
+/* ============ 防溢出基础规则 ============ */
+.tpl-course-module-part1 .main,
+.tpl-course-module-part1 .main > *,
+.tpl-course-module-part1 .grid > *,
+.tpl-course-module-part1 .flow-chain,
+.tpl-course-module-part1 .flow-step,
+.tpl-course-module-part1 .concept-box,
+.tpl-course-module-part1 .code-card,
+.tpl-course-module-part1 .wire-panel {
+  min-width: 0;
+}
+
+.tpl-course-module-part1 .grid {
+  gap: 22px;
+}
+
+/* ============ 左侧常驻课程进度栏 ============ */
+.tpl-course-module-part1 .sidebar {
+  border-right: 1px solid var(--border);
+  padding-right: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.tpl-course-module-part1 .sidebar-top {
+  display: flex;
+  flex-direction: column;
+}
+
+.tpl-course-module-part1 .sidebar .brand {
+  font-family: 'Playfair Display', 'Noto Serif SC', Georgia, serif;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+
+.tpl-course-module-part1 .sidebar .brand::before {
+  content: "✦ ";
+  color: var(--accent-2);
+}
+
+.tpl-course-module-part1 .sidebar .sub-brand {
+  font-size: 16.5px;
+  color: var(--text-3);
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.tpl-course-module-part1 .sidebar h5 {
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+  margin: 24px 0 12px;
+}
+
+.tpl-course-module-part1 .obj-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.tpl-course-module-part1 .obj-list li {
+  padding: 13px 0 13px 26px;
+  position: relative;
+  border-bottom: 1px dashed var(--border);
+}
+
+.tpl-course-module-part1 .obj-list li::before {
+  content: "○";
+  position: absolute;
+  left: 0;
+  top: 13px;
+  color: var(--accent);
+  font-size: 17px;
+}
+
+.tpl-course-module-part1 .obj-list li.done {
+  color: var(--text-3);
+}
+
+.tpl-course-module-part1 .obj-list li.done::before {
+  content: "●";
+  color: var(--accent);
+}
+
+.tpl-course-module-part1 .obj-list li.current {
+  color: var(--text-1);
+  font-weight: 700;
+}
+
+.tpl-course-module-part1 .obj-list li.current::before {
+  content: "▸";
+  color: var(--accent-2);
+  font-size: 18px;
+}
+
+.tpl-course-module-part1 .term-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tpl-course-module-part1 .pill-academic {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 16.5px;
+  color: var(--text-2);
+  font-family: 'JetBrains Mono', Menlo, monospace;
+}
+
+.tpl-course-module-part1 .sidebar-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tpl-course-module-part1 .page-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 17px;
+  color: var(--text-3);
+  font-family: 'JetBrains Mono', Menlo, monospace;
+}
+
+.tpl-course-module-part1 .page-progress .slide-number {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* ============ 右侧主讲区排版（标题置顶，下方内容区垂直居中） ============ */
+.tpl-course-module-part1 .main {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: 4px;
+  gap: 28px;
+}
+
+.tpl-course-module-part1 .main:has(.mcq) {
+  gap: 22px;
+}
+
+.tpl-course-module-part1 .main > div:first-child {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tpl-course-module-part1 .main > :nth-child(2) {
+  margin-top: auto;
+}
+
+.tpl-course-module-part1 .main > :last-child {
+  margin-bottom: auto;
+}
+
+.tpl-course-module-part1 .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tpl-course-module-part1 .stack > * + * {
+  margin-top: 0;
+}
+
+.tpl-course-module-part1 .kicker {
+  color: var(--accent-2);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin: 0 0 8px 0;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+}
+
+.tpl-course-module-part1 .h1 {
+  font-family: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  font-size: 76px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+  margin: 0 0 20px 0;
+}
+
+.tpl-course-module-part1 .h2 {
+  font-family: 'Playfair Display', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  font-size: 56px;
+  line-height: 1.14;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-1);
+  margin: 0 0 10px 0;
+}
+
+.tpl-course-module-part1 em.accent-em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.tpl-course-module-part1 em.amber-em {
+  font-style: italic;
+  color: var(--accent-2);
+}
+
+.tpl-course-module-part1 em.rust-em {
+  font-style: italic;
+  color: var(--accent-3);
+}
+
+.tpl-course-module-part1 .lede {
+  font-size: 26px;
+  color: var(--text-2);
+  line-height: 1.52;
+  margin: 0;
+  max-width: 68ch;
+}
+
+.tpl-course-module-part1 code {
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  font-size: 0.9em;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+
+/* ============ 名校书卷风组件家族 ============ */
+.tpl-course-module-part1 .concept-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 30px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tpl-course-module-part1 .concept-box.top-green { border-top: 4px solid var(--accent); }
+.tpl-course-module-part1 .concept-box.top-amber { border-top: 4px solid var(--accent-2); }
+.tpl-course-module-part1 .concept-box.top-rust { border-top: 4px solid var(--accent-3); }
+.tpl-course-module-part1 .concept-box.left-green { border-left: 5px solid var(--accent); }
+
+.tpl-course-module-part1 .concept-box h3 {
+  margin: 0;
+  font-size: 28px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tpl-course-module-part1 .concept-box h4 {
+  margin: 0;
+  font-size: 25px;
+  color: var(--text-1);
+  font-weight: 700;
+}
+
+.tpl-course-module-part1 .concept-box p,
+.tpl-course-module-part1 .concept-box li {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.58;
+  color: var(--text-2);
+}
+
+.tpl-course-module-part1 .concept-box ul {
+  margin: 4px 0 0 0;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tpl-course-module-part1 .note-strip {
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border-left: 4px solid var(--accent-2);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.tpl-course-module-part1 .note-strip.rust {
+  background: #fdf3f1;
+  border-left-color: var(--accent-3);
+  color: #8f3520;
+}
+
+.tpl-course-module-part1 .note-strip.green {
+  background: #eff7f5;
+  border-left-color: var(--accent);
+  color: #1f5c50;
+}
+
+/* 呼出金句框 */
+.tpl-course-module-part1 .callout {
+  border-left: 5px solid var(--accent-2);
+  background: var(--surface-2);
+  padding: 20px 26px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 21px;
+  line-height: 1.56;
+  color: var(--text-1);
+}
+
+.tpl-course-module-part1 .callout b { color: var(--accent-2); }
+
+.tpl-course-module-part1 .callout.amber {
+  border-left-color: var(--accent-2);
+  background: #fff8ed;
+}
+.tpl-course-module-part1 .callout.amber b { color: var(--accent-2); }
+
+.tpl-course-module-part1 .callout.green {
+  border-left-color: var(--accent);
+  background: #eff7f5;
+}
+.tpl-course-module-part1 .callout.green b { color: var(--accent); }
+
+.tpl-course-module-part1 .callout.danger,
+.tpl-course-module-part1 .callout.rust {
+  border-left-color: var(--accent-3);
+  background: #fdf3f1;
+}
+.tpl-course-module-part1 .callout.danger b,
+.tpl-course-module-part1 .callout.rust b { color: var(--accent-3); }
+
+/* 羊皮纸实操任务框 */
+.tpl-course-module-part1 .exercise {
+  background: #fff8ed;
+  border: 1.5px dashed var(--accent-2);
+  border-radius: var(--radius);
+  padding: 22px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.tpl-course-module-part1 .exercise-col {
+  background: #fff8ed;
+  border: 1.5px dashed var(--accent-2);
+  border-radius: var(--radius);
+  padding: 22px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tpl-course-module-part1 .ex-label {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--accent-2);
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+}
+
+/* 按钮体系 */
+.tpl-course-module-part1 .btn-scholar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 26px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 19px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(45, 125, 110, 0.22);
+  white-space: nowrap;
+  transition: transform 0.16s ease;
+}
+
+.tpl-course-module-part1 .btn-scholar:hover {
+  background: #236457;
+  color: var(--accent-ink);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+.tpl-course-module-part1 .btn-scholar.outline {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  box-shadow: none;
+}
+
+.tpl-course-module-part1 .btn-scholar.outline:hover {
+  background: #e5f2ef;
+}
+
+.tpl-course-module-part1 .btn-scholar.sm {
+  padding: 10px 18px;
+  font-size: 17px;
+}
+
+/* 暖深胡桃木代码块 */
+.tpl-course-module-part1 .code-card {
+  background: #282219;
+  color: #f4f1e8;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid #3f3628;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.tpl-course-module-part1 .code-head {
+  padding: 12px 24px;
+  background: #1f1a13;
+  border-bottom: 1px solid #3f3628;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  font-size: 17px;
+  color: #b7ac96;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tpl-course-module-part1 .code-card pre {
+  margin: 0;
+  padding: 20px 24px;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  font-size: 20px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tpl-course-module-part1 .code-card.dense pre {
+  font-size: 18.5px;
+  line-height: 1.56;
+  padding: 18px 22px;
+}
+
+.tpl-course-module-part1 .cmt { color: #968a74; font-style: italic; }
+.tpl-course-module-part1 .kw { color: #e8a770; font-weight: 700; }
+.tpl-course-module-part1 .str { color: #8ec6b2; }
+.tpl-course-module-part1 .fn { color: #9dc6e8; font-weight: 600; }
+.tpl-course-module-part1 .bad { color: #ef8a7a; font-weight: 700; }
+
+/* 流程横链 */
+.tpl-course-module-part1 .flow-chain {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.tpl-course-module-part1 .flow-step {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 24px 18px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.tpl-course-module-part1 .flow-step.hl {
+  border: 1.5px solid var(--accent);
+  background: #f2f8f6;
+}
+
+.tpl-course-module-part1 .flow-step .step-no {
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--accent-2);
+}
+
+.tpl-course-module-part1 .flow-step h4 {
+  margin: 0;
+  font-size: 23px;
+  color: var(--text-1);
+}
+
+.tpl-course-module-part1 .flow-step p {
+  margin: 0;
+  font-size: 19.5px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.tpl-course-module-part1 .flow-arr {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+/* DOM 树可视化（羊皮纸风格） */
+.tpl-course-module-part1 .dom-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+}
+
+.tpl-course-module-part1 .dom-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 20px;
+  color: var(--text-1);
+}
+
+.tpl-course-module-part1 .dom-node.lv1 { margin-left: 24px; border-left: 4px solid var(--accent); background: #fff; }
+.tpl-course-module-part1 .dom-node.lv2 { margin-left: 48px; border-left: 4px solid var(--accent-2); background: #fff; }
+.tpl-course-module-part1 .dom-tag { font-weight: 800; color: var(--accent); }
+.tpl-course-module-part1 .dom-meta { font-size: 18px; color: var(--text-2); }
+
+/* 电商线框模拟盒 */
+.tpl-course-module-part1 .wire-panel {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tpl-course-module-part1 .wire-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 18px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 20.5px;
+  color: var(--text-1);
+}
+
+.tpl-course-module-part1 .pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  font-size: 17px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.tpl-course-module-part1 .pin.rust { background: var(--accent-3); }
+
+/* MCQ 问答条（P16 专用） */
+.tpl-course-module-part1 .mcq {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 18px 20px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  box-shadow: 0 4px 12px rgba(60, 45, 20, 0.04);
+}
+
+.tpl-course-module-part1 .mcq.correct {
+  border-color: rgba(45, 125, 110, 0.35);
+  background: #ffffff;
+}
+
+.tpl-course-module-part1 .mcq .letter {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  font-weight: 800;
+  font-size: 16.5px;
+}
+
+.tpl-course-module-part1 .mcq b {
+  display: block;
+  font-size: 20px;
+  color: var(--text-1);
+  margin-bottom: 6px;
+  line-height: 1.45;
+}
+
+.tpl-course-module-part1 .mcq p {
+  margin: 0;
+  font-size: 18.5px;
+  color: var(--accent);
+  font-weight: 600;
+  line-height: 1.48;
+}
+
+/* 封面专用辅助 */
+.tpl-course-module-part1 .cover-split {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.tpl-course-module-part1 .cover-bookmark {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 30px 32px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tpl-course-module-part1 .bm-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 15px 18px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.tpl-course-module-part1 .bm-num {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.tpl-course-module-part1 .cover-footer {
+  margin-top: 34px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+  color: var(--text-3);
+}
+
+/* 映射行（P13） */
+.tpl-course-module-part1 .map-row {
+  display: grid;
+  grid-template-columns: 1fr 48px 1fr;
+  gap: 18px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 26px;
+  font-size: 20px;
+  box-shadow: var(--shadow);
+}
+
+.tpl-course-module-part1 .map-row code {
+  font-size: 18px;
+}
+
+.tpl-course-module-part1 .map-bad {
+  background: #fdf3f1;
+  border-left: 5px solid var(--accent-3);
+  padding: 18px 22px;
+  border-radius: 10px;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.tpl-course-module-part1 .map-good {
+  background: #eff7f5;
+  border-left: 5px solid var(--accent);
+  padding: 18px 22px;
+  border-radius: 10px;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+/* ============ 第二篇专属图解辅助样式（保持防溢出与紧凑自然流） ============ */
+.tpl-course-module-part1 .arch-tier {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.tpl-course-module-part1 .arch-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-weight: 800;
+  font-size: 19.5px;
+  line-height: 1.38;
+  color: var(--text-1);
+}
+
+.tpl-course-module-part1 .arch-label small {
+  display: block;
+  font-size: 17px;
+  color: var(--accent-2);
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.tpl-course-module-part1 .arch-cells {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.tpl-course-module-part1 .arch-cells.c2 { grid-template-columns: 1fr 1fr; }
+.tpl-course-module-part1 .arch-cells.c3 { grid-template-columns: repeat(3, 1fr); }
+
+.tpl-course-module-part1 .arch-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.tpl-course-module-part1 .arch-cell strong {
+  display: block;
+  font-size: 21px;
+  color: var(--text-1);
+  margin-bottom: 4px;
+}
+
+.tpl-course-module-part1 .arch-cell.hl {
+  border: 2px solid var(--accent);
+  background: #eff7f5;
+}
+
+.tpl-course-module-part1 .arch-cell.hl strong {
+  color: var(--accent);
+}
+
+.tpl-course-module-part1 .arch-cell span {
+  display: block;
+  font-size: 20px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+.tpl-course-module-part1 .comp-tag {
+  display: inline-block;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  font-size: 17.5px;
+  font-weight: 800;
+  color: var(--accent);
+  background: #eff7f5;
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(45, 125, 110, 0.25);
+}
+
+.tpl-course-module-part1 .comp-tag.amber {
+  color: var(--accent-2);
+  background: #fff8ed;
+  border-color: rgba(216, 138, 58, 0.35);
+}
+
+.tpl-course-module-part1 .comp-tag.rust {
+  color: var(--accent-3);
+  background: #fdf3f1;
+  border-color: rgba(196, 89, 63, 0.35);
+}
+
+/* 封面书签与对比卡片标准化字号 */
+.tpl-course-module-part1 .bm-title {
+  font-size: 20.5px;
+  font-weight: 700;
+  color: var(--text-1);
+  display: block;
+}
+
+.tpl-course-module-part1 .bm-sub {
+  font-size: 18.5px;
+  color: var(--text-2);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.tpl-course-module-part1 .lab-card-desc {
+  font-size: 19.5px;
+  line-height: 1.5;
+}

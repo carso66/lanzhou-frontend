@@ -1,0 +1,10 @@
+{
+  "name": "starmall-fe-06-next-data-cache",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 前端第六篇配套动手任务：Next.js App Router 数据缓存与重新验证语义模拟",
+  "scripts": {
+    "test": "node --test"
+  }
+}

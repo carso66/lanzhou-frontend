@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：暴力强杀丢单坏账 vs SIGTERM 优雅停机排空连接对比台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; background: var(--card); border: 1.5px solid var(--border); padding: 14px 16px; border-radius: 14px; }
+    .btn { padding: 8px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.danger { background: #fdf3f1; border-color: #8f3520; color: #8f3520; }
+    .btn.danger:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .metric .num { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .metric .num.bad { color: var(--red); }
+    .metric .lbl { font-size: 12px; color: var(--muted); }
+    .req-list { display: flex; flex-direction: column; gap: 8px; }
+    .req-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); font-size: 13.5px; }
+    .req-row.ok { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .req-row.bad { border-left: 4px solid var(--red); background: var(--red-soft); color: #8f3520; }
+    .req-row.reroute { border-left: 4px solid var(--gold); background: var(--gold-soft); }
+    .pool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+    .pool-card { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); font-size: 13px; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· 暴力强杀丢单坏账 vs SIGTERM 优雅停机对比台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_AsyncLocalStorage全链路traceId日志追踪排障模拟器.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/14">返回 PPT 第 14 页</a>
+      <a class="nav-btn" href="03_DockerCompose多容器网络拓扑与healthcheck编排沙盒.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>滚动发版切换瞬间：强杀进程截断事务 vs SIGTERM 四步优雅排空</h1>
+    <p class="sub">左侧模拟 StarMall 正在处理的 6 笔下单请求与新到达流量，选择不同停机策略并点击「触发发版停机」，观察连接释放顺序与订单一致性。</p>
+
+    <div class="ctrl-bar">
+      <button id="modeKillBtn" class="btn danger">💥 模式 A：暴力强杀 (kill -9 / SIGKILL)</button>
+      <button id="modeGraceBtn" class="btn primary">🛡️ 模式 B：SIGTERM 优雅停机四步排空</button>
+      <button id="deployBtn" class="btn amber">🚀 触发滚动发版停机演练</button>
+      <button id="resetBtn" class="btn">🔄 重置在途请求</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="metrics">
+          <div class="metric"><div id="mOk" class="num">0</div><div class="lbl">正常落库订单</div></div>
+          <div class="metric"><div id="mDirty" class="num bad">0</div><div class="lbl">半截脏数据/502</div></div>
+          <div class="metric"><div id="mReroute" class="num">0</div><div class="lbl">新实例接管请求</div></div>
+          <div class="metric"><div id="mReady" class="num">200 OK</div><div class="lbl">/ready 探针状态</div></div>
+        </div>
+
+        <h3 style="margin:0 0 8px">📦 在途订单事务与新流入请求状态</h3>
+        <div id="reqList" class="req-list"></div>
+
+        <h3 style="margin:16px 0 6px">🔌 四大基础设施连接句柄状态</h3>
+        <div id="poolGrid" class="pool-grid"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">📄 停机状态机执行日志与核心源码</h3>
+        <p id="modeDesc" style="margin:0;font-size:13.5px;color:var(--ink-soft)"></p>
+        <div id="stepTimeline" style="margin-top:10px;padding:12px;border-radius:10px;background:var(--surface);font-size:13px;line-height:1.7"></div>
+        <pre id="codeView" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let mode = 'grace';
+    let running = false;
+    let timerIds = [];
+
+    const INIT_REQS = [
+      { id: 'ORD-101', stage: '在途事务：已扣 Redis 库存，准备写 MySQL 订单', kind: 'inflight', status: 'running' },
+      { id: 'ORD-102', stage: '在途事务：MySQL 已提交，准备投递 RabbitMQ 延迟队列', kind: 'inflight', status: 'running' },
+      { id: 'ORD-103', stage: '在途事务：正校验优惠券余额，耗时约 320ms', kind: 'inflight', status: 'running' },
+      { id: 'ORD-104', stage: '在途事务：支付回调核销积分写入中', kind: 'inflight', status: 'running' },
+      { id: 'ORD-105', stage: '发版期间新到达请求（来自 Nginx 网关）', kind: 'incoming', status: 'waiting' },
+      { id: 'ORD-106', stage: '发版期间新到达请求（来自 Nginx 网关）', kind: 'incoming', status: 'waiting' }
+    ];
+
+    let state = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function resetState() {
+      timerIds.forEach((id) => clearTimeout(id));
+      timerIds = [];
+      running = false;
+      state = {
+        ready: '200 OK',
+        reqs: INIT_REQS.map((r) => ({ ...r })),
+        pools: {
+          http: '监听中 (:3000)',
+          mq: '消费信道活跃',
+          prisma: '连接池 12 活跃',
+          redis: '长连接活跃'
+        },
+        logs: ['就绪：点击「触发滚动发版停机演练」观察旧实例退出过程。']
+      };
+      render();
+    }
+
+    function runDeploy() {
+      if (running) return;
+      resetState();
+      running = true;
+      if (mode === 'kill') {
+        state.logs = ['[0ms] 运维脚本直接执行 kill -9 (SIGKILL) 强杀旧容器进程...'];
+        render();
+        timerIds.push(setTimeout(() => {
+          state.ready = '进程消失';
+          state.reqs.forEach((r) => {
+            if (r.kind === 'inflight') {
+              r.status = 'bad';
+              r.stage = '事务半途被强杀截断！客户端收到 502，出现半截坏账';
+            } else {
+              r.status = 'bad';
+              r.stage = '未提前摘流，新请求撞上正在销毁的 Socket 返回 502';
+            }
+          });
+          state.pools = {
+            http: 'Socket 被内核强行关闭',
+            mq: '未 ack 消息重回队列',
+            prisma: 'TCP RST 异常断连',
+            redis: '锁未正常释放需等 TTL'
+          };
+          state.logs.push('[15ms] 进程立即退出！4 笔在途事务全部丢单断连，2 笔新请求报错 502。');
+          running = false;
+          render();
+        }, 400));
+      } else {
+        state.logs = ['[0ms] 收到 SIGTERM 信号：进入 Step 1 停止接收新请求并置 /ready = 503'];
+        state.ready = '503 摘流';
+        state.pools.http = '停止接新连接 (排空中)';
+        render();
+
+        timerIds.push(setTimeout(() => {
+          state.reqs.forEach((r) => {
+            if (r.kind === 'incoming') {
+              r.status = 'reroute';
+              r.stage = 'Nginx 收到 503 摘流，自动路由至新版本健康实例成功落库';
+            }
+          });
+          state.logs.push('[300ms] Step 2：在途 4 笔事务继续执行完毕，全部安全提交并响应 201。');
+          state.reqs.forEach((r) => {
+            if (r.kind === 'inflight') {
+              r.status = 'ok';
+              r.stage = '在途事务完整执行并安全提交响应 201 OK';
+            }
+          });
+          render();
+        }, 550));
+
+        timerIds.push(setTimeout(() => {
+          state.pools.mq = '已停止消费并关闭 Channel';
+          state.logs.push('[650ms] Step 3a：所有请求已排空，先关闭 RabbitMQ 消费者信道。');
+          render();
+        }, 1050));
+
+        timerIds.push(setTimeout(() => {
+          state.pools.prisma = '已执行 $disconnect() 释放';
+          state.pools.redis = '已执行 quit() 优雅断开';
+          state.pools.http = '已完全关闭 (:3000)';
+          state.logs.push('[950ms] Step 3b & 4：依次释放 Prisma 与 Redis 连接，process.exit(0) 安全退出！');
+          running = false;
+          render();
+        }, 1550));
+      }
+    }
+
+    function render() {
+      const killBtn = document.getElementById('modeKillBtn');
+      const graceBtn = document.getElementById('modeGraceBtn');
+      killBtn.style.outline = mode === 'kill' ? '3px solid #8f3520' : 'none';
+      graceBtn.style.outline = mode === 'grace' ? '3px solid #1f5c50' : 'none';
+
+      const okCnt = state.reqs.filter((r) => r.status === 'ok').length;
+      const dirtyCnt = state.reqs.filter((r) => r.status === 'bad').length;
+      const rerouteCnt = state.reqs.filter((r) => r.status === 'reroute').length;
+      document.getElementById('mOk').textContent = okCnt;
+      document.getElementById('mDirty').textContent = dirtyCnt;
+      document.getElementById('mReroute').textContent = rerouteCnt;
+      document.getElementById('mReady').textContent = state.ready;
+
+      document.getElementById('reqList').innerHTML = state.reqs.map((r) => {
+        const cls = r.status === 'ok' ? 'ok' : (r.status === 'bad' ? 'bad' : (r.status === 'reroute' ? 'reroute' : ''));
+        const badge = r.status === 'ok' ? '✅ 201' : (r.status === 'bad' ? '❌ 502' : (r.status === 'reroute' ? '🔀 新实例' : '⏳ 处理中'));
+        return `<div class="req-row ${cls}"><div><strong>${esc(r.id)}</strong> · ${esc(r.stage)}</div><strong>${esc(badge)}</strong></div>`;
+      }).join('');
+
+      document.getElementById('poolGrid').innerHTML = [
+        ['HTTP Server', state.pools.http],
+        ['RabbitMQ', state.pools.mq],
+        ['Prisma (MySQL)', state.pools.prisma],
+        ['Redis Client', state.pools.redis]
+      ].map(([k, v]) => `<div class="pool-card"><strong>${esc(k)}</strong><div style="color:var(--ink-soft);margin-top:2px">${esc(v)}</div></div>`).join('');
+
+      document.getElementById('modeDesc').textContent = mode === 'kill'
+        ? 'SIGKILL 不可被应用代码捕获，系统直接清理内存并断开一切网络连接。'
+        : 'SIGTERM 允许应用捕获信号：先停新流量 → 等旧请求完结 → 按序关连接。';
+
+      document.getElementById('stepTimeline').innerHTML = state.logs.map((l) => `<div>• ${esc(l)}</div>`).join('');
+
+      document.getElementById('codeView').textContent = mode === 'kill'
+        ? [
+          '// 错误示例：未开启钩子或 Docker 宽限期过短触发 SIGKILL',
+          '// stop_grace_period: 1s (业务未结束即被强杀)',
+          'process.on("SIGKILL", () => {',
+          '  // 警告：操作系统不允许进程捕获 SIGKILL！',
+          '  // 正在写入的 MySQL 事务和 Redis 锁直接中断。',
+          '});'
+        ].join('\n')
+        : [
+          '// 正确配置：NestJS 启用停机钩子 + 按序释放资源',
+          'app.enableShutdownHooks();',
+          '',
+          'async function onShutdown(signal: string) {',
+          '  isShuttingDown = true; // 1. /ready 返回 503',
+          '  await closeHttpServer(app); // 2. 排空在途请求',
+          '  await mqChannel.close(); // 3. 先停队列再断库',
+          '  await prisma.$disconnect();',
+          '  await redis.quit();',
+          '  process.exit(0);',
+          '}'
+        ].join('\n');
+    }
+
+    document.getElementById('modeKillBtn').addEventListener('click', () => { mode = 'kill'; resetState(); });
+    document.getElementById('modeGraceBtn').addEventListener('click', () => { mode = 'grace'; resetState(); });
+    document.getElementById('deployBtn').addEventListener('click', runDeploy);
+    document.getElementById('resetBtn').addEventListener('click', resetState);
+    resetState();
+  </script>
+</body>
+</html>

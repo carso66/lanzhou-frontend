@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>现代前端框架全景指南 · 第二篇：框架核心思想与工程化</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · 框架核心思想与工程化">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">ARCHITECTURE &amp; ENGINEERING MODULE 02 · 星选优品 STARMALL 全链路</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          框架核心思想与<br>
+          <em class="accent-em">前端工程化实战</em>
+        </h1>
+        <p class="lede">第一篇围绕「星选优品 StarMall」看到了原生写法的三个主要问题：手工同步易漏改、拼字符串难复用、全量重绘丢焦点。这一篇会拆开框架如何解决这些问题，以及现代项目为什么离不开 Node、npm、Vite 与单页路由。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个配套电商互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 25 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">声明式与状态分类（P02–P04）</strong><div class="bm-sub">理解 UI = f(State)，分清原始状态与派生算价数据</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">组件化与数据流转（P05–P09）</strong><div class="bm-sub">拆出商城组件树，理清 Props 下传、回调通知与状态提升</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">精准更新与工程化（P10–P16）</strong><div class="bm-sub">局部补丁两条路线，以及 Node、npm、package.json 与 Vite 构建</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">单页应用 SPA 路由（P17–P18）</strong><div class="bm-sub">切换登录、详情与交易台不白屏，掌握 /item/:id 匹配</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">分层架构与项目剖析（P19–P25）</strong><div class="bm-sub">对齐库/框架/元框架坐标，看懂 starmall-web 启动与排错</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>现代前端框架全景指南 · 第二篇：框架核心思想与工程化 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="25"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到现代前端框架全景指南第二篇。上一篇我们用星选优品电商项目具体体验了原生开发的几个难点：改一个状态要到处找节点、拼接字符串没法复用、全量覆盖还会让输入框丢失光标。</p>
+      <p>今天这二十五页内容，不讲空洞术语，我们逐一拆透现代框架最核心的四件事：如何用数据自动驱动界面、如何把页面拆成互相配合的组件模块、为什么必须引入工程化编译工具，以及单页路由和分层架构怎样运转。</p>
+      <p>整篇依然全部围绕 StarMall 的登录、商品、算价和订单展开，听完既能看懂真实前端项目的目录分工，也能动手做完配套的六个实验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：UI = f(State) 核心公式拆解 ==================== -->
+  <section class="slide" data-title="P02 · 核心公式 UI = f(State)">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 声明式与状态分类</li>
+          <li>02 组件化与数据流转</li>
+          <li>03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">UI = f(State)</span>
+          <span class="pill-academic">数据映射</span>
+          <span class="pill-academic">声明式</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="2" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / DECLARATIVE UI · 阶段一（上）</p>
+        <h2 class="h2">核心公式 <em class="accent-em">UI = f(State)</em>：界面由状态计算得出</h2>
+        <p class="lede">在星选商城里，用户登录或加购后，开发者不再跑去操作分散的 DOM 标签，而是只更新状态。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>1. State（状态数据）</h3>
+          <p>页面此刻所依赖的全部业务数据：用户是否已登录、VIP 折扣开关、购物车里的商品列表、选中的优惠券。</p>
+        </div>
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">2. f（组件渲染规则）</h3>
+          <p>开发者预先写好的映射规则：当 <code>user.isLogin</code> 为真时输出用户头像，为假时输出登录按钮。</p>
+        </div>
+        <div class="concept-box top-green">
+          <h3>3. UI（屏幕最终结果）</h3>
+          <p>只要 <code>State</code> 发生变化，框架就自动重新执行函数 <code>f</code>，把最新的状态映射成一致的屏幕界面。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>核心转变：</b>开发者的日常职责从「手动寻找并修改每一个 DOM 节点」，转变为「专心定义 State 结构并写好 State 到 UI 的映射规则」。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>翻开第二篇正文第一页，先理解现代前端框架最核心的一个思维公式：UI 等于 f(State)。</p>
+      <p>可以把公式里的三个部分拆开理解：State 是当前业务状态，也就是登录信息、购物车件数、优惠券；中间的 f 是我们写的组件模板规则；等号左边的 UI 就是最终展示到屏幕上的画面。</p>
+      <p>这样一来，画面完全由数据决定，只要同一份状态不变，界面就永远确定。下一页我们把命令式老写法和这种声明式新写法的代码放在一起对比。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：StarMall 声明式 vs 命令式代码对照 ==================== -->
+  <section class="slide" data-title="P03 · StarMall 代码写法对照">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 声明式与状态分类</li>
+          <li>02 组件化与数据流转</li>
+          <li>03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">命令式 DOM</span>
+          <span class="pill-academic">声明式 UI</span>
+          <span class="pill-academic">三元条件表达式</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="3" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / CODE COMPARISON · 阶段一（下）</p>
+        <h2 class="h2">StarMall 登录联动对比：<em class="rust-em">命令式</em> vs <em class="accent-em">声明式</em></h2>
+        <p class="lede">用户点完登录之后，两种范式修改导航栏与会员状态的代码写法截然不同。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🔧 命令式写法（手动追改节点）</h3>
+          <p><strong>关注「每一步去改哪个标签」</strong>：登录成功后，必须手动把头像、结算按钮与 VIP 徽章挨个改一遍。</p>
+          <div class="code-card dense">
+            <div class="code-head"><span>login.js（手写指令同步）</span><span>IMPERATIVE</span></div>
+<pre>user.isLogin = <span class="kw">true</span>;
+document.<span class="fn">querySelector</span>(<span class="str">'.nav-user'</span>).textContent = user.name;
+document.<span class="fn">querySelector</span>(<span class="str">'.pay-btn'</span>).disabled = <span class="kw">false</span>;
+document.<span class="fn">querySelector</span>(<span class="str">'.vip-badge'</span>).hidden = !user.isVip;
+<span class="bad">// 少写一行，就会出现半登录状态的页面 Bug</span></pre>
+          </div>
+          <div class="note-strip rust">页面越复杂，跨区联动越容易漏改产生冲突</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✨ 声明式写法（写好状态投影规则）</h3>
+          <p><strong>关注「某状态下画面应该长什么样」</strong>：只更新 <code>user</code> 状态，顶栏与徽章根据规则自动同步。</p>
+          <div class="code-card dense">
+            <div class="code-head"><span>Header.jsx（状态投影规则）</span><span>DECLARATIVE</span></div>
+<pre><span class="kw">function</span> <span class="fn">Header</span>({ user }) {
+  <span class="kw">return</span> user.isLogin
+    ? &lt;Avatar name={user.name} vip={user.isVip} /&gt;
+    : &lt;LoginButton /&gt;;
+}
+<span class="cmt">// 点击登录只需调用：setUser({ isLogin: true, ... })</span></pre>
+          </div>
+          <div class="note-strip green">数据是唯一源头，界面与状态始终保持同步</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>来看这两段对比代码。左边是命令式写法：StarMall 用户一旦登录，你要依次写三四句 DOM 操作命令去修改导航用户名、启用结算按钮、显示会员标识，少写其中一句界面就会出现半登录状态的错乱。</p>
+      <p>右边是声明式写法：我们在组件函数里先写好判断条件，只要 user 为真就渲染头像，否则渲染登录按钮。业务代码只需调用一次状态更新方法修改 user，所有相关的界面区域都会自动切换过来，不可能漏改任何角落。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：原始状态 vs 派生数据 ==================== -->
+  <section class="slide" data-title="P04 · 原始状态 vs 派生数据">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 声明式与状态分类</li>
+          <li>02 组件化与数据流转</li>
+          <li>03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">原始 State</span>
+          <span class="pill-academic">派生数据 Derived</span>
+          <span class="pill-academic">单一数据源</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="4" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / STATE CLASSIFICATION · 电商算价数据设计</p>
+        <h2 class="h2">原始状态 vs 派生数据：<em class="amber-em">能计算得出的，不单独保存</em></h2>
+        <p class="lede">做星选结算台时，初学者容易把商品小计、满减金额、应付总价全放进 State，结果改了数量忘了改总价。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>📥 原始状态（Source State）</h3>
+          <p>用户操作或接口返回、无法通过其他字段推算出来的<strong>源头数据</strong>，全站只存这一份。</p>
+          <ul>
+            <li><code>cartItems</code>：各商品购买数量与整数分单价 <code>priceCent</code>（如 <code>59900</code> 表示 ¥599.00）</li>
+            <li><code>couponCent</code>：当前选中的满减券面额（如满 300 减 40 即 <code>4000</code>）</li>
+            <li><code>isVip</code>：当前登录会员的 95 折身份开关</li>
+          </ul>
+          <div class="note-strip green">只有原始状态允许被 setState 主动修改</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🧮 派生数据（Derived State）</h3>
+          <p>每次渲染时直接用原始状态当场算出来的<strong>只读结果</strong>，既不单独存储，也不手动赋值。</p>
+          <ul>
+            <li><code>totalCount</code> = 所有商品 <code>qty</code> 求和</li>
+            <li><code>subtotalCent</code> = <code>Math.round(priceCent × qty × 0.95)</code>（整数分规避 <code>0.1+0.2</code> 浮点误差）</li>
+            <li><code>finalPayYuan</code> = <code>((subtotalCent - couponCent) / 100).toFixed(2)</code> 展示格式化</li>
+          </ul>
+          <div class="note-strip">只要原始件数或优惠券一变，总价必然 100% 同步准确</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">对比「死存总价进 State 忘记同步」与「全由原始状态实时派生算价」在结算台的差异</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_原始状态与派生数据_电商算价实验室.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>搞懂了用状态驱动画面，下一个常见设计问题就是：到底哪些数据该放进 State？</p>
+      <p>大家看星选结算台有五个数字：买了几个、每件单价、是否会员、用了什么券、最终实付多少钱。很多同学一上手把这五个变量全声明成状态，结果用户点击加号只改了数量，忘了重写实付金额，线上就卖出了零元购 Bug。同时注意在真实电商系统里，商品单价推荐统一保存为「整数分 priceCent」（比如 599 元存作 59900），以此彻底规避 JS 浮点数 0.1 + 0.2 的精度误差，为第八篇大作业的纯函数算价引擎打下基础。</p>
+      <p>简而言之：凡是能通过算术或筛选推算出来的数字，统统不要存成 State！只把数量、选中的券、VIP 开关作为原始状态，小计、件数和格式化后的实付金额全在渲染函数里直接拿原始数据现场算。</p>
+      <p>右边按钮可以打开实验一，大家切到反面模式加减商品，马上就能复现总价卡死不动的故障。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：组件化思想拆解电商页 ==================== -->
+  <section class="slide" data-title="P05 · 组件化思想拆星选商城">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="current">02 组件化与数据流转</li>
+          <li>03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Component 组件化</span>
+          <span class="pill-academic">关注点分离</span>
+          <span class="pill-academic">高内聚低耦合</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="5" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / COMPONENTIZATION · 阶段二：组件化与数据流转</p>
+        <h2 class="h2">组件化拆页面：按业务模块封装<em class="accent-em">独立组件</em></h2>
+        <p class="lede">不再按 HTML/CSS/JS 类型分成三大堆，而是按电商功能，把每一块 UI 的结构、样式与交互逻辑打包在一起。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="wire-panel">
+          <div style="font-weight:800;font-size:20px;color:var(--text-1);padding-bottom:6px;border-bottom:1px solid var(--border)">
+            🛒 星选优品首页真实区块切分图
+          </div>
+          <div class="wire-row">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="pin">1</span>
+              <span><span class="comp-tag">&lt;TopNavbar /&gt;</span> 顶栏搜索 + 登录头像 + 购物车角标</span>
+            </div>
+          </div>
+          <div class="wire-row">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="pin">2</span>
+              <span><span class="comp-tag">&lt;SkuCard /&gt;</span> 耳机主图 / 价格 / 加购（同一组件换数据复用 × N）</span>
+            </div>
+          </div>
+          <div class="wire-row">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="pin">3</span>
+              <span><span class="comp-tag amber">&lt;CartDrawer /&gt;</span> 侧边购物车明细与满减结算区</span>
+            </div>
+          </div>
+          <div class="wire-row">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="pin rust">4</span>
+              <span><span class="comp-tag rust">&lt;LoginModal /&gt;</span> 手机号验证码登录弹窗</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack" style="gap:18px">
+          <div class="concept-box top-green" style="padding:22px 26px">
+            <h3>🧩 单个组件里面包着什么？</h3>
+            <ul>
+              <li><strong>长相结构</strong>：它自己那一小块 HTML 骨架</li>
+              <li><strong>视觉皮肤</strong>：只属于这一小块的边距与颜色</li>
+              <li><strong>动作与数据</strong>：点击加购、倒计时 60 秒等内部状态</li>
+            </ul>
+          </div>
+          <div class="concept-box top-amber" style="padding:22px 26px">
+            <h3 style="color:var(--accent-2)">🤝 团队协作的真实收益</h3>
+            <p>A 同学专心打磨 <code>&lt;SkuCard /&gt;</code>，B 同学写 <code>&lt;LoginModal /&gt;</code>，C 同学写 <code>&lt;CartDrawer /&gt;</code>。首页和搜索结果页都要商品卡，直接引同一个标签传不同商品数据，改一处全站商品卡一起升级。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>管好了单页的数据，如果首页、分类页和购物车全写在一个两千行大文件里，依然没人敢改。于是框架带来了组件化思想。</p>
+      <p>看左边这张 StarMall 首页切分图：以前 HTML 和 JS 分开堆；现在我们按功能切块，顶栏是 TopNavbar，商品卡是 SkuCard，侧栏是 CartDrawer，弹窗是 LoginModal。</p>
+      <p>每个组件自带结构、样式和点击逻辑。两张商品卡写同一个标签，喂不同价格和图片就行，多人分工开发也不会互相撞车。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：组件树、Props 与 State 区分 ==================== -->
+  <section class="slide" data-title="P06 · 组件树与 Props / State 拆解">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="current">02 组件化与数据流转</li>
+          <li>03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">组件树</span>
+          <span class="pill-academic">Props 参数</span>
+          <span class="pill-academic">State 状态</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="6" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / COMPONENT TREE · 组件树的家族关系与数据归属</p>
+        <h2 class="h2">组件树里的两份数据：外部的 <em class="accent-em">Props</em> 与自家的 <em class="amber-em">State</em></h2>
+        <p class="lede">独立组件一层层嵌套就拼成整棵商城树。分辨清一个数据是别人传进来的还是自己管的，开发就不容易乱。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box" style="padding:20px 22px">
+          <h4>🌲 StarMall 电商组件层级树</h4>
+          <div class="dom-tree">
+            <div class="dom-node"><span class="dom-tag">&lt;StarMallApp /&gt;</span><span class="dom-meta">顶层 · 管登录态 &amp; 购物车</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">&lt;TopNavbar /&gt;</span><span class="dom-meta">Props：user, cartCount</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">&lt;ProductWall /&gt;</span><span class="dom-meta">State：筛选关键字</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">&lt;SkuCard /&gt; × N</span><span class="dom-meta">Props：title, price, stock</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">卡片开关State</span><span class="dom-meta">已收藏? / 详情展开?</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">&lt;CartDrawer /&gt;</span><span class="dom-meta">Props：items, onCheckout</span></div>
+          </div>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:22px 24px">
+            <h3>📦 Props（外部传入的参数）</h3>
+            <p>像商品卡片接收到的 <code>title="降噪耳机"</code> 和 <code>price={599}</code>。这是父组件发下来的，子组件<strong>只能读取展示，绝对不能在内部直接篡改</strong>。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:22px 24px">
+            <h3 style="color:var(--accent-2)">🔐 State（组件内部的私房数据）</h3>
+            <p>像某张卡片自己是否展开「规格参数」、或登录框「验证码倒计时还剩 48 秒」。不需要别人操心，只在当前组件内部变化并触发自身局部重绘。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">点击商品墙任意模块，实时高亮组件树节点并透视其 Props 与私有 State</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_组件树与Props_State拆解_星选商品墙.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>拆出组件树后，新人最容易混淆：数据到底该归谁管？看左图，App 底下挂着导航栏、商品墙和购物车，商品墙里嵌套着 SkuCard。</p>
+      <p>每个组件只握两类数据。第一类 Props 是父组件传下来的只读参数，比如 599 元耳机，卡片只能照着展示，不能私自改价。第二类 State 是组件自己的内部状态，比如商品卡片是否展开详情、登录框倒计时还剩几秒，外部不用插手。</p>
+      <p>打开实验二，点击商品墙各区块，就能看清两类数据的真实边界。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：父子通信单向数据流 ==================== -->
+  <section class="slide" data-title="P07 · 父子通信：单向数据流">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="current">02 组件化与数据流转</li>
+          <li>03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">单向数据流</span>
+          <span class="pill-academic">Props 下传</span>
+          <span class="pill-academic">回调上报</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="7" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / ONE-WAY DATA FLOW · 父子协作（上）</p>
+        <h2 class="h2">父传子数据流：<em class="accent-em">Props 沿着组件树向下传递</em></h2>
+        <p class="lede">当商品列表组件渲染多张卡片时，数据只从父组件流向子组件，子组件本身不直接篡改源数据。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card">
+          <div class="code-head"><span>父组件向子组件传递商品信息</span><span>PROPS DOWN</span></div>
+<pre><span class="cmt">// 父组件 ProductWall：掌握商品数组，把每一项传给子卡片</span>
+&lt;SkuCard
+  title=<span class="str">"星选降噪耳机 Pro"</span>
+  price={599}
+  isVip={user.isVip}
+/&gt;
+
+<span class="cmt">// 子组件 SkuCard：只读取 Props 展示，不改动外部源数据</span>
+<span class="kw">function</span> <span class="fn">SkuCard</span>(props) {
+  <span class="kw">return</span> &lt;div&gt;{props.title} · ¥{props.price}&lt;/div&gt;;
+}</pre>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🚫 为什么限制子组件直接修改 Props？</h3>
+          <p>试想页上有 20 张商品卡片，如果每张卡都能随手修改外面传来的 <code>price</code> 或 <code>cartItems</code>，一旦算价出现偏差，排查时就要挨个检查几十个子组件文件。</p>
+          <div class="note-strip rust">一条核心设计规则：谁持有 State，只有谁才能直接修改 State</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>理解了 Props 与 State 的区别之后，下一个实际问题就是父组件和子组件之间怎么安全协作。我们先看向下传递数据这一半。</p>
+      <p>商品列表页持有一组商品数据，它通过标签属性把标题、价格和会员标志一个个放进子组件里。子组件拿到 Props 以后只能用来渲染展示，框架规定子组件不能直接修改这些传入的属性。</p>
+      <p>这样约束的原因是为了可维护性：只要算价出现异常，我们不需要去翻找几十张子卡片，直接检查持有 State 的父组件即可。那点完按钮想修改购物车该怎么办？看下一页的回调函数。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：父子通信下：回调向上通知 ==================== -->
+  <section class="slide" data-title="P08 · 父子通信：子组件回调通知父级">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="current">02 组件化与数据流转</li>
+          <li>03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">回调函数</span>
+          <span class="pill-academic">事件通知</span>
+          <span class="pill-academic">状态收口</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="8" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / EVENT CALLBACKS · 父子协作（下）</p>
+        <h2 class="h2">子通知父变更：<em class="accent-em">通过回调函数向上请求更新</em></h2>
+        <p class="lede">点击商品卡片上的「加入购物车」按钮时，子组件自己不动购物车数组，而是通知父组件去改。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>父组件管 State</h4><p>StarMallApp 持有购物车数组与商品库存</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>传值 + 传回调</h4><p>把商品 info 和 onAddCart() 交给 SkuCard</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>子组件调回调</h4><p>点击加购时执行 props.onAddCart(skuId)</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>父级更新重绘</h4><p>父组件修改 State，新 Props 自动往下流</p></div>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head"><span>标准加购回调代码（React 函数传参 / Vue emit 同理）</span><span>ONE-WAY FLOW</span></div>
+<pre><span class="cmt">// 父组件：传下商品信息的同时，把“加购处理函数”作为属性传下去</span>
+&lt;SkuCard item={headphone} onAddCart={(id) =&gt; <span class="fn">addToCart</span>(id)} /&gt;
+
+<span class="cmt">// 子组件 SkuCard：点击时呼叫父组件给的函数并传出 skuId</span>
+&lt;button onClick={() =&gt; props.<span class="fn">onAddCart</span>(props.item.id)}&gt;加入购物车&lt;/button&gt;</pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>既然子组件不能直接篡改父组件的数据，那点击加购按钮时怎么把新商品放进购物车呢？这里用的方式叫「回调函数通知」。</p>
+      <p>父组件往下传商品数据时，顺便把一个处理函数（比如 <code>onAddCart</code>）也传给子组件。用户在卡片上点按钮时，子组件只负责调用这个函数并把当前商品 ID 传过去，真正把商品写入购物车列表的工作由父组件自己的函数完成。</p>
+      <p>父组件状态一更新，新的总数又沿着 Props 往下流回所有相关界面。后续 React 的回调属性和 Vue 的自定义事件 <code>emit</code>，底层都是这同一套单向协作逻辑。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：兄弟联动与状态提升 ==================== -->
+  <section class="slide" data-title="P09 · 兄弟联动：状态提升">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="current">02 组件化与数据流转</li>
+          <li>03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">状态提升</span>
+          <span class="pill-academic">兄弟通信</span>
+          <span class="pill-academic">公共父组件</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="9" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / LIFTING STATE UP · 跨越左右两侧的电商联动难题</p>
+        <h2 class="h2">兄弟组件怎么联动：把共用状态<em class="accent-em">往共同父级提一层</em></h2>
+        <p class="lede">搜索框输入「耳机」商品墙要过滤；顶栏切到 VIP 登录，底部结算价要立刻打折。平级兄弟不能直接传话，怎么办？</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">❌ 状态各自锁在家里（联动断线）</h3>
+          <p>如果 <code>&lt;SearchBar /&gt;</code> 把输入词藏成自己的私有 State，<code>&lt;ProductGrid /&gt;</code> 根本看不到；如果 <code>&lt;LoginBar /&gt;</code> 把会员身份藏在自己里面，旁边的 <code>&lt;CheckoutPanel /&gt;</code> 结算台就永远打不了 95 折。</p>
+          <div class="note-strip rust">兄弟组件各自为政，必然重回手工通知老路</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>✅ 状态提升（Lifting State Up）</h3>
+          <p>找到两个兄弟组件最近的<strong>共同父级</strong>（<code>&lt;StarMallApp /&gt;</code>），把 <code>keyword</code> 和 <code>currentUser</code> 挪到它身上管理，再由它通过 Props 同时分给左边搜索框和右边商品墙。</p>
+          <div class="note-strip green">一个入口修改公共状态，所有用到的兄弟节点同时刷新</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换「各自私藏断线」与「状态提升到公共父级」，验证 VIP 登录、搜索过滤与加购联动</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_状态提升演示_登录态与搜索加购联动.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>理清父子组件通信后，实际业务中最常遇见的是平级兄弟组件联动：页面顶上的登录栏和底下的交易台是平级兄弟，左边搜索框和右边商品墙也是平级兄弟。平级组件没有上下级关系，数据流不到对方那里怎么办？</p>
+      <p>办法非常朴素，叫「状态提升」。既然顶栏和结算台都需要知道用户是不是 VIP，那这份会员状态谁也别私藏，直接往上挪一格，交给它们共同的父组件 StarMallApp 来保管。</p>
+      <p>用户在顶栏登录框里点确认，通过回调通知爸爸改会员状态，爸爸状态一变，下发给顶栏头像的同时也下发给交易台结算金额，两边的数字瞬间一起打九五折。点实验三大家可以亲自切一下开关体会断线和连线的区别。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：精准局部更新的直觉 ==================== -->
+  <section class="slide" data-title="P10 · 精准局部更新：只改一处不动全局">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="current">03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">DOM Patch</span>
+          <span class="pill-academic">焦点保留</span>
+          <span class="pill-academic">按需更新</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="10" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / SURGICAL DOM PATCHING · 更新机制（上）</p>
+        <h2 class="h2">精准局部更新：写了全量模板，为何<em class="accent-em">不会丢焦点</em>？</h2>
+        <p class="lede">第一篇用 <code>innerHTML</code> 刷新库存时，发票税号输入框会被销毁丢光标；框架通过内存比对避免重建。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">💥 原生暴力覆写（整区销毁重建）</h3>
+          <p>库存从 8 变成 7，执行 <code>tradeBox.innerHTML = 新拼好的整段串</code>：</p>
+          <ul>
+            <li>浏览器把整块交易区真实 DOM 连根拔起销毁</li>
+            <li>正在打字的发票 <code>&lt;input&gt;</code> 变成全新对象，光标丢失</li>
+            <li>商品封面图、CSS 动画、滚动条位置全部重刷</li>
+          </ul>
+          <div class="note-strip rust">写起来简单，交互体验破坏严重</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>🎯 框架精准补丁（只更新改动处）</h3>
+          <p>代码里虽然也写了完整结构模板，但框架在修改真实 DOM 前会先做计算：</p>
+          <ul>
+            <li><strong>比对阶段</strong>：新旧图纸比对，发现只有库存文本 <code>8 → 7</code> 变了</li>
+            <li><strong>复用节点</strong>：发票输入框、商品图片节点完全原封不动保留</li>
+            <li><strong>最小更新</strong>：仅执行一次文本替换 <code>textNode.data = "7"</code></li>
+          </ul>
+          <div class="note-strip green">兼顾声明式的可维护性与原生的流畅体验</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>前面一直说修改 State 后界面会自动重新计算并更新，很多人会自然联想到：每次全量重新渲染一遍，会不会像第一篇的 <code>innerHTML</code> 那样把输入框光标也弄丢？</p>
+      <p>这正是框架和直接覆写 HTML 字符串最大的区别。代码里你虽然书写了完整的模板结构，但框架绝不直接销毁浏览器的真实节点，而是先在内存中比较新旧状态对应的结构差异。</p>
+      <p>输入框结构没变，DOM 元素就原样复用，光标保持不变；只有真正变化了的库存文本节点才会被单独修改。下一页我们看各大框架具体用哪两种技术路线实现这种精准更新。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：精准局部更新的两种技术路线 ==================== -->
+  <section class="slide" data-title="P11 · 局部更新路线：虚拟 DOM 与编译标记">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="current">03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Virtual DOM</span>
+          <span class="pill-academic">Diff 对比</span>
+          <span class="pill-academic">编译静态标记</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="11" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / TWO STRATEGIES · 更新机制（下）</p>
+        <h2 class="h2">精准局部更新的<em class="accent-em">两条主流技术路线</em></h2>
+        <p class="lede">React 与 Vue 都能做到只改变化的小节点，但它们定位变更位置的方式各有侧重。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:24px 26px">
+          <h3>路线 ①：虚拟 DOM 对比（React 思路）</h3>
+          <p>用普通 JS 对象在内存里描述一棵轻量的「虚拟 DOM 树」，操作真实节点之前先比对两棵 JS 树：</p>
+          <ul>
+            <li>每次状态改变，先用 JS 生成一份成本极低的新虚拟树</li>
+            <li>通过 Diff 算法逐层找出新旧两棵树之间不同的节点</li>
+            <li>最后仅将那几个差异点汇总同步到真实 DOM 上</li>
+          </ul>
+          <div class="note-strip green">灵活度极高，能配合任意 JS 逻辑表达结构</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:24px 26px">
+          <h3 style="color:var(--accent-2)">路线 ②：响应式追踪 + 编译标记（Vue 思路）</h3>
+          <p>在写模板和构建阶段预先标记出静态区域与动态插槽：</p>
+          <ul>
+            <li>编译时就标明哪些文字永远不变、只有 <code>{{ stock }}</code> 会变</li>
+            <li>配合 <code>Proxy</code> 监听到数据变动，跳过大段静态外壳</li>
+            <li>直接定位到受影响的动态节点，减少比对计算量</li>
+          </ul>
+          <div class="note-strip">模板写法约定固定，换来极高的更新定位效率</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>共性认知：</b>无论采用虚拟 DOM 还是编译标记，目的都是把开发者从手工操作 DOM 中解放出来，同时保证页面性能与输入稳定。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>具体怎么找出页面上到底哪一小块变了，React 和 Vue 代表了两种不同的实现思路。</p>
+      <p>React 用的是虚拟 DOM 对比。因为操作普通 JS 对象的速度远快于操作真实的浏览器节点，React 每次先生成一份轻量级的虚拟结构树，通过 Diff 算法比对出变化部分，最后只针对差异部分更新真实 DOM。</p>
+      <p>Vue 则是模板加响应式双管齐下：在编译打包阶段就先把模板里不会变的死内容标记出来，运行时直接跳过这些区域，再结合 Proxy 响应式精准定位到变化的字段进行更新。清楚了更新原理，接下来我们进入工程化话题。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：为什么不能双击打开 HTML ==================== -->
+  <section class="slide" data-title="P12 · 为什么不能双击打开框架代码">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="current">03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">JSX / .vue</span>
+          <span class="pill-academic">TypeScript</span>
+          <span class="pill-academic">构建编译</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="12" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / WHY BUILD TOOLS · 第一道工程化门槛</p>
+        <h2 class="h2">为什么学了框架，不能直接<em class="rust-em">双击打开 .html</em> 了？</h2>
+        <p class="lede">第一篇的网页直接双击就能跑；到了现代框架项目里，你写的源文件和浏览器能跑的文件，已经不是同一种语言了。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">1. 浏览器不认识新方言</h3>
+          <p>源码里的 React <code>&lt;SkuCard /&gt;</code>（JSX）、Vue <code>.vue</code> 单文件、以及防止字段拼写错误的 TypeScript 类型标注，Chrome 引擎<strong>一个字都看不懂</strong>，直接跑必报错。</p>
+        </div>
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">2. 文件拆太碎与协议拦截</h3>
+          <p>StarMall 项目拆了上百个组件和 <code>import</code> 模块。本地直接双击 <code>file://</code> 协议会触发浏览器安全拦截，跨域报错加载不出模块。</p>
+        </div>
+        <div class="concept-box top-green">
+          <h3>3. 体积与版本兼容鸿沟</h3>
+          <p>开发人员喜欢写最新 JS 语法和大量注释，用户手机上的旧浏览器未必支持；上线前必须由工具翻译降级并压成极致小包。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>工程化的核心本质：</b>在「程序员写得爽的高级源码」和「浏览器跑得稳的标准 HTML/CSS/JS」之间，架设一条自动化<strong>翻译打包流水线（如 Vite）</strong>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多零基础同学在上手框架第一天就会疑惑：第一篇建个 HTML 文件双击就能打开，为什么一学 React 或 Vue 就要装命令行工具？</p>
+      <p>第一，浏览器只认原生 HTML、CSS 和标准 JS，代码里的 JSX 尖括号、.vue 文件和 TypeScript 类型写法，Chrome 一个字也看不懂。第二，现代项目拆成上百个相互 import 的模块，直接双击用的 file 协议会被安全拦截报错。第三，源码带注释和新语法，发给用户前需要翻译压缩。</p>
+      <p>因此必须引入工程化打包工具，把源码转成浏览器认得的成品。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：Node / npm / node_modules / pnpm ==================== -->
+  <section class="slide" data-title="P13 · Node、npm、node_modules 与 pnpm">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="current">03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Node.js</span>
+          <span class="pill-academic">npm / pnpm</span>
+          <span class="pill-academic">node_modules</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="13" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / TOOLING ROLES · 彻底分清 4 个名字</p>
+        <h2 class="h2">工程化工具链 4 个角色：<em class="accent-em">谁干活、谁搬货、货放哪</em></h2>
+        <p class="lede">装环境时最怕把 Node、npm、Vite 和框架源码混在一起。记住它们分别承担的工程岗位就行。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 26px">
+          <h3>⚙️ Node.js（本地动力引擎）</h3>
+          <p>以前 JS 只能在浏览器里跑；<strong>Node.js 把 JS 发动机搬到了你电脑桌面和终端里</strong>，让电脑本机也能跑打包脚本、起本地预览服务器和读写硬盘文件。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:22px 26px">
+          <h3 style="color:var(--accent-2)">🚚 npm（全球半成品采购员）</h3>
+          <p>Node 自带的包管理器。做 StarMall 没必要从头造轮子，一句 <code>npm install</code> 就能从公网仓库一键下载 React、Vite、路由库或日期处理包。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:22px 26px">
+          <h3 style="color:var(--accent-3)">📦 node_modules/（本地零件冷库）</h3>
+          <p>下载回来的几千个第三方库全堆在这个文件夹里。<strong>体积动辄几百 MB，绝对不要提交到 Git 仓库</strong>，换电脑直接重新 <code>install</code> 即可恢复。</p>
+        </div>
+        <div class="concept-box top-green" style="padding:22px 26px">
+          <h3>⚡ pnpm（省硬盘的现代升级版 npm）</h3>
+          <p>如果你有 10 个电商项目都要用 React，传统 npm 会笨重复制 10 份；<strong>pnpm 全局只存 1 份，用硬链接秒速分发</strong>，省硬盘又快几倍。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>既然要靠工具翻译源码，这些工具又依赖什么环境呢？就是常见的这四个名字。</p>
+      <p>以前 JS 只能在浏览器里跑；Node.js 把 JS 引擎搬进了本地操作系统，让电脑终端能直接运行构建工具和预览服务。第二个 npm 是 Node 自带的包管家，敲一行命令就能把 React、路由或日期库下载回来。第三个 node_modules 就是装这些第三方包的本地大文件夹，体积很大，禁止提交至 Git 仓库。第四个 pnpm 是升级版包管家，多个项目共用一份依赖不重复占硬盘，速度也更快。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：逐行解剖 package.json & lock ==================== -->
+  <section class="slide" data-title="P14 · 看懂 package.json 与 lock 锁文件">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="current">03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">package.json</span>
+          <span class="pill-academic">scripts</span>
+          <span class="pill-academic">dependencies</span>
+          <span class="pill-academic">lock 锁文件</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="14" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / PACKAGE MANIFEST · 项目采购清单与版本锁</p>
+        <h2 class="h2">接手工程第一眼：看懂 <em class="accent-em">package.json</em> 与 <em class="amber-em">lock</em></h2>
+        <p class="lede">拿到新接手的 StarMall 仓库不知如何启动？先打开根目录的 <code>package.json</code>，里面记录了项目启动命令与全部依赖声明。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>starmall-web/package.json（逐字段标注）</span><span>JSON MANIFEST</span></div>
+<pre>{
+  <span class="str">"name"</span>: <span class="str">"starmall-web"</span>,          <span class="cmt">// 项目名字</span>
+  <span class="kw">"scripts"</span>: {                     <span class="cmt">// 👈 快捷运行脚本按钮</span>
+    <span class="str">"dev"</span>: <span class="str">"vite"</span>,                 <span class="cmt">// 开发启动：npm run dev</span>
+    <span class="str">"build"</span>: <span class="str">"vite build"</span>          <span class="cmt">// 上线打包：npm run build</span>
+  },
+  <span class="kw">"dependencies"</span>: {                <span class="cmt">// 线上浏览器运行必须带着的库</span>
+    <span class="str">"react"</span>: <span class="str">"^18.3.1"</span>,
+    <span class="str">"react-router-dom"</span>: <span class="str">"^6.28.0"</span>
+  },
+  <span class="kw">"devDependencies"</span>: {             <span class="cmt">// 仅本地编译时用的工具（不上生产）</span>
+    <span class="str">"vite"</span>: <span class="str">"^5.4.0"</span>,
+    <span class="str">"typescript"</span>: <span class="str">"^5.6.0"</span>
+  }
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:22px 24px">
+            <h3>📋 两条最核心的依赖分类</h3>
+            <ul>
+              <li><strong>dependencies</strong>：就像商品主体，用户打开 StarMall 网页必须带着一起下载运行。</li>
+              <li><strong>devDependencies</strong>：就像工厂车间的切割机与翻译机（Vite、TS），只在打包阶段干活，打完包不会塞给用户下载。</li>
+            </ul>
+          </div>
+          <div class="concept-box top-amber" style="padding:22px 24px">
+            <h3 style="color:var(--accent-2)">🔒 为什么还多出一个 package-lock.json？</h3>
+            <p><code>^18.3.1</code> 只写了大约范围（允许自动升级小版本）。<code>lock</code> 锁文件则将当前安装的精确版本号锁定，确保团队成员构建出<strong>完全一致</strong>的依赖环境，必须随代码一起提交 Git。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>接手陌生前端项目，第一眼先看根目录的 package.json，它就是项目的说明书和采购清单。</p>
+      <p>重点盯三处：scripts 里写着快捷启动脚本，看到 dev 和 build 就知道用哪条命令跑开发或打包；dependencies 是线上运行必须带着的库，比如 React 和路由包；devDependencies 是 Vite 这类本地编译工具，打完包不会塞进线上文件。</p>
+      <p>旁边的 package-lock.json 不可删除，它将团队成员安装的精确小版本号锁定，确保全团队环境完全一致。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：开发期 npm run dev 与 HMR ==================== -->
+  <section class="slide" data-title="P15 · 开发期：npm run dev 与 HMR 热更新">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="current">03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">npm run dev</span>
+          <span class="pill-academic">Vite 按需编译</span>
+          <span class="pill-academic">HMR 热更新</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="15" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / DEV WORKFLOW · 敲下 npm run dev 之后发生了什么</p>
+        <h2 class="h2">开发期引擎：本地服务与 <em class="accent-em">HMR 毫秒级热更新</em></h2>
+        <p class="lede">为什么大项目修改一行商品卡片文字，浏览器不整页白屏刷新，十几毫秒就把屏幕换好了？</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STEP 01</span><h4>启动本地 HTTP</h4><p>Vite 本机开启 <code>localhost:5173</code> 预览入口</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>按需即时翻译</h4><p>访问哪个模块才现场翻那 1 个 JSX</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>保存推送 HMR</h4><p>改了 <code>SkuCard.jsx</code> 颜色并 Ctrl+S</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 04</span><h4>局部替换保现场</h4><p>只换新代码，搜索词与弹窗状态全保留</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green">
+          <h3>🚀 为什么 Vite 启动只需要 0.3 秒？</h3>
+          <p>早年 Webpack 启动前要先扫描打包整个商城几百个文件才开网页，越做越慢；Vite 利用现代浏览器原生的 <code>ESM import</code>，先直接把网页架起来，你点到交易页再现场翻那几份源码。</p>
+        </div>
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🔥 什么是 HMR（模块热替换）？</h3>
+          <p>调试 StarMall 结算弹窗第三步时发现按钮色偏了：传统手动刷新 F5 会清空弹窗和填好的地址重来；HMR 只把按钮那一块样式换掉，弹窗和输入框状态全部留着，调界面效率翻倍。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看懂清单后，我们按下敲得最多的一条命令：npm run dev。很多同学只知道它会给一个 5173 网址，却不知道背后怎么跑的。</p>
+      <p>敲完回车，Vite 先在电脑本地支起一个微型 HTTP 服务器，彻底摆脱双击 file 协议报错的限制。接着当你打开首页时，它不会傻等全站两百个文件全编完，而是浏览器请求哪个组件才现场把那个组件翻译成标准 JS 送出去，所以一秒内就能看到页面。</p>
+      <p>更好用的是 HMR 热替换：假如你正填好了地址准备测下单弹窗，突然发现价格红颜色不对，回编辑器改个色号保存。Vite 通过长连接悄悄只把那一块替换进浏览器，弹窗没关、表单没丢，十几毫秒直接变红。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：生产期 npm run build 与哈希防缓存 ==================== -->
+  <section class="slide" data-title="P16 · 上线期：npm run build 与 dist 哈希防缓存">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="current">03 更新机制与工程化</li>
+          <li>04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">npm run build</span>
+          <span class="pill-academic">Tree-shaking</span>
+          <span class="pill-academic">文件指纹哈希</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="16" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / PRODUCTION BUILD · 准备发往线上的最终成品</p>
+        <h2 class="h2">上线前在干什么：<em class="accent-em">npm run build</em> 压出 <em class="amber-em">dist/</em> 包</h2>
+        <p class="lede">用户访问线上官网时，不可能现装 Node 和 Vite。上线前必须打成一个普通浏览器直接能看懂的超小静态文件夹。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>打包前后文件夹变化对比</span><span>SRC → DIST</span></div>
+<pre><span class="cmt">// 程序员写的源码 (几百个文件 · 浏览器看不懂)</span>
+src/pages/Login.tsx + src/components/SkuCard.jsx + style.css
+
+      ⬇️  <span class="kw">执行 npm run build（转译 + 摇树 + 压缩）</span>
+
+<span class="cmt">// 输出到 dist/ 的上线成品 (只传给服务器这几样)</span>
+dist/index.html
+dist/assets/<span class="str">index.a8f31c.js</span>     <span class="cmt">← 挤成一团的极小标准 JS</span>
+dist/assets/<span class="str">index.90b21e.css</span>    <span class="cmt">← 带内容哈希戳的标准 CSS</span></pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>🌳 摇树优化（Tree-shaking）与压缩</h3>
+            <p>把没用到的工具函数像摇落枯叶一样自动踢掉，再把变量名缩成 <code>a、b、c</code> 并去掉所有注释与空格，几 MB 源码直接瘦身到几百 KB。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🏷️ 为什么文件名带了乱码 <code>a8f31c</code>？</h3>
+            <p>这是根据内容算出的<strong>指纹哈希（Content Hash）</strong>。只要双十一修改了算价代码，哈希立刻变成新名字，彻底逼着用户浏览器拉最新 JS，不再看缓存里的旧价格！</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">编辑 SkuCard.tsx 源码，对比「直接双击报错」「开发态 HMR」与「上线 build 摇树和哈希」</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_Vite工程化编译模拟器_从源码到浏览器.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>本地测通要发版了，肯定不能把源码和几百兆依赖包直接传给用户手机。这时运行 npm run build，生成 dist 成品目录。</p>
+      <p>打包器做了三件事：第一，把所有文件彻底转译为标准 HTML、CSS 和 JS；第二，摇树优化删掉没用上的死代码，再压扁变量名删光空格省流量；第三，注意文件名尾巴上那串类似 a8f31c 的指纹哈希。一旦修改商品算价逻辑重新打包，新文件名立刻跟着变，逼着浏览器丢掉旧缓存拉取最新代码。点实验四可以亲手试一遍编译过程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：SPA 单页应用 vs MPA 多页应用 ==================== -->
+  <section class="slide" data-title="P17 · SPA 单页应用 vs 传统多页 MPA">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="current">04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">MPA 多页跳转</span>
+          <span class="pill-academic">SPA 单页应用</span>
+          <span class="pill-academic">History API</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="17" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / SPA ROUTING · 阶段四：单页应用 SPA 路由</p>
+        <h2 class="h2">切频道不再白屏闪烁：<em class="rust-em">MPA 多页</em> vs <em class="accent-em">SPA 单页</em></h2>
+        <p class="lede">为什么 StarMall 的 <code>dist/</code> 目录里明明只有 1 个 <code>index.html</code>，地址栏却能在首页、登录和订单之间直接切换？</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">📄 传统多页应用（MPA）</h3>
+          <p>每个菜单都对应服务器上一个真实 <code>.html</code> 文件（<code>home.html</code>、<code>cart.html</code>、<code>user.html</code>）。</p>
+          <ul>
+            <li>点击链接 → 浏览器销毁当前整棵 DOM 树白屏等待</li>
+            <li>重新下载下一整张 HTML 并重建全部导航栏与登录框</li>
+            <li><strong>硬伤</strong>：公共顶部栏重复下载，正在放的直播导购音频瞬间掐断</li>
+          </ul>
+          <div class="note-strip rust">整页推倒重来，切换总伴随白屏顿挫</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>⚡ 现代单页应用（SPA）</h3>
+          <p>全站从头到尾就只有<strong>一份 <code>index.html</code> 外壳</strong>！所有页面切换其实全在本地 JS 控制组件换装。</p>
+          <ul>
+            <li>点击链接 → 路由库拦截默认刷新，只用 <code>History API</code> 顺手改一下地址栏文字</li>
+            <li>对着路由表查新网址该画哪个组件，瞬间把中间内容区换掉</li>
+            <li><strong>收益</strong>：顶栏导航、搜索词、底部小购物车状态全程丝毫不丢</li>
+          </ul>
+          <div class="note-strip green">网址和前进后退照常好使，体验接近原生 App</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>看刚才的 dist 目录大家可能注意到了：商城明明有首页、登录、详情和订单页，打完包却只有一个 index.html。</p>
+      <p>这就是多页应用和单页应用 SPA 的核心区别。传统多页每切一个页面都要重新请求一整份 HTML，浏览器必然白屏闪一下，顶栏和状态全部拆掉重建。而单页应用从头到尾只加载唯一一个外壳，用户点购物车时，路由器拦住默认刷新，只顺手改掉地址栏并把中间组件瞬间换装。</p>
+      <p>切页零白屏，顶栏购物车数字和直播流丝毫不断，流畅度跟手机原生应用一样。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：静态路由、动态参数与公共 Layout ==================== -->
+  <section class="slide" data-title="P18 · 静态路由、动态参数与公共外框">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="current">04 单页应用 SPA 路由</li>
+          <li>05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">静态路由</span>
+          <span class="pill-academic">动态路由 :id</span>
+          <span class="pill-academic">Nested Layout</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="18" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / ROUTE MATCHING · 一份详情组件如何服务十万件商品</p>
+        <h2 class="h2">路由表三把钥匙：<em class="accent-em">静态路径</em>、<em class="amber-em">:id 参数</em>与外框</h2>
+        <p class="lede">星选商城有 10 万件商品，不可能手写 10 万条路由规则，也不需要每个页面都抄一遍顶部导航条。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>📌 1. 静态路由（一一对应）</h3>
+          <p>路径死板固定的常规模块：</p>
+          <ul>
+            <li><code>/</code> → <code>&lt;HomePage /&gt;</code></li>
+            <li><code>/login</code> → <code>&lt;LoginPage /&gt;</code></li>
+            <li><code>/cart</code> → <code>&lt;CartPage /&gt;</code></li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🔑 2. 动态参数 <code>/item/:id</code></h3>
+          <p>冒号 <code>:id</code> 是万能通配占位符！访问 <code>/item/8848</code> 或 <code>/item/9021</code> 全部进入同一个 <code>&lt;ItemDetailPage /&gt;</code>。</p>
+          <p>组件内用 <code>useParams()</code> 取出 <code>id</code> 后去 Fetch 对应商品。</p>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">🖼️ 3. 双端嵌套外框 Layout</h3>
+          <p>买家访问 <code>/</code>、<code>/cart</code> 套用顶栏搜索外框 <code>&lt;MallLayout /&gt;</code>；管理员访问 <code>/admin/products</code> 套用侧栏管理外框 <code>&lt;AdminLayout /&gt;</code>，仅中间 <code>&lt;Outlet /&gt;</code> 按需切换。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在模拟浏览器内无刷新切换买家首页、/item/8848 与 /admin/products 商家后台，观察外框状态保留与双端切换</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_SPA单页路由模拟器_商城多模块无缝切换.html" target="_blank">打开实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>明白了单页切换的原理，实际项目里配这张前端路由表，只需要记住这三把钥匙。</p>
+      <p>第一把是静态路由，适合登录、购物车、个人中心这种固定菜单，写死斜杠对应某个页面组件就行。第二把是动态参数路由，这也是电商最关键的技巧：商城有十万个 SKU，我们只在路由表写一条 /item/:id，冒号代表占位变量。用户看 8848 号耳机还是 9021 号键盘，全都命中同一份详情页组件，组件在代码里把 id 抠出来发请求拿数据就行了。第三把是双端嵌套 Layout 外框，买家端使用带顶栏搜索的 MallLayout，管理员进 /admin/products 则套用侧栏导航的 AdminLayout，同一个 SPA 应用即可支撑前后台双端切换。</p>
+      <p>点实验五的模拟浏览器，点一点不同商品与商家后台路径，体会一下零刷新的同源双端路由手感。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：库 / 框架 / 元框架分层 ==================== -->
+  <section class="slide" data-title="P19 · 分清：库、渐进式框架与元框架">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="done">04 单页应用 SPA 路由</li>
+          <li class="current">05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">工具库 Library</span>
+          <span class="pill-academic">组件框架</span>
+          <span class="pill-academic">元框架 Meta</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="19" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / ECOSYSTEM TIERS · 阶段五：分层架构与项目实战</p>
+        <h2 class="h2">区分核心概念：<em class="amber-em">工具库</em>、<em class="accent-em">组件框架</em>与<em class="rust-em">元框架</em></h2>
+        <p class="lede">常有人把 React 算库还是框架、为什么学完 React 又要学 Next.js 搞混。按职责分层来看，三者的界限很明确。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🔨 1. 工具库（Library）</h3>
+          <p><strong>只解决单一专业小事，随叫随到</strong>。你不调用它，它完全不插手页面怎么组织。</p>
+          <ul>
+            <li>示例：<code>dayjs</code>（算订单时间）、<code>axios</code>、<code>echarts</code></li>
+            <li>控制权：<strong>你的代码调它</strong></li>
+          </ul>
+          <div class="note-strip">按需引入的小工具箱</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>🧱 2. 组件框架（UI Framework）</h3>
+          <p><strong>接管整套组件树与更新规则</strong>。定下组件怎么写、State 怎么改、路由怎么配。</p>
+          <ul>
+            <li>示例：<code>React</code>（+ 路由生态）、<code>Vue</code>（官方全家桶）</li>
+            <li>控制权：<strong>框架调度渲染</strong></li>
+          </ul>
+          <div class="note-strip green">前端开发的真正主力战场</div>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">🏢 3. 元框架（Meta）</h3>
+          <p><strong>建在 React / Vue 之上的精装方案</strong>。直接搭好文件路由、服务端直出（SSR）与接口。</p>
+          <ul>
+            <li>示例：<code>Next.js</code>（基于 React）、<code>Nuxt</code>（基于 Vue）</li>
+            <li>价值：补齐纯 SPA 的 SEO 短板</li>
+          </ul>
+          <div class="note-strip rust">商业电商首屏秒开与 SEO 必选</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>掌握了单页和工程化，社区里还有几个常被混用的名词：工具库、组件框架和元框架。这页把它们一次分清。</p>
+      <p>最基础的是工具库，例如格式化时间的 dayjs、画图表的 echarts，只管单一小功能，什么时候调用你说了算。中间层是 UI 组件框架，React 和 Vue 都在这一层，负责管好整棵组件树、状态和局部更新。最上面是元框架，比如 React 体系的 Next.js 和 Vue 体系的 Nuxt，在框架上补充了服务端直出首屏和 SEO 能力，适合正式商用的大型官网。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：四层全景坐标图 ==================== -->
+  <section class="slide" data-title="P20 · 前端技术栈四层全景坐标图">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="done">04 单页应用 SPA 路由</li>
+          <li class="current">05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">UI 视图层</span>
+          <span class="pill-academic">状态与路由生态</span>
+          <span class="pill-academic">SSR 元框架</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="20" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / ARCHITECTURE MAP · 把所有前端技术放进同一张表</p>
+        <h2 class="h2">前端现代技术栈<em class="accent-em">四层全景坐标图</em></h2>
+        <p class="lede">下面这张图建议截图保存：以后看到任何新工具、新框架，先找准它在第几层、跟谁是同层竞品。</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target style="gap:14px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>TIER 04</small>全栈元框架</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>Next.js（React 生态）</strong><span>SSR 首屏直出 + 约定路由 + BFF API 接口</span></div>
+            <div class="arch-cell"><strong>Nuxt（Vue 生态）</strong><span>Vue 版全栈精装方案，自带 SEO 优化与同构渲染</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>TIER 03</small>UI 组件框架</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl"><strong>React（+ Router + 状态库）</strong><span>JSX 写界面，JS 灵活组合，全生态大厂主力</span></div>
+            <div class="arch-cell"><strong>Vue（+ Vue Router + Pinia）</strong><span>渐进式上手友好，官方全家桶配套省心</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>TIER 02</small>工程构建层</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell"><strong>Node.js + npm / pnpm</strong><span>本地运行动力 &amp; 依赖管理</span></div>
+            <div class="arch-cell hl"><strong>Vite / Webpack</strong><span>开发热更新 &amp; 上线编译打包</span></div>
+            <div class="arch-cell"><strong>TypeScript + ESLint</strong><span>静态类型护栏 &amp; 规范检查</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>TIER 01</small>浏览器运行基础</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell"><strong>HTML5 + 内存 DOM 树</strong><span>页面结构与真实节点</span></div>
+            <div class="arch-cell"><strong>CSS3 + Flex / Grid</strong><span>响应排版与视觉样式</span></div>
+            <div class="arch-cell"><strong>JavaScript + Fetch API</strong><span>事件交互与网络拿 JSON</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这页把前两篇所有技术放到同一张坐标系里，建议大家收藏。</p>
+      <p>最底下第一层是第一篇讲的浏览器基础：无论上层用什么框架，最后落地还是 HTML、CSS、DOM 树、JS 和 Fetch。第二层是今天讲的工程化车间：Node、pnpm、Vite 和 TypeScript 负责翻译和规范检查。第三层是写业务的 UI 组件框架层，左手边是我们下一步要深挖的 React 生态，右手边是国内同样常用的 Vue 生态，思想完全相通。最顶层 Next.js 和 Nuxt 则提供完整 SSR 和全栈路由能力。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：真实项目目录结构剖析 ==================== -->
+  <section class="slide" data-title="P21 · 解剖真实项目目录 starmall-web/">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="done">04 单页应用 SPA 路由</li>
+          <li class="current">05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">目录规范</span>
+          <span class="pill-academic">src/main.jsx</span>
+          <span class="pill-academic">pages vs components</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="21" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / PROJECT ANATOMY · 标准前端工程目录职责解析</p>
+        <h2 class="h2">打开真实工程 <em class="accent-em">starmall-web/</em>：每个目录装什么？</h2>
+        <p class="lede">用命令行脚手架新建一个标准工程后，几十个文件夹其实按非常清晰的分工摆好。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>starmall-web/ 标准目录树</span><span>VITE PROJECT</span></div>
+<pre><span class="kw">starmall-web/</span>
+├── <span class="str">index.html</span>          <span class="cmt"># SPA 唯一空壳网页（仅含 &lt;div id="root"&gt;）</span>
+├── <span class="str">package.json</span>        <span class="cmt"># 项目脚本命令与依赖清单</span>
+├── <span class="str">vite.config.js</span>      <span class="cmt"># Vite 编译配置（端口、代理转发）</span>
+├── node_modules/       <span class="cmt"># 第三方依赖包（不进 Git）</span>
+└── <span class="kw">src/</span>                <span class="cmt"># 程序员写业务代码的真实战场！</span>
+    ├── <span class="fn">main.jsx</span>        <span class="cmt"># 1️⃣ 总入口：抓准 #root 挂载 App</span>
+    ├── <span class="fn">App.jsx</span>         <span class="cmt"># 2️⃣ 顶层根组件：配路由、放顶栏外框</span>
+    ├── components/     <span class="cmt"># 3️⃣ 公共独立组件：SkuCard、LoginModal</span>
+    ├── pages/          <span class="cmt"># 4️⃣ 整屏页面：HomePage、ItemDetail</span>
+    └── api/            <span class="cmt"># 5️⃣ 统一封装 Fetch 接口请求</span></pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:22px 24px">
+            <h3>🗂️ pages/ 和 components/ 怎么分？</h3>
+            <p>记住一条简单法则：<strong>挂在路由表路径上当独立一页用的</strong>（比如 <code>/cart</code> 购物车页、<code>/item/:id</code> 商品详情页）放进 <code>pages/</code>；<strong>被别的页面拿来拼装复用</strong>的小零件（比如商品卡、弹窗、按钮）放进 <code>components/</code>。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:22px 24px">
+            <h3 style="color:var(--accent-2)">🔌 为什么要单独建一个 api/ 目录？</h3>
+            <p>防止 <code>fetch('/api/...')</code> 到处散落在十几个组件里。以后后端把订单接口路径从 <code>/v1</code> 改成 <code>/v2</code>，只去 <code>api/order.js</code> 改一行，全项目生效。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>聊完宏观分层，看回电脑硬盘上的实际代码结构。用脚手架建好一个 starmall-web 项目，左边就是常见标准目录。</p>
+      <p>外层放空壳 index.html、清单 package.json 和代理配置 vite.config.js；平时九成时间都待在 src 源码目录里。src 中，main.jsx 负责把应用挂进网页，App.jsx 负责配路由和公共外框。注意区分 pages 与 components：能独立对应一个网址的页面放进 pages，被反复借用的小卡片和弹窗放进 components，api 则集中收拢 Fetch 请求。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：从空壳 index.html 到亮屏 4 步接力 ==================== -->
+  <section class="slide" data-title="P22 · 从空壳 index.html 到亮屏的 4 步接力">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="done">04 单页应用 SPA 路由</li>
+          <li class="current">05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">#root 容器</span>
+          <span class="pill-academic">createRoot / createApp</span>
+          <span class="pill-academic">根组件挂载</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="22" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / BOOTSTRAP PIPELINE · 启动流程串联</p>
+        <h2 class="h2">从空壳 <code>#root</code> 到星选商城亮屏：<em class="accent-em">4 步启动接力</em></h2>
+        <p class="lede">把第一篇的 DOM 树知识与本篇的组件树连起来，看清访问网站那一秒的完整启动链路。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">第 1 棒</span><h4>加载空壳 HTML</h4><p>页面仅含 1 个空盒子 <code>&lt;div id="root"&gt;</code> 与脚本</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">第 2 棒</span><h4>运行 main.jsx</h4><p>执行 <code>getElementById('root')</code> 抓住节点</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">第 3 棒</span><h4>挂载顶层 App</h4><p>调用框架 API 接管并开始运行 <code>&lt;App /&gt;</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">第 4 棒</span><h4>生成真实 DOM 树</h4><p>按 URL 渲染顶栏与商品卡并填进界面</p></div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>把空盒子和框架连在一起的唯一桥梁（index.html + main.jsx）</span><span>BOOT CODE</span></div>
+<pre><span class="cmt">&lt;!-- index.html --&gt;</span>
+<span class="kw">&lt;div</span> id=<span class="str">"root"</span><span class="kw">&gt;&lt;/div&gt;</span>
+<span class="kw">&lt;script</span> type=<span class="str">"module"</span> src=<span class="str">"/src/main.jsx"</span><span class="kw">&gt;&lt;/script&gt;</span>
+
+<span class="cmt">// src/main.jsx (React 示例；Vue 同理为 createApp(App).mount('#root'))</span>
+<span class="kw">import</span> { createRoot } <span class="kw">from</span> <span class="str">'react-dom/client'</span>;
+<span class="kw">import</span> App <span class="kw">from</span> <span class="str">'./App.jsx'</span>;
+<span class="fn">createRoot</span>(document.<span class="fn">getElementById</span>(<span class="str">'root'</span>)).<span class="fn">render</span>(&lt;App /&gt;);</pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多新手依然好奇：写好的一堆组件到底怎么画到屏幕上的？看底下这短短六行启动代码就通了。</p>
+      <p>第一棒，浏览器打开唯一空壳 index.html，里面只有一个空盒子 div#root 和入口脚本。第二棒，运行 main.jsx，用第一篇学过的 getElementById 找到这个空节点。第三棒，调用 React 的 createRoot 或 Vue 的 mount 把根组件 App 接管上去。第四棒，自顶向下递归渲染组件树并生成真实 DOM，星选商城完整亮屏。白屏报错时顺着这四步查很快就能定位。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：新手最易踩的 4 个工程化报错速查 ==================== -->
+  <section class="slide" data-title="P23 · 新手常见 4 个工程化报错速查">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="done">04 单页应用 SPA 路由</li>
+          <li class="current">05 分层架构与项目实战</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">MODULE_NOT_FOUND</span>
+          <span class="pill-academic">EADDRINUSE</span>
+          <span class="pill-academic">依赖排错</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="23" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / TROUBLESHOOTING · 拉下别人项目跑不起来先查这 4 项</p>
+        <h2 class="h2">工程化实战必备：常见的 <em class="rust-em">4 类高频工程报错速查</em></h2>
+        <p class="lede">刚开始运行框架项目，90% 的报错都跟业务逻辑没关系，而是以下四类环境或路径配置问题。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">1. 报错：<code>'vite' 不是命令 / Cannot find module</code></h3>
+          <p><strong>原因</strong>：刚拉完代码直接敲 <code>npm run dev</code>，忘了装第三方零件包，目录下根本没有 <code>node_modules/</code>。</p>
+          <div class="note-strip green">解法：先在根目录运行一遍 npm install</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">2. 报错：<code>SyntaxError / Unsupported Node version</code></h3>
+          <p><strong>原因</strong>：电脑里几年前装的 Node 14 太老，跑不动新版 Vite 要求的最新语法与 API。</p>
+          <div class="note-strip green">解法：升级到最新 Node LTS 长期支持版（如 v20 / v22）</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">3. 报错：<code>Failed to resolve "./components/skucard"</code></h3>
+          <p><strong>原因</strong>：文件叫 <code>SkuCard.jsx</code>，误写为全小写。Windows 环境不区分大小写可能正常运行，而 Linux 构建环境严格区分大小写会直接报错找不到模块。</p>
+          <div class="note-strip green">解法：严格对齐引入路径的文件名大小写</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">4. 现象：<code>Port 5173 is in use</code> 跳成 5174</h3>
+          <p><strong>原因</strong>：上次开的终端没关干净，后台还占着 <code>5173</code> 端口，Vite 自动退让到下一个端口号。</p>
+          <div class="note-strip green">解法：访问终端新打印的地址，或关掉旧终端重开</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>下一篇就要建工程写代码了，这里提前帮大家避开新人拉取仓库时九成概率会遇到的四个红字报错。</p>
+      <p>第一，报找不到 vite 或找不到模块，十有八九是拉完代码忘了先敲 npm install 装依赖包。第二，报语法或 Node 版本错误，去官网升级到最新 LTS 长期支持版即可。第三，本地能跑但上线报错，多半是 import 文件名大小写没对齐，Linux 服务器严格区分大小写。第四，终端自动切到 5174 端口，说明 5173 被旧终端占用了，看清终端输出的新地址去访问就行。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：6 个配套互动实验总览与练习指南 ==================== -->
+  <section class="slide" data-title="P24 · 第二篇 6 个配套实验导览">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="done">04 单页应用 SPA 路由</li>
+          <li class="current">05 分层架构与项目实战</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="24" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / LABS OVERVIEW · 全部紧扣星选优品电商主线</p>
+        <h2 class="h2">本篇 <em class="accent-em">6 个配套互动实验</em>清单（从算价到路由全打通）</h2>
+        <p class="lede">每一个抽象思想都配了零环境依赖的网页实验室，建议按课后顺序逐一操作一遍。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P04</span></div>
+          <h4>算价实验室</h4>
+          <p class="lab-card-desc">对比把实付总价死存进 State 导致的金额不同步 Bug 与派生实时算价。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P06</span></div>
+          <h4>组件树透视镜</h4>
+          <p class="lab-card-desc">点击 StarMall 商品墙任意板块，高亮树节点并区分 Props 与 State。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P09</span></div>
+          <h4>状态提升演示台</h4>
+          <p class="lab-card-desc">切换公共父组件与兄弟私藏模式，检验顶栏 VIP 登录与结算台联动。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P16</span></div>
+          <h4>编译构建模拟器</h4>
+          <p class="lab-card-desc">编辑 SkuCard.tsx 源码，对比开发态 HMR 与上线态 dist 哈希压包。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P18</span></div>
+          <h4>SPA 路由模拟器</h4>
+          <p class="lab-card-desc">无刷新切换 <code>/</code>、<code>/item/:id</code>、<code>/cart</code> 与 <code>/admin/products</code> 后台，保留顶栏搜索草稿。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P25</span></div>
+          <h4>10 题随堂闯关</h4>
+          <p class="lab-card-desc">涵盖声明式、数据流、package.json、SPA 与报错定位的 10 道情景题。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">打开第二篇实验大厅，逐个启动 6 个本地沙盒（每个实验页内均支持一键回到对应 PPT 页码）</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第二篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>知识讲完了，光听PPT里的概念过两天就忘，这一页把第二篇配套的六个零环境实验给大家盘点清楚。</p>
+      <p>前三个实验打通核心思想：实验一用算价台把原始状态和派生数据区分开；实验二对着星选商品墙点出组件树与 Props、State 的边界；实验三体验状态提升后顶栏 VIP 与结算台怎样实时联动。中间两个实验攻克工程与路由：实验四模拟把 JSX 源码转译出开发热更新包和带哈希的线上 dist 包；实验五亲眼验证单页路由切换时 URL 在变但外框草稿纹丝不动。最后一个实验六是十道实战情境闯关题。大家点击右下角就能进入实验大厅按顺序把六个实验刷完。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：随堂检验、核心总结与第三篇预告 ==================== -->
+  <section class="slide" data-title="P25 · 随堂检验与本篇核心总结">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第二篇</div>
+        <div class="sub-brand">框架思想与工程化课程</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 声明式与状态分类</li>
+          <li class="done">02 组件化与数据流转</li>
+          <li class="done">03 更新机制与工程化</li>
+          <li class="done">04 单页应用 SPA 路由</li>
+          <li class="current">05 分层架构与项目实战</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 02</span><span class="slide-number" data-current="25" data-total="25"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / CHECKPOINT · 检验第二篇是否学扎实</p>
+        <h2 class="h2">第二篇随堂检验与<em class="accent-em">知识小结</em></h2>
+        <p class="lede">能不看提示答出下面 4 个工程与设计问题，就已经做好上手 React / Vue 的准备了。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>购物车实付总价放 State 还是渲染时现场算？为什么？</b>
+            <p>→ 渲染时由数量与优惠券现场派生计算，保证永远与件数同步不错乱</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>SkuCard 点加购后，怎么改父组件里保存的购物车？</b>
+            <p>→ 子组件不直接改数据，而是调用父组件通过 Props 传下来的回调函数上报</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>为什么线上 JS 文件名都带 a8f31c 这种后缀？</b>
+            <p>→ 内容指纹哈希，改代码就换新名字，防止用户浏览器一直用缓存里的老包</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>10 万件商品在 SPA 路由表里要写 10 万条路径吗？</b>
+            <p>→ 只需写一条 /item/:id 动态路由，详情组件内提取 id 请求数据即可</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 大作业拼图进度（2 / 7）：算价与双端路由底座就绪</div>
+          <div><b>✓ 已点亮模块：</b><code>UI = f(State)</code>、整数分派生算价规则、组件单向数据流与状态提升。</div>
+          <div><b>✓ 工程与双端骨架：</b>Vite 编译哈希打包，以及买家门户 + 商家后台同源 SPA 嵌套路由。</div>
+          <div><b>→ 下一篇衔接：</b>进入 React 实战，编写购物车/默认地址排他更新与注册登录受控校验。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第三篇预告：React 核心原理与实战</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">React 实战：用 JSX、useState 与 useEffect 搭星选优品</div>
+          <div class="bm-sub">把登录态、商品筛选、优惠算价与订单提交一行行跑起来。</div>
+          <div class="row" style="gap:12px;margin-top:4px">
+            <a class="btn-scholar sm" href="../examples/06_第二篇随堂闯关自测_框架思想与工程化10题.html" target="_blank">🎯 去做 10 题随堂闯关</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>二十五页课程内容到这里全部讲完了，最后我们一起过一下上方这四道随堂检验题。</p>
+      <p>第一题，实付总价放 State 还是现场算？由数量与优惠券在渲染时现场派生计算，确保与件数一致。第二题，商品卡片想改外面的购物车怎么改？子组件不能直接改外部数据，通过父组件传入的回调函数上报。第三题，上线文件带内容指纹哈希干什么？代码变化文件名跟着变，避免用户浏览器读取老缓存。第四题，十万件商品怎么配路由？一条动态占位参数 /item/:id 即可匹配。</p>
+      <p>对照右边这三条要点做完实验六的十道自测题，第二篇就顺利完成了。下一篇我们正式建工程动手写 React，把星选优品完整运行起来。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

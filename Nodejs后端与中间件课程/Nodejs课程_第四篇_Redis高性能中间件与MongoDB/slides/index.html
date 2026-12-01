@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Node.js 服务端框架与数据库中间件全栈课程 · 第四篇：Redis 高性能缓存与 MongoDB</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · Redis 高性能中间件与 MongoDB">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">NODE.JS FULLSTACK MODULE 04 · 星选优品 STARMALL 服务端引擎</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          Redis 高性能中间件与<br>
+          <em class="accent-em">MongoDB 文档存储</em>
+        </h1>
+        <p class="lede">大促高并发读多写少下，如何避免 MySQL 连接池被打满？多品类异构商品参数与千万级操作审计日志又该如何建模？本篇系统掌握 <code>ioredis</code> 缓存限流锁与 <code>Mongoose</code> 文档聚合架构。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个后端中间件互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 26 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">01 Redis 核心数据结构（P02–P06）</strong><div class="bm-sub">商详并发瓶颈、单线程模型、Key 命名规范与 String/Hash/Set/ZSet 实战</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">02 旁路缓存与一致性（P07–P10）</strong><div class="bm-sub">Cache-Aside 读写路径、脏数据并发推演、先改库再删缓存与延迟双删</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">03 高并发缓存三防（P11–P15）</strong><div class="bm-sub">空值与布隆防穿透、互斥锁与逻辑过期防击穿、TTL 抖动与兜底防雪崩</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">04 Lua 限流与分布式锁（P16–P20）</strong><div class="bm-sub">Lua 服务端原子脚本、ZSet 滑动窗口 429 限流与 NX PX uuid 分布式锁</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">05 MongoDB 建模与验收（P21–P26）</strong><div class="bm-sub">异构规格与审计日志、Mongoose 索引、Aggregation 管道与选型验收</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Node.js 服务端框架与数据库中间件全栈课程 · 第四篇：Redis 高性能中间件与 MongoDB · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="26"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到 Node.js 全栈课程第四篇。随着星选优品 StarMall 迎来 618 大促，后端面临两道工程考验：高频热点商详读请求易打满 MySQL 连接池；手机与服装等异构规格以及千万级审计日志也难用固定关系表承接。</p>
+      <p>本篇共二十六页五个阶段，从 Redis 核心结构与旁路缓存一致性出发，深入高并发三防、Lua 限流与分布式锁，最后落到 MongoDB 建模与聚合分析。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：热点商详并发查询冲击 MySQL 瓶颈 ==================== -->
+  <section class="slide" data-title="P02 · 热点商详并发查询冲击 MySQL 瓶颈">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 Redis 核心数据结构</li>
+          <li>02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">连接池打满</span>
+          <span class="pill-academic">读多写少</span>
+          <span class="pill-academic">内存微秒级</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="2" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / MYSQL BOTTLENECK · 阶段一：Redis 核心数据结构</p>
+        <h2 class="h2">大促热点商详查询，为什么会打满 <em class="rust-em">MySQL 连接池</em>？</h2>
+        <p class="lede">商品详情页属于典型的「读多写少」场景：98% 请求都在重复读取同一份商品快照，直接穿透查询磁盘型数据库性价比极低。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🐢 直连 MySQL 的三道瓶颈</h3>
+          <ul>
+            <li><strong>连接池排队：</strong>单实例连接数通常上限 <code>100~300</code>，万级并发瞬间耗尽连接。</li>
+            <li><strong>重复解析与磁盘 I/O：</strong>每条 <code>SELECT</code> 都走 SQL 解析、事务锁检与页加载。</li>
+            <li><strong>延迟飙升连锁反应：</strong>慢查询拖死 Node.js 接口响应，触发上游超时重试风暴。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>⚡ 引入 Redis 内存屏障的收益</h3>
+          <ul>
+            <li><strong>纯内存数据结构操作：</strong>免去 SQL 解析与磁盘寻道，单次读取耗时稳定在 <code>0.3~1 ms</code>。</li>
+            <li><strong>十万级 QPS 抗压能力：</strong>单节点即可轻松挡住 95% 以上重复商品详情读流量。</li>
+            <li><strong>原生支持复杂结构：</strong>直接提供计数器、购物车 Hash 与热销榜 ZSet，减轻应用计算。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>架构定位：</b>Redis 并非取代 MySQL 的持久化主库，而是在请求链路最前端充当「高速内存读缓存与原子协调中枢」。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大促开场后，几十万用户同时点进同一款爆款手机的商品详情页，而后台价格与库存变化频率远低于访问频率。如果每次请求都直连 MySQL 执行多表联查，连接池很快就会被占满排队，磁盘随机读取与事务锁检查会把接口响应拖到数秒以上。</p>
+      <p>我们在应用与 MySQL 之间架设一层 Redis 内存中间件，把热点数据直接托管在内存数据结构里，单次访问控制在亚毫秒级，既挡住了九成以上的重复查询流量，又能直接利用原子计数和排序结构处理业务。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：ioredis 单线程原子模型与 Key 命名规范 ==================== -->
+  <section class="slide" data-title="P03 · ioredis 单线程模型与 Key 命名规范">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 Redis 核心数据结构</li>
+          <li>02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ioredis</span>
+          <span class="pill-academic">单线程执行</span>
+          <span class="pill-academic">Key 命名规范</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="3" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / IOREDIS &amp; KEY DESIGN · 高性能底层模型与工程约定</p>
+        <h2 class="h2"><code>ioredis</code> 单线程原子模型与 <em class="accent-em">Key 命名规范</em></h2>
+        <p class="lede">Redis 速度极快并非依赖多线程抢锁，而是「纯内存 + I/O 多路复用 + 单线程顺序执行命令」的架构。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🧱 为什么单线程反而更快更安全？</h3>
+          <ul>
+            <li><strong>无上下文切换开销：</strong>指令按队列串行在内存运行，天然不存在并发写同一键时的互斥锁竞争。</li>
+            <li><strong>单条命令绝对原子：</strong>像 <code>INCR</code>、<code>HSET</code> 等命令执行期间不会被其他连接打断。</li>
+            <li><strong>Key 命名统一规范：</strong>采用冒号分层 <code>starmall:&lt;domain&gt;:&lt;id&gt;</code>，避免不同模块键名碰撞，也便于按前缀扫描清理。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/infra/redis.js</span><span>ioredis Client</span></div>
+          <pre><span class="kw">import</span> Redis <span class="kw">from</span> <span class="str">'ioredis'</span>;
+
+<span class="kw">export const</span> redis = <span class="kw">new</span> <span class="fn">Redis</span>({
+  host: process.env.REDIS_HOST || <span class="str">'127.0.0.1'</span>,
+  port: 6379,
+  maxRetriesPerRequest: 2,
+  connectTimeout: 3000,
+});
+<span class="cmt">// 规范 Key 示例: starmall:sku:1001, starmall:cart:u88</span></pre>
+        </div>
+      </div>
+
+      <div class="note-strip rust">
+        警惕慢命令阻塞：单线程模型下，严禁在生产环境执行 <code>KEYS *</code> 或读取数万字段的大 Key，否则会阻塞后续所有请求。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>Redis 单线程之所以能支撑高并发，是因为内存操作本身极快，系统瓶颈主要在网络收发。它用多路复用高效处理网络包，命令执行则坚持单线程顺序出队，免去线程切换与加锁损耗，也赋予单条指令原子性。</p>
+      <p>Node.js 工程中推荐使用 ioredis 客户端，并统一采用冒号分层键名 starmall 冒号业务域冒号主键，同时严禁执行 KEYS 扫描和大 Key 操作。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：String 商详缓存与验证码 TTL ==================== -->
+  <section class="slide" data-title="P04 · String 商详缓存与验证码 TTL">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 Redis 核心数据结构</li>
+          <li>02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">String</span>
+          <span class="pill-academic">EX / TTL</span>
+          <span class="pill-academic">JSON 快照</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="4" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / REDIS STRING · 商详快照、限期凭证与原子计数器</p>
+        <h2 class="h2"><em class="accent-em">String</em> 类型：商详缓存与短信验证码 TTL</h2>
+        <p class="lede">String 是二进制安全的最基础类型，可存放序列化后的商详 JSON，也能配合原生 TTL 实现限时凭证与点击计数。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📦 StarMall 三大 String 典型场景</h3>
+          <ul>
+            <li><strong>商详 JSON 快照：</strong>将高频读取的标题、价格、库存状态序列化存入，设置 <code>EX 600</code> 秒自动过期。</li>
+            <li><strong>登录短信验证码：</strong>存入 6 位验证码并附带 <code>EX 300</code>，到点由 Redis 自动惰性/定期清理。</li>
+            <li><strong>PV 阅读统计：</strong>使用 <code>INCR starmall:pv:sku:1001</code> 原子自增，无需读取后再加一写回。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/services/skuCache.js</span><span>String + TTL</span></div>
+          <pre><span class="kw">const</span> key = <span class="str">`starmall:sku:${skuId}`</span>;
+<span class="cmt">// 写入商详快照并原子附带 600s 过期时间</span>
+<span class="kw">await</span> redis.<span class="fn">set</span>(key, JSON.<span class="fn">stringify</span>(sku), <span class="str">'EX'</span>, 600);
+
+<span class="cmt">// 短信验证码：5 分钟自动失效</span>
+<span class="kw">await</span> redis.<span class="fn">set</span>(<span class="str">`starmall:otp:${phone}`</span>, code, <span class="str">'EX'</span>, 300);
+
+<span class="cmt">// 原子浏览计数，并发调用绝不丢失增量</span>
+<span class="kw">const</span> views = <span class="kw">await</span> redis.<span class="fn">incr</span>(<span class="str">`starmall:pv:${skuId}`</span>);</pre>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>工程提示：</b>任何业务缓存都必须显式设置过期时间 <code>EX</code> 或 <code>PX</code>，避免冷门旧商品长期占用昂贵的内存空间。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>String 是 Redis 最常用也最直观的结构，它既能缓存经过 JSON 序列化的商品详情快照，也能用来存储五分钟有效的登录短信验证码。</p>
+      <p>在实际编码中，强烈建议用 SET 命令携带 EX 参数一次性把值和过期时间写下去，既减少一次网络往返，又能保证原子性。如果只是修改对象里几十个属性中的某一个整数，比如商品浏览量，使用 INCR 原子累加比读写整串 JSON 更轻量。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：Hash 购物车字段增量读写 ==================== -->
+  <section class="slide" data-title="P05 · Hash 购物车字段增量读写">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 Redis 核心数据结构</li>
+          <li>02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Hash 结构</span>
+          <span class="pill-academic">HINCRBY</span>
+          <span class="pill-academic">局部增量</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="5" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / REDIS HASH · 对象结构局部读写</p>
+        <h2 class="h2"><em class="accent-em">Hash</em> 结构：StarMall 购物车字段增量读写</h2>
+        <p class="lede">用户购物车包含几十件商品时，如果用 String 存一整串 JSON，每次加减数量都要全量反序列化再覆盖写回。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="wire-panel">
+          <div style="font-weight:800;font-size:21px;color:var(--accent)">starmall:cart:user_88（Hash 映射表）</div>
+          <div class="wire-row"><span>field: <code>sku:1001</code>（无线降噪耳机）</span><strong>qty = 2</strong></div>
+          <div class="wire-row"><span>field: <code>sku:2045</code>（机械键盘）</span><strong>qty = 1</strong></div>
+          <div class="wire-row"><span>field: <code>sku:3099</code>（Type-C 扩展坞）</span><strong>qty = 3</strong></div>
+          <div class="note-strip green" style="margin-top:4px">支持单字段原子增减，两台设备同时改不同商品互不覆盖。</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/services/cart.js</span><span>Hash 局部更新</span></div>
+          <pre><span class="kw">const</span> cartKey = <span class="str">`starmall:cart:${userId}`</span>;
+
+<span class="cmt">// 添加或增量修改单件商品数量（原子操作）</span>
+<span class="kw">await</span> redis.<span class="fn">hincrby</span>(cartKey, <span class="str">`sku:${skuId}`</span>, delta);
+
+<span class="cmt">// 删除购物车中单个商品项</span>
+<span class="kw">await</span> redis.<span class="fn">hdel</span>(cartKey, <span class="str">`sku:${skuId}`</span>);
+
+<span class="cmt">// 进入结算页一次拉取全部条目与总件数</span>
+<span class="kw">const</span> items = <span class="kw">await</span> redis.<span class="fn">hgetall</span>(cartKey);</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>来看购物车场景的存储选型。若把三十件商品整车序列化成 String 存储，每次改一件商品数量都要拉回完整字符串、解析再整条覆盖，既浪费带宽，多端同时改不同商品还会互相覆盖。</p>
+      <p>改用 Hash 结构后，用户编号作外层 Key，SKU 作内部 field，数量作 value。加购减量只需一句 HINCRBY 精准修改单字段，避免全量覆盖与并发冲突。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：Set 去重与 ZSet 实时热销榜（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P06 · Set 活动去重与 ZSet 实时热销榜">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 Redis 核心数据结构</li>
+          <li>02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Set 去重</span>
+          <span class="pill-academic">ZSet 跳表</span>
+          <span class="pill-academic">ZINCRBY</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="6" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / SET &amp; ZSET RANKING · 集合判重与实时排行榜</p>
+        <h2 class="h2"><em class="accent-em">Set</em> 活动去重与 <em class="amber-em">ZSet</em> 实时商品热销榜</h2>
+        <p class="lede">利用 Set 的唯一性做毫秒级资格去重，利用 ZSet 的双向索引与跳表特性支撑大促实时销量排名。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🎯 Set 无序唯一集合（领券防重）</h3>
+          <p><code>SADD starmall:coupon:c618 user_88</code> 返回 <code>1</code> 表示首次领取成功，返回 <code>0</code> 说明已领过，单命令完成判重与记录。</p>
+          <p>支持 <code>SINTER</code> 交集计算共同关注或标签人群筛选。</p>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/services/ranking.js</span><span>ZSet 排行榜</span></div>
+          <pre><span class="kw">const</span> rankKey = <span class="str">'starmall:rank:hot618'</span>;
+<span class="cmt">// 成交 1 单即累加对应商品的销量分值</span>
+<span class="kw">await</span> redis.<span class="fn">zincrby</span>(rankKey, qty, <span class="str">`sku:${skuId}`</span>);
+
+<span class="cmt">// 拉取 Top 10 热销商品与实时销量</span>
+<span class="kw">const</span> top10 = <span class="kw">await</span> redis.<span class="fn">zrevrange</span>(rankKey, 0, 9, <span class="str">'WITHSCORES'</span>);
+<span class="cmt">// 查询某款商品当前即时排位（从 0 开始）</span>
+<span class="kw">const</span> pos = <span class="kw">await</span> redis.<span class="fn">zrevrank</span>(rankKey, <span class="str">'sku:1001'</span>);</pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 04 · Redis ZSet 实时热销排行榜动态计分器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">模拟成交增量触发 ZINCRBY 与 ZREVRANGE 重排，观察实时榜单跳表计分与指令流水</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_Redis_ZSet实时商品热销排行榜动态计分器.html" target="_blank">启动实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第一阶段最后看 Set 与 ZSet。活动限制每位会员只能领一次券，用 SADD 写入用户编号，返回 1 或 0 即可一步完成判重与记录。</p>
+      <p>首页实时销量 Top 10 若每次都去 MySQL 汇总排序会耗尽大量资源；改用 ZSet 后，成交时执行 ZINCRBY 累加分数，内部跳表以对数复杂度维持有序，用 ZREVRANGE 就能毫秒拉出最新榜单。请打开实验四体验热销榜动态计分。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：Cache-Aside 旁路缓存读写标准路径 ==================== -->
+  <section class="slide" data-title="P07 · Cache-Aside 旁路缓存读写标准路径">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="current">02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Cache-Aside</span>
+          <span class="pill-academic">旁路缓存</span>
+          <span class="pill-academic">回源重建</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="7" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / CACHE-ASIDE PATTERN · 阶段二：旁路缓存与一致性</p>
+        <h2 class="h2"><em class="accent-em">Cache-Aside</em> 旁路缓存读写标准路径</h2>
+        <p class="lede">Node.js 业务代码主动编排 Redis 与 MySQL 的协同顺序，是业界在读多写少场景中应用最广的缓存模式。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">READ 01</span><h4>先查 Redis</h4><p>读取 <code>starmall:sku:id</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">HIT 02</span><h4>命中直接返回</h4><p>耗时 &lt; 1ms 结束</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">MISS 03</span><h4>回源查 MySQL</h4><p>未命中时读取主库</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">FILL 04</span><h4>回填 Redis</h4><p>写入快照并设 TTL</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">WRITE 05</span><h4>改价先库后删</h4><p>更新 MySQL 后删缓存</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>📖 读路径：惰性按需加载</h3>
+          <p>只有被真实用户访问到的热点商品才会加载进内存，冷门长尾商品不占缓存容量；命中后不再触碰数据库连接池。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">✏️ 写路径：删缓存而非直接改缓存</h3>
+          <p>后台改价后直接执行 <code>DEL</code> 淘汰旧键，把复杂的缓存拼装留给下一次真实读请求按需重建，避免无效写入与并发写覆写。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第二阶段：旁路缓存与一致性。Redis 和 MySQL 属于两套独立存储系统，只要同一份商品价格同时存在于两个地方，就必须面对数据一致性难题。工业界最通用的做法叫 Cache-Aside 旁路缓存模式。</p>
+      <p>它的读路径很明确：先问 Redis，有就直接返回；没有再回源查询 MySQL，顺手把结果回填到 Redis 并带上过期时间。写路径则要求更新完 MySQL 后直接删除缓存键，而不是试图在写接口里顺便拼装新缓存覆盖过去。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：「先删缓存再改库」并发脏数据推演 ==================== -->
+  <section class="slide" data-title="P08 · 先删缓存再改库并发脏数据推演">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="current">02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">先删后写</span>
+          <span class="pill-academic">脏数据驻留</span>
+          <span class="pill-academic">并发时序</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="8" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / CONCURRENCY RACE · 为什么不能「先删 Redis 再改 MySQL」？</p>
+        <h2 class="h2">并发读写下「<em class="rust-em">先删缓存再改库</em>」的脏数据推演</h2>
+        <p class="lede">假设商品原价 199 元，运营在后台将其降价为 149 元；此时只要有一个读请求穿插其中，缓存就会被写入旧值。</p>
+      </div>
+
+      <div class="wire-panel">
+        <div class="wire-row">
+          <span><span class="pin rust">T1</span> <strong>写线程 A（运营改价）</strong>：先执行 <code>DEL starmall:sku:1001</code></span>
+          <span class="comp-tag rust">Redis 变为空</span>
+        </div>
+        <div class="wire-row">
+          <span><span class="pin">T2</span> <strong>读线程 B（买家逛商详）</strong>：查 Redis 未命中 → 查询 MySQL 仍读到旧价 <code>¥199</code></span>
+          <span class="comp-tag amber">此时 A 尚未提交更新</span>
+        </div>
+        <div class="wire-row">
+          <span><span class="pin rust">T3</span> <strong>写线程 A（完成落库）</strong>：把新价 <code>¥149</code> 写入 MySQL 并提交事务</span>
+          <span class="comp-tag">MySQL 已是 ¥149</span>
+        </div>
+        <div class="wire-row">
+          <span><span class="pin rust">T4</span> <strong>读线程 B（回填缓存）</strong>：将 T2 读到的旧价 <code>¥199</code> 写回 Redis 并设 10 分钟 TTL</span>
+          <span class="comp-tag rust">脏数据长期驻留！</span>
+        </div>
+      </div>
+
+      <div class="callout danger">
+        <b>致命后果：</b>由于数据库写事务往往比一次简单读查询慢得多，T2～T4 极易发生！接下来 10 分钟内所有买家看到的都是错价 ¥199。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>许多直觉认为更新商品前应先把旧缓存删掉再去改库，通过并发时序推演就能看清隐患。</p>
+      <p>T1 写请求删掉缓存使 Redis 变空；T2 读请求未命中，去 MySQL 查到还没更新的原价 199；T3 写请求把新价 149 提交进库；但 T4 刚才的读请求拿着旧值 199 回填进 Redis。于是缓存里长期驻留过期脏价直到 TTL 到期。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：先更新 MySQL 再删除缓存准则与延迟双删 ==================== -->
+  <section class="slide" data-title="P09 · 先更新 MySQL 再删除缓存准则与延迟双删">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="current">02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">先库后删</span>
+          <span class="pill-academic">延迟双删</span>
+          <span class="pill-academic">主从同步</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="9" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / CONSISTENCY BEST PRACTICE · 正确写顺序与主从延迟兜底</p>
+        <h2 class="h2">「<em class="accent-em">先更新 MySQL 再删除缓存</em>」与异步延迟双删</h2>
+        <p class="lede">把顺序倒过来后，内存写缓存速度远快于磁盘写库，极大压缩并发冲突窗口；再辅以延迟双删兜底主从同步延迟。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🛡️ 为什么先改库再删缓存更稳？</h3>
+          <ul>
+            <li><strong>冲突概率极低：</strong>除非缓存恰好失效同时读请求回源，且写库+删缓存耗时比“读回填”还快才可能交错。</li>
+            <li><strong>主从复制场景兜底：</strong>若从库尚未同步到新价，读请求可能把从库旧价回填进 Redis。</li>
+            <li><strong>延迟双删与重试：</strong>主库提交后先删一次，等待 <code>300~500ms</code>（大于主从延迟）再删一次。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/services/skuAdmin.js</span><span>先更新库 + 延迟双删</span></div>
+          <pre><span class="kw">async function</span> <span class="fn">updateSkuPrice</span>(skuId, newPrice) {
+  <span class="kw">await</span> db.<span class="fn">query</span>(<span class="str">'UPDATE skus SET price=? WHERE id=?'</span>,
+    [newPrice, skuId]);
+  <span class="kw">const</span> cacheKey = <span class="str">`starmall:sku:${skuId}`</span>;
+  <span class="kw">await</span> redis.<span class="fn">del</span>(cacheKey);
+  <span class="cmt">// 延迟 500ms 再删一次，兜底并发回填与主从延迟</span>
+  <span class="fn">setTimeout</span>(() =&gt; {
+    redis.<span class="fn">del</span>(cacheKey).<span class="fn">catch</span>((e) =&gt; <span class="fn">retryDel</span>(cacheKey, e));
+  }, 500);
+}</pre>
+        </div>
+      </div>
+
+      <div class="note-strip green">
+        高可靠进阶：若第二次 <code>DEL</code> 因网络抖动失败，把键名推入消息队列异步重试删除，保障最终一致性。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>正因为写数据库慢而写缓存快，规范的 Cache-Aside 写法一定是先更新 MySQL，事务提交成功后再删除 Redis 缓存。这样即使有并发读请求，它读取的依然是更新前的缓存，或者在库更新完之后才重新加载最新值。</p>
+      <p>在读写分离架构中，为了防范主从复制有几百毫秒延迟导致读从库回填旧值，工程上会在第一次删缓存后，异步延迟五百毫秒再补一次删除，这就是延迟双删。如果删缓存偶发失败，还可以交给消息队列重试。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：旁路缓存一致性演练（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P10 · 旁路缓存一致性演练与失效边界">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="current">02 旁路缓存与一致性</li>
+          <li>03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">最终一致</span>
+          <span class="pill-academic">Cache-Aside</span>
+          <span class="pill-academic">Binlog 订阅</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="10" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / CONSISTENCY LAB · 不同业务对一致性的容忍度边界</p>
+        <h2 class="h2">一致性策略选型与<em class="accent-em">改价删缓存实战推演</em></h2>
+        <p class="lede">并非所有字段都适合放缓存，强资金交易与准实时展示应当明确边界，并用工具亲手复现并发时序。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h4>1. 商品标题与图文</h4>
+          <p>允许秒级延迟，适用 Cache-Aside 先改库再删缓存，配合 10 分钟 TTL 兜底。</p>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <h4 style="color:var(--accent-2)">2. 大促实时改价</h4>
+          <p>并发度高且对价格敏感，采用「先改库 + 延迟双删」并在下单校验时回核 MySQL 真实价格。</p>
+        </div>
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h4 style="color:var(--accent-3)">3. 强一致业务升级</h4>
+          <p>若业务零容忍删除失败，可由 Canal 监听 MySQL Binlog 日志异步淘汰对应 Redis 键。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 01 · Cache-Aside 旁路缓存与改价删缓存一致性模拟器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换「先删再改库 / 先改库再删 / 延迟双删」，单步推演并发读写时序并观测脏数据诞生</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_CacheAside旁路缓存与改价删缓存一致性模拟器.html" target="_blank">启动实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在工程落地中，缓存一致性不是单一技术开关，而是业务容忍度与复杂度的权衡。普通图文详情允许几秒延迟，标准先改库再删缓存已经够用；遇到大促价格调整，不但要加延迟双删，创建订单那一刻还必须从数据库重新核对成交价。</p>
+      <p>如果团队不希望业务代码里耦合删缓存逻辑，还可以用 Canal 订阅 MySQL Binlog 变更流水自动触发淘汰。现在请大家打开实验一，亲自模拟三种策略在高并发改价与读取下的实时状态变化。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：缓存三防全景：穿透、击穿与雪崩 ==================== -->
+  <section class="slide" data-title="P11 · 缓存穿透、击穿与雪崩边界辨析">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="current">03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">缓存穿透</span>
+          <span class="pill-academic">缓存击穿</span>
+          <span class="pill-academic">缓存雪崩</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="11" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / CACHE PROTECTION · 阶段三：高并发缓存三防</p>
+        <h2 class="h2">高并发缓存三防：<em class="rust-em">穿透、击穿与雪崩</em>边界辨析</h2>
+        <p class="lede">三者都会导致大量请求绕过 Redis 集中涌向 MySQL，但触发诱因与请求特征截然不同，必须精准分治。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 22px">
+          <h3 style="color:var(--accent-3)">🕳️ 1. 缓存穿透</h3>
+          <p><strong>诱因：</strong>请求查询<strong>根本不存在</strong>的 Key（如恶意遍历 <code>skuId = -1</code>）。</p>
+          <p><strong>特征：</strong>Redis 与 MySQL 均查不到，无法回填，每次请求直透 DB。</p>
+          <div class="note-strip rust">要点：库里压根没有这条记录</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">⚡ 2. 缓存击穿</h3>
+          <p><strong>诱因：</strong><strong>单个超级热点 Key</strong> 在极高并发访问中恰好到期失效。</p>
+          <p><strong>特征：</strong>千百并发同时发现缓存缺失，一齐冲向 MySQL 重建该单条记录。</p>
+          <div class="note-strip">要点：单个爆款过期瞬间的点状冲击</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>❄️ 3. 缓存雪崩</h3>
+          <p><strong>诱因：</strong><strong>大批商品 Key</strong> 设置了相同过期时间同秒失效，或缓存节点宕机。</p>
+          <p><strong>特征：</strong>全站命中率断崖跌零，海量不同查询同时压垮 MySQL。</p>
+          <div class="note-strip green">要点：大面积 Key 同时过期的面状冲击</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第三阶段：高并发缓存三防。虽然缓存穿透、击穿和雪崩的最终表现都是 MySQL 压力骤增甚至连接池耗尽，但它们就像三种不同成因的故障，切忌混为一谈。</p>
+      <p>缓存穿透针对的是数据库里根本不存在的无效 ID，因为查不到所以永远留不住缓存；缓存击穿聚焦于某一个超级爆款单品刚好过期的那几十毫秒，瞬间并发齐刷刷打进数据库；而缓存雪崩则是成千上万个商品在同一秒集体过期，造成全站缓存同时失效。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：缓存穿透与布隆过滤器 ==================== -->
+  <section class="slide" data-title="P12 · 缓存穿透：空值缓存与布隆过滤器">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="current">03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">空值缓存</span>
+          <span class="pill-academic">布隆过滤器</span>
+          <span class="pill-academic">位数组</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="12" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / CACHE PENETRATION · 阻断恶意查询不存在 ID</p>
+        <h2 class="h2">防穿透两道防线：<em class="accent-em">短 TTL 空值缓存</em>与<em class="amber-em">布隆过滤器</em></h2>
+        <p class="lede">第一步先做参数格式校验（如拦截非正整数 ID），再通过空对象占位或位图前置过滤拦截不存在的查询。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🛡️ 方案选型对照</h3>
+          <ul>
+            <li><strong>1. 短 TTL 空值缓存：</strong>查库为空时写入占位符并设 <code>EX 60</code>；简单通用，但若攻击者每次随机换不同 ID，会占据多余键空间。</li>
+            <li><strong>2. 布隆过滤器（Bloom Filter）：</strong>用极小内存位数组 + 多重哈希预存所有合法 <code>skuId</code>；<strong>判断不存在则 100% 不存在</strong>直接拒绝，存在极低误判率。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/services/antiPenetration.js</span><span>布隆 + 空值占位</span></div>
+          <pre><span class="kw">if</span> (!<span class="fn">isValidSkuId</span>(skuId)) <span class="kw">return null</span>; <span class="cmt">// 1. 参数校验拦截</span>
+<span class="kw">if</span> (!bloom.<span class="fn">mightContain</span>(skuId)) <span class="kw">return null</span>; <span class="cmt">// 2. 布隆拦截</span>
+<span class="kw">const</span> k = <span class="str">`starmall:sku:${skuId}`</span>;
+<span class="kw">const</span> cached = <span class="kw">await</span> redis.<span class="fn">get</span>(k);
+<span class="kw">if</span> (cached === <span class="str">'__NULL__'</span>) <span class="kw">return null</span>;
+<span class="kw">if</span> (cached) <span class="kw">return</span> JSON.<span class="fn">parse</span>(cached);
+<span class="kw">const</span> row = <span class="kw">await</span> db.<span class="fn">findSku</span>(skuId);
+<span class="kw">if</span> (!row) <span class="kw">await</span> redis.<span class="fn">set</span>(k, <span class="str">'__NULL__'</span>, <span class="str">'EX'</span>, 60);
+<span class="kw">return</span> row;</pre>
+        </div>
+      </div>
+
+      <div class="note-strip green">
+        实战建议：中小规模恶意脚本刷同一不存在 ID 时，空值缓存 60 秒即足够；面对随机海量虚假 ID 扫描，必上布隆过滤器。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>防穿透需要层层拦截：接口入口先校验商品 ID 必须为正整数，把非法参数挡在门外；对于少量已下架商品，查不到库就向 Redis 写入空占位符并设六十秒短过期时间。</p>
+      <p>若遇到爬虫每次生成海量不同假 ID，空值缓存会塞满内存，此时必须前置布隆过滤器。它用位数组和多重哈希记录全部合法 ID，判定不存在即直接拒绝。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：缓存击穿：互斥锁重建与逻辑过期 ==================== -->
+  <section class="slide" data-title="P13 · 缓存击穿：互斥锁重建与逻辑过期">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="current">03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">互斥锁重建</span>
+          <span class="pill-academic">逻辑过期</span>
+          <span class="pill-academic">SET NX PX</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="13" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / CACHE BREAKDOWN · 保护突发热点爆款失效瞬间</p>
+        <h2 class="h2">防击穿双解法：<em class="accent-em">互斥锁单飞重建</em>与<em class="amber-em">逻辑过期</em></h2>
+        <p class="lede">热点 Key 到期瞬间不能让 500 个请求同时回源 MySQL，只需放行 1 个代表查库重建，其余等待或读取旧快照。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🔒 1. 互斥锁重建（强一致优先）</h3>
+          <p>未命中时抢占 <code>SET lock:sku:1001 1 NX PX 3000</code>：抢到锁的线程查库回填后释放锁；未抢到的短暂休眠 <code>50ms</code> 后重试读缓存。</p>
+          <h3 style="color:var(--accent-2);margin-top:8px">⏱️ 2. 逻辑过期（高吞吐优先）</h3>
+          <p>Redis 本身不设物理 TTL，而在 JSON 内嵌 <code>expireAt</code> 字段；发现过期时直接返回旧数据，同时异步抢锁在后台线程刷新。</p>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/services/antiBreakdown.js</span><span>互斥锁重建</span></div>
+          <pre><span class="kw">const</span> lockKey = <span class="str">`starmall:lock:rebuild:${skuId}`</span>;
+<span class="kw">const</span> ok = <span class="kw">await</span> redis.<span class="fn">set</span>(lockKey, token, <span class="str">'NX'</span>, <span class="str">'PX'</span>, 3000);
+<span class="kw">if</span> (!ok) {
+  <span class="kw">await</span> <span class="fn">sleep</span>(50);
+  <span class="kw">return</span> <span class="fn">getSkuDetail</span>(skuId); <span class="cmt">// 重试直接读重建后的缓存</span>
+}
+<span class="kw">try</span> {
+  <span class="kw">const</span> row = <span class="kw">await</span> db.<span class="fn">findSku</span>(skuId);
+  <span class="kw">await</span> redis.<span class="fn">set</span>(cacheKey, JSON.<span class="fn">stringify</span>(row), <span class="str">'EX'</span>, 600);
+  <span class="kw">return</span> row;
+} <span class="kw">finally</span> { <span class="kw">await</span> <span class="fn">unlockSafe</span>(lockKey, token); }</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>针对爆款失效瞬间引发的缓存击穿，有两种常用方案。第一种是互斥锁单飞重建：千百个并发未命中时一起抢同一把互斥锁，仅放行抢到锁的请求查库回填，其余休眠几十毫秒后重试读缓存。</p>
+      <p>第二种是逻辑过期：不在 Redis 设物理 TTL，而在 JSON 里嵌入过期时间；一旦过期立即返回旧值保响应，后台异步抢锁刷新。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：缓存雪崩：TTL 随机抖动与本地兜底 ==================== -->
+  <section class="slide" data-title="P14 · 缓存雪崩：随机抖动与本地兜底">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="current">03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">随机抖动</span>
+          <span class="pill-academic">本地 LRU</span>
+          <span class="pill-academic">降级熔断</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="14" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / CACHE AVALANCHE · 避免大促预热集中失效与整库雪崩</p>
+        <h2 class="h2">防雪崩组合：<em class="accent-em">TTL 随机抖动</em>与<em class="amber-em">本地兜底降级</em></h2>
+        <p class="lede">全站商品在大促前同一秒批量预热并写死相同过期时间，到了到期时刻会集体失效；架构上还需要考虑 Redis 极端不可用时的本地防线。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🌊 预防与应急三件套</h3>
+          <ul>
+            <li><strong>1. 基准 TTL + 随机抖动：</strong>写入缓存时增加随机散列偏移量，让大批商品错峰平滑失效。</li>
+            <li><strong>2. 热点 Key 永不过期或提前预热：</strong>大促核心会场清单由定时任务提前刷新。</li>
+            <li><strong>3. 本地 LRU + 熔断降级：</strong>在 Node.js 进程内保留小容量只读热点 LRU 缓存；当 Redis 集群抖动或 DB 压力过高时直接熔断回退兜底页。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/services/antiAvalanche.js</span><span>抖动 + 多级兜底</span></div>
+          <pre><span class="cmt">// 基准 1 小时 + 0~600 秒随机偏移，打散大批商品失效时刻</span>
+<span class="kw">const</span> jitter = Math.<span class="fn">floor</span>(Math.<span class="fn">random</span>() * 600);
+<span class="kw">const</span> ttl = 3600 + jitter;
+<span class="kw">await</span> redis.<span class="fn">set</span>(cacheKey, payload, <span class="str">'EX'</span>, ttl);
+
+<span class="cmt">// 多级兜底读取：本地 L1 LRU -&gt; Redis L2 -&gt; MySQL L3</span>
+<span class="kw">let</span> data = localLru.<span class="fn">get</span>(cacheKey);
+<span class="kw">if</span> (!data) data = <span class="kw">await</span> <span class="fn">readRedisWithFallback</span>(cacheKey);</pre>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>高可用架构原则：</b>Redis 本身也应部署主从哨兵（Sentinel）或分片集群，消除单点宕机引发的全局雪崩风险。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大促上线前，运营脚本常批量将两千款商品预热进 Redis。若全部写死 3600 秒过期，一小时后同一秒内全站缓存集中失效，紧随其后的流量就会压垮 MySQL。</p>
+      <p>最基础的防雪崩措施是给基准 TTL 加上随机时间抖动分散过期点。同时可在 Node.js 进程内存保留小容量本地 LRU 兜底，配合 Redis 哨兵与接口熔断保证高可用。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：缓存三防演练台（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P15 · 缓存三防开关与故障复现演练">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="current">03 高并发缓存三防</li>
+          <li>04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">三防演练</span>
+          <span class="pill-academic">连接池水位</span>
+          <span class="pill-academic">回源率</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="15" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / RESILIENCE LAB · 对比故障复现与防护启用后的 DB 压力变化</p>
+        <h2 class="h2">缓存穿透、击穿与雪崩 <em class="accent-em">三防策略全景对照</em></h2>
+        <p class="lede">把三类故障放进同一张工程速查表，并用交互压测演练台直观验证每一项防护开关对 MySQL 连接池的影响。</p>
+      </div>
+
+      <div class="arch-tier">
+        <div class="arch-label"><small>PENETRATION</small>缓存穿透</div>
+        <div class="arch-cells c2">
+          <div class="arch-cell"><strong>故障特征</strong><span>恶意查不存在 ID，缓存与主库皆为空</span></div>
+          <div class="arch-cell hl"><strong>标准解法</strong><span>参数校验 + 布隆过滤器 + 60s 空值缓存</span></div>
+        </div>
+      </div>
+      <div class="arch-tier">
+        <div class="arch-label"><small>BREAKDOWN</small>缓存击穿</div>
+        <div class="arch-cells c2">
+          <div class="arch-cell"><strong>故障特征</strong><span>单一爆款过期瞬间，大量并发同时查库</span></div>
+          <div class="arch-cell hl"><strong>标准解法</strong><span>SET NX PX 互斥锁重建 或 逻辑过期异步刷新</span></div>
+        </div>
+      </div>
+      <div class="arch-tier">
+        <div class="arch-label"><small>AVALANCHE</small>缓存雪崩</div>
+        <div class="arch-cells c2">
+          <div class="arch-cell"><strong>故障特征</strong><span>大批 Key 同秒过期或集群波动，大面积回源</span></div>
+          <div class="arch-cell hl"><strong>标准解法</strong><span>TTL 随机抖动 + 本地 LRU 兜底 + 哨兵集群</span></div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 02 · 缓存穿透击穿与雪崩故障复现及三防开关演练台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换三类高并发故障冲击并逐个打开防护开关，实时观测 MySQL 连接池水位变化</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_缓存穿透击穿与雪崩故障复现及三防开关演练台.html" target="_blank">启动实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>我们来用三层对应表收束第三阶段。遇到不存在 ID 刷库，重点检查参数过滤、布隆过滤器与短时效空值缓存；遇到热点单品失效瞬间并发刺穿，用互斥锁放行单兵重建或逻辑过期保响应；遇到大面积缓存集中失效，先靠 TTL 随机抖动打散过期峰值，再用本地 LRU 兜底。</p>
+      <p>在实验二中，你可以分别触发穿透、击穿和雪崩三种流量冲击，亲眼看到无防护时 MySQL 连接池是如何被瞬间打红，再打开对应防护开关观察系统如何恢复平稳。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：多条独立命令间插并发与 Lua 原子脚本 ==================== -->
+  <section class="slide" data-title="P16 · 多条命令并发竞态与 Lua 原子脚本">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="current">04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Lua 原子脚本</span>
+          <span class="pill-academic">命令间插</span>
+          <span class="pill-academic">EVALSHA</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="16" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / REDIS LUA ATOMICITY · 阶段四：Lua 限流与分布式锁</p>
+        <h2 class="h2">多条命令并发间插竞态与 <em class="accent-em">Lua 原子脚本</em>原理</h2>
+        <p class="lede">单条 Redis 命令虽是原子的，但 Node.js 连续发送「先 GET 判断，再 DECR 扣减」两条命令之间会插入其他请求。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="stack" style="gap:14px">
+          <div class="map-bad">
+            <strong>❌ 分步发送：</strong>Node.js A 与 B 同时 <code>GET stock</code> 都读到 <code>1</code> → 各自发出 <code>DECR</code> → 库存变为 <code>-1</code> 发生超卖。
+          </div>
+          <div class="map-good">
+            <strong>✅ Lua 脚本：</strong>服务端把整段逻辑当成<strong>单条原子命令</strong>执行，期间拒绝插队，读判扣一气呵成。
+          </div>
+          <div class="callout green" style="font-size:20px">
+            <b>生产最佳实践：</b>使用 <code>ioredis</code> 的 <code>defineCommand</code> 预注册脚本，自动走 <code>EVALSHA</code> 传摘要，免去每次重复传文本。
+          </div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>scripts/deductStock.lua</span><span>Lua 原子脚本</span></div>
+          <pre><span class="kw">local</span> stock = <span class="fn">tonumber</span>(redis.<span class="fn">call</span>(<span class="str">'GET'</span>, KEYS[1]) <span class="kw">or</span> <span class="str">'0'</span>)
+<span class="kw">local</span> qty = <span class="fn">tonumber</span>(ARGV[1])
+<span class="kw">if</span> stock &lt; qty <span class="kw">then</span>
+  <span class="kw">return</span> 0 <span class="cmt">-- 库存不足，拒绝扣减</span>
+<span class="kw">end</span>
+redis.<span class="fn">call</span>(<span class="str">'DECRBY'</span>, KEYS[1], qty)
+<span class="kw">return</span> 1 <span class="cmt">-- 扣减成功，全程无并发插队</span></pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第四阶段：Lua 限流与分布式锁。虽然单条 Redis 指令是原子的，但业务常常需要先把值读出来做条件判断，再决定是否写回。若从 Node.js 分两次发出 GET 和 DECR，中间就会被其他请求插队导致超卖。</p>
+      <p>借助 Redis 内置的 Lua 引擎，把读、判、写打包成脚本交给服务端单线程一次跑完，期间拒绝任何连接插队，等价于定制一条原子复合指令。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：基于 ZSet/Lua 滑动窗口限流返回 429 ==================== -->
+  <section class="slide" data-title="P17 · ZSet 与 Lua 滑动窗口限流返回 429">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="current">04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">滑动窗口</span>
+          <span class="pill-academic">429 限流</span>
+          <span class="pill-academic">ZREMRANGEBYSCORE</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="17" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / SLIDING WINDOW RATE LIMIT · 消除固定窗口边界突刺</p>
+        <h2 class="h2">基于 <em class="accent-em">ZSet + Lua</em> 滑动窗口接口限流返回 <code>429</code></h2>
+        <p class="lede">固定计数器在 00:59 与 01:01 交界处可能放过双倍突发请求；用 ZSet 记录精确请求毫秒时间戳可实现平滑滑动限流。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🪜 滑动窗口 Lua 限流四步曲</h3>
+          <ul>
+            <li><strong>1. 清理过期记录：</strong><code>ZREMRANGEBYSCORE</code> 删掉 <code>now - windowMs</code> 之前的旧时间戳。</li>
+            <li><strong>2. 统计窗口人数：</strong><code>ZCARD</code> 获取当前窗口内保留的请求数。</li>
+            <li><strong>3. 超限即拒：</strong>若计数 <code>&gt;= limit</code>，返回 <code>0</code>，Express/Koa 网关响应 HTTP <code>429</code>。</li>
+            <li><strong>4. 放行登记：</strong><code>ZADD</code> 存入当前唯一成员并刷新键过期时间。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>scripts/slidingLimit.lua</span><span>原子滑动窗口</span></div>
+          <pre><span class="kw">local</span> key = KEYS[1]
+<span class="kw">local</span> now = <span class="fn">tonumber</span>(ARGV[1])
+<span class="kw">local</span> winStart = now - <span class="fn">tonumber</span>(ARGV[2])
+redis.<span class="fn">call</span>(<span class="str">'ZREMRANGEBYSCORE'</span>, key, 0, winStart)
+<span class="kw">if</span> redis.<span class="fn">call</span>(<span class="str">'ZCARD'</span>, key) &gt;= <span class="fn">tonumber</span>(ARGV[3]) <span class="kw">then</span>
+  <span class="kw">return</span> 0 <span class="cmt">-- 触发限流，网关返回 429 Too Many Requests</span>
+<span class="kw">end</span>
+redis.<span class="fn">call</span>(<span class="str">'ZADD'</span>, key, now, ARGV[4])
+redis.<span class="fn">call</span>(<span class="str">'PEXPIRE'</span>, key, <span class="fn">tonumber</span>(ARGV[2]))
+<span class="kw">return</span> 1</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>大促接口限流如果采用简单固定时间窗口，比如每分钟限制一百次，攻击者在五十九秒发满一百次、零一秒再发一百次，两秒钟内就穿过了两百次请求。滑动窗口利用 ZSet 解决了这个边界突刺。</p>
+      <p>每当请求抵达网关，Lua 脚本先把窗口起点之前的历史分数删干净，再数一下剩余元素个数。如果达到上限直接返回 0，Node.js 立刻吐出 429 状态码拒绝；如果还有余量，就把当前请求毫秒时间戳和唯一编号写进 ZSet 并更新整键超时，全程原子执行。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：Redis 分布式锁 SET key uuid NX PX 5000 ==================== -->
+  <section class="slide" data-title="P18 · Redis 分布式锁 SET NX PX 加锁三要素">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="current">04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">分布式锁</span>
+          <span class="pill-academic">NX PX</span>
+          <span class="pill-academic">UUID 归属</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="18" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / DISTRIBUTED LOCK ACQUIRE · 多实例部署下的跨进程互斥</p>
+        <h2 class="h2">Redis 分布式锁加锁：<em class="accent-em"><code>SET key uuid NX PX 5000</code></em></h2>
+        <p class="lede">Node.js 启动 8 个进程或部署在多台容器实例时，内存变量锁无法跨进程共享，必须依赖 Redis 统一抢占互斥锁。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>1. <code>NX</code> 互斥抢占</h3>
+          <p>仅当锁键不存在时才能写入成功返回 <code>OK</code>；已有他人持有时直接返回 <code>null</code>，防止多请求同时重入创建重复订单。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">2. <code>PX 5000</code> 防死锁</h3>
+          <p>与 <code>NX</code> 合并在同一条命令内设置 5000 毫秒超时；即便持锁进程突然断电重启，锁也会在 5 秒后自动释放。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 22px">
+          <h3 style="color:var(--accent-3)">3. <code>uuid</code> 归属凭证</h3>
+          <p>每次加锁生成唯一随机 <code>uuid</code> 存作值；解锁时据此验明正身，严防慢请求超时后误删掉下一位用户的锁。</p>
+        </div>
+      </div>
+
+      <div class="callout danger">
+        <b>常见错误写法：</b>把 <code>SETNX</code> 与 <code>EXPIRE</code> 拆成两条命令发送——若第一条执行完节点进程崩溃或宕机，将留下永不过期的死锁。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>当后端以集群模式跑在多台服务器进程中时，单机内存锁完全失效，用户连点下单可能落到不同节点造成重单，必须把互斥锁放到所有实例共享的 Redis 中。</p>
+      <p>加锁三要素缺一不可：NX 确保键空闲才能抢占；PX 5000 与 NX 原子绑定超时时间防止进程宕机留下死锁；随机写入的 UUID 则是这把锁的唯一持有人令牌。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：Lua 核验 uuid 归属释放防误删 ==================== -->
+  <section class="slide" data-title="P19 · Lua 核验 uuid 归属安全释放锁">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="current">04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">防误删锁</span>
+          <span class="pill-academic">解锁 Lua</span>
+          <span class="pill-academic">原子校验</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="19" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / SAFE LOCK RELEASE · 解锁也必须保证原子性与归属权</p>
+        <h2 class="h2">Lua 核验 <em class="accent-em"><code>uuid</code></em> 归属释放锁：严防<em class="rust-em">误删他人锁</em></h2>
+        <p class="lede">若业务处理耗费 6 秒超过 5 秒锁租期，线程 A 醒来后直接执行 <code>DEL</code> 会把线程 B 刚抢到的新锁删掉。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="wire-panel">
+          <div style="font-weight:800;font-size:21px;color:var(--accent-3)">如果直接调用 redis.del(lockKey) 会怎样？</div>
+          <div class="wire-row"><span>1. 请求 A 持锁（<code>uuid-A</code>，租期 5s）但下游卡顿 6s</span><span class="comp-tag amber">5s 时锁到期</span></div>
+          <div class="wire-row"><span>2. 请求 B 成功加锁，写入自己的凭证 <code>uuid-B</code></span><span class="comp-tag">B 正在执行扣款</span></div>
+          <div class="wire-row"><span>3. 请求 A 完成卡顿，直接 <code>DEL</code> 把 B 的锁删了</span><span class="comp-tag rust">C 趁虚并发进入！</span></div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>scripts/unlock.lua</span><span>核验 uuid 再删除</span></div>
+          <pre><span class="cmt">-- 仅当锁当前值等于自己持有的 uuid 时才执行 DEL</span>
+<span class="kw">if</span> redis.<span class="fn">call</span>(<span class="str">'GET'</span>, KEYS[1]) == ARGV[1] <span class="kw">then</span>
+  <span class="kw">return</span> redis.<span class="fn">call</span>(<span class="str">'DEL'</span>, KEYS[1])
+<span class="kw">else</span>
+  <span class="kw">return</span> 0 <span class="cmt">-- 锁已过期易主，安全放弃删除</span>
+<span class="kw">end</span>
+<span class="cmt">// 调用: await redis.eval(UNLOCK_LUA, 1, lockKey, uuid)</span></pre>
+        </div>
+      </div>
+
+      <div class="note-strip green">
+        为什么不用 Node.js 先 <code>GET</code> 再 <code>DEL</code>？因为 <code>GET</code> 返回后到 <code>DEL</code> 抵达 Redis 之间锁仍可能正好过期，仍须用 Lua 打包。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>加锁写对后，解锁藏着隐蔽漏洞。假如请求 A 加锁设置五秒到期，但下游支付卡了六秒。第五秒锁自动回收，请求 B 立刻抢到锁写入自己的 uuid-B；第六秒请求 A 醒来若盲目执行 DEL，就会误删 B 正在使用的锁。</p>
+      <p>因此解锁必须用 Lua 脚本原子核验当前锁值是否等于自己的 UUID，一致才删除，否则返回 0 安全放弃。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：Lua 限流与分布式锁沙盒（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P20 · Lua 滑动窗口限流与分布式锁沙盒">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="current">04 Lua 限流与分布式锁</li>
+          <li>05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">防重单</span>
+          <span class="pill-academic">429 网关拦截</span>
+          <span class="pill-academic">租期续约</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="20" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / RATE LIMIT &amp; LOCK LAB · 网关限流与提交订单防重双保险</p>
+        <h2 class="h2">StarMall 秒杀链路：<em class="accent-em">Lua 限流与分布式锁</em>协同实战</h2>
+        <p class="lede">限流挡在网关入口平滑削峰，分布式锁守在订单创建前阻止同一用户并发重单，共同保护后端交易。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">GATE 01</span><h4>高频连点请求</h4><p>同账号 1s 发 8 次下单</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">LUA 02</span><h4>滑动窗口限流</h4><p>超阈值直接返回 <code>429</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">LOCK 03</span><h4>NX PX 加锁</h4><p>仅 1 个请求获 <code>uuid</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">DB 04</span><h4>创建唯一订单</h4><p>MySQL 落库扣减库存</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">LUA 05</span><h4>核验 uuid 释放</h4><p>安全删除自己持有的锁</p></div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 03 · Redis Lua 滑动窗口限流与分布式锁防并发重单沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">连击测试 ZSet 滑动窗口 429 拦截，并在超时场景下对比普通 DEL 误删与 Lua 校验释放</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_Redis_Lua滑动窗口限流与分布式锁防并发重单沙盒.html" target="_blank">启动实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>把滑动窗口限流与分布式锁串起来，就构成了秒杀接口的双重防护链。入口网关先用 ZSet 加 Lua 拦截高频刷单并直接返回 429；穿透网关到达下单服务后再用 SET NX PX 抢占分布式锁防重单，最后凭 uuid 原子解锁。</p>
+      <p>请打开实验三，触发突发连击观察滑动窗口清理旧记录，并在右侧超时模拟中对比 DEL 误删与 Lua 校验释放的差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：异构商品规格与海量操作审计日志 ==================== -->
+  <section class="slide" data-title="P21 · 异构商品规格与海量操作审计日志">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="done">04 Lua 限流与分布式锁</li>
+          <li class="current">05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">异构规格</span>
+          <span class="pill-academic">审计日志</span>
+          <span class="pill-academic">BSON 文档</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="21" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / WHY MONGODB · 阶段五：MongoDB 建模与验收</p>
+        <h2 class="h2">关系表难承接的<em class="accent-em">异构商品规格</em>与<em class="amber-em">海量审计日志</em></h2>
+        <p class="lede">全品类商城上线数百个类目后，MySQL 强固定的列结构在动态属性扩展与千万级日志写入面前愈发笨重。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">📋 关系型 MySQL 遇到的两堵墙</h3>
+          <ul>
+            <li><strong>1. 多品类属性千差万别：</strong>手机有「芯片/电池/屏幕刷新率」，衬衫有「尺码/面料/洗涤说明」，建宽表满屏 <code>NULL</code>，加字段要 <code>ALTER TABLE</code> 锁表。</li>
+            <li><strong>2. 千万级操作日志写入：</strong>运营改价、审核、上下架审计日志呈爆发式追加写，关系表重度事务锁与 B+Tree 索引维护拖慢写入速度。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🍃 MongoDB 文档模型天然契合点</h3>
+          <ul>
+            <li><strong>1. 无固定表结构（Schema-less）：</strong>每条商品文档直接内嵌专属 JSON/BSON <code>specs</code> 对象，新类目零改表即插即用。</li>
+            <li><strong>2. 高吞吐追加写与自动过期：</strong>原生支持 TTL 索引定期清理历史日志，同时允许按嵌套字段建索引快速检索。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>关键认知：</b>在全栈体系里引入 MongoDB 不是为了取代 MySQL，而是专攻「字段动态异构」与「海量半结构化日志」。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第五阶段：MongoDB 建模与验收。当商城扩展到全品类百货时，手机需要电池与芯片规格，服装需要尺码与面料，生鲜需要冷链温度。</p>
+      <p>在 MySQL 里无论堆成稀疏宽表还是拆属性表联查都很沉重，而每天千万级操作审计日志也无需跨表事务。改用 MongoDB 文档数据库，每条文档天然是一颗独立 JSON 树，极适合承载扩展属性与海量流水。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：MongoDB 文档模型与 Mongoose Schema / 复合索引 ==================== -->
+  <section class="slide" data-title="P22 · Mongoose Schema 约束与复合索引">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="done">04 Lua 限流与分布式锁</li>
+          <li class="current">05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Mongoose</span>
+          <span class="pill-academic">复合索引</span>
+          <span class="pill-academic">TTL 索引</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="22" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / MONGOOSE SCHEMA &amp; INDEX · 动态与约束的工程平衡</p>
+        <h2 class="h2">MongoDB 文档建模与 <em class="accent-em"><code>Mongoose</code></em> 复合索引</h2>
+        <p class="lede">NoSQL 不等于无序：用 <code>Mongoose</code> 对核心字段做强校验，对差异规格保留动态扩展区。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>📐 审计日志与规格要点</h3>
+          <ul>
+            <li><strong>固定核心 + 动态扩展：</strong><code>skuId</code> 与 <code>category</code> 必填；<code>specs</code> 用 <code>Mixed</code> 存异构规格。</li>
+            <li><strong>复合索引 ESR：</strong>等值过滤在前、排序在后建 <code>{ operatorId: 1, createdAt: -1 }</code>。</li>
+            <li><strong>TTL 自动清理：</strong><code>createdAt</code> 配 <code>expires: '90d'</code> 到期自动回收旧日志。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>src/models/AuditLog.js</span><span>Mongoose Schema</span></div>
+          <pre><span class="kw">const</span> auditSchema = <span class="kw">new</span> mongoose.<span class="fn">Schema</span>({
+  operatorId: { type: String, required: <span class="kw">true</span> },
+  action:     { type: String, enum: [<span class="str">'PRICE'</span>, <span class="str">'STOCK'</span>] },
+  category:   { type: String, required: <span class="kw">true</span> },
+  detail:     { type: mongoose.Schema.Types.Mixed },
+  createdAt:  { type: Date, default: Date.now, expires: <span class="str">'90d'</span> }
+});
+auditSchema.<span class="fn">index</span>({ operatorId: 1, createdAt: -1 });
+<span class="kw">export const</span> AuditLog = mongoose.<span class="fn">model</span>(<span class="str">'AuditLog'</span>, auditSchema);</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>使用 MongoDB 最常见的误区是以为它支持无固定结构就不必做任何模型约束，结果导致脏字段泛滥。实战中我们用 Mongoose ODM 实现骨干强校验、细节留自由的设计。</p>
+      <p>如右侧审计日志 Schema，操作人、动作枚举和品类严格校验，变动内容放进 Mixed 动态区；同时建好复合索引加速分页检索，再加九十天 TTL 自动回收。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：Aggregation 聚合管道统计 ==================== -->
+  <section class="slide" data-title="P23 · Aggregation 聚合管道统计分析">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="done">04 Lua 限流与分布式锁</li>
+          <li class="current">05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Aggregation</span>
+          <span class="pill-academic">$match / $group</span>
+          <span class="pill-academic">$sort</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="23" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / AGGREGATION PIPELINE · 服务端流式统计替代内存暴力遍历</p>
+        <h2 class="h2"><em class="accent-em">Aggregation</em> 聚合管道：<code>$match / $group / $sort</code></h2>
+        <p class="lede">不要把十万条文档全拉回 Node.js 内存做 <code>reduce</code>；通过聚合管道在数据库引擎内逐级筛选、汇总并排序后直接输出报表。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">STAGE 01</span><h4><code>$match</code> 过滤</h4><p>尽早利用索引缩减文档数量</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STAGE 02</span><h4><code>$group</code> 分组聚合</h4><p>按品类统计总数与金额 <code>$sum</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STAGE 03</span><h4><code>$sort</code> 排序输出</h4><p>按统计指标倒序取前 N 名</p></div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>src/services/auditStats.js</span><span>Mongoose 聚合统计</span></div>
+        <pre><span class="kw">const</span> report = <span class="kw">await</span> AuditLog.<span class="fn">aggregate</span>([
+  { $match: { action: <span class="str">'PRICE'</span>, createdAt: { $gte: startOfDay } } },
+  { $group: {
+      _id: <span class="str">'$category'</span>,
+      changeCount: { $sum: 1 },
+      avgDelta:    { $avg: <span class="str">'$detail.deltaPrice'</span> }
+  }},
+  { $sort: { changeCount: -1 } },
+  { $limit: 5 }
+]);</pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>若运营需要统计今日各品类调价次数，切勿用 find 把几万条文档全拉回 Node.js 内存循环累加，极易触发内存波动。</p>
+      <p>正确姿势是调用 MongoDB 原生 Aggregation 聚合管道：先用 $match 走索引过滤今日调价记录，再用 $group 按品类汇总次数与均值，最后 $sort 排序取前五名，只传回五条轻量结果。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P24：MySQL vs MongoDB 选型边界（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P24 · MySQL 与 MongoDB 选型边界及混合架构">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="done">04 Lua 限流与分布式锁</li>
+          <li class="current">05 MongoDB 建模与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">选型边界</span>
+          <span class="pill-academic">混合存储</span>
+          <span class="pill-academic">ACID 事务</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="24" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / STORAGE BOUNDARY · 强事务关系库、文档库与内存库分工</p>
+        <h2 class="h2">MySQL 与 MongoDB 的<em class="accent-em">工程选型边界</em></h2>
+        <p class="lede">成熟电商架构从不押注单一数据库，而是让不同存储引擎各司其职。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🏦 MySQL 坚守核心交易阵地</h3>
+          <ul>
+            <li><strong>适用业务：</strong>用户账户、资金流水、订单主表、SKU 库存扣减。</li>
+            <li><strong>决定因素：</strong>需要严格的 ACID 跨行强事务、外键约束及复杂多表关联对账。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">🍃 MongoDB 承接扩展与日志</h3>
+          <ul>
+            <li><strong>适用业务：</strong>多品类动态商品规格、商品评价图文、后台审计日志、行为轨迹。</li>
+            <li><strong>决定因素：</strong>数据结构快速演进、嵌套深、写入极高且按文档主键或聚合统计查询。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 05 · MySQL 对比 MongoDB 选型与 Mongoose 聚合查询工作台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">完成多业务选型判断，并实时串联 $match / $group / $sort 调试聚合管道数据流</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_MySQL对比MongoDB选型与Mongoose聚合查询工作台.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>总结一下整个第四篇的混合存储版图：涉及钱、订单、账户和库存扣减的，永远交给具备严格事务一致性的 MySQL 托底；面对千人千面的动态规格参数、评价富文本和海量审计日志，果断交给 MongoDB；而热点读取、实时榜单、滑动限流与分布式互斥协调，则交由 Redis 处理。</p>
+      <p>现在请打开实验五，既可以亲自对不同电商模块做存储选型裁决，也可以在工作台上勾搭组合聚合管道各阶段参数，实时透视文档集合过滤汇聚的结果。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P25：第四篇 6 个配套互动实验清单 ==================== -->
+  <section class="slide" data-title="P25 · 第四篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="done">04 Lua 限流与分布式锁</li>
+          <li class="current">05 MongoDB 建模与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="25" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / LABS OVERVIEW · 阶段五：MongoDB 建模与验收</p>
+        <h2 class="h2">第四篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">将旁路缓存时序、三防开关压测、Lua 限流锁、ZSet 排行榜与 Mongoose 聚合管道全部拆解为可交互沙盒。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P10</span></div>
+          <h4>Cache-Aside 一致性模拟器</h4>
+          <p class="lab-card-desc">推演先删后改与先改后删并发时序，观测脏数据产生与延迟双删兜底。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 02</span><span class="pill-academic">对应 P15</span></div>
+          <h4>缓存三防故障与开关演练</h4>
+          <p class="lab-card-desc">复现穿透、击穿与雪崩冲击，开关布隆、互斥锁与随机抖动观测 DB 水位。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P20</span></div>
+          <h4>Lua 限流与分布式锁沙盒</h4>
+          <p class="lab-card-desc">连击触发 ZSet 滑动窗口 429 拦截，对比 DEL 误删与 Lua 核验 uuid 解锁。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 04</span><span class="pill-academic">对应 P06</span></div>
+          <h4>ZSet 热销榜动态计分器</h4>
+          <p class="lab-card-desc">模拟成交增量触发 ZINCRBY 与 ZREVRANGE 实时跳表排序，跟踪排名变化。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 05</span><span class="pill-academic">对应 P24</span></div>
+          <h4>选型边界与聚合工作台</h4>
+          <p class="lab-card-desc">裁决 MySQL 与 MongoDB 业务分工，可视化调试 $match/$group/$sort 管道。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P26</span></div>
+          <h4>第四篇 10 题随堂自测</h4>
+          <p class="lab-card-desc">覆盖数据结构、一致性、高并发三防、Lua 限流锁与 MongoDB 聚合的综合验收。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第四篇互动实验大厅，系统演练 Redis 中间件与 MongoDB 文档模型全部场景</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第四篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页梳理了第四篇全套六个配套互动实验，建议大家结合课件页码依次实操巩固。实验一围绕旁路缓存改价与删缓存并发时序；实验二直观演练穿透、击穿与雪崩三防机制对 MySQL 连接池的保护；实验三把网关滑动窗口限流与分布式锁防误删融合到同一个沙盒。</p>
+      <p>实验四专注 ZSet 实时热销榜累加计分；实验五覆盖存储选型与 Mongoose 聚合管道调试；最后的实验六提供十道精选单选题，帮你检验是否扎实掌握本篇要点。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P26：第四篇随堂检验与第五篇衔接 ==================== -->
+  <section class="slide" data-title="P26 · 第四篇随堂检验与第五篇衔接">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第四篇</div>
+        <div class="sub-brand">Redis 与 MongoDB 实战</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 Redis 核心数据结构</li>
+          <li class="done">02 旁路缓存与一致性</li>
+          <li class="done">03 高并发缓存三防</li>
+          <li class="done">04 Lua 限流与分布式锁</li>
+          <li class="current">05 MongoDB 建模与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 04</span><span class="slide-number" data-current="26" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / CHECKPOINT &amp; NEXT · 缓存限流锁与扩展存储验收</p>
+        <h2 class="h2">第四篇随堂检验与<em class="accent-em">企业级架构衔接</em></h2>
+        <p class="lede">独立答出下面 4 个缓存与文档存储核心问题，即可迈入第五篇 NestJS 企业级架构实战。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>Cache-Aside 更新商品价格时，为什么建议「先更新 MySQL 再删除缓存」？</b>
+            <p>→ 防止先删缓存期间并发读请求把旧库值回填进 Redis 导致脏数据驻留</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>恶意脚本用海量随机不存在的 skuId 刷接口穿透 DB，哪项防线最节省内存？</b>
+            <p>→ 参数校验后前置布隆过滤器，判定不存在即 100% 拦截，无需写海量空键</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>为什么释放 Redis 分布式锁时必须用 Lua 脚本先核对 uuid 再删除？</b>
+            <p>→ 保证判断与删除原子执行，避免业务超时锁易主后误删他人持有的新锁</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>StarMall 订单资金与动态商品规格、审计日志分别适合哪种数据库？</b>
+            <p>→ 订单资金库存用 MySQL 守强事务；异构规格与高频日志用 MongoDB 存文档</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 后端工程拼图进度（4 / 8）：Redis 缓存限流锁与 MongoDB 扩展存储就绪</div>
+          <div><b>✓ 高性能内存层：</b>掌握 <code>ioredis</code> 核心结构、Cache-Aside 一致性与高并发三防策略。</div>
+          <div><b>✓ 协调与文档库：</b>掌握 Lua 滑动限流、分布式锁安全释放及 <code>Mongoose</code> 复合索引聚合。</div>
+          <div><b>→ 下篇开启工程化：</b>进入 NestJS 依赖注入与五层切面，统合组织全部中间件模块。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第五篇：NestJS 企业级架构与五层切面</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">用 IoC 容器、守卫、拦截器与管道规范化整合 MySQL、Redis 与 MongoDB</div>
+          <div class="bm-sub">建议先完成本篇 10 题自测检验掌握度，再向第五篇企业级架构迈进。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../Nodejs课程_第五篇_NestJS企业级架构与五层切面/slides/index.html" target="_blank">🏛️ 进入第五篇：NestJS 企业级架构 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第四篇随堂闯关自测_Redis与MongoDB实战10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第四篇二十六页课程到此全部完成。对照四道随堂检验再次核对核心要点：旁路缓存坚持先改库再删缓存辅以延迟双删；面对随机假 ID 穿透要用布隆过滤器前置拦截；释放分布式锁必用 Lua 核对 uuid 归属防止误删；MySQL 护航强事务订单资金，MongoDB 承接异构规格和审计日志。</p>
+      <p>你已经点亮后端工程八块拼图中的第四块。完成实验六自测后，点击右下角即可进入第五篇 NestJS 企业级架构实战。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

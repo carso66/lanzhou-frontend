@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>现代前端框架全景指南 · 第五篇：中大型工程生态与 TypeScript 实战</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · 中大型工程生态与 TypeScript">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">ECOSYSTEM &amp; TYPESCRIPT MODULE 05 · 星选优品 STARMALL 全链路</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          中大型工程生态与<br>
+          <em class="accent-em">TypeScript 实战</em>
+        </h1>
+        <p class="lede">会写单页 React 与 Vue 组件只是第一步；当 StarMall 扩充到十几个模块、五位前端同事一起开发时，必须引入 Zustand/Pinia 全局状态仓、UI 组件库与 Tailwind、TypeScript 类型检查以及 Axios 统一鉴权。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个工程生态互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:24px 28px;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 28 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">全局状态管理（P02–P06）</strong><div class="bm-sub">告别五层 Props 透传，分别实操 Zustand 与 Pinia 状态仓</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">UI 组件库与样式（P07–P11）</strong><div class="bm-sub">组件库主题定制、B 端商品与发货管理台、Tailwind 隔离</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">TypeScript 类型护栏（P12–P17）</strong><div class="bm-sub">订单 5 状态与 SPU/SKU 建模、工具类型、泛型与规范</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">接口请求层与鉴权（P18–P22）</strong><div class="bm-sub">封装 request.ts、401 跳登与 403 角色守卫、TanStack Query</div></div>
+        </div>
+        <div class="bm-row" style="padding:12px 16px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">规范协同与验收（P23–P28）</strong><div class="bm-sub">ESLint/Prettier、Husky 提交门禁、生态全景与验收</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>现代前端框架全景指南 · 第五篇：中大型工程生态与 TypeScript 实战 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="28"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到第五篇中大型工程生态与 TypeScript 实战。前两篇我们用 React 和 Vue 3 分别跑通了交易台组件，但在真实公司项目里，一个商城往往由几百个组件组成，多位工程师同时修改代码。</p>
+      <p>如果只依赖核心框架，很快会冒出四个实际难题：用户信息要透传五六层、手写表单和弹窗耗时、接口字段拼错上线才报错、散落各处的 fetch 请求没法统一处理登录过期。今天这二十六页重点把中大型团队工程的四大基础设施一次讲清楚。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：Props 逐层透传地狱 ==================== -->
+  <section class="slide" data-title="P02 · Props 逐层透传的困境">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 全局状态管理</li>
+          <li>02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Props 透传</span>
+          <span class="pill-academic">跨层耦合</span>
+          <span class="pill-academic">状态共享</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="2" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / PROP DRILLING · 阶段一：全局状态管理</p>
+        <h2 class="h2">为什么要引入状态仓？先看 <em class="rust-em">Props 五层逐级透传</em> 有多痛</h2>
+        <p class="lede">当登录用户信息和购物车需要从最顶层 <code>App</code> 穿到最底下的小按钮时，中间层组件全都沦为仅负责属性转发的「透传层」。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box" style="padding:20px 22px">
+          <h4>🪜 逐层传参接力赛（Prop Drilling）</h4>
+          <div class="dom-tree">
+            <div class="dom-node"><span class="dom-tag">&lt;App /&gt;</span><span class="dom-meta">持有 user、token、cart</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">&lt;MainLayout /&gt;</span><span class="dom-meta">自己不用，硬着头皮接了往下传</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">&lt;CategoryPage /&gt;</span><span class="dom-meta">自己不用，继续转手传下去</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">&lt;SkuList /&gt;</span><span class="dom-meta">自己不用，再往下递一层</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">&lt;AddCartBtn /&gt;</span><span class="dom-meta">终于用上了 user.isVip！</span></div>
+          </div>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-rust" style="padding:22px 24px">
+            <h3 style="color:var(--accent-3)">💥 中大型项目下的两大硬伤</h3>
+            <ul>
+              <li><strong>牵一发动全身</strong>：今天底层按钮多要一个 <code>coupon</code> 字段，前面 3 个毫无关系的外壳组件全得跟着改参数！</li>
+              <li><strong>白白连带重绘</strong>：顶层数据一变，中间路过的每层组件都可能被牵连。</li>
+            </ul>
+          </div>
+          <div class="callout green" style="padding:18px 22px;font-size:20px">
+            <b>解决思路：</b>在组件树外面建一个独立「公共广播站（Store）」，谁需要数据直接伸手去取，不再烦中间商！
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二篇我们学过状态提升，解决两三个兄弟组件联动绰绰有余。可一旦 StarMall 越做越大，登录用户、会员等级和购物车被塞在 App 最外层，中间隔着布局外框、分类页、商品列表四五层才到里面的加购按钮，全部硬靠 Props 一层层往下递就会演变成左边这幅透传地狱。</p>
+      <p>中间三层组件本身并不消费登录状态，却被迫层层转递 Props；明天底层加一个参数，沿途文件全得修改一遍。解决办法就是在组件树外面建一个公共状态仓库，需要谁谁自己去订阅读取。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：全局状态仓 Store 核心原理 ==================== -->
+  <section class="slide" data-title="P03 · 全局状态仓 Store 核心原理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 全局状态管理</li>
+          <li>02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Store 状态仓</span>
+          <span class="pill-academic">Actions 动作</span>
+          <span class="pill-academic">按需订阅</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="3" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / STORE ARCHITECTURE · 状态仓到底在组件树外面装了什么</p>
+        <h2 class="h2">全局状态仓 Store：<em class="accent-em">把共用账本请出组件树</em>，按需直连订阅</h2>
+        <p class="lede">不管是 React 的 <code>Zustand</code> 还是 Vue 的 <code>Pinia</code>，底层都由「共享数据 + 修改方法 + 订阅通知」构成。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">PART 01</span><h4>State（公共数据）</h4><p>集中存放 <code>user</code>、<code>token</code> 与全站 <code>cart</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">PART 02</span><h4>Getters（派生算价）</h4><p>统一算好 <code>cartTotalCount</code> 与折后实付价</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">PART 03</span><h4>Actions（修改入口）</h4><p>只允许通过 <code>login()</code>、<code>addCart()</code> 改数据</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">PART 04</span><h4>按需直连组件</h4><p>顶栏只订 <code>cartCount</code>，改会员价不惊动顶栏</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green">
+          <h3>🚀 为什么不建议把所有变量全塞进 React Context？</h3>
+          <p>原生 <code>Context</code> 像全村大喇叭：只要里面哪怕 1 个字段变了，所有监听了这个 Context 的子组件常常跟着一起重绘；而现代状态仓支持<strong>「选择器精准订阅」</strong>，用到哪个字段才刷哪个组件。</p>
+        </div>
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🛡️ 所有修改全部收口进 Actions</h3>
+          <p>组件不许随便胡乱改仓库字段，而是统一呼叫仓库暴露的 <code>useCartStore.addItem()</code>，以后排查金额 Bug 只要打开 <code>src/stores/cart.ts</code> 一个文件。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>公共状态仓听上去很高大上，其实打开里面就是这四块：存数据的 State、算派生结果的 Getters、修改数据的 Action 方法、外加一份按需订阅通知机制。</p>
+      <p>很多同学问既然 React 有 Context、Vue 有 provide，为啥还要装 Zustand 或 Pinia？因为 Context 只要包在一起的大对象里任何一行数字变化，整个听广播的组件群往往全部陪着刷新一遍；而现代状态仓支持精准只订阅自己用得到的那一个字段，同时把所有修改逻辑收口在一个独立文件里，维护起来像查账本一样清楚。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：Zustand vs Pinia 同题对照 ==================== -->
+  <!-- ==================== P04：React 状态仓 Zustand ==================== -->
+  <section class="slide" data-title="P04 · React 轻量状态仓：Zustand">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 全局状态管理</li>
+          <li>02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Zustand</span>
+          <span class="pill-academic">Selector 订阅</span>
+          <span class="pill-academic">零 Provider</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="4" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / ZUSTAND STORE · React 团队的主流轻量全局状态仓</p>
+        <h2 class="h2">React 轻量状态仓：<em class="accent-em">Zustand</em> 零样板实现</h2>
+        <p class="lede">不需要在根节点套多层 Provider，也不用手写繁琐的 Action 常量；用一个 Hook 即可让任意组件直连全局购物车。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 定义全局购物车仓（stores/useCartStore.js）</span><span>DEFINE STORE</span></div>
+<pre><span class="kw">import</span> { create } <span class="kw">from</span> <span class="str">'zustand'</span>;
+
+<span class="kw">export const</span> <span class="fn">useCartStore</span> = <span class="fn">create</span>((set) =&gt; ({
+  items: [],
+  <span class="fn">addItem</span>: (sku) =&gt; <span class="fn">set</span>((s) =&gt; ({
+    items: [...s.items, sku]
+  })),
+  <span class="fn">clearCart</span>: () =&gt; <span class="fn">set</span>({ items: [] })
+}));</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 组件内按字段切片订阅（只关注所需字段）</span><span>SELECTOR</span></div>
+<pre><span class="cmt">// 顶部徽章组件只关心数量，items 内容无关改动尽量降噪</span>
+<span class="kw">function</span> <span class="fn">NavBadge</span>() {
+  <span class="kw">const</span> count = <span class="fn">useCartStore</span>((s) =&gt; s.items.length);
+  <span class="kw">return</span> &lt;span&gt;购物车 ({count})&lt;/span&gt;;
+}
+
+<span class="cmt">// 加购按钮只取方法，购物车数字变了按钮自身不重绘</span>
+<span class="kw">const</span> addItem = <span class="fn">useCartStore</span>((s) =&gt; s.addItem);</pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        ⚡ <strong>按需订阅的价值</strong>：Selector 回调函数返回哪个字段，组件就只跟那个字段绑定；其它模块改用户资料或切换主题时，<code>NavBadge</code> 不会无故重渲染。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在 React 中大型工程里，现在大多数新项目更青睐 Zustand 而不是样板代码冗长的传统方案。首先它不需要你在顶层组件外层套一个 Provider。</p>
+      <p>左边十几行代码就定义了星选优品的全局购物车仓库，数据和操作函数放在同一个对象里；右边组件使用的时候通过一个选择器函数挑选自己需要的那部分状态或方法。比如加购按钮只订阅了 addItem 方法本身，哪怕购物车数量来回变，按钮组件自己也不用重画。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：Vue 状态仓 Pinia 与对比 ==================== -->
+  <section class="slide" data-title="P05 · Vue 组合式状态仓 Pinia 与框架对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 全局状态管理</li>
+          <li>02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Pinia</span>
+          <span class="pill-academic">Setup Store</span>
+          <span class="pill-academic">Zustand 对比</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="5" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / PINIA STORE · Vue 3 官方推荐状态仓与架构对比</p>
+        <h2 class="h2">Vue 组合式状态仓：<em class="amber-em">Pinia</em> 与双端对比</h2>
+        <p class="lede">Pinia 直接沿用 Vue 3 的 <code>ref</code> 和 <code>computed</code> 写法来定义状态仓，上手几乎没有额外学习成本。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. Vue 3 · Pinia Setup Store（stores/cart.js）</span><span>PINIA STORE</span></div>
+<pre><span class="kw">import</span> { defineStore } <span class="kw">from</span> <span class="str">'pinia'</span>;
+<span class="kw">import</span> { ref, computed } <span class="kw">from</span> <span class="str">'vue'</span>;
+
+<span class="kw">export const</span> <span class="fn">useCartStore</span> = <span class="fn">defineStore</span>(<span class="str">'cart'</span>, () =&gt; {
+  <span class="kw">const</span> items = <span class="fn">ref</span>([]);
+  <span class="kw">const</span> totalCount = <span class="fn">computed</span>(() =&gt; items.value.length);
+  <span class="kw">const</span> addItem = (sku) =&gt; items.value.<span class="fn">push</span>(sku);
+  <span class="kw">return</span> { items, totalCount, addItem };
+});</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3>⚖️ Zustand vs Pinia 实战异同</h3>
+          <ul>
+            <li><strong>更新方式一致于各自框架</strong>：Zustand 靠 <code>set()</code> 返回新对象（不可变）；Pinia 直接用 <code>ref</code> 原地修改（Proxy）。</li>
+            <li><strong>解构注意事项</strong>：在组件里拆出 Pinia 的属性时要用 <code>storeToRefs(store)</code>，否则和 <code>reactive</code> 一样会丢失响应能力；方法可直接解构。</li>
+            <li><strong>共同优点</strong>：天然支持 TypeScript 自动推导类型，配合开发者工具可查看每一次状态变更历史。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>来到 Vue 3 工程，官方推荐的状态管理库是 Pinia。它的写法和你在组件里写组合式函数几乎一模一样：ref 充当状态，computed 充当派生字段，普通函数就是修改动作，最后把需要暴露的 return 出去。</p>
+      <p>对比两款工具，Zustand 保持了 React 不可变更新的习惯，而 Pinia 则沿用 Vue 的响应式代理。还要特别提醒一句：在 Vue 组件里想把 Pinia 里的状态解构出来用时，记得套一层 storeToRefs，否则响应式连接同样会断掉。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：全局状态 vs 局部状态划分 ==================== -->
+  <section class="slide" data-title="P06 · 全局 Store 与组件局部 State 的边界">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 全局状态管理</li>
+          <li>02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">全局共享状态</span>
+          <span class="pill-academic">组件私有状态</span>
+          <span class="pill-academic">状态边界划分</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="6" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / STATE BOUNDARIES · 别把什么鸡毛蒜皮都塞进全局仓库</p>
+        <h2 class="h2">学会划线：哪些进 <em class="accent-em">全局 Store</em>，哪些留 <em class="amber-em">组件私有</em>？</h2>
+        <p class="lede">滥用全局状态仓会导致数百个无关页面混入局部临时状态，可按以下两条边界划分。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>🌍 必须进全局 Store（跨多页面共享）</h3>
+          <ul>
+            <li>当前登录态、<code>userInfo</code>（头像、VIP 折扣身份）与 <code>token</code></li>
+            <li>全站通用的购物车数组 <code>cartItems</code> 与未读消息数</li>
+            <li>全站级主题模式、多语言设置</li>
+          </ul>
+          <div class="note-strip green">跨路由切换还要留着给其他页面用的 → 放进 Store</div>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🔒 留在组件内部（局部私有 State）</h3>
+          <ul>
+            <li>某张商品卡片的「参数详情是否展开」开关</li>
+            <li>登录框正在输入一半的手机号、60 秒验证码倒计时</li>
+            <li>某一个表格的当前高亮选中行、下拉框开关</li>
+          </ul>
+          <div class="note-strip">关掉这个组件就再也用不上的临时状态 → 留在组件内部</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">对比「Props 5 层逐级透传牵连中间外壳」与「Store 直连订阅只刷新命中的目标组件」</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_全局状态仓模拟器_告别Props五层透传.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学会了建 Store 之后，有些同学图省事干脆把所有状态全扔进去，连「商品卡片今天悬停高亮」都要写进全局，结果仓库成了垃圾桶。</p>
+      <p>判断放哪儿极其简单：问自己「切换页面或者刷新另一个板块时，别的地方还要不要用到它？」如果登录状态、VIP 身份、购物车在首页、详情页和结算台全都要看，毫不犹豫进全局 Store；如果只是某个弹窗开关或者输入框里敲了一半的草稿，关掉就没了，则保留在组件内部使用 useState 或 ref 管理。打开实验一即可直观对比按需订阅与逐层透传的性能差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：UI 组件库生态 ==================== -->
+  <section class="slide" data-title="P07 · UI 组件库生态：别自己手搓日历和弹窗">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="current">02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">UI 组件库</span>
+          <span class="pill-academic">AntD / Element</span>
+          <span class="pill-academic">shadcn/ui</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="7" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / UI LIBRARIES · 阶段二：UI 组件库与样式</p>
+        <h2 class="h2">UI 组件库生态：<em class="accent-em">拿来就用</em>后台表格、日期框与弹出层</h2>
+        <p class="lede">从零开发一个兼顾键盘无障碍访问、屏幕边界定位与滚动锁定的日期选择器，往往需要极高的开发与测试成本。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h3>🏢 1. 企业级开箱全家桶</h3>
+          <p><strong>Ant Design (React) / Element Plus (Vue)</strong></p>
+          <ul>
+            <li>上百个现成组件：订单表格、分页器、级联省市区选择器、弹窗表单</li>
+            <li>适用：<strong>StarMall 商家后台</strong>、运营数据看板</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">🎨 2. 高定复制派（shadcn/ui）</h3>
+          <p><strong>源码直接拷贝进你的 <code>components/</code></strong></p>
+          <ul>
+            <li>无黑盒约束，结合 Tailwind 样式可以 100% 改成自家品牌高级质感</li>
+            <li>适用：<strong>星选优品 C 端官方商城</strong>首页与独立品牌站</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">📱 3. 移动端专用组件库</h3>
+          <p><strong>Vant (Vue) / Ant Design Mobile (React)</strong></p>
+          <ul>
+            <li>内置下拉刷新、底部商品规格 SKU 弹层、加入购物车底部栏</li>
+            <li>适用：<strong>H5 微信商城</strong>与手机竖屏下单页</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>选型口诀：</b>做后台管理系统求快用 <code>AntD / Element Plus</code>，做 C 端定制品牌电商官网用 <code>Headless UI / shadcn + Tailwind</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>数据管好了，画面上的零件难道都要一个一个从头写吗？当然不。比如做商家管理后台需要省市区三级联动地址框、订单导出大表格、弹出提示框，直接引入成熟的开源 UI 组件库一天就能搭起骨架。</p>
+      <p>第一类是全套精装派，React 常用 Ant Design、Vue 常用 Element Plus，非常适合公司后台，省时省力。第二类是近几年非常火的自由定制派，典型代表叫 shadcn/ui，它不是装进依赖黑盒里，而是直接把干净组件源码拷进你的项目随便改皮肤，特别适合做 C 端星选品牌官网。第三类则是针对手机端的 Vant 等库。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：按需引入与主题定制 ==================== -->
+  <section class="slide" data-title="P08 · 按需引入与松绿品牌主题定制">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="current">02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">按需引入</span>
+          <span class="pill-academic">Tree-shaking</span>
+          <span class="pill-academic">Theme Token</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="8" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / THEME &amp; TREE-SHAKING · 用组件库怎么不变成千篇一律的默认蓝？</p>
+        <h2 class="h2">组件库实战两件事：<em class="accent-em">按需引入瘦身</em>与<em class="amber-em">品牌色定制</em></h2>
+        <p class="lede">全站只用了按钮和表格，不能把整个库的日历、穿梭框、树形控件全打进用户的 <code>dist/</code> 包里。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 按需引入与 AntD Theme Token 定制松绿色</span><span>THEME CONFIG</span></div>
+<pre><span class="kw">import</span> { ConfigProvider, Button } <span class="kw">from</span> <span class="str">'antd'</span>;
+
+<span class="kw">export function</span> <span class="fn">AppTheme</span>({ children }) {
+  <span class="kw">return</span> (
+    &lt;ConfigProvider theme={{
+      token: {
+        colorPrimary: <span class="str">'#2d7d6e'</span>, <span class="cmt">// 一键把默认蓝换星选松绿!</span>
+        borderRadius: <span class="str">10</span>
+      }
+    }}&gt;{children}&lt;/ConfigProvider&gt;
+  );
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:22px 24px">
+            <h3>📉 按需引入（只打用到那几个组件）</h3>
+            <p>现代 ES Module 组件库搭配 Vite 的摇树（Tree-shaking），你 <code>import { Button }</code> 就只打包按钮，其余九十多个重型日历/图表组件自动被剔除出上线文件。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:22px 24px">
+            <h3 style="color:var(--accent-2)">🎨 统一设计 Token（Design Tokens）</h3>
+            <p>把全站品牌主色（如 <code>#2d7d6e</code>）、圆角大小、警告红抽成一份 <code>theme</code> 配置对象，老板一句「春节大促全站主按钮变中国红」，改 1 行代码全站 50 个按钮一起换肤。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>用了组件库之后，很多学员写出的网页一眼就被认出是「默认蓝表格模板」，而且首页包体积激增。解决靠这两手。</p>
+      <p>第一手靠 Vite 结合 ES 模块自动按需引入：你页面只引了 Button 和 Table，剩下八十个没用到的组件打包时全部摇树丢掉，省下几百 KB 流量。第二手叫主题 Token 定制：别去用 CSS 强行覆盖人家组件库里的内部类名！现代组件库外层都有一个 ConfigProvider 主题配置口，填进星选松绿主色和圆角数值，几十个组件瞬间统一变成自家品牌风格。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09（新增）：B 端商家后台实战：上下架表格与发货弹窗 ==================== -->
+  <section class="slide" data-title="P09 · B 端商家后台实战：上下架表格与发货弹窗">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="current">02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Table 受控列</span>
+          <span class="pill-academic">Switch 软下架</span>
+          <span class="pill-academic">Modal 录单发货</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="9" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / ADMIN WORKBENCH · 用企业级组件库搭建商家管理工作台</p>
+        <h2 class="h2">B 端商家后台实战：<em class="accent-em">上下架表格</em>与<em class="amber-em">发货弹窗</em></h2>
+        <p class="lede">在管理端对商品进行发布上下架，以及为已支付订单录入快递单号发货，正是 UI 组件库发挥效力的核心舞台。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>AdminProductAndOrder.tsx（表格开关 + 发货弹窗）</span><span>B-SIDE UI</span></div>
+<pre>&lt;<span class="fn">Table</span> rowKey=<span class="str">"spuId"</span> dataSource={products} columns={[
+  { title: <span class="str">'商品'</span>, dataIndex: <span class="str">'title'</span> },
+  { title: <span class="str">'上架状态'</span>, render: (_, row) =&gt; (
+    &lt;<span class="fn">Switch</span> checked={row.status === <span class="str">'on_shelf'</span>}
+      onChange={() =&gt; <span class="fn">toggleShelf</span>(row.spuId)} /&gt;
+  )}
+]} /&gt;
+
+&lt;<span class="fn">Modal</span> open={!!shipTarget} onOk={() =&gt; <span class="fn">submitShip</span>(trackingNo)}&gt;
+  &lt;<span class="fn">Input</span> value={trackingNo} placeholder=<span class="str">"输入顺丰快递单号"</span> /&gt;
+&lt;/<span class="fn">Modal</span>&gt;</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h3>🛡️ 软下架策略（为何不物理删除商品）</h3>
+            <p>历史订单明细仍需引用商品名称与图片，直接从数据库删行会导致老账单缺项。只需用 <code>Switch</code> 将 <code>status</code> 切换为 <code>'off_shelf'</code>，买家货架即刻隐藏且账单完整留存。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h3 style="color:var(--accent-2)">📦 B 端三大高频交互模块</h3>
+            <p>借助组件库的 <code>Table</code>（分页筛选商品与订单）、动态表单数组（增删多规格 SKU 价格与库存）和 <code>Modal</code>（校验物流单号发货），即可快速组装管理员工作台。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>前面几篇我们一直在开发 C 端买家页面，而在双端电商系统里，商家和管理员还需要使用 B 端管理后台。这正是 Ant Design 或 Element Plus 最擅长的应用场景。</p>
+      <p>左边代码展示了管理后台两个核心操作：第一是用 Table 搭配 Switch 开关控制商品上下架，注意这里不直接 DELETE 删除记录，而是做软下架切换 status 为 off_shelf，确保历史订单明细永远可以正常回看。第二是在待发货订单行点击发货弹出 Modal，校验输入快递单号后再提交发货，为第八篇大作业的管理员四大工作台打下实操基础。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：Tailwind CSS 原子化样式 ==================== -->
+  <section class="slide" data-title="P10 · Tailwind CSS 原子化样式实战">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="current">02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Tailwind CSS</span>
+          <span class="pill-academic">Utility-First 原子类</span>
+          <span class="pill-academic">按需生成 CSS</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="10" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / TAILWIND CSS · 为什么现代项目流行把短样式直接写在标签上？</p>
+        <h2 class="h2">Tailwind 原子样式：告别给 <code>div</code> 反复起繁琐类名</h2>
+        <p class="lede">写电商商品卡再也不用来回切换两个文件、反复构思类似 <code>.sku-card-top-title-wrap-inner</code> 的多层嵌套类名。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 传统写法 vs Tailwind 原子类写商品卡</span><span>TAILWIND</span></div>
+<pre><span class="cmt">// ✅ Tailwind CSS：看标签一眼就知道长什么样</span>
+&lt;div className=<span class="str">"flex items-center justify-between p-4 rounded-xl bg-white border hover:shadow-md"</span>&gt;
+  &lt;h3 className=<span class="str">"text-lg font-bold text-emerald-700"</span>&gt;降噪耳机&lt;/h3&gt;
+  &lt;span className=<span class="str">"px-3 py-1 rounded-full bg-amber-100 text-amber-800"</span>&gt;VIP&lt;/span&gt;
+&lt;/div&gt;</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h3>✅ 原子化为什么反而不会让 CSS 变大？</h3>
+            <p>整个项目不管有 10 个还是 500 个组件，<code>flex</code>、<code>p-4</code>、<code>rounded-xl</code> 在打包后只会生成<strong>唯一 1 份</strong>超小 CSS 规则，越往后开发样式体积几乎不增长！</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h3 style="color:var(--accent-2)">🧹 删组件不留死样式垃圾</h3>
+            <p>传统 <code>.css</code> 里改版商品卡时没人敢删老规则（怕误伤别的页）；用原子类删掉商品卡文件，样式跟着干净退场。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">点选 Tailwind 原子类与 ConfigProvider 主题主色，实时换装 StarMall 商品卡与查看生成 CSS</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_原子样式与主题换肤_StarMall商品卡皮肤实验室.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这几年写 React 和 Next.js 项目最常搭配的样式方案就是 Tailwind CSS。刚看一眼时有人嫌标签上写一串短字母有点长，其实熟悉常用类名后开发效率很高。</p>
+      <p>它的优势有三点：第一，不用在 HTML 和 CSS 文件之间切来切去，也不用起大量冗长类名；第二，像 hover:shadow-md、md:grid-cols-3 这样直接把鼠标悬停和响应式断点写进前缀里；第三，全站五百个组件共用同一套 p-4、flex，最后打出的上线 CSS 体积稳定且删掉页面不留废代码。点实验二可以亲自给星选商品卡拼装原子皮肤。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：样式隔离方案演进对比 ==================== -->
+  <section class="slide" data-title="P11 · 样式防冲突四大方案对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="current">02 UI 组件库与样式</li>
+          <li>03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CSS Modules</span>
+          <span class="pill-academic">style scoped</span>
+          <span class="pill-academic">局部作用域隔离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="11" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / CSS ISOLATION · 多人协同开发绝不互相覆盖样式</p>
+        <h2 class="h2">前端工程 <em class="accent-em">样式防冲突</em> 主流方案对比表</h2>
+        <p class="lede">A 同学在登录弹窗写了 <code>.title { font-size: 18px }</code>，结果把 B 同学商品详情页的大标题改小了——怎么防？</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target style="gap:12px">
+        <div class="map-row" style="padding:16px 24px">
+          <div class="map-bad" style="padding:14px 18px">
+            <div style="font-size:20px;font-weight:800;color:var(--accent-3);margin-bottom:4px">1. 原生全局 style.css · 危险</div>
+            <div>全站共享 1 个命名空间，改一行容易误伤其他页面样式</div>
+          </div>
+          <div style="text-align:center;font-size:24px;font-weight:800;color:var(--accent-3)">⚠️</div>
+          <div class="map-good" style="padding:14px 18px">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px">适用边界 · 全局基础设施</div>
+            <div>仅用于放置 CSS 变量主题色板与基础 reset 规则</div>
+          </div>
+        </div>
+        <div class="map-row" style="padding:16px 24px">
+          <div class="map-good" style="padding:14px 18px">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px">2. Vue &lt;style scoped&gt; · 零配置</div>
+            <div>编译器自动在类名后追加 <code>[data-v-xxx]</code> 属性指纹</div>
+          </div>
+          <div style="text-align:center;font-size:24px;font-weight:800;color:var(--accent)">✓</div>
+          <div class="map-good" style="padding:14px 18px">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px">适用边界 · Vue 3 默认首选</div>
+            <div>单文件组件开箱隔离，多人同写 <code>.title</code> 零覆盖冲突</div>
+          </div>
+        </div>
+        <div class="map-row" style="padding:16px 24px">
+          <div class="map-good" style="padding:14px 18px">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px">3. CSS Modules · 模块后缀隔离</div>
+            <div>Vite 自动将 <code>.card</code> 编译为 <code>.card_a8x12</code> 局部哈希类名</div>
+          </div>
+          <div style="text-align:center;font-size:24px;font-weight:800;color:var(--accent)">✓</div>
+          <div class="map-good" style="padding:14px 18px">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px">适用边界 · React 手写精细样式</div>
+            <div>在 <code>*.module.css</code> 中写复杂动画与定制布局且不串台</div>
+          </div>
+        </div>
+        <div class="map-row" style="padding:16px 24px">
+          <div class="map-good" style="padding:14px 18px">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px">4. Tailwind CSS · 原子短类组合</div>
+            <div>直接拼装标准工具类名，团队不再各自发明私有样式名</div>
+          </div>
+          <div style="text-align:center;font-size:24px;font-weight:800;color:var(--accent)">★</div>
+          <div class="map-good" style="padding:14px 18px">
+            <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px">适用边界 · React / Next.js 主流</div>
+            <div>跨组件零冲突、构建自动摇树裁剪，团队协作效率最高</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>选型结论：</b>日常业务开发禁止直接向全局 CSS 堆业务类名；Vue 项目用 <code>&lt;style scoped&gt;</code>，React / Next.js 团队优先选用 <strong>Tailwind CSS + CSS Modules</strong>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>样式冲突是多人做大项目时最恼火的事，你写一个 title，我写一个 title，上线后谁覆盖谁全凭打包顺序碰运气。这一页把四代防冲突方案理清楚。</p>
+      <p>原生全局 CSS 只用来放字体和配色变量；做 Vue 3 项目直接用内置 style scoped 最省事；做 React 项目如果想自己手写独立样式表，把文件改名成 .module.css，Vite 会自动给类名加随机后缀隔离开；而现在绝大多数新项目更偏向直接上 Tailwind，靠原子短类一步解决命名冲突。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：为什么需要 TypeScript ==================== -->
+  <section class="slide" data-title="P12 · 为什么工程必须上 TypeScript">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="current">03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">TypeScript</span>
+          <span class="pill-academic">编译期静态检查</span>
+          <span class="pill-academic">类型推导</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="12" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / WHY TYPESCRIPT · 阶段三：TypeScript 类型护栏</p>
+        <h2 class="h2">为什么要写 TypeScript？在<em class="accent-em">编码编译阶段</em>提前拦截字段与类型错误</h2>
+        <p class="lede">JavaScript 写错字段名（比如把 <code>sku.price</code> 拼成 <code>sku.pirce</code>）平时安安静静不提醒，上线后用户一结算直接得出 <code>NaN</code>！</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">💣 纯 JS 线上常见隐蔽炸弹</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>编辑器不报错，上线用户才惨叫</span><span>JS RUNTIME BUG</span></div>
+<pre><span class="kw">function</span> <span class="fn">calcDiscount</span>(sku) {
+  <span class="kw">return</span> sku.<span class="bad">pirce</span> * <span class="str">0.9</span>; <span class="cmt">// 拼错成 pirce → 返回 NaN!</span>
+}
+<span class="cmt">// 传进去数字还是字符串 "599"？全靠猜和翻后端文档！</span></pre>
+          </div>
+          <div class="note-strip rust">不能点击跳转定义，也不敢重构大字段</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>🛡️ TypeScript（在编辑器里先拦死）</h3>
+          <div class="code-card dense">
+            <div class="code-head"><span>敲错字母瞬间画红线 + 自动补全菜单</span><span>TS GUARD</span></div>
+<pre><span class="kw">interface</span> Sku { title: <span class="str">string</span>; price: <span class="str">number</span>; }
+<span class="kw">function</span> <span class="fn">calcDiscount</span>(sku: Sku) {
+  <span class="kw">return</span> sku.<span class="bad">pirce</span> * <span class="str">0.9</span>;
+  <span class="cmt">// ❌ 编辑器当场画红波浪线：Sku 上不存在 "pirce"，您是否指 "price"？</span>
+}</pre>
+          </div>
+          <div class="note-strip green">打包时自动剥离类型标记，0 运行开销换来 100% 安心</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>解决完仓库和皮肤，中大型工程最怕的其实是「改不敢改、字段全靠猜」。后端接口发回来的商品字段究竟叫 price 还是 unitPrice？订单状态究竟是数字 1 还是字符串 paid？写纯 JS 时你敲错了两个字母编译器一声不吭，直到发到线上用户打开页面才报错白屏。</p>
+      <p>TypeScript 就是在 JavaScript 上加了一层写代码时的静态说明书和防错护栏：你刚敲出 sku.pirce，编辑器当场标红提醒拼错了；而且打完 `sku.` 自动弹出完整字段提示菜单。上线前打包工具会自动把类型注释扒光，绝不会拖慢用户手机运行速度。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：TS 最常用的 5 个电商写法 ==================== -->
+  <!-- ==================== P12：TS 核心基础与接口 ==================== -->
+  <section class="slide" data-title="P13 · TS 核心基础：联合类型与 interface 接口">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="current">03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">interface</span>
+          <span class="pill-academic">联合类型 |</span>
+          <span class="pill-academic">可选属性 ?</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="13" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / TS DOMAIN MODELS · 用联合类型与 interface 锁定双端核心契约</p>
+        <h2 class="h2">TS 核心基础：<em class="accent-em">订单 5 状态</em>与 <em class="amber-em">SPU/SKU</em> 模型</h2>
+        <p class="lede">把星选优品的完整订单生命周期、多规格商品拆分与整数分计价单位用类型定义锁牢，编辑器即可全程校验。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/types/mall.ts（5 状态与多规格接口）</span><span>DOMAIN TYPES</span></div>
+<pre><span class="cmt">// 1. 联合类型：锁定订单 5 个合法流转状态</span>
+<span class="kw">export type</span> OrderStatus = <span class="str">'pending'</span> | <span class="str">'paid'</span> | <span class="str">'shipped'</span> | <span class="str">'done'</span> | <span class="str">'cancelled'</span>;
+
+<span class="cmt">// 2. SPU 主商品 + 一对多 SKU 规格（单价用整数分 priceCent）</span>
+<span class="kw">export interface</span> ProductSku {
+  skuId: <span class="kw">number</span>; specText: <span class="kw">string</span>;
+  priceCent: <span class="kw">number</span>; stock: <span class="kw">number</span>; subtitle?: <span class="kw">string</span>;
+}
+<span class="kw">export interface</span> Product {
+  spuId: <span class="kw">number</span>; title: <span class="kw">string</span>;
+  status: <span class="str">'on_shelf'</span> | <span class="str">'off_shelf'</span>; skus: ProductSku[];
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✨ 这套领域建模带来的双端收益</h3>
+          <ul>
+            <li><strong>5 状态防越界与拼错</strong>：前后台流转若误写成 <code>'paied'</code>，编辑器当场标红提示不在合法枚举中。</li>
+            <li><strong>SPU / SKU 一对多拆分</strong>：<code>Product</code> 管名称与上下架状态，<code>ProductSku</code> 管具体规格价格与库存。</li>
+            <li><strong>整数分单位显式化</strong>：字段命名为 <code>priceCent</code>，全栈团队一看即知单位是分而非元。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学 TypeScript 并不是为了背晦涩语法，核心收益在于把商业系统的核心数据字典用代码固定下来。这一页我们直接对齐后续第八篇双端系统的真实模型。</p>
+      <p>首先是 OrderStatus 联合类型，把订单全生命周期限定为待支付、已支付、已发货、已完成和已取消五个合法字符串，少敲或写错一个字母编辑器立刻报错。其次把商品拆成 Product 主商品和 ProductSku 具体规格两层：上下架管整个 SPU，选颜色容量与扣库存落到具体 SKU，且价格字段直接命名为 priceCent 明确采用整数分计价。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：TS 实用工具类型与函数签名 ==================== -->
+  <section class="slide" data-title="P14 · TS 工具类型 Partial / Pick 与函数签名">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="current">03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Partial&lt;T&gt;</span>
+          <span class="pill-academic">Pick / Omit</span>
+          <span class="pill-academic">函数签名</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="14" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / TS UTILITIES · 避免同类字段重复抄写三五遍</p>
+        <h2 class="h2">TypeScript 常用写法 ②：<em class="accent-em">工具类型</em>与函数签名</h2>
+        <p class="lede">给编辑表单、列表卡片和算价工具函数声明精确参数时，直接基于已有 <code>SkuItem</code> 派生，不用重复抄接口。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 数组与函数参数/返回值标注</span><span>FUNCTION TYPE</span></div>
+<pre><span class="kw">export type</span> CartList = SkuItem[];
+
+<span class="cmt">// 明确传入商品数组和优惠券，返回实付金额数字</span>
+<span class="kw">export function</span> <span class="fn">calcTotal</span>(
+  list: CartList,
+  couponCut: <span class="kw">number</span> = <span class="str">0</span>
+): <span class="kw">number</span> {
+  <span class="kw">const</span> sum = list.<span class="fn">reduce</span>((s, i) =&gt; s + i.price, <span class="str">0</span>);
+  <span class="kw">return</span> Math.<span class="fn">max</span>(<span class="str">0</span>, sum - couponCut);
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 三个高频内置工具类型（复用原接口）</span><span>UTILITY TYPES</span></div>
+<pre><span class="cmt">// Pick：从商品中仅挑出列表卡需要的 3 个字段</span>
+<span class="kw">type</span> SkuBrief = <span class="fn">Pick</span>&lt;SkuItem, <span class="str">'skuId'</span> | <span class="str">'title'</span> | <span class="str">'price'</span>&gt;;
+
+<span class="cmt">// Partial：后台局部修改商品时，所有字段变成可选</span>
+<span class="kw">type</span> SkuPatchPayload = <span class="fn">Partial</span>&lt;SkuItem&gt;;
+
+<span class="cmt">// Omit：新增商品提交时排除系统自动生成的 skuId</span>
+<span class="kw">type</span> CreateSkuInput = <span class="fn">Omit</span>&lt;SkuItem, <span class="str">'skuId'</span>&gt;;</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写完主数据模型后，在算价函数里标清楚入参数组和返回值类型，能防止不小心把字符串金额拼在一起。此外还有三个日常非常省力的内置工具类型需要认识。</p>
+      <p>列表中只需要部分字段时用 Pick 挑出来；后台弹窗做局部更新时用 Partial 把字段全部变成可选；创建表单还没有后端编号时用 Omit 剔除掉 skuId。这几个工具能避免你把相似的 interface 重复抄写好几份。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：泛型 <T> 与 ApiResponse<T> ==================== -->
+  <section class="slide" data-title="P15 · 泛型 T 与统一接口包装 ApiResponse">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="current">03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">泛型 &lt;T&gt;</span>
+          <span class="pill-academic">ApiResponse&lt;T&gt;</span>
+          <span class="pill-academic">类型占位符</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="15" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / GENERICS &lt;T&gt; · 后端每个接口外层都包着 code、message、data 怎么办？</p>
+        <h2 class="h2">理解泛型 <em class="accent-em">&lt;T&gt;</em>：就像<em class="amber-em">类型世界里的占位参数</em></h2>
+        <p class="lede">拿用户信息接口返回的 <code>data</code> 是 User，拿商品列表返回的 <code>data</code> 是 SkuItem[]，外壳都长一样。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>用泛型 &lt;T&gt; 造万能外壳 ApiResponse</span><span>GENERICS</span></div>
+<pre><span class="cmt">// 外壳固定有 code 和 message，里面 data 留个占位符 T</span>
+<span class="kw">interface</span> ApiResponse&lt;<span class="fn">T</span>&gt; {
+  code: <span class="kw">number</span>;
+  message: <span class="kw">string</span>;
+  data: <span class="fn">T</span>;
+}
+
+<span class="cmt">// ✅ 拿用户时把 User 填进 T，拿商品列表把 SkuItem[] 填进 T！</span>
+<span class="kw">const</span> userRes: ApiResponse&lt;<span class="str">UserInfo</span>&gt; = ...;
+<span class="kw">const</span> skuRes: ApiResponse&lt;<span class="str">SkuItem[]</span>&gt; = ...;</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">📦 把泛型看成「给类型传参数」</h3>
+          <ul>
+            <li>普通函数 <code>fn(x)</code> 是传一个具体的值给 <code>x</code>；</li>
+            <li>泛型接口 <code>ApiResponse&lt;T&gt;</code> 只是把尖括号当小括号，传一个「具体类型」给占位符 <code>T</code>！</li>
+            <li>学会看懂这一个写法，就能读懂 <code>useState&lt;SkuItem[]&gt;([])</code> 与 <code>axios.get&lt;UserInfo&gt;()</code> 里的所有尖括号。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学 TS 第二个让人发怵的符号就是尖括号 T，其实用一句话就能彻底想通：它就是类型层面的参数占位符！</p>
+      <p>后端接口返回给前端的数据通常长一个统一外壳：code 是 200，message 是成功，唯独里面的 data 每次不一样，有时是登录用户对象，有时是十个商品的数组。总不能抄二十份外壳代码吧？于是我们在外壳名称后加个尖括号 T，把 data 类型定为 T。以后请求登录接口就填 UserInfo 进尖括号，请求商品就填 SkuItem 数组，敲 `res.data.` 时照样自动补全提示得明明白白。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：给组件 Props 和 State 加类型 ==================== -->
+  <section class="slide" data-title="P16 · 给 React / Vue 组件加上 TS 类型">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="current">03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Props 类型</span>
+          <span class="pill-academic">useState&lt;T&gt;</span>
+          <span class="pill-academic">defineProps&lt;T&gt;</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="16" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / TYPED COMPONENTS · 传漏或传错参数当场标红提醒</p>
+        <h2 class="h2">给组件的 <em class="accent-em">Props</em> 与 <em class="amber-em">State</em> 装上类型护栏</h2>
+        <p class="lede">同事调用你的 <code>&lt;SkuCard /&gt;</code> 时少传了必填的 <code>price</code>，或者把数字写成字符串，编辑器直接拦截。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>React · SkuCard.tsx 类型标注</span><span>REACT + TS</span></div>
+<pre><span class="kw">interface</span> Props {
+  item: SkuItem;
+  onAddCart: (skuId: <span class="kw">number</span>) =&gt; <span class="kw">void</span>;
+}
+
+<span class="kw">export function</span> <span class="fn">SkuCard</span>({ item, onAddCart }: Props) {
+  <span class="kw">const</span> [qty, setQty] = <span class="fn">useState</span>&lt;<span class="kw">number</span>&gt;(<span class="str">1</span>);
+  ...
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>Vue 3 · SkuCard.vue 类型标注</span><span>VUE + TS</span></div>
+<pre><span class="kw">&lt;script setup lang="ts"&gt;</span>
+<span class="kw">const</span> props = <span class="fn">defineProps</span>&lt;{ item: SkuItem }&gt;();
+<span class="kw">const</span> emit = <span class="fn">defineEmits</span>&lt;{
+  (e: <span class="str">'add-cart'</span>, skuId: <span class="kw">number</span>): <span class="kw">void</span>;
+}&gt;();
+<span class="kw">const</span> qty = <span class="fn">ref</span>&lt;<span class="kw">number</span>&gt;(<span class="str">1</span>);
+<span class="kw">&lt;/script&gt;</span></pre>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 03</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入「TS 静态排雷室」逐一发现价格变 NaN、订单状态拼错、漏传 Props 等 4 个线上事故隐患</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_TypeScript静态排雷室_电商接口与价格字段体检.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>学会了定义接口和泛型，放到 React 和 Vue 组件里面更是直接无缝衔接。</p>
+      <p>左边看 React，只需要写个 Props 接口，标清楚 item 是 SkuItem 类型，onAddCart 是收一个 number 参数且没有返回值的回调，放进函数参数括号就行。右边看 Vue 3，在 script setup 头上加一句 lang 等于 ts，接着把类型直接放进 defineProps 和 defineEmits 的泛型尖括号里，连同事写错 emit 事件名字都能第一时间检查出来。下面实验三带大家亲自给电商接口和组件做一次静态类型体检。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：TS 编码 3 守则 ==================== -->
+  <section class="slide" data-title="P17 · TS 实战规范 3 守则">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="current">03 TypeScript 类型护栏</li>
+          <li>04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">禁用 any</span>
+          <span class="pill-academic">unknown 类型收窄</span>
+          <span class="pill-academic">Type Narrowing</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="17" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / TS BEST PRACTICES · 不把 TypeScript 写成「AnyScript」</p>
+        <h2 class="h2">TypeScript 实战规范 <em class="rust-em">3 条守则</em></h2>
+        <p class="lede">刚写 TS 时很容易满篇写满 <code>any</code> 只为让红线快点消失，那样等于花时间配置完却完全没防护作用。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h3 style="color:var(--accent-3)">1. 避免滥用 <code>any</code> 跳过校验</h3>
+          <p><code>any</code> 会直接关掉整个变量及下游所有计算的类型检查，建议遇到确实不确定的数据用更安全的 <code>unknown</code>，迫使自己先判断类型再读取属性。</p>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>2. 善用自动类型推导</h3>
+          <p>写 <code>const count = useState(1)</code> 或 <code>const name = '星选'</code> 时，TS <strong>能自己猜出来类型</strong>，没必要啰嗦重复写成 <code>const count: number = 1</code>。</p>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h3 style="color:var(--accent-2)">3. 外部边界必须卡严</h3>
+          <p>内部小变量放手靠推导，但<strong>「后端接口返回」「Store 公共结构」「组件 Props 入参」</strong>这三处边界必须写清严谨的类型定义。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多同学学完 TS 上手干活时常走两个极端：要么处处都手标类型写得累死，要么一遇报错就顺手改成 any 图个清静，最后把 TypeScript 写成了 AnyScript。</p>
+      <p>记住这三点平衡就好：第一，绝不随便写 any，实在不知道结构用 unknown 强迫自己先做判断。第二，像写 const price = 599 这种明显能一眼看穿类型的变量，放手让 TS 自己推导，别多此一举画蛇添足。第三，把有限精力全花在「后端接口返回」「Store 全局数据」和「组件对外 Props」这三处交界边界上，投入产出比最高。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：封装工程化请求层 request.ts ==================== -->
+  <section class="slide" data-title="P18 · 封装统一请求层 request.ts">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="current">04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Axios 实例</span>
+          <span class="pill-academic">baseURL</span>
+          <span class="pill-academic">统一超时与报错</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="18" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / REQUEST LAYER · 阶段四：接口请求层与鉴权</p>
+        <h2 class="h2">为什么要封装 <em class="accent-em">request.ts</em>，而不直接在组件内分散调用 <code>fetch</code>？</h2>
+        <p class="lede">若全站 60 个页面都在分散直接调用 <code>fetch('https://api.starmall.demo/...')</code>，一旦要统一加 Token 或换服务器域名就要改 60 处！</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/utils/request.ts（全站唯一出口）</span><span>AXIOS INSTANCE</span></div>
+<pre><span class="kw">import</span> axios <span class="kw">from</span> <span class="str">'axios'</span>;
+
+<span class="kw">export const</span> request = axios.<span class="fn">create</span>({
+  baseURL: import.meta.env.VITE_API_BASE, <span class="cmt">// 区分本地与线上域名</span>
+  timeout: <span class="str">8000</span>,                          <span class="cmt">// 超 8 秒自动超时报错</span>
+});
+
+<span class="cmt">// src/api/order.ts 调用就剩极简一行：</span>
+<span class="kw">export const</span> <span class="fn">submitOrder</span> = (data) =&gt; request.<span class="fn">post</span>(<span class="str">'/orders'</span>, data);</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>✨ 抽出一层 api/ + request.ts 的 4 大好处</h3>
+          <ul>
+            <li><strong>自动拼基址</strong>：测试环境连本地后端，上线自动切换正式域名。</li>
+            <li><strong>自动超时兜底</strong>：弱网转圈不会无限卡死。</li>
+            <li><strong>请求入口统一管理</strong>：配合 Axios 拦截器统一塞身份 Token。</li>
+            <li><strong>业务与接口解耦</strong>：页面组件只需调 <code>submitOrder()</code>，不用关心 URL 怎么拼。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>现在来看前后端打交道的那一层。第一篇我们用过原生 fetch 直接请求订单接口，但如果商城有六十个接口散落在六十个组件里，明天后端说把测试服务器换个域名，或者每个请求头都得带上身份验证字段，难道挨个打开六十个文件复制粘贴吗？</p>
+      <p>工程项目里一定先在 utils 目录抽一个 Axios 实例文件 request.ts，配置好基础域名和八秒超时，再在 api 目录里按业务暴露出 submitOrder 这类语义化函数。以后所有网络配置改这一个文件就全站生效。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：请求/响应拦截器与 401 自动跳登录 ==================== -->
+  <!-- ==================== P18：Axios 请求拦截器 ==================== -->
+  <section class="slide" data-title="P19 · Axios 请求拦截器：统一基址与注入 Token">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="current">04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">axios.create</span>
+          <span class="pill-academic">请求拦截器</span>
+          <span class="pill-academic">Bearer Token</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="19" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / REQUEST INTERCEPTOR · 每个请求发出前的统一处理</p>
+        <h2 class="h2">Axios 请求拦截器：<em class="accent-em">统一配置</em>与注入 Token</h2>
+        <p class="lede">在全局唯一实例发出网络请求前设立第一道网关：统一注入接口基址、超时设置和当前用户的认证令牌。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1. 创建全局统一请求实例</span><span>INSTANCE</span></div>
+<pre><span class="kw">import</span> axios <span class="kw">from</span> <span class="str">'axios'</span>;
+
+<span class="kw">export const</span> request = axios.<span class="fn">create</span>({
+  baseURL: import.meta.env.VITE_API_BASE,
+  timeout: <span class="str">8000</span>
+});</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>2. 请求拦截器自动附带 Authorization</span><span>REQ INTERCEPTOR</span></div>
+<pre>request.interceptors.request.<span class="fn">use</span>((config) =&gt; {
+  <span class="kw">const</span> token = useAuthStore.<span class="fn">getState</span>().token;
+  <span class="kw">if</span> (token) {
+    config.headers.Authorization = <span class="str">`Bearer ${token}`</span>;
+  }
+  <span class="kw">return</span> config;
+});</pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        🔑 <strong>解耦收益</strong>：业务页面中只管调用 <code>request.get('/orders')</code>，不必在几十个组件文件里反复读取 <code>token</code> 拼接请求头。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>统一封装 request.ts 之后，核心能力来自于请求前和响应后这两道拦截器。这一页先看请求出门前的第一道拦截。</p>
+      <p>首先通过 axios.create 指定全站统一的基础域名和 8 秒超时限制，然后注册请求拦截器。只要全局用户仓库里存着有效的登录令牌，拦截器就会自动将其塞入 Authorization 请求头里，业务组件无需再关心鉴权字段怎么拼接。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：Axios 响应拦截器与 401 处理 ==================== -->
+  <section class="slide" data-title="P20 · Axios 响应拦截器：数据拆包与 401 处理">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="current">04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">响应拦截器</span>
+          <span class="pill-academic">统一拆包</span>
+          <span class="pill-academic">401 跳登</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="20" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / RESPONSE INTERCEPTOR · 接口返回时的统一拆包与登录过期拦截</p>
+        <h2 class="h2">Axios 响应拦截器：数据拆包与 <em class="rust-em">401 统一跳登</em></h2>
+        <p class="lede">后端响应回到组件前统一检查状态：正常请求剥掉外层包裹直接返回数据；遇到 401 令牌过期则统一清态跳转。</p>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>src/utils/request.ts（响应成功解包 + 401 异常防死循环处理）</span><span>RES INTERCEPTOR</span></div>
+<pre>request.interceptors.response.<span class="fn">use</span>(
+  (res) =&gt; res.data.data, <span class="cmt">// 成功时直接拆掉外层 { code, data }，业务拿到纯结果</span>
+  (err) =&gt; {
+    <span class="kw">if</span> (err.response?.status === <span class="str">401</span>) {
+      useAuthStore.<span class="fn">getState</span>().<span class="fn">logout</span>();
+      <span class="kw">if</span> (window.location.pathname !== <span class="str">'/login'</span>) window.location.href = <span class="str">'/login'</span>;
+    }
+    <span class="kw">return</span> Promise.<span class="fn">reject</span>(err);
+  }
+);</pre>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">在模拟请求拦截器里开关登录 Token、模拟 Token 过期返回 401，实时抓包看请求头与自动跳转</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_Axios请求拦截器模拟器_Token鉴权与401自动跳登.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>响应回到浏览器时，先经过响应拦截器处理。如果请求顺利成功，可以直接将后端外层的 code 与 message 外壳拆掉，让业务代码拿到简洁的数据主体。</p>
+      <p>如果后端返回了 HTTP 401 状态码，说明身份令牌已失效，拦截器统一清空全局登录态并引导回登录页。注意跳转前要判断当前是否已经在登录页，避免重复跳转陷入死循环。可以点右下角打开实验四亲自抓包测试这一过程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21（新增）：双角色 RBAC 鉴权：401 跳登 vs 403 后台守卫 ==================== -->
+  <section class="slide" data-title="P21 · 双角色 RBAC 鉴权：401 跳登 vs 403 后台守卫">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="current">04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">RequireAdmin</span>
+          <span class="pill-academic">401 vs 403</span>
+          <span class="pill-academic">RBAC 角色守卫</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="21" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / RBAC ROUTE GUARD · 区分身份未认证（401）与角色越权（403）</p>
+        <h2 class="h2">双角色 RBAC 鉴权：<em class="amber-em">401 跳登</em> vs <em class="rust-em">403 后台守卫</em></h2>
+        <p class="lede">普通买家已经登录却在地址栏输入 <code>/admin</code> 怎么办？不能像 401 那样退出他的账号，而是要执行角色越权拦截。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>src/router/RequireAdmin.tsx（管理员路由守卫）</span><span>RBAC GUARD</span></div>
+<pre><span class="kw">export function</span> <span class="fn">RequireAdmin</span>({ children }) {
+  <span class="kw">const</span> { token, user } = <span class="fn">useAuthStore</span>();
+  <span class="kw">const</span> loc = <span class="fn">useLocation</span>();
+
+  <span class="cmt">// 1. 未认证（相当于 401）：记住目标页跳去登录</span>
+  <span class="kw">if</span> (!token) <span class="kw">return</span> &lt;Navigate to={<span class="str">`/login?redirect=${loc.pathname}`</span>} replace /&gt;;
+  <span class="cmt">// 2. 已登录但角色非 admin（相当于 403）：拦截但不清退账号</span>
+  <span class="kw">if</span> (user?.role !== <span class="str">'admin'</span>) <span class="kw">return</span> &lt;Forbidden403 backTo=<span class="str">"/"</span> /&gt;;
+  <span class="kw">return</span> children;
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h3 style="color:var(--accent-2)">🔐 401 Unauthorized（未登录或令牌过期）</h3>
+            <p>代表「你是谁还没确认」。拦截器清空本地失效 Token 并跳转 <code>/login</code>，登录成功后再按 <code>redirect</code> 跳回原页面。</p>
+          </div>
+          <div class="concept-box top-rust" style="padding:18px 22px">
+            <h3 style="color:var(--accent-3)">🚫 403 Forbidden（已登录但角色无权限）</h3>
+            <p>代表「我认识你是买家，但不能进管理后台或调发货接口」。前端守卫显示无权页面并保留买家登录态，同时后端接口必须二次核验角色，防止绕过前端直接发请求。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>做单端商城时，Axios 拦截器只管 401 就够了；但进入买家与管理员双端系统后，必须严格区分 401 和 403 两种安全响应。</p>
+      <p>左边 RequireAdmin 组件演示了前端二级路由守卫逻辑：没有 token 说明未认证，直接记录当前路径跳去登录；有 token 说明是已登录用户，但如果 user.role 不是 admin，不能粗暴退出登录，而是停留在 403 无权访问提示页引导返回商城首页。</p>
+      <p>还要牢记一点：前端路由隐藏入口只是体验层守卫，管理员发品和发货接口在后端同样必须核验角色，前端与后端双道防线配合才能防住越权调用。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：服务端数据缓存 TanStack Query ==================== -->
+  <section class="slide" data-title="P22 · 服务端缓存利器 TanStack Query">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="current">04 接口请求层与鉴权</li>
+          <li>05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">TanStack Query</span>
+          <span class="pill-academic">useQuery / queryKey</span>
+          <span class="pill-academic">SWR 服务端缓存</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="22" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / SERVER STATE · 别再手写 loading、error、防竞态和接口缓存了</p>
+        <h2 class="h2">服务端数据管家：<em class="accent-em">TanStack Query</em> 让拉接口少写 80% 代码</h2>
+        <p class="lede">自己用 <code>useEffect</code> 拉取商品详情时，每次都要手写 <code>isLoading</code>、<code>error</code>、防重复与切回重用缓存。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>1 行替代 20 行 useEffect + loading + catch + 缓存</span><span>USEQUERY</span></div>
+<pre><span class="kw">const</span> { data, isLoading, isError } = <span class="fn">useQuery</span>({
+  queryKey: [<span class="str">'sku'</span>, skuId],       <span class="cmt">// 按 skuId 自动缓存!</span>
+  queryFn: () =&gt; <span class="fn">fetchSkuDetail</span>(skuId),
+  staleTime: <span class="str">60_000</span>               <span class="cmt">// 1 分钟内切回来秒开不重发!</span>
+});</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⚡ 它顺手替你兜住了哪些脏活？</h3>
+          <ul>
+            <li><strong>自动给 loading / error</strong>：不用满文件声明三个布尔状态。</li>
+            <li><strong>自带缓存秒开</strong>：从 <code>/item/8848</code> 跳去购物车再点回来，页面直接亮出缓存瞬间秒开。</li>
+            <li><strong>自带防竞态串台 &amp; 失败重试</strong>：网一抖自动重试 3 次，快速切换绝不串台。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在第三、四篇我们为了练透原理，手写了 isLoading 状态和防竞态标志位。但真到了中大型团队，其实有一类专门管「后端服务器拿来的数据」的利器——React 叫 TanStack Query，Vue 也有对应的 VueQuery。</p>
+      <p>你只需要把查询 key 和请求函数交给它，loading 和报错状态它直接帮你返回；此外它内置内存缓存，用户查看 8848 号商品切换至购物车后返回时可直接复用缓存数据；同时已将弱网重试与竞态防覆盖逻辑统一封装，大幅减少手写样板代码。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：代码规范与 Git 提交门禁 ==================== -->
+  <!-- ==================== P21：代码规范 ESLint 与 Prettier ==================== -->
+  <section class="slide" data-title="P23 · 代码规范：ESLint 检查与 Prettier 格式化">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="done">04 接口请求层与鉴权</li>
+          <li class="current">05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">ESLint 静态分析</span>
+          <span class="pill-academic">Prettier 代码格式化</span>
+          <span class="pill-academic">AST 规则校验</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="23" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / LINT &amp; FORMAT · 阶段五：规范协同与验收</p>
+        <h2 class="h2">多人合作规范：<em class="accent-em">ESLint</em> 检查与 <em class="amber-em">Prettier</em> 格式化</h2>
+        <p class="lede">多名工程师协同开发同一个仓库时，借助静态检查工具自动规避隐含缺陷并统一代码风格，减少无意义的格式争议。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🩺 ESLint（逻辑质量检查）</h3>
+          <p>重点拦截<strong>容易引发线上 Bug 的代码写法</strong>：</p>
+          <ul>
+            <li>定义了但从未使用的无用变量与导入</li>
+            <li><code>useEffect</code> 依赖数组遗漏外部状态</li>
+            <li>循环渲染列表忘记声明唯一 <code>key</code></li>
+            <li>团队约定禁止在业务代码中滥用 <code>any</code></li>
+          </ul>
+          <div class="note-strip green">核心职责：管「代码逻辑写得对不对」</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">📐 Prettier（自动格式统一）</h3>
+          <p>读取项目统一的 <code>.prettierrc</code> 配置，按下保存键即自动完成：</p>
+          <ul>
+            <li>统一使用 2 空格缩进与单引号风格</li>
+            <li>统一处理末尾分号、尾随逗号与长行换行</li>
+            <li>避免 Git 提交记录里充斥大量仅改空格缩进的噪声改动</li>
+          </ul>
+          <div class="note-strip">核心职责：管「代码排版长得整不整齐」</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>多人同时往一个代码仓库协作时，光靠口头约定很容易出现缩进不统一或者遗漏框架最佳实践的情况，所以规范协同要先用好 ESLint 和 Prettier。</p>
+      <p>它们分工明确：ESLint 负责检查逻辑潜在风险，比如 Hook 漏写依赖或声明了未使用的变量；Prettier 专管外观排版，把缩进、引号和换行规则全部交给保存自动格式化处理，彻底减少无谓的代码风格摩擦。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：Git 提交前自动化门禁 ==================== -->
+  <section class="slide" data-title="P24 · Git 提交门禁：Husky 与 lint-staged">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="done">04 接口请求层与鉴权</li>
+          <li class="current">05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Husky</span>
+          <span class="pill-academic">lint-staged</span>
+          <span class="pill-academic">提交门禁</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="24" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / GIT HOOKS · 把不符合规范的代码拦在提交主分支之前</p>
+        <h2 class="h2">Git 提交前自动化门禁：<em class="rust-em">Husky + lint-staged</em></h2>
+        <p class="lede">靠自觉执行检查容易被遗忘；在 <code>git commit</code> 瞬间自动运行增量检查，不通过就拒绝生成提交记录。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="code-card dense">
+          <div class="code-head"><span>package.json 配置增量检查（只检本次修改的文件）</span><span>LINT-STAGED</span></div>
+<pre>{
+  <span class="str">"lint-staged"</span>: {
+    <span class="str">"*.{ts,tsx,vue}"</span>: [
+      <span class="str">"eslint --fix"</span>,
+      <span class="str">"prettier --write"</span>
+    ]
+  }
+}</pre>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">🚧 Husky 触发工作流程</h3>
+          <ul>
+            <li><strong>Step 1</strong>：开发者执行 <code>git commit -m "feat: add cart"</code>。</li>
+            <li><strong>Step 2</strong>：Husky 触发 <code>pre-commit</code> 钩子运行 <code>lint-staged</code>。</li>
+            <li><strong>Step 3</strong>：仅针对暂存区改动文件跑 TS/ESLint，既省时又不卡顿。</li>
+            <li><strong>Step 4</strong>：全部通过才放行提交；存在红色报错则直接中断打回。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>如果只是在团队里装了 ESLint 却全靠大家自觉去运行检查，紧急赶工时依然可能把报错代码推进主干分支。</p>
+      <p>因此真实工程还会加装 Husky 与 lint-staged 作为提交门禁。每次执行 git commit 时自动拦截，只针对本次改动并放进暂存区的那几个文件跑完校验与格式化，确认没有红字报错才允许提交，既保证执行速度又守住代码库基线质量。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：StarMall 中大型工程全景图 ==================== -->
+  <section class="slide" data-title="P25 · StarMall 中大型工程生态全景">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="done">04 接口请求层与鉴权</li>
+          <li class="current">05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">分层工程目录</span>
+          <span class="pill-academic">types / stores / api</span>
+          <span class="pill-academic">拦截器鉴权流</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="25" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / ENTERPRISE MAP · 从 5 个文件进化到完整商用工程仓库</p>
+        <h2 class="h2">合体串联：StarMall 中大型工程的 <em class="accent-em">5 层协同全景</em></h2>
+        <p class="lede">把前面 22 页学到的状态仓、组件库、类型、请求拦截全串进真实商业仓库流水线。</p>
+      </div>
+
+      <div class="wire-panel">
+        <div style="font-weight:800;font-size:21.5px;color:var(--text-1);padding-bottom:6px;border-bottom:1px solid var(--border)">
+          🏢 starmall-enterprise/ 双端商业协同流水线
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">1</span>
+            <span><span class="comp-tag">types/mall.ts</span> 全局 TS 契约：约定 <code>Product / ProductSku</code>（整数分）、<code>OrderStatus</code>（5 状态）与 <code>ApiResponse&lt;T&gt;</code></span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">2</span>
+            <span><span class="comp-tag">request.ts + RequireAdmin</span> Axios 统一附带 Bearer Token；区分处理 <code>401</code> 清态跳登与 <code>403</code> 角色越权拦截</span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin">3</span>
+            <span><span class="comp-tag amber">useAuthStore + useCartStore</span> 保管登录角色、Token 与跨页购物车，按需直连买家与管理端组件</span>
+          </div>
+        </div>
+        <div class="wire-row">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="pin rust">4</span>
+            <span><span class="comp-tag rust">AntD + Tailwind + ESLint</span> 后台表格与发货弹窗提效交付，C 端原子样式换肤，提交门禁自动校验</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05 · 全栈协同沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">完整体验「登录拿 Token → 自动带头查订单 → 全局 Store 联动购物车 → Token 过期 401 重定向登录」</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_中大型工程全景沙盒_登录Token与全局购物车联动.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>走到第第二十三页，我们把这一整篇学的工具放回商业工程图谱里看看各自在哪个岗位干活。</p>
+      <p>最里层由 types 文件守好数据结构契约；请求层 request.ts 统一注入 Token 并集中处理 401 失效重定向；全局状态仓保管好跨越首页、详情和结算台的用户与购物车数据；表面上用自定义好主题的 UI 组件库和 Tailwind 原子样式快速铺开商品卡片与结算台；最后靠提交门禁把好最后一道代码规范关。打开实验五，大家可以亲自点一遍从登录领令牌到 401 失效被拦截的全过程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：中大型生态 4 个常见工程坑 ==================== -->
+  <section class="slide" data-title="P26 · 中大型生态 4 个常见工程坑速查">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="done">04 接口请求层与鉴权</li>
+          <li class="current">05 规范协同与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Store 职责膨胀</span>
+          <span class="pill-academic">storeToRefs 解构</span>
+          <span class="pill-academic">401 重定向守卫</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="26" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / ENTERPRISE PITFALLS · 接手大仓库最易踩的 4 个隐形陷阱</p>
+        <h2 class="h2">工程生态落地排查：<em class="rust-em">4 个高频故障现场</em></h2>
+        <p class="lede">装了一堆高级插件如果用反了，反而容易惹出循环跳页或者样式失效。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">1. 已经在 <code>/login</code> 页还一直触发 401 重跳</h3>
+          <p>在登录页误发了一个需要鉴权的接口返回 401，拦截器又强行刷新跳转 <code>/login</code> 形成死循环。</p>
+          <div class="note-strip green">解法：跳登录前先判断当前路径不是 /login 再跳</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">2. 乱用 <code>!important</code> 硬盖 UI 组件库样式</h3>
+          <p>遇到 AntD / Element 按钮想改颜色就全篇堆砌 <code>!important</code>，极易引发样式优先级与权重冲突。</p>
+          <div class="note-strip green">解法：优先改外层的 Theme Token 配置对象</div>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">3. 强行用 <code>as</code> 类型断言骗过编译器</h3>
+          <p>接口还没返回字段就写 <code>data as SkuItem</code> 强行关闭报错，上线照样报空指针错误。</p>
+          <div class="note-strip green">解法：老实用可选链 ?. 与空值合并 ?? 写兜底</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">4. 把「商品筛选表单草稿」也塞进全局 Store</h3>
+          <p>关掉筛选框再重新打开，上次留下的旧状态和脏数据没清空导致显示异常。</p>
+          <div class="note-strip green">解法：非全站共享的数据严格留在组件内部 State</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>把这些生态工具组合起来之后，有四个现实里经常发生的故障值得提前打预防针。</p>
+      <p>第一，响应拦截器处理 401 跳登录前，一定判断一下现在是不是已经在登录页了，不然发个校验请求一直 401 反复刷新当前页陷入死循环。第二，别老拿 important 硬改组件库源码样式，优先用主题 Token 改主色。第三，TS 里别随便拿 as 强行欺骗编译器说某个空字段有值。第四，记住别把局部弹窗草稿也堆进全局仓库留下脏数据。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：6 个配套实验导览 ==================== -->
+  <section class="slide" data-title="P27 · 第五篇 6 个配套实验导览">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="done">04 接口请求层与鉴权</li>
+          <li class="current">05 规范协同与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="27" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">27 / LABS OVERVIEW · 全部紧扣 StarMall 中大型工程场景</p>
+        <h2 class="h2">第五篇 <em class="accent-em">6 个配套互动实验</em>总览</h2>
+        <p class="lede">不需要配真实后端或复杂仓库，直接把 Store 直连、Tailwind 换肤、TS 排雷与 Axios 401 拦截放进浏览器里操作。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P06</span></div>
+          <h4>全局状态仓模拟器</h4>
+          <p class="lab-card-desc">对比 Props 五层透传牵连中间外框 vs Store 按需订阅直连。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P10</span></div>
+          <h4>原子样式与主题换肤</h4>
+          <p class="lab-card-desc">勾选 Tailwind 原子类与松绿主色，实时看商品卡变化。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P16</span></div>
+          <h4>TS 静态排雷体检室</h4>
+          <p class="lab-card-desc">揪出 pirce 拼错、5 状态枚举错误、可选字段漏判空等 4 个隐患。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P20</span></div>
+          <h4>Axios 拦截与 401/403 鉴权</h4>
+          <p class="lab-card-desc">模拟请求附带 Token、401 过期跳登与普通买家越权 403 拦截。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P25</span></div>
+          <h4>中大型工程全景沙盒</h4>
+          <p class="lab-card-desc">打通登录发令牌、鉴权下单与 Store 全局购物车联动全链路。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P28</span></div>
+          <h4>10 题实战闯关</h4>
+          <p class="lab-card-desc">10 道涵盖 Store、Tailwind、泛型、拦截器与工程规范的选择题。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第五篇实验大厅，依次验证全局状态仓、Tailwind 换肤、TS 排雷与鉴权拦截全流程</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第五篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页集中列出了第五篇配套的六个零环境实验。</p>
+      <p>实验一让大家看清 Store 直连怎样替中间组件减负；实验二动手点几下原子类与品牌色换肤；实验三模拟编辑器标红排查 TS 拼写和联合类型错误；实验四直观演示 Token 怎样自动加进请求头以及 401 怎么跳转；实验五则是全部四层合起来跑通。最后由实验六十题闯关做统一验收。点击右下角按钮就能直接开始体验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：随堂检验、本篇总结与第六篇预告 ==================== -->
+  <section class="slide" data-title="P28 · 随堂检验与本篇总结">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第五篇</div>
+        <div class="sub-brand">中大型工程生态与 TS</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 全局状态管理</li>
+          <li class="done">02 UI 组件库与样式</li>
+          <li class="done">03 TypeScript 类型护栏</li>
+          <li class="done">04 接口请求层与鉴权</li>
+          <li class="current">05 规范协同与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 05</span><span class="slide-number" data-current="28" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">28 / CHECKPOINT · 检验中大型工程生态与 TypeScript 是否吃透</p>
+        <h2 class="h2">第五篇随堂检验与<em class="accent-em">知识小结</em></h2>
+        <p class="lede">答对这 4 道架构与工程规范题，就已经具备在真实商业前端团队协同开发的标准素质。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>登录态进全局 Store，那弹窗「是否展开」放哪儿最合适？</b>
+            <p>→ 放在弹窗组件自己的局部 State，不让无关临时开关污染全局仓库</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>TypeScript 里 interface ApiResponse&lt;T&gt; 中的 T 起什么作用？</b>
+            <p>→ 类型占位符，不同接口调用时把各自 data 真实类型传进去复用外壳</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>接口返回 401 与普通买家访问 /admin 触发 403，前端处理有何区别？</b>
+            <p>→ 401 代表未登录或令牌过期需清态跳登录；403 代表角色无权限，拦截展示无权页但不退出账号</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>多人合作时 ESLint 和 Prettier 分别守住哪道线？</b>
+            <p>→ ESLint 抓逻辑潜在 Bug，Prettier 统一样式缩进排版</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 大作业拼图进度（5 / 7）：双端工程底座与 RBAC 就绪</div>
+          <div><b>✓ 已点亮模块：</b>全局 Auth/Cart Store、B 端上下架与发货组件、SPU/SKU 与 5 状态 TS 模型。</div>
+          <div><b>✓ 安全与规范：</b>Axios 401 跳登 + <code>RequireAdmin</code> 403 越权守卫，ESLint/Husky 代码门禁。</div>
+          <div><b>→ 下一篇衔接：</b>进入 Next.js 全栈，打通服务端重算价扣库存、订单快照与跨端缓存同步。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第六篇预告：Next.js 全栈与混合渲染</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">CSR / SSR / SSG / ISR 与 App Router 全栈实战</div>
+          <div class="bm-sub">解决纯 SPA 商城首页首屏白屏和百度谷歌抓不到商品 SEO 的最后一块短板。</div>
+          <div class="row" style="gap:12px;margin-top:4px">
+            <a class="btn-scholar sm" href="../examples/06_第五篇随堂闯关自测_工程生态与TS10题.html" target="_blank">🎯 去做 10 题工程生态闯关</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第五篇二十六页课程讲完了，快速过一遍这四个检验题。</p>
+      <p>第一题，弹窗开关这类临时状态别往全局 Store 扔，留在组件局部最干净。第二题，泛型 T 是类型的占位参数，专治统一包裹层接口复用。第三题，封装 Axios 拦截器统一塞令牌和拦截 401 过期，比散写六十份 fetch 好维护十倍。第四题，ESLint 管写得对不对，Prettier 管长得齐不齐。</p>
+      <p>至此纯浏览器端单页商城已经武装到了牙齿，但它还有一个天生短板：用户刚打开网页一瞬间是空壳白屏、搜索引擎也搜不到商品！下一篇我们直接跨入 Next.js 全栈混合渲染。先去做实验六十题测验吧！</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

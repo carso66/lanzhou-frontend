@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Node.js 服务端框架与数据库中间件全栈课程 · 第六篇：JWT 双令牌安全与消息队列中间件</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ==================== P01：封面 ==================== -->
+  <section class="slide full" data-title="P01 · JWT 双令牌安全与消息队列中间件">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">NODEJS BACKEND &amp; MIDDLEWARE MODULE 06 · 星选优品 STARMALL</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          JWT 双令牌安全与<br>
+          <em class="accent-em">消息队列中间件</em>
+        </h1>
+        <p class="lede">打通商业后端两大高频刚需模块：一是密码加盐哈希、Access/Refresh 双令牌无感续期、RBAC 角色守卫与防越权校验；二是 BullMQ 与 RabbitMQ 消息队列实现异步解耦、削峰填谷与 15 分钟未支付自动关单退库存。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 6 个认证与消息队列互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark" style="padding:22px 26px;gap:11px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇课程路线图 · StarMall</span>
+          <span class="pill-academic">共 26 讲页</span>
+        </div>
+        <div class="bm-row" style="padding:11px 15px">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">密码学与双令牌续期（P02–P06）</strong><div class="bm-sub">慢哈希加盐、JWT 三段结构、双令牌刷新与 Redis 黑名单</div></div>
+        </div>
+        <div class="bm-row" style="padding:11px 15px">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">RBAC 与防越权校验（P07–P10）</strong><div class="bm-sub">JwtStrategy 提取用户、RolesGuard 鉴权与 IDOR 归属校验</div></div>
+        </div>
+        <div class="bm-row" style="padding:11px 15px">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">异步解耦与削峰诉求（P11–P14）</strong><div class="bm-sub">同步阻塞隐患、setTimeout 延迟缺陷与 MQ 三大工程价值</div></div>
+        </div>
+        <div class="bm-row" style="padding:11px 15px">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">BullMQ 队列中间件（P15–P18）</strong><div class="bm-sub">Redis 轻量作业投递、Worker 并发限流与指数退避重试</div></div>
+        </div>
+        <div class="bm-row" style="padding:11px 15px">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">RabbitMQ 死信关单与验收（P19–P26）</strong><div class="bm-sub">AMQP 路由、TTL+DLX 延迟关单、消费幂等表与本篇验收</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Node.js 服务端框架与数据库中间件全栈课程 · 第六篇：JWT 双令牌安全与消息队列中间件 · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="26"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎来到 Node.js 服务端框架与数据库中间件全栈课程第六篇。本篇聚焦商业电商系统星选优品 StarMall 最核心的两个后端模块：身份安全防线与异步消息中间件。</p>
+      <p>全篇共二十六页五个阶段：先剖析密码慢哈希与双令牌无感续期，再落地 NestJS 的 RBAC 与防越权校验；下半场从同步串行阻塞出发，依次掌握 BullMQ 异步重试与 RabbitMQ 死信延迟关单、消费幂等防护，并配有六个交互实验。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P02：密码慢哈希加盐 ==================== -->
+  <section class="slide" data-title="P02 · 彩虹表风险与慢哈希加盐">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 密码学与双令牌续期</li>
+          <li>02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">彩虹表碰撞</span>
+          <span class="pill-academic">argon2 / bcrypt</span>
+          <span class="pill-academic">随机盐 Salt</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="2" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / PASSWORD HASHING · 阶段一：密码学与双令牌续期</p>
+        <h2 class="h2">彩虹表风险与 <em class="accent-em">argon2 / bcrypt</em> 慢哈希加盐</h2>
+        <p class="lede">数据库即便发生脱库泄露，也不能让攻击者反推出用户明文密码；普通快哈希算法无法抵御现代显卡暴力枚举。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust" style="padding:22px 24px">
+          <h3 style="color:var(--accent-3)">⚠ 为什么 MD5 / SHA256 不适合存密码？</h3>
+          <ul>
+            <li><strong>无盐相同摘要：</strong>两位用户设同一密码时密文完全一致，容易被预先算好的彩虹表秒级查出明文。</li>
+            <li><strong>算力过快：</strong>MD5 专为校验文件完整性设计，单块显卡每秒可枚举数百亿次简单口令组合。</li>
+          </ul>
+          <div class="note-strip rust">必须采用带随机盐且刻意消耗 CPU/内存的慢哈希算法。</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>auth.service.ts（Argon2id 注册与验密）</span><span>Slow Hash</span></div>
+          <pre><span class="kw">import</span> * <span class="kw">as</span> argon2 <span class="kw">from</span> <span class="str">'argon2'</span>;
+
+<span class="kw">async</span> <span class="fn">hashPassword</span>(plain: <span class="kw">string</span>) {
+  <span class="kw">return</span> argon2.<span class="fn">hash</span>(plain, {
+    type: argon2.argon2id,
+    memoryCost: 65536, timeCost: 3, parallelism: 1,
+  });
+}
+<span class="kw">async</span> <span class="fn">verifyPassword</span>(digest: <span class="kw">string</span>, plain: <span class="kw">string</span>) {
+  <span class="kw">return</span> argon2.<span class="fn">verify</span>(digest, plain);
+}</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>认证安全的第一关落在数据库密码存储上。很多初学者习惯把用户密码直接做一次 MD5 或 SHA256 后入库，一旦数据库泄露，相同密码的摘要值一模一样，攻击者拿着彩虹表几秒钟就能批量还原常见密码。</p>
+      <p>工程上必须使用 bcrypt 或更现代的 argon2id 慢哈希算法。它们每次计算都会自动混入随机盐值并刻意拉高内存与计算成本，哪怕显卡并行暴力穷举也会被大幅拖慢。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P03：Session vs JWT 三段式结构 ==================== -->
+  <section class="slide" data-title="P03 · Session 与 JWT 三段式结构">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 密码学与双令牌续期</li>
+          <li>02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Session 状态</span>
+          <span class="pill-academic">Base64URL</span>
+          <span class="pill-academic">HMAC 验签</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="3" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / SESSION VS JWT · 分布式无状态凭证的构造与边界</p>
+        <h2 class="h2">Session 与 <em class="accent-em">JWT 三段式结构</em> 深度解析</h2>
+        <p class="lede">Session 将会话信息存在服务端内存或 Redis；JWT 把声明数据签发给客户端保存，服务端只验证数字签名。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">HEADER</span><h4>1. 头部元数据</h4><p>声明算法 <code>HS256</code> 与类型 <code>JWT</code>，经 Base64URL 编码</p></div>
+        <div class="flow-arr">.</div>
+        <div class="flow-step hl"><span class="step-no">PAYLOAD</span><h4>2. 载荷声明体</h4><p>携带 <code>sub / role / ver / exp</code>，明文可解码<strong>非加密</strong></p></div>
+        <div class="flow-arr">.</div>
+        <div class="flow-step"><span class="step-no">SIGNATURE</span><h4>3. 签名验证段</h4><p>用服务端私钥对前两段做 HMAC 摘要防篡改</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>⚖️ Session vs JWT 选型对比</h3>
+          <p><strong>Session + Redis：</strong>服务端集中存状态，随时删键踢人，但每次请求须查一次 Redis 会话。</p>
+          <p><strong>JWT 令牌：</strong>微服务无需共享会话库即可本地验签，但签发后在到期前原生无法直接作废。</p>
+        </div>
+        <div class="callout rust" style="display:flex;flex-direction:column;justify-content:center">
+          <b>安全提示：</b>JWT Payload 只是 Base64URL 编码，任何人拿到字符串都能直接解出 JSON 明文。严禁在 Payload 中放入密码、手机号或身份证号。
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>登录通过后服务端如何保持会话？传统 Session 在服务端或 Redis 存储状态，只把编号放进 Cookie；前后端分离场景下常用无状态 JWT。</p>
+      <p>牢记 JWT 三段结构：头部、载荷与签名之间用点号相连。第二段 Payload 仅是 Base64URL 编码，浏览器控制台一行 atob 即可还原明文，并不具备加密能力，因此严禁写入敏感个人隐私或密码。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P04：单令牌困境与双令牌分工 ==================== -->
+  <section class="slide" data-title="P04 · 短效 AccessToken 与长效 RefreshToken">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 密码学与双令牌续期</li>
+          <li>02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">AccessToken 15m</span>
+          <span class="pill-academic">RefreshToken 7d</span>
+          <span class="pill-academic">最小暴露面</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="4" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / DUAL TOKEN DESIGN · 兼顾安全性与七天免登录体验</p>
+        <h2 class="h2">短效 <em class="accent-em">AccessToken (15m)</em> + 长效 <em class="amber-em">RefreshToken (7d)</em></h2>
+        <p class="lede">单一长效令牌一旦被截获就长达一周不受控；单一短效令牌每 15 分钟踢用户重新登录又会大幅损伤转化率。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:22px 26px">
+          <h3>🎫 AccessToken（短效业务通行证）</h3>
+          <ul>
+            <li><strong>有效期短：</strong>固定设为 <code>15m</code>，随每次业务请求置于 <code>Authorization: Bearer</code> 请求头。</li>
+            <li><strong>无状态验签：</strong>网关与微服务直接用公钥/密钥本地校验签名，高并发下几乎零存储压力。</li>
+            <li><strong>泄露影响可控：</strong>即便意外暴露，攻击者可利用的窗口期最多也只有 15 分钟。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 26px">
+          <h3 style="color:var(--accent-2)">🔑 RefreshToken（长效换票凭证）</h3>
+          <ul>
+            <li><strong>有效期长：</strong>设为 <code>7d</code>，仅用于请求专用的 <code>/auth/refresh</code> 换新接口，不参与普通订单接口。</li>
+            <li><strong>安全隔离存放：</strong>推荐存入 <code>HttpOnly; Secure; SameSite=Strict</code> Cookie 或客户端加密安全区。</li>
+            <li><strong>可审计吊销：</strong>服务端在 Redis 记录其编号或版本号，支持单设备失效与主动刷新轮转。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>职责切分原则：</b>高频请求只带短命票，低频换票才动用长效钥匙；换新时可同步下发新的双令牌实现令牌轮转。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>为什么商业系统普遍采用双令牌而不是一个 Token 用到底？因为只发一个七天有效的令牌，一旦在公共网络或浏览器扩展里泄露，攻击者就能冒充用户操作整整七天；而如果只发十五分钟有效的令牌，用户逛商品逛到一半又要重新输密码，体验非常差。</p>
+      <p>双令牌方案把两种职责彻底分开：AccessToken 有效期只有十五分钟，跟着日常业务请求走；RefreshToken 有效期七天，只在令牌过期时去专门的换新接口换回新票据，平时绝不暴露在常规接口流量中。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P05：双令牌无感续期流程与并发刷新锁 ==================== -->
+  <section class="slide" data-title="P05 · 双令牌无感续期与并发刷新队列">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 密码学与双令牌续期</li>
+          <li>02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">401 拦截</span>
+          <span class="pill-academic">无感续期</span>
+          <span class="pill-academic">并发锁队列</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="5" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / SILENT REFRESH · 前端无感知完成续期与并发防重发</p>
+        <h2 class="h2">双令牌 <em class="accent-em">无感续期流程</em> 与并发刷新防抖</h2>
+        <p class="lede">当商品详情页同时发出三个并发请求且 AccessToken 刚好过期时，必须拦截合并刷新，避免三次换票互相踢废。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">STEP 01</span><h4>业务返回 401</h4><p>AccessToken 到期被网关拦截</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 02</span><h4>加锁挂起请求</h4><p>首个 401 发刷新，其余入队等待</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 03</span><h4>换回双新令牌</h4><p>服务端校验 Refresh 并轮转签发</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 04</span><h4>无感重放原请求</h4><p>队列携带新 AccessToken 透明重试</p></div>
+      </div>
+
+      <div class="code-card dense">
+        <div class="code-head"><span>http-client.ts（并发 401 单例刷新拦截逻辑）</span><span>Refresh Lock</span></div>
+        <pre><span class="kw">let</span> refreshing: Promise&lt;<span class="kw">string</span>&gt; | <span class="kw">null</span> = <span class="kw">null</span>;
+<span class="kw">async function</span> <span class="fn">refreshAccessToken</span>(): Promise&lt;<span class="kw">string</span>&gt; {
+  <span class="kw">if</span> (!refreshing) {
+    refreshing = api.<span class="fn">post</span>(<span class="str">'/auth/refresh'</span>)
+      .<span class="fn">then</span>(res =&gt; { <span class="fn">setToken</span>(res.access); <span class="kw">return</span> res.access; })
+      .<span class="fn">finally</span>(() =&gt; { refreshing = <span class="kw">null</span>; });
+  }
+  <span class="kw">return</span> refreshing; <span class="cmt">// 并发 401 共用同一个 Promise</span>
+}</pre>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>无感续期上线后常遇到一个并发问题：首页在令牌过期瞬间同时拉取用户信息、购物车和优惠券三个接口，均返回 401。如果不加并发锁，前端会连续发起三次换票请求。</p>
+      <p>后端开启 RefreshToken 轮转时，首次换票作废了旧凭证，后续两次刷新就会报错并把用户退回登录页。只要在前端保留单一刷新 Promise，其余 401 挂起复用新票即可透明重放。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P06：Redis 令牌版本号与黑名单（挂载实验 01） ==================== -->
+  <section class="slide" data-title="P06 · Redis 黑名单强制踢下线与改密失效">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 密码学与双令牌续期</li>
+          <li>02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">tokenVersion</span>
+          <span class="pill-academic">jti 黑名单</span>
+          <span class="pill-academic">改密全端失效</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="6" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / TOKEN REVOCATION · 解决 JWT 签发后无法主动吊销的短板</p>
+        <h2 class="h2">Redis <em class="rust-em">令牌版本号 / 黑名单</em> 强制踢下线</h2>
+        <p class="lede">当账号被封禁、用户主动点击注销或修改登录密码时，必须在剩余 15 分钟窗口内立刻阻断旧令牌。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>token-guard.ts（Redis 版本号与 jti 校验）</span><span>Revocation</span></div>
+          <pre><span class="cmt">// 1. 改密或全端下线：版本号自增 1</span>
+<span class="kw">await</span> redis.<span class="fn">incr</span>(<span class="str">`user:ver:${uid}`</span>);
+<span class="cmt">// 2. 单设备注销：jti 入黑名单，TTL 对齐剩余寿命</span>
+<span class="kw">await</span> redis.<span class="fn">set</span>(<span class="str">`jwt:blk:${jti}`</span>, <span class="str">'1'</span>, <span class="str">'EX'</span>, ttlSec);
+
+<span class="cmt">// 3. 鉴权拦截验证</span>
+<span class="kw">const</span> ver = <span class="kw">await</span> redis.<span class="fn">get</span>(<span class="str">`user:ver:${p.sub}`</span>);
+<span class="kw">const</span> blk = <span class="kw">await</span> redis.<span class="fn">exists</span>(<span class="str">`jwt:blk:${p.jti}`</span>);
+<span class="kw">if</span> (blk || Number(ver) !== p.ver) <span class="kw">throw new</span> <span class="fn">UnauthorizedException</span>();</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🔒 两种吊销机制精准配合</h3>
+          <ul>
+            <li><strong>jti 黑名单（单会话退出）：</strong>仅拉黑当前注销的 <code>jti</code>，TTL 设成剩余秒数，到期自动释放。</li>
+            <li><strong>tokenVersion（改密/封号）：</strong>Redis 与 JWT 同存版本号，改密自增 1 使全端旧票作废。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 01 · 双 Token 无感续期与 Redis 黑名单强制踢下线模拟器</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">推进时间观察 15m 过期续期，并触发改密自增版本号与黑名单踢下线</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_双Token无感续期与Redis黑名单强制踢下线模拟器.html" target="_blank">启动实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>纯无状态 JWT 有个经典缺陷：一旦签发出去，到期前服务器拦不住它。假如 StarMall 用户发现手机丢失立刻改密，或者风控系统要紧急封禁一个恶意刷单账号，旧令牌怎么在十五分钟内马上失效？</p>
+      <p>解决方案是结合 Redis 做轻量状态校验：单设备注销把令牌唯一编号 jti 写进带剩余过期时间的黑名单；改密或全端踢人则在 Redis 把用户的 tokenVersion 自增 1。请点击下方实验一，亲自操作时间轴与黑名单拦截过程。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P07：NestJS Passport JwtStrategy ==================== -->
+  <section class="slide" data-title="P07 · NestJS Passport JwtStrategy 提取用户">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="current">02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Passport</span>
+          <span class="pill-academic">JwtStrategy</span>
+          <span class="pill-academic">req.user 注入</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="7" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / PASSPORT JWT STRATEGY · 阶段二：RBAC 与防越权校验</p>
+        <h2 class="h2">NestJS <em class="accent-em">Passport JwtStrategy</em> 提取当前用户</h2>
+        <p class="lede">将 Bearer 令牌解析、签名与过期校验收敛在全局策略类中，业务控制器只需读取安全的身份上下文。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>jwt.strategy.ts（Passport 身份提取策略）</span><span>NestJS Auth</span></div>
+          <pre>@<span class="fn">Injectable</span>()
+<span class="kw">export class</span> <span class="fn">JwtStrategy</span> <span class="kw">extends</span> <span class="fn">PassportStrategy</span>(Strategy) {
+  <span class="fn">constructor</span>(cfg: ConfigService) {
+    <span class="kw">super</span>({
+      jwtFromRequest: ExtractJwt.<span class="fn">fromAuthHeaderAsBearerToken</span>(),
+      secretOrKey: cfg.<span class="fn">getOrThrow</span>(<span class="str">'JWT_ACCESS_SECRET'</span>),
+    });
+  }
+  <span class="kw">async</span> <span class="fn">validate</span>(p: JwtPayload) {
+    <span class="kw">return</span> { id: p.sub, role: p.role, ver: p.ver };
+  } }</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:22px 24px">
+          <h3>🛡️ JwtAuthGuard 执行四部曲</h3>
+          <ul>
+            <li><strong>1. 提取令牌：</strong>从请求头 <code>Authorization: Bearer xxx</code> 剥离 JWT 字符串。</li>
+            <li><strong>2. 密码学验签：</strong>核对 HMAC 签名与 <code>exp</code> 时间戳，失败直接响应 <code>401</code>。</li>
+            <li><strong>3. 执行 validate：</strong>将解码后的载荷映射到标准用户对象，挂载到 <code>req.user</code>。</li>
+            <li><strong>4. 白名单放行：</strong>结合自定义 <code>@Public()</code> 元数据放行登录与商品列表等公开接口。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第二阶段：RBAC 与防越权校验。在 NestJS 中我们不建议在每个控制器手动拆解请求头验签，而是依托 Passport 与 JwtStrategy 统一处理。</p>
+      <p>构造器指定从 Bearer 请求头取令牌并传入密钥，验签通过后由 validate 方法把精简的用户信息挂载到 req.user。后续所有业务路由与守卫都能直接读取可信的身份上下文。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P08：自定义 @Roles 与 RolesGuard 防垂直越权 ==================== -->
+  <section class="slide" data-title="P08 · 自定义 Roles 装饰器与 RolesGuard 鉴权">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="current">02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">RBAC 角色控制</span>
+          <span class="pill-academic">Reflector</span>
+          <span class="pill-academic">403 Forbidden</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="8" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / RBAC ROLES GUARD · 区分「已登录是谁」与「能操作哪些后台接口」</p>
+        <h2 class="h2">自定义 <em class="accent-em">@Roles('merchant','admin')</em> 与 <em class="amber-em">RolesGuard</em></h2>
+        <p class="lede">仅校验是否登录（401）远远不够；必须通过 RBAC 守卫阻止普通买家调用商家发货与平台管理接口（403）。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>roles.guard.ts（Reflector 元数据校验）</span><span>RBAC Guard</span></div>
+          <pre><span class="kw">export const</span> <span class="fn">Roles</span> = (...r: <span class="kw">string</span>[]) =&gt; <span class="fn">SetMetadata</span>(<span class="str">'roles'</span>, r);
+@<span class="fn">Injectable</span>()
+<span class="kw">export class</span> <span class="fn">RolesGuard</span> <span class="kw">implements</span> CanActivate {
+  <span class="fn">constructor</span>(<span class="kw">private</span> ref: Reflector) {}
+  <span class="fn">canActivate</span>(ctx: ExecutionContext): <span class="kw">boolean</span> {
+    <span class="kw">const</span> need = <span class="kw">this</span>.ref.<span class="fn">getAllAndOverride</span>(<span class="str">'roles'</span>,
+      [ctx.<span class="fn">getHandler</span>(), ctx.<span class="fn">getClass</span>()]);
+    <span class="kw">if</span> (!need?.length) <span class="kw">return true</span>;
+    <span class="kw">const</span> { user } = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">return</span> need.<span class="fn">includes</span>(user?.role); <span class="cmt">// 不匹配返回 403</span>
+  } }</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 24px">
+          <h3 style="color:var(--accent-2)">🎭 StarMall 三级角色权限边界</h3>
+          <ul>
+            <li><strong>buyer：</strong>浏览商品、下单、支付与取消本人订单。</li>
+            <li><strong>merchant：</strong><code>@Roles('merchant','admin')</code> 上下架店铺 SKU 与发货。</li>
+            <li><strong>admin：</strong><code>@Roles('admin')</code> 全局风控封禁与运维队列重投。</li>
+          </ul>
+          <div class="note-strip">Authentication 识别身份（401）；Authorization 判定权限（403）。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>认证通过只表示用户已登录，若不校验角色权限，普通买家拿着有效令牌就能绕过界面隐藏直接请求商家发货或管理端接口。</p>
+      <p>通过 SetMetadata 封装 @Roles 装饰器标出许可角色，RolesGuard 借助 Reflector 读取路由元数据并与 req.user.role 比对。角色不匹配返回 false，框架随即抛出 403 Forbidden 拒绝访问。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P09：垂直越权 vs 水平越权 IDOR ==================== -->
+  <section class="slide" data-title="P09 · 防垂直越权与防水平越权 IDOR">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="current">02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">垂直越权</span>
+          <span class="pill-academic">水平越权 IDOR</span>
+          <span class="pill-academic">数据归属校验</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="9" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / VERTICAL VS HORIZONTAL · 比角色绕过更隐蔽的同级越权漏洞</p>
+        <h2 class="h2">垂直越权与 <em class="rust-em">水平越权（IDOR）</em> 攻防对照</h2>
+        <p class="lede">RBAC 守卫防住了低权限角色调用高权限接口，却防不住同为买家的 A 篡改订单号偷看或取消买家 B 的订单。</p>
+      </div>
+
+      <div class="stack" style="gap:18px">
+        <div class="map-row">
+          <div>
+            <strong>垂直越权（权限层级跨越）</strong><br>
+            <span style="font-size:19px;color:var(--text-2)">买家尝试请求 <code>POST /admin/sku/ban</code> 封禁商品或导出全站订单。</span>
+          </div>
+          <div style="text-align:center;font-weight:800;color:var(--accent)">防御</div>
+          <div class="map-good">入口挂 <code>RolesGuard</code>，校验 <code>user.role</code> 不在允许列表即刻拦截返回 <code>403</code>。</div>
+        </div>
+
+        <div class="map-row">
+          <div>
+            <strong>水平越权 IDOR（同角色跨归属访问）</strong><br>
+            <span style="font-size:19px;color:var(--text-2)">买家 A 把 URL 中的 <code>/orders/10086</code> 改为 <code>/orders/10087</code> 偷看他人收货地址。</span>
+          </div>
+          <div style="text-align:center;font-weight:800;color:var(--accent-3)">高危</div>
+          <div class="map-bad">仅用 <code>@Roles('buyer')</code> 完全无效，因为双方角色都是 <code>buyer</code>！</div>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>防 IDOR 基本准则：</b>绝对不能仅凭客户端传来的 <code>orderId</code> 或表单里的 <code>userId</code> 查改数据；归属权判定必须以服务端验签得到的 <code>req.user.id</code> 为唯一基准。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>需清晰区分两类越权漏洞：垂直越权是低权限买家越级调用商家或管理员接口，靠 RolesGuard 校验角色即可挡住。</p>
+      <p>水平越权（IDOR）更隐蔽：买家张三把请求里的订单号改成李四的订单号即可读取或取消他人订单。由于两人角色都是 buyer，RBAC 守卫不会拦截，必须在数据层强制校验归属权。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P10：订单归属校验与全链路防线（挂载实验 02） ==================== -->
+  <section class="slide" data-title="P10 · 订单归属校验与全链路防越权落地">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="current">02 RBAC 与防越权校验</li>
+          <li>03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">order.userId</span>
+          <span class="pill-academic">组合条件查询</span>
+          <span class="pill-academic">守卫执行链</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="10" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / OWNERSHIP CHECK · 把归属断言写进查询条件与 Service 层</p>
+        <h2 class="h2">查询与取消订单强制校验 <em class="accent-em">order.userId === req.user.id</em></h2>
+        <p class="lede">将角色守卫与资源归属断言串成多层防线，哪怕接口参数被逐一枚举改号也无法操作他人记录。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>order.service.ts（防 IDOR 查询与取消）</span><span>Ownership Check</span></div>
+          <pre><span class="kw">async</span> <span class="fn">cancelOrder</span>(orderId: <span class="kw">string</span>, user: AuthUser) {
+  <span class="kw">const</span> ord = <span class="kw">await this</span>.repo.<span class="fn">findOneBy</span>({ id: orderId });
+  <span class="kw">if</span> (!ord) <span class="kw">throw new</span> <span class="fn">NotFoundException</span>(<span class="str">'订单不存在'</span>);
+
+  <span class="cmt">// 核心防水平越权：仅所有者本人或管理员可取消</span>
+  <span class="kw">if</span> (ord.userId !== user.id &amp;&amp; user.role !== <span class="str">'admin'</span>) {
+    <span class="kw">throw new</span> <span class="fn">ForbiddenException</span>(<span class="str">'无权操作他人订单'</span>);
+  }
+  <span class="kw">return this</span>.repo.<span class="fn">update</span>(
+    { id: orderId, userId: ord.userId }, { status: <span class="str">'CANCELLED'</span> });
+}</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🧱 三层串联防越权流水线</h3>
+          <ul>
+            <li><strong>JwtAuthGuard：</strong>验签确认版本有效，注入可信 <code>req.user</code>。</li>
+            <li><strong>RolesGuard：</strong>核对角色权限，挡住跨级别调用的垂直越权。</li>
+            <li><strong>Service 归属校验：</strong>读写均核对 <code>order.userId === req.user.id</code>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 02 · 垂直越权 RBAC 与水平越权 IDOR 改单号攻防演练台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换买家与商家令牌，篡改订单号发起请求对比双守卫响应</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_垂直越权RBAC与水平越权IDOR改单号攻防演练台.html" target="_blank">启动实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>防水平越权最稳妥的做法是在 Service 层执行所有权比对：拿到订单后判断 order.userId 是否全等于当前令牌中的 user.id，不匹配且非管理员即抛出 ForbiddenException 返回 403。</p>
+      <p>同时在更新语句中把 userId 写入 WHERE 条件作为兜底，并采用随机订单号防遍历。打开实验二即可实战改单号攻防演练。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P11：下单同步串行阻塞 ==================== -->
+  <section class="slide" data-title="P11 · 下单同步串行发短信加积分写分析风险">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="current">03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">同步串行阻塞</span>
+          <span class="pill-academic">长尾 RT</span>
+          <span class="pill-academic">级联超时</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="11" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / SYNC BOTTLENECK · 阶段三：异步解耦与削峰诉求</p>
+        <h2 class="h2">下单同步串行发短信、加积分与写分析 <em class="rust-em">拉高 RT 风险</em></h2>
+        <p class="lede">用户点击提交订单后，主流程只关心扣库存与落库，却被外围旁路服务拖入漫长等待甚至连带失败。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">~45ms</span><h4>1. 扣库存落订单</h4><p>核心事务，必须同步确保成功</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">~320ms</span><h4>2. 调短信网关</h4><p>公网请求第三方面向用户发短信</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">~160ms</span><h4>3. 算会员积分</h4><p>调用积分中心更新成长值流水</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">~240ms</span><h4>4. 写入分析库</h4><p>上报埋点统计实时大盘指标</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust" style="padding:20px 24px">
+          <h3 style="color:var(--accent-3)">🐢 同步串行的三大工程隐患</h3>
+          <ul>
+            <li><strong>接口响应变慢：</strong>核心只需 45ms，串行后整体 RT 飙升至 765ms+，大促抖动直接超 3 秒。</li>
+            <li><strong>连带故障：</strong>短信通道或分析库偶尔超时，竟会导致买家下单接口直接报错回滚。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>✂️ 主链路与旁路切分思路</h3>
+          <ul>
+            <li><strong>核心同步：</strong>校验参数、扣减库存、写入订单记录后立即返回 <code>201 Created</code>。</li>
+            <li><strong>旁路异步：</strong>短信通知、积分累计、日志分析全数剥离到消息队列后台消费。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>下半场进入第三阶段：异步解耦与削峰诉求。先看星选优品 StarMall 下单接口在初期常犯的设计问题：订单落库之后，代码顺手在同一段 await 链路里同步调用了第三方短信网关、积分更新服务和大数据分析上报。</p>
+      <p>这样做表面上代码只有几行，但在线上后果很严重。核心写库只要四十五毫秒，加上三个外围调用后总响应时间直接拉长到七百多毫秒；更危险的是，只要短信供应商接口临时卡顿超时，整个下单请求就会跟着报错，导致用户明明付不了钱。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P12：内存 setTimeout 的致命隐患 ==================== -->
+  <section class="slide" data-title="P12 · 内存 setTimeout 处理延迟关单隐患">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="current">03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">setTimeout 缺陷</span>
+          <span class="pill-academic">重启清零</span>
+          <span class="pill-academic">多核重复触发</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="12" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / WHY NOT SETTIMEOUT · 电商 15 分钟未支付自动关单不能靠进程内存定时器</p>
+        <h2 class="h2">内存 <em class="rust-em">setTimeout</em> 处理延迟任务的两大致命隐患</h2>
+        <p class="lede">下单后直接调用 Node.js 原生 <code>setTimeout(..., 900_000)</code> 看似零成本，实则无法满足生产可靠性。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust" style="padding:22px 26px">
+          <h3 style="color:var(--accent-3)">💥 隐患一：进程重启或发版导致定时器清零</h3>
+          <ul>
+            <li><strong>纯内存易失：</strong><code>setTimeout</code> 回调只挂在当前 V8 进程的事件循环定时器堆中。</li>
+            <li><strong>发版即丢失：</strong>只要期间执行一次代码发布滚动重启，或进程意外退出，未来 15 分钟内所有待关单订单的回滚任务全部人间蒸发，导致库存永久被占死。</li>
+            <li><strong>内存堆积：</strong>十万级大促订单同时挂起定时器，直接撑爆单进程 V8 堆内存上限。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:22px 26px">
+          <h3 style="color:var(--accent-2)">⚡ 隐患二：多核集群部署引发重复触发或漏单</h3>
+          <ul>
+            <li><strong>实例隔离：</strong>生产环境常启动 4 个 PM2 进程或 8 个容器实例，各实例定时器互不相通。</li>
+            <li><strong>若改用定时轮询扫表：</strong>8 个实例每分钟同时扫全表 `orders`，容易发生重复关单退双份库存或慢查询锁表。</li>
+            <li><strong>正确解法：</strong>把延迟任务托付给带持久化存储与竞争消费锁的独立消息队列中间件。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout rust">
+        <b>结论：</b>凡是跨度超过数秒且涉及资产与库存状态的延迟任务，必须脱离应用进程内存，由持久化中间件统一调度。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>实现 15 分钟未支付自动关单不能直接用 Node.js 进程内的 setTimeout，主要有两大致命隐患。</p>
+      <p>第一是进程易失性：定时器仅存在内存中，期间团队发版重启就会导致待关单定时任务清零，库存永久占用。第二是集群冲突：多容器部署下各进程独立计时，若改为定时扫表又会造成多实例重复退库与数据库慢查询。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P13：消息队列三大核心价值 ==================== -->
+  <section class="slide" data-title="P13 · 消息队列异步解耦削峰与持久化延迟">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="current">03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">异步解耦</span>
+          <span class="pill-academic">削峰填谷</span>
+          <span class="pill-academic">持久化延迟</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="13" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / CORE VALUES OF MQ · 为什么中大型服务端离不开消息中间件</p>
+        <h2 class="h2">消息队列的 <em class="accent-em">三大工程核心价值</em></h2>
+        <p class="lede">在生产者与消费者之间引入独立的缓冲中介层，彻底改变流量传导方式与系统耦合度。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:20px 22px">
+          <h3>🔌 1. 异步解耦</h3>
+          <p>订单服务只向队列投递一条 <code>order.created</code> 事件即可返回，无需关心谁来消费。</p>
+          <p>未来新增发票开具、企微推送或风控审计，只需新增消费者订阅，零侵入改单代码。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h3 style="color:var(--accent-2)">🏔️ 2. 削峰填谷</h3>
+          <p>秒杀整点 10,000 QPS 涌入，下游 MySQL 与积分服务仅能承受 500 QPS 写入。</p>
+          <p>队列把脉冲流量先蓄在内存/磁盘缓冲区，消费者按自身安全吞吐匀速拉取消费，保护数据库不被打挂。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:20px 22px">
+          <h3 style="color:var(--accent-3)">⏳ 3. 持久化延迟队列</h3>
+          <p>延迟任务作为消息写入队列持久化存储，应用服务器随时重启升级均不丢失定时触发。</p>
+          <p>支持精准倒计时 15 分钟自动投递给关单消费者，且每条消息只会被集群中一个实例消费。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>引入消息队列中间件之后，上面提到的同步阻塞和内存定时器问题迎刃而解，对应三大工程价值。第一是异步解耦，订单服务只管发事件，后续发短信、加积分、开发票各由独立消费者订阅，互不影响。</p>
+      <p>第二是削峰填谷，整点秒杀一万并发涌进来时，数据库哪怕每秒只能处理五百笔积分落库，队列也能像水库一样把瞬间洪峰先蓄起来，让后端消费者按恒定速率平稳消化，避免数据库打满连接池。第三是持久化延迟队列，让十五分钟自动关单脱离应用内存稳定执行。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P14：异步改造对比与 MQ 选型（挂载实验 03） ==================== -->
+  <section class="slide" data-title="P14 · 同步阻塞 vs MQ 异步削峰对比与选型">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="current">03 异步解耦与削峰诉求</li>
+          <li>04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">BullMQ 选型</span>
+          <span class="pill-academic">RabbitMQ 选型</span>
+          <span class="pill-academic">吞吐保护</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="14" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / ARCHITECTURE CHOICE · 轻量任务队列与标准 AMQP 消息总线</p>
+        <h2 class="h2">StarMall <em class="accent-em">BullMQ</em> 与 <em class="amber-em">RabbitMQ</em> 场景分工</h2>
+        <p class="lede">不必在所有场景二选一，根据架构复杂度与现有基础设施精准组合。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🚀 BullMQ（基于 Redis）</h3>
+          <ul>
+            <li><strong>适用场景：</strong>Node.js / NestJS 同栈异步作业、邮件发送、图片转码、常规失败重试。</li>
+            <li><strong>核心优势：</strong>直接复用现有 Redis 实例零额外运维成本，API 贴合 TypeScript 习惯。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">🐇 RabbitMQ（基于 AMQP 协议）</h3>
+          <ul>
+            <li><strong>适用场景：</strong>跨语言微服务路由、强可靠性支付/库存事件、复杂死信延迟队列。</li>
+            <li><strong>核心优势：</strong>完善的 Exchange 路由匹配、消息磁盘持久化及标准 Ack/Nack 确认机制。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 03 · 同步串行阻塞 vs MQ 异步解耦与削峰填谷压测对比台</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">调整瞬时下单并发量与下游处理能力，实时观测 RT 延迟、积压曲线与数据库存活率</div>
+        </div>
+        <a class="btn-scholar" href="../examples/03_同步串行阻塞vs_MQ异步解耦与削峰填谷压测对比台.html" target="_blank">启动实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在 Node.js 全栈架构里，我们最常选用两款队列工具。对于短信、邮件、生成报表这类同构轻量后台任务，直接基于 Redis 的 BullMQ 上手最快，无需额外部署新中间件；而涉及多服务广播、严谨财务订单流转与十五分钟死信延迟关单时，独立消息代理 RabbitMQ 在持久化与路由灵活性上更具优势。</p>
+      <p>现在请打开实验三，在浏览器里发起瞬时百级订单洪峰，直观对比同步串行卡顿和消息队列削峰填谷下数据库负载与接口响应时间的巨大差异。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P15：@nestjs/bullmq 轻量队列架构 ==================== -->
+  <section class="slide" data-title="P15 · 基于 Redis 的 @nestjs/bullmq 轻量队列架构">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="current">04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">@nestjs/bullmq</span>
+          <span class="pill-academic">Redis 存储</span>
+          <span class="pill-academic">Worker 模型</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="15" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / BULLMQ ARCHITECTURE · 阶段四：BullMQ 队列中间件</p>
+        <h2 class="h2">基于 Redis 的 <em class="accent-em">@nestjs/bullmq</em> 轻量队列架构</h2>
+        <p class="lede">利用 Redis 的原子 List、Sorted Set 与 Lua 脚本驱动作业状态机，让 NestJS 服务快速获得可靠的后台任务调度能力。</p>
+      </div>
+
+      <div class="stack" style="gap:16px">
+        <div class="arch-tier">
+          <div class="arch-label"><small>PRODUCER</small>业务生产者</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>OrderService 订单接口</strong><span>调用 <code>queue.add('send-sms', payload)</code> 毫秒级写入任务</span></div>
+            <div class="arch-cell"><strong>AuthService 邮件模块</strong><span>投递注册验证码与改密告警邮件，立即响应 HTTP</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>REDIS BROKER</small>队列存储层</div>
+          <div class="arch-cells c3">
+            <div class="arch-cell hl"><strong>wait / active 队列</strong><span>List 结构流转待处理与执行中任务</span></div>
+            <div class="arch-cell"><strong>delayed 延迟有序集</strong><span>ZSet 按到期时间戳自动唤醒重试</span></div>
+            <div class="arch-cell"><strong>completed / failed 集</strong><span>持久化记录执行结果与报错堆栈</span></div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>WORKER</small>后台消费节点</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell"><strong>独立 Worker 进程 / 节点</strong><span>通过 <code>@Processor('notify')</code> 阻塞拉取任务</span></div>
+            <div class="arch-cell"><strong>并发沙盒隔离</strong><span>外部短信慢响应仅占用 Worker，不影响 API 主线程</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第四阶段：BullMQ 队列中间件。NestJS 提供的 @nestjs/bullmq 集成包无需额外部署重型代理，直接利用 Redis 的 List、ZSet 与 Lua 脚本驱动任务状态机。</p>
+      <p>上层 OrderService 等接口快速写入任务，中间 Redis 自动维护待处理、延迟重试与失败集合，下层独立 Worker 按可控节奏拉取执行，将耗时旁路彻底隔离在主链路之外。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P16：queue.add 投递与 @Processor 并发限流 ==================== -->
+  <section class="slide" data-title="P16 · queue.add 投递与 Processor 并发限流">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="current">04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">queue.add</span>
+          <span class="pill-academic">@Processor</span>
+          <span class="pill-academic">concurrency 限流</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="16" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / PRODUCER &amp; WORKER · 精准控制后台消费者拉取并发数</p>
+        <h2 class="h2"><em class="accent-em">queue.add</em> 投递作业与 <em class="amber-em">@Processor</em> 并发限流</h2>
+        <p class="lede">将任务注入队列只需三行代码；Worker 端配置并发上限即可避免下游第三方短信通道或数据库被同时压垮。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>order.service.ts（投递异步作业）</span><span>Producer</span></div>
+          <pre><span class="kw">constructor</span>(@<span class="fn">InjectQueue</span>(<span class="str">'order-notify'</span>) <span class="kw">private</span> q: Queue) {}
+
+<span class="kw">async</span> <span class="fn">emitOrderNotify</span>(order: Order) {
+  <span class="kw">await this</span>.q.<span class="fn">add</span>(<span class="str">'order-sms'</span>, {
+    orderId: order.id,
+    mobile: order.mobile,
+  }, {
+    jobId: <span class="str">`sms_${order.id}`</span>, <span class="cmt">// 固定 jobId 防重复入队</span>
+    removeOnComplete: 200,
+  });
+}</pre>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>notify.processor.ts（Worker 并发限流消费）</span><span>Consumer</span></div>
+          <pre>@<span class="fn">Processor</span>(<span class="str">'order-notify'</span>, { concurrency: 5 })
+<span class="kw">export class</span> <span class="fn">NotifyProcessor</span> <span class="kw">extends</span> <span class="fn">WorkerHost</span> {
+  <span class="kw">async</span> <span class="fn">process</span>(job: Job&lt;SmsPayload&gt;): Promise&lt;<span class="kw">void</span>&gt; {
+    <span class="kw">if</span> (job.name === <span class="str">'order-sms'</span>) {
+      <span class="kw">await this</span>.smsSdk.<span class="fn">sendOrderPaid</span>(job.data);
+    }
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>工程细节：</b>传入唯一 <code>jobId</code> 可防重复入队；在 <code>@Processor</code> 配 <code>concurrency: 5</code> 则单机最多并行处理 5 个请求。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>左侧是订单服务投递作业代码：通过 InjectQueue 注入队列后调 queue.add 传入任务名、数据与固定 jobId，即可防止接口重试导致同一笔订单多次入队。</p>
+      <p>右侧是消费处理器：在 @Processor 上设置 concurrency 为 5，即使秒杀瞬间涌入上万条通知，Worker 节点也仅以最多五并发请求短信接口，有效保护下游。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P17：指数退避重试策略 ==================== -->
+  <section class="slide" data-title="P17 · 指数退避重试 attempts 与 backoff">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="current">04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">attempts 次数</span>
+          <span class="pill-academic">exponential 退避</span>
+          <span class="pill-academic">抖动容错</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="17" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / EXPONENTIAL BACKOFF · 外部网关抖动时不要立即原地死循环重试</p>
+        <h2 class="h2">指数退避重试（<em class="accent-em">attempts / backoff</em>）防雪崩</h2>
+        <p class="lede">如果短信接口短暂超时，立即重试只会雪上加霜；通过指数拉长间隔给下游留出恢复窗口。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">第 1 次失败</span><h4>等待 2s</h4><p>delay × 2⁰ = 2 秒</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">第 2 次失败</span><h4>等待 4s</h4><p>delay × 2¹ = 4 秒</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">第 3 次失败</span><h4>等待 8s</h4><p>delay × 2² = 8 秒</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">第 4 次失败</span><h4>等待 16s</h4><p>避开下游重启或限流高峰</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>app.module.ts（全局默认重试配置）</span><span>Backoff Config</span></div>
+          <pre><span class="fn">BullModule</span>.<span class="fn">registerQueue</span>({
+  name: <span class="str">'order-notify'</span>,
+  defaultJobOptions: {
+    attempts: 5,
+    backoff: { type: <span class="str">'exponential'</span>, delay: 2000 },
+    removeOnFail: <span class="kw">false</span>, <span class="cmt">// 保留最终失败作业供排查</span>
+  },
+})</pre>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 24px">
+          <h3 style="color:var(--accent-2)">📐 为什么不能用固定 100ms 重试？</h3>
+          <p>下游服务因短暂 GC 或网络闪断响应变慢时，大量作业若在 100ms 后同时撞过去，会引发重试风暴将下游彻底拖垮。</p>
+          <div class="note-strip">指数退避让重试压力逐轮减半，恢复后自动成功。</div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>调用外部网关难免遇到网络闪断或临时限流。若失败后立即原地死循环重试，大量任务同时重撞下游会引发重试风暴使其彻底不可用。</p>
+      <p>BullMQ 标准配置设为 attempts 5 次、exponential 退避与 delay 2000 毫秒，按两秒、四秒、八秒指数拉长间隔；同时将 removeOnFail 设为 false 保留失败现场供排查。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P18：失败作业人工重试面板与现场恢复 ==================== -->
+  <section class="slide" data-title="P18 · 失败作业归档与人工重试面板">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="current">04 BullMQ 队列中间件</li>
+          <li>05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Bull Board</span>
+          <span class="pill-academic">failed 集合</span>
+          <span class="pill-academic">job.retry()</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="18" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / FAILED JOBS &amp; RETRY PANEL · 从被动报错升级为可观测可补偿运维</p>
+        <h2 class="h2">失败作业保留现场与 <em class="accent-em">人工重试管理面板</em></h2>
+        <p class="lede">用尽 5 次自动重试依然失败的任务会落入 Redis failed 集合，配合监控告警与管理台实现一键重投。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>🔎 失败现场四要素与处置流程</h3>
+          <ul>
+            <li><strong>保留错误栈：</strong>在 Redis 查看 <code>failedReason</code> 与 <code>stacktrace</code>，定位是证书过期还是参数缺失。</li>
+            <li><strong>可视化看板：</strong>接入 <code>@bull-board/nestjs</code> 挂载受 <code>@Roles('admin')</code> 保护的管理路由。</li>
+            <li><strong>精准重投：</strong>待外部故障修复后，按队列或单个 <code>jobId</code> 执行重试，无需翻日志手动补数。</li>
+          </ul>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>ops-queue.controller.ts（管理员手动重投失败作业）</span><span>Admin Retry</span></div>
+          <pre>@<span class="fn">Roles</span>(<span class="str">'admin'</span>)
+@<span class="fn">Post</span>(<span class="str">'queues/:id/retry-failed'</span>)
+<span class="kw">async</span> <span class="fn">retryAllFailed</span>(@<span class="fn">Param</span>(<span class="str">'id'</span>) name: <span class="kw">string</span>) {
+  <span class="kw">const</span> failedJobs = <span class="kw">await this</span>.q.<span class="fn">getFailed</span>(0, 100);
+  <span class="kw">for</span> (<span class="kw">const</span> job <span class="kw">of</span> failedJobs) {
+    <span class="kw">await</span> job.<span class="fn">retry</span>(); <span class="cmt">// 将作业重新推进 wait 队列执行</span>
+  }
+  <span class="kw">return</span> { retried: failedJobs.length };
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <b>安全校验提示：</b>Bull Board 等队列面板包含订单手机号、邮箱与错误堆栈，上线前必须挂载 <code>JwtAuthGuard</code> 与 <code>RolesGuard('admin')</code>，禁止公网裸露。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>五次指数退避重试均失败的任务会留在 Redis 的 failed 集合中。当短信网关维护恢复后，管理员不能丢弃这些积压通知。</p>
+      <p>通过挂载受 admin 角色守卫保护的 Bull Board 面板或运维重投接口，查看 failedReason 确认问题解决后调用 job.retry()，即可将失败任务一键推回 wait 队列继续执行。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P19：RabbitMQ AMQP 模型与四类 Exchange ==================== -->
+  <section class="slide" data-title="P19 · AMQP 模型与四类 Exchange 路由">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="done">04 BullMQ 队列中间件</li>
+          <li class="current">05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">AMQP 协议</span>
+          <span class="pill-academic">Exchange 交换机</span>
+          <span class="pill-academic">RoutingKey</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="19" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / AMQP ROUTING MODEL · 阶段五：RabbitMQ 死信关单与验收</p>
+        <h2 class="h2">AMQP 核心模型与 <em class="accent-em">四类 Exchange</em> 路由机制</h2>
+        <p class="lede">在 RabbitMQ 中，生产者从不直接把消息写进队列，而是先投递给交换机 Exchange，再由 Binding 规则分发到队列。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🎯 Direct（精确直连）</h3>
+          <p><code>RoutingKey === BindingKey</code> 精确相等才投递，用于点对点明确指令（如 <code>order.close</code>）。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h3 style="color:var(--accent-2)">🌲 Topic（通配符主题）</h3>
+          <p>支持 <code>*</code>（匹配一个词）与 <code>#</code>（匹配零或多个词），如 <code>order.*</code> 订阅全订单事件。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>📣 Fanout（全员广播）</h3>
+          <p>忽略 RoutingKey，把消息复制投递到所有绑定到该交换机的队列（支付成功后同步触发多服务）。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 22px">
+          <h3 style="color:var(--accent-3)">📋 Headers（消息头匹配）</h3>
+          <p>按消息头键值对（<code>x-match: all/any</code>）匹配，路由性能低于字符串匹配，极少在高频路径使用。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第五阶段 RabbitMQ 与延迟关单。RabbitMQ 基于 AMQP 协议，生产者先将消息交给 Exchange 交换机，再由绑定规则分发到队列。</p>
+      <p>Direct 要求路由键精确相等；Topic 支持星号与井号通配符灵活订阅；Fanout 忽略路由键广播到全部绑定队列，适合支付成功触发多服务；Headers 依据消息头匹配，性能较低较少使用。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P20：消息持久化与手动 Ack/Nack ==================== -->
+  <section class="slide" data-title="P20 · 消息持久化与手动 Ack 确认防丢">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="done">04 BullMQ 队列中间件</li>
+          <li class="current">05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">deliveryMode: 2</span>
+          <span class="pill-academic">durable 持久化</span>
+          <span class="pill-academic">手动 Ack</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="20" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / DURABILITY &amp; MANUAL ACK · 保障服务器断电重启与消费者宕机都不丢一笔订单</p>
+        <h2 class="h2">消息持久化（<em class="accent-em">deliveryMode: 2</em>）与手动 <em class="amber-em">channel.ack / nack</em></h2>
+        <p class="lede">默认自动确认会在消息刚发出瞬间就从队列删除，一旦消费者进程刚收到消息就异常退出，任务将永久丢失。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green" style="padding:20px 24px">
+          <h3>💾 三位一体持久化防丢清单</h3>
+          <ul>
+            <li><strong>Exchange 持久化：</strong><code>assertExchange(..., { durable: true })</code></li>
+            <li><strong>Queue 持久化：</strong><code>assertQueue(..., { durable: true })</code></li>
+            <li><strong>消息落盘标记：</strong><code>sendToQueue(..., { persistent: true })</code>（底层即 <code>deliveryMode: 2</code>），缺一不可。</li>
+          </ul>
+          <div class="note-strip green">开启 <code>noAck: false</code> 后，仅当业务数据库事务提交成功再调 <code>ack</code>。</div>
+        </div>
+
+        <div class="code-card dense">
+          <div class="code-head"><span>consumer.ts（手动 Ack / Nack 消费控制）</span><span>Reliable Consume</span></div>
+          <pre><span class="kw">await</span> ch.<span class="fn">consume</span>(<span class="str">'order.close.dlq'</span>, <span class="kw">async</span> (msg) =&gt; {
+  <span class="kw">if</span> (!msg) <span class="kw">return</span>;
+  <span class="kw">try</span> {
+    <span class="kw">await this</span>.<span class="fn">handleOrderClose</span>(JSON.<span class="fn">parse</span>(msg.content.<span class="fn">toString</span>()));
+    ch.<span class="fn">ack</span>(msg); <span class="cmt">// 确认处理完毕，RabbitMQ 安全删消息</span>
+  } <span class="kw">catch</span> (err) {
+    <span class="cmt">// requeue: false 防止坏消息无限死循环重新入队</span>
+    ch.<span class="fn">nack</span>(msg, <span class="kw">false</span>, <span class="kw">false</span>);
+  }
+}, { noAck: <span class="kw">false</span> });</pre>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>涉及交易状态与库存回滚的队列必须保证零丢失：Broker 端需同时开启交换机持久化、队列持久化与消息 deliveryMode: 2 落盘标记，确保中间件重启后待办订单不丢失。</p>
+      <p>消费者端须关闭自动确认（noAck: false），仅当数据库关单退库事务提交后再调 channel.ack 删消息；异常时调 nack 并将 requeue 设为 false，防止坏消息循环阻塞。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P21：TTL + 死信交换机 DLX 机制 ==================== -->
+  <section class="slide" data-title="P21 · TTL 与死信交换机 DLX 延迟流转">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="done">04 BullMQ 队列中间件</li>
+          <li class="current">05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">消息 TTL</span>
+          <span class="pill-academic">死信交换机 DLX</span>
+          <span class="pill-academic">无人消费队列</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="21" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / TTL + DLX DELAY QUEUE · 不用扫表也不用内存定时器实现 15 分钟精准延迟</p>
+        <h2 class="h2">RabbitMQ <em class="accent-em">TTL + 死信交换机（DLX）</em> 延迟流转原理</h2>
+        <p class="lede">将下单消息投入一个故意没有消费者的延迟缓冲队列，等 15 分钟 TTL 到期变成「死信」，自动路由到真正执行的关单队列。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">STEP 01</span><h4>下单投递消息</h4><p>发往 <code>order.delay.ex</code> 路由至缓冲队列</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">TTL = 15m</span><h4>缓冲队列静置</h4><p><code>order.delay.q</code> 无消费者，静候 900s 过期</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">DLX 转发</span><h4>到期变身死信</h4><p>触发 <code>x-dead-letter-exchange</code> 转交死信交换机</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 04</span><h4>关单消费退库</h4><p><code>order.close.dlq</code> 消费者查单并回滚库存</p></div>
+      </div>
+
+      <div class="callout amber">
+        <b>注意队头阻塞：</b>同一缓冲队列若混入不同 TTL 的消息，先过期消息可能被队头更长 TTL 消息堵住；固定 15 分钟统一超时场景可直接设队列级 <code>x-message-ttl: 900000</code>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>那 RabbitMQ 原生没有延迟定时器指令，怎么做到十五分钟后才把消息送给关单消费者呢？业界通用的巧思就是 TTL 加上死信交换机 DLX 组合拳。</p>
+      <p>流程非常清晰：买家一下单，订单服务把消息投到专门的延迟缓冲队列，这个队列设了十五分钟过期时间且故意不挂载任何消费者。十五分钟一到，消息因为超时被判定为死信，RabbitMQ 会立刻按照提前配置好的死信交换机参数把它转交到关单执行队列，唤醒关单消费者查库处置。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P22：StarMall 15 分钟自动关单代码实战（挂载实验 04） ==================== -->
+  <section class="slide" data-title="P22 · StarMall 15 分钟自动关单退库存配置">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="done">04 BullMQ 队列中间件</li>
+          <li class="current">05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">x-message-ttl</span>
+          <span class="pill-academic">DLX 参数绑定</span>
+          <span class="pill-academic">库存回滚</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="22" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / STARMALL ORDER TIMEOUT · 死信拓扑声明与未支付关单退库落地</p>
+        <h2 class="h2">StarMall <em class="accent-em">15 分钟未支付自动关单退库存</em> 实现</h2>
+        <p class="lede">在队列拓扑声明时配置 DLX 参数，关单消费者收到到期消息后核对订单状态，仅对仍待支付订单执行关单回滚。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>mq-topology.ts（TTL + DLX 延迟队列声明）</span><span>Topology</span></div>
+          <pre><span class="kw">await</span> ch.<span class="fn">assertExchange</span>(<span class="str">'order.dlx'</span>, <span class="str">'direct'</span>, { durable: <span class="kw">true</span> });
+<span class="kw">await</span> ch.<span class="fn">assertQueue</span>(<span class="str">'order.close.dlq'</span>, { durable: <span class="kw">true</span> });
+<span class="kw">await</span> ch.<span class="fn">bindQueue</span>(<span class="str">'order.close.dlq'</span>, <span class="str">'order.dlx'</span>, <span class="str">'close'</span>);
+<span class="kw">await</span> ch.<span class="fn">assertQueue</span>(<span class="str">'order.delay.q'</span>, {
+  durable: <span class="kw">true</span>,
+  arguments: {
+    <span class="str">'x-message-ttl'</span>: 15 * 60 * 1000, <span class="cmt">// 15 分钟延迟</span>
+    <span class="str">'x-dead-letter-exchange'</span>: <span class="str">'order.dlx'</span>,
+    <span class="str">'x-dead-letter-routing-key'</span>: <span class="str">'close'</span>,
+  },
+});</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🧾 关单消费者三步原子检查</h3>
+          <ul>
+            <li><strong>1. 核对支付状态：</strong>若已支付或取消则直接 <code>ack</code> 忽略。</li>
+            <li><strong>2. 更新订单关闭：</strong>本地事务将 <code>PENDING</code> 改为 <code>CLOSED</code>。</li>
+            <li><strong>3. 回补商品库存：</strong>按订单明细加回 <code>sku.stock</code> 后提交。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 04 · RabbitMQ 交换机路由模式与死信延迟关单 DLX 流转沙盒</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换路由规则并推进订单倒计时，观察 TTL 到期转入 DLX 关单退库</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_RabbitMQ交换机路由模式与死信延迟关单DLX流转沙盒.html" target="_blank">启动实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>左侧代码展示延迟与死信队列拓扑配置：先建立死信交换机 order.dlx 与关单队列 order.close.dlq 并绑定路由键，再为缓冲队列 order.delay.q 设置 15 分钟 TTL 及死信转发参数。</p>
+      <p>消费者拿到死信后须先查库确认订单仍处于待支付状态，才在事务内关闭订单并加回库存。打开实验四即可交互演练路由与死信延迟关单流转。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P23：消息重投引发双倍退库存事故 ==================== -->
+  <section class="slide" data-title="P23 · 网络抖动重投引发双倍退库存事故">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="done">04 BullMQ 队列中间件</li>
+          <li class="current">05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">At-Least-Once</span>
+          <span class="pill-academic">重复投递</span>
+          <span class="pill-academic">双倍退库存</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="23" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / DUPLICATE DELIVERY ACCIDENT · 可靠投递保障了不丢，却天然可能重复送达</p>
+        <h2 class="h2">网络抖动重投引发 <em class="rust-em">双倍退库存</em> 资损事故推演</h2>
+        <p class="lede">分布式消息中间件普遍遵循「至少一次投递（At-Least-Once）」语义，消费端若不防重就会在重连后重复执行退库。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">T1</span><h4>首次收到关单消息</h4><p>消费者 A 执行退回库存 +2 件并提交 DB</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">T2</span><h4>回传 Ack 时断网</h4><p>TCP 闪断，Broker 未收到 Ack 确认</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">T3</span><h4>Broker 触发重投</h4><p>RabbitMQ 将同一消息重新推给消费者 B</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">T4</span><h4>无防护再退 +2 件</h4><p>原订单只买 2 件，库存却平白多加回 4 件！</p></div>
+      </div>
+
+      <div class="callout rust">
+        <b>事故根因：</b>只写了 <code>UPDATE sku SET stock = stock + 2</code> 而未核对前置状态或消费记录，导致同一条消息被执行两次产生超卖隐患。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>开启手动 Ack 防丢的同时，分布式网络下必然会遇到消息重复投递。例如消费者 A 已完成关单并加回 2 件库存，在回传 Ack 瞬间网络闪断。</p>
+      <p>RabbitMQ 未收到确认就会将同一消息重投给消费者 B。如果消费者 B 直接执行库存加 2，这笔只买 2 件的订单会被退回 4 件库存，直接引发账实偏差与超卖事故。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P24：消费者幂等表与 CAS 订单状态校验（挂载实验 05） ==================== -->
+  <section class="slide" data-title="P24 · 消费者幂等表与 CAS 状态机防护">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="done">04 BullMQ 队列中间件</li>
+          <li class="current">05 RabbitMQ 死信关单与验收</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">mq_consumed_log</span>
+          <span class="pill-academic">CAS 状态校验</span>
+          <span class="pill-academic">消费幂等性</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="24" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / IDEMPOTENT CONSUMER · 让同一条消息执行 1 次和执行 100 次结果完全相同</p>
+        <h2 class="h2">消费者幂等表（<em class="accent-em">mq_consumed_log</em>）+ <em class="amber-em">CAS 订单状态校验</em></h2>
+        <p class="lede">将消息唯一标识去重表与乐观锁 CAS 状态流转放入同一本地数据库事务，彻底杜绝重复退库。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="code-card dense">
+          <div class="code-head"><span>order-close.consumer.ts（双保险事务幂等）</span><span>Idempotency</span></div>
+          <pre><span class="kw">await</span> db.<span class="fn">transaction</span>(<span class="kw">async</span> (tx) =&gt; {
+  <span class="cmt">// 1. 幂等表唯一键 msg_id 抢占，重复消息触发主键冲突跳过</span>
+  <span class="kw">const</span> ins = <span class="kw">await</span> tx.<span class="fn">insertIgnore</span>(<span class="str">'mq_consumed_log'</span>, { msgId });
+  <span class="kw">if</span> (ins.affectedRows === 0) <span class="kw">return</span>;
+
+  <span class="cmt">// 2. CAS 状态机原子更新，仅 PENDING 允许变为 CLOSED</span>
+  <span class="kw">const</span> upd = <span class="kw">await</span> tx.<span class="fn">update</span>(<span class="str">'orders'</span>,
+    { id: orderId, status: <span class="str">'PENDING'</span> }, { status: <span class="str">'CLOSED'</span> });
+  <span class="kw">if</span> (upd.affectedRows === 1) <span class="kw">await</span> tx.<span class="fn">restoreStock</span>(orderId);
+});</pre>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h3>🛡️ 双重原子防线解析</h3>
+          <ul>
+            <li><strong>防线一 <code>mq_consumed_log</code>：</strong>设 <code>msg_id</code> 唯一索引，重投消息插表冲突即跳过。</li>
+            <li><strong>防线二 CAS 状态条件：</strong>即使用户取消与超时关单并发，也仅有一方命中 <code>affectedRows === 1</code> 退库。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 互动实验 05 · 消息重复投递引发双倍退库 vs 消费者幂等表防护实验室</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">模拟 Ack 丢包触发重投，对比双倍退库事故与幂等表加 CAS 防护</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_消息重复投递引发双倍退库vs消费者幂等表防护实验室.html" target="_blank">启动实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>消除重复投递导致双倍退库须依靠事务幂等双保险。第一道防线是消息消费幂等表 mq_consumed_log，以 msg_id 设为唯一索引，事务进来先抢占插表，冲突说明已消费直接跳过。</p>
+      <p>第二道防线在更新订单时加上 CAS 乐观锁条件 status='PENDING'，仅当影响行数等于 1 时才退还库存，拦截并发事件叠加。打开实验五即可对比验证。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P25：第六篇 6 个配套互动实验清单（省略 term-wrap） ==================== -->
+  <section class="slide" data-title="P25 · 第六篇 6 个配套互动实验清单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="done">04 BullMQ 队列中间件</li>
+          <li class="current">05 RabbitMQ 死信关单与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="25" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / LABS OVERVIEW · 阶段五：RabbitMQ 死信关单与验收</p>
+        <h2 class="h2">第六篇 <em class="accent-em">6 个配套互动实验</em>清单</h2>
+        <p class="lede">将双令牌无感续期、防越权攻防、MQ 削峰压测、RabbitMQ 死信延迟关单与消费者幂等表都做成可交互的浏览器实验室。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target style="gap:18px">
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">对应 P06</span></div>
+          <h4>双 Token 无感续期模拟器</h4>
+          <p class="lab-card-desc">推进时间轴触发 15m 续期与并发刷新锁，演练 Redis 版本号与黑名单踢下线。</p>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">对应 P10</span></div>
+          <h4>RBAC 与 IDOR 攻防演练台</h4>
+          <p class="lab-card-desc">切换买家与商家令牌，尝试篡改订单号跨越权限边界，观察三重守卫拦截。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 03</span><span class="pill-academic">对应 P14</span></div>
+          <h4>同步阻塞 vs MQ 削峰压测台</h4>
+          <p class="lab-card-desc">注入百级下单脉冲流量，直观对比串行阻塞崩溃与异步削峰平稳消化曲线。</p>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 04</span><span class="pill-academic">对应 P22</span></div>
+          <h4>RabbitMQ 路由与 DLX 沙盒</h4>
+          <p class="lab-card-desc">演练 Direct/Topic/Fanout 路由规则，追踪 TTL 到期转入 DLX 关单回滚。</p>
+        </div>
+
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">对应 P24</span></div>
+          <h4>消息重投与幂等防护实验室</h4>
+          <p class="lab-card-desc">模拟网络 Ack 丢失引发重投，对比无防护双倍退库与幂等表加 CAS 拦截。</p>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px;border:2px solid var(--accent)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">对应 P26</span></div>
+          <h4>第六篇 10 题随堂自测</h4>
+          <p class="lab-card-desc">覆盖密码学哈希、双令牌续期、防越权校验、BullMQ 与 RabbitMQ 幂等全考点。</p>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 实验集中入口</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入第六篇互动实验大厅，依次完成安全认证攻防与消息队列流转实操</div>
+        </div>
+        <a class="btn-scholar" href="../examples/index.html" target="_blank">进入第六篇实验大厅 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页汇聚了第六篇的六个配套互动实验，推荐大家按课堂顺序逐一实操验证。实验一演示双令牌无感续期与 Redis 黑名单踢下线；实验二用改单号演练垂直与水平越权防护。</p>
+      <p>实验三量化对比同步阻塞与消息队列削峰填谷的效果；实验四模拟 RabbitMQ 四类交换机和十五分钟死信延迟关单；实验五重现网络重投导致双倍退库及幂等表修复方案；实验六提供十道精选自测单选检验学习掌握情况。</p>
+    </aside>
+  </section>
+
+  <!-- ==================== P26：第六篇随堂检验与第七篇衔接（省略 term-wrap） ==================== -->
+  <section class="slide" data-title="P26 · 第六篇随堂检验与第七篇衔接">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第六篇</div>
+        <div class="sub-brand">JWT 安全与消息队列</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 密码学与双令牌续期</li>
+          <li class="done">02 RBAC 与防越权校验</li>
+          <li class="done">03 异步解耦与削峰诉求</li>
+          <li class="done">04 BullMQ 队列中间件</li>
+          <li class="current">05 RabbitMQ 死信关单与验收</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 06</span><span class="slide-number" data-current="26" data-total="26"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / CHECKPOINT &amp; NEXT · 安全认证与消息中间件底座验收</p>
+        <h2 class="h2">第六篇随堂检验与<em class="accent-em">容器运维衔接</em></h2>
+        <p class="lede">独立答出下面 4 个后端架构核心问题，即可稳健迈入第七篇 Docker 容器编排与高可用运维。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>用户改密或被封号后，如何立即作废已签发但尚未过期的 AccessToken？</b>
+            <p>→ 将 Redis tokenVersion 自增 1 或把 jti 写入对齐剩余寿命的黑名单</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>为什么挂载了 @Roles('buyer') 依然挡不住用户 A 改单号查看用户 B 的订单？</b>
+            <p>→ 角色守卫只防垂直越权，同角色 IDOR 必须在业务层校验 order.userId === req.user.id</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b>为什么 15 分钟未支付自动关单不能依赖进程内存中的 setTimeout？</b>
+            <p>→ 应用重启或发版会导致内存定时器清零丢失，且多核集群实例无法协同去重</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>RabbitMQ 开启手动 Ack 后，如何避免网络闪断重投造成订单双倍退库存？</b>
+            <p>→ 同一数据库事务内先抢占写入 mq_consumed_log 唯一索引，再用 CAS 校验 PENDING 状态</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:20px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 后端工程拼图进度（6 / 8）：安全认证与 MQ 异步延迟系统就绪</div>
+          <div><b>✓ 认证与鉴权：</b>掌握慢哈希、双令牌并发刷新锁、Redis 吊销与 RBAC / IDOR 全链路防护。</div>
+          <div><b>✓ 异步与延迟：</b>掌握 BullMQ 指数退避、RabbitMQ TTL+DLX 死信关单及消费事务幂等。</div>
+          <div><b>→ 下篇开启运维：</b>用 Docker Compose、健康检查与容器编排一键拉起全套服务与中间件。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第七篇：Docker 容器编排与高可用运维</div>
+          <div style="font-size:22px;font-weight:700;color:var(--text-1)">用多阶段构建、Compose 编排与 Nginx 代理交付全栈容器集群</div>
+          <div class="bm-sub">建议先完成本篇 10 题自测检验掌握程度，再开启下一篇运维学习。</div>
+          <div class="row" style="gap:12px;margin-top:4px;flex-wrap:wrap">
+            <a class="btn-scholar sm" href="../../Nodejs课程_第七篇_Docker容器编排与高可用运维/slides/index.html" target="_blank">🐳 进入第七篇：Docker 与高可用运维 →</a>
+            <a class="btn-scholar sm" href="../examples/06_第六篇随堂闯关自测_认证安全与消息队列10题.html" target="_blank">🏆 开始本篇 10 题自测</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>到这里第六篇二十六页内容就全部讲完了。我们一起快速过一遍四道随堂检验：改密立即失效靠 Redis 版本号和 jti 黑名单；同级别 IDOR 防护靠校验订单归属权；十五分钟自动关单必须用持久化队列替代易失的内存定时器；防止重投双倍退库靠消费幂等表与 CAS 状态机。</p>
+      <p>完成这一篇，你已经掌握了安全认证与 MQ 异步延迟系统这第六块后端工程拼图。做完实验六的十道自测后，点击右下角即可迈入第七篇 Docker 容器编排与高可用运维。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

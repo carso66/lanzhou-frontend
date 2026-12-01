@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>现代前端框架全景指南 · 第一篇：Web 运行机制与前端开发基础</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-course-module-part1">
+<div class="deck">
+
+  <!-- ============ P01: 封面 ============ -->
+  <section class="slide full" data-title="P01 · 第一篇：基础篇">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">FOUNDATION MODULE 01 · 星选优品 STARMALL 全链路</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          Web 页面是如何运行的？<br>
+          <em class="accent-em">前端基础与原生开发局限</em>
+        </h1>
+        <p class="lede">以 StarMall 电商系统为主线，系统建立网络通信与浏览器渲染管线、HTML 语义化与 Flex/Grid 布局、DOM 事件委托、ES6+ 异步存储基础，并分析原生开发的三类典型工程局限，自然衔接现代前端框架。</p>
+        <div class="row mt-l" style="gap:16px;flex-wrap:wrap">
+          <a class="btn-scholar" href="../examples/index.html" target="_blank">✦ 打开 7 个配套电商互动实验</a>
+          <span class="pill-academic">S · 演讲者提词器</span>
+          <span class="pill-academic">O · 全览大纲</span>
+          <span class="pill-academic">← → · 翻页</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;color:var(--text-1)">本篇教学主线 · StarMall</span>
+          <span class="pill-academic">共 28 讲页</span>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">网络通信与渲染管线（P02–P06）</strong><div class="bm-sub">HTTP 方法状态码、纯文本源码本质与关键渲染路径</div></div>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">HTML 语义化与 CSS 布局（P07–P11）</strong><div class="bm-sub">三件套协作、盒模型优先级、Flexbox 与 Grid 响应网格</div></div>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">DOM 机制与事件委托（P12–P15）</strong><div class="bm-sub">内存活体 DOM 树、命令式驱动步骤与事件冒泡委托</div></div>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">ES6+、异步与本地存储（P16–P19）</strong><div class="bm-sub">纯数组方法、Fetch JSON、Promise/await 与本地存储选型</div></div>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">原生局限与声明式演进（P20–P28）</strong><div class="bm-sub">同步遗漏、拼串局限、全量重绘失焦分析与声明式状态预览</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>现代前端框架全景指南 · 第一篇：基础篇（Web 运行机制与原生开发局限） · 技术基线核对：2026-11</span>
+      <span class="slide-number" data-current="1" data-total="28"></span>
+    </div>
+    <aside class="notes">
+      <p>欢迎进入现代前端框架课程的第一篇：<strong>基础篇</strong>。全套课程统一围绕<strong>「星选优品 StarMall」电商系统</strong>展开，在真正使用 React 或 Vue 之前，我们先用二十八页扎实梳理 Web 前端的核心工程基础。</p>
+      <p>内容分为五大板块：首先看清楚浏览器从输入网址到画面的网络请求与关键渲染管线；接着掌握前端三件套、语义化表单以及 Flexbox 与 Grid 布局；然后深入内存 DOM 树与事件冒泡委托机制；第四段补齐 ES6+ 模块化、异步 Promise 与本地存储边界；最后聚焦电商交易结算台，分析原生开发为何出现多节点漏同步、拼串难复用和全量重绘失焦三类局限。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P02: 全课演进主线图 ============ -->
+  <section class="slide" data-title="P02 · 全课演进主线">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 网络通信与渲染管线</li>
+          <li>02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="2" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 / CURRICULUM ROADMAP · 阶段一：网络通信与渲染管线</p>
+        <h2 class="h2">看 StarMall 电商系统如何<em class="accent-em">步步演进</em></h2>
+        <p class="lede">全套 8 篇课程引入的每一项技术，都对应电商业务规模扩大后遇到的具体工程瓶颈。</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target style="gap:10px">
+        <div class="concept-box left-green" style="padding:14px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h4>01 · 基础篇：Web 运行机制、三件套与原生开发局限</h4>
+            <span class="pill-academic" style="background:var(--accent);color:#fff;border-color:var(--accent)">当前所在 · P1–P28</span>
+          </div>
+          <p>HTTP 协议与关键渲染 → HTML5 表单与 Flex/Grid → DOM 与事件委托 → ES6+/异步/存储 → 原生开发三大工程局限</p>
+        </div>
+        <div class="concept-box" style="padding:14px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h4>02 · 思想与工程化：现代框架原理与 Vite 工具链</h4>
+            <span class="pill-academic">第二篇</span>
+          </div>
+          <p>声明式公式 <code>UI = f(State)</code> → 电商组件树拆解 → 登录态与购物车状态提升 → 单页应用 SPA 路由</p>
+        </div>
+        <div class="concept-box" style="padding:14px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h4>03–04 · 主流框架实战：React 与 Vue 3 同题开发</h4>
+            <span class="pill-academic">第三、四篇</span>
+          </div>
+          <p>JSX / Hooks / 不可变更新 ↔ 单文件组件 / Proxy 响应式 / computed 与 watch 同题实现交易台</p>
+        </div>
+        <div class="concept-box" style="padding:14px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h4>05–08 · 工程生态、混合渲染、部署与 0–1 电商大作业</h4>
+            <span class="pill-academic">第五至八篇</span>
+          </div>
+          <p>Zustand/Pinia、B 端管理台与双层 RBAC 鉴权 → Next.js 混合渲染与部署 → 双端电商实战大作业总装</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>学习主线：</b>先扎牢浏览器、布局、DOM、异步等原生 Web 基础并看清局限，后续学习框架机制才能知其所以然。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在开始具体知识点前，先看整套八篇课程围绕 StarMall 电商平台的技术演进路线。</p>
+      <p>第一篇基础篇先系统构建浏览器通信与渲染模型、语义化 HTML 与 CSS 布局体系、DOM 操作与事件委托、ES6+ 异步与本地存储，并在后半段落到原生 JS 维护多模块联动交易台时的三类核心问题。</p>
+      <p>有了这些底层认知，从第二篇开始学习声明式状态模型、React 与 Vue 3、TypeScript、Next.js 混合渲染，直到第八篇独立交付前后台双端电商大作业，整个知识体系就会顺畅贯通。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P03: 输入网址按下回车后发生了什么 ============ -->
+  <section class="slide" data-title="P03 · 网址请求五步链路">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 网络通信与渲染管线</li>
+          <li>02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">DNS 解析</span>
+          <span class="pill-academic">HTTP 报文</span>
+          <span class="pill-academic">前后端边界</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="3" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 / NETWORK REQUEST · 从回车到亮屏</p>
+        <h2 class="h2">打开 starmall.demo 时，背后<em class="accent-em">发生了什么？</em></h2>
+        <p class="lede">商品详情页不是预先安装在本地硬盘里的，而是通过网络寻址、建立连接并实时传输渲染出来的。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">STEP 01</span><h4>🌐 DNS 寻址</h4><p>把域名翻译为服务器 IP</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>🤝 建立连接</h4><p>TCP 握手与 HTTPS 加密</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>📨 发送请求</h4><p>请求 <code>GET /item/8848</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 04</span><h4>📦 返回响应</h4><p>服务端发回 HTML 与数据</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 05</span><h4>🎨 本地渲染</h4><p>浏览器解析并执行交互</p></div>
+      </div>
+
+      <div class="grid g3">
+        <div class="concept-box top-green">
+          <h4>🖥️ 远端服务器（数据与静态资源）</h4>
+          <p>保存数据库中的商品库存、用户信息和历史订单，按路由权限返回网页文件或 JSON 接口数据。</p>
+        </div>
+        <div class="concept-box top-amber">
+          <h4>🚚 HTTP / HTTPS 协议</h4>
+          <p>客户端与服务端沟通的标准报文格式：HTTPS 在 TCP 之上叠加 TLS 加密，防止账号密码在传输中被窃听。</p>
+        </div>
+        <div class="concept-box top-green">
+          <h4>🎨 本地浏览器（渲染 + JS 引擎）</h4>
+          <p>内置 HTML/CSS 排版引擎与 JavaScript 引擎；将服务端发回的文本说明书绘制到屏幕并响应点击。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>职责边界：</b>服务端负责「鉴权、存储、返回数据与资源」；浏览器负责「解析文本、计算布局、绘制界面并执行前端脚本」。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>当用户在浏览器地址栏输入星选优品的商品链接并按下回车时，一秒钟内会完成这五个标准网络环节。</p>
+      <p>第一步通过 DNS 把人类可读的域名解析为服务器 IP 地址；第二步建立 TCP 连接并完成 HTTPS 加密协商；第三步发出 HTTP 请求说明要访问哪个路径；第四步服务器校验并打包发回 HTML、CSS、JS 资源；第五步交由浏览器在用户本机执行解析与绘画。</p>
+      <p>明确前后端职责边界非常关键：后端掌握数据库与核心事务校验，前端脚本运行在用户浏览器端，直接面向交互与界面呈现。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P04: HTTP 请求方法与状态码 ============ -->
+  <section class="slide" data-title="P04 · HTTP 方法与状态码">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 网络通信与渲染管线</li>
+          <li>02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">HTTP Method</span>
+          <span class="pill-academic">Status Code</span>
+          <span class="pill-academic">Headers</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="4" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 / HTTP PROTOCOL · 前后端联调的通用语言</p>
+        <h2 class="h2">HTTP 常用<em class="accent-em">请求方法</em>与核心<em class="amber-em">状态码</em></h2>
+        <p class="lede">打开浏览器开发者工具 Network 面板排查接口问题时，首要查看请求动词、请求头与响应状态码。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h4>📨 4 种高频 HTTP 请求方法</h4>
+          <ul>
+            <li><strong>GET（读取）：</strong>查询商品列表、订单详情；参数拼在 URL Query，无请求体。</li>
+            <li><strong>POST（新增/动作）：</strong>提交登录、注册、创建订单；参数放在 JSON Body 中。</li>
+            <li><strong>PUT / PATCH（更新）：</strong>全量修改商品（PUT）或局部更新库存、发货状态（PATCH）。</li>
+            <li><strong>DELETE（删除）：</strong>移除购物车条目或收货地址。</li>
+          </ul>
+          <div class="note-strip green">常用请求头：<code>Content-Type: application/json</code>、<code>Authorization: Bearer xxx</code></div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h4>🚦 5 组必背 HTTP 响应状态码</h4>
+          <ul>
+            <li><strong>200 / 201 OK：</strong>请求成功（201 表示资源创建成功，如下单成功）。</li>
+            <li><strong>304 Not Modified：</strong>资源未改，直接复用浏览器本地缓存。</li>
+            <li><strong>400 Bad Request：</strong>前端传参格式错误或缺失必填字段。</li>
+            <li><strong>401 / 403：</strong>401 未登录或 Token 过期；403 已登录但无管理员权限。</li>
+            <li><strong>404 / 500：</strong>404 接口路径或资源不存在；500 服务端代码报错。</li>
+          </ul>
+          <div class="note-strip">排障口诀：4xx 检查前端传参、路径与权限；5xx 联系后端查看服务日志。</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>实战提示：</b>前后端定义 RESTful API 契约时，状态码是 Axios 拦截器自动处理 401 跳转登录与 403 无权提示的判断依据。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>与后端联调或者使用第六、八篇提到的 Axios 拦截器时，最先打交道的就是 HTTP 方法、请求头和响应状态码。</p>
+      <p>请求方法决定动作语义：获取商品列表用 GET，参数跟在问号后面；提交登录、创建订单用 POST，数据放在 JSON Body 里并用 Content-Type 告知后端；修改库存或状态常用 PATCH；删除地址用 DELETE。</p>
+      <p>响应状态码则帮助我们快速定位故障责任边界：看到 400 先核对前端参数校验；看到 401 说明需要重新登录或携带 Authorization 请求头；看到 403 表示身份权限不够（比如买家调了管理接口）；看到 404 检查路径拼写或 Nginx 配置；只有出现 5xx 才说明后端服务端内部发生异常。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P05: 服务器发回来的到底是什么 ============ -->
+  <section class="slide" data-title="P05 · 网页源码的纯文本本质">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 网络通信与渲染管线</li>
+          <li>02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">HTML 文本</span>
+          <span class="pill-academic">外链资源</span>
+          <span class="pill-academic">纯文本协议</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="5" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 / SOURCE CODE · 网页并不是一张成品截图</p>
+        <h2 class="h2">服务器发回来的<em class="accent-em">到底是什么？</em></h2>
+        <p class="lede">在商品详情页右键「查看网页源代码」，网络中传输的并非渲染好的图片，而是轻量的纯文本说明书。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="concept-box" style="padding:22px">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--text-3)">https://starmall.demo/item/8848</span>
+            <span class="pill-academic" style="background:#eff7f5;color:var(--accent)">👑 VIP 会员</span>
+          </div>
+          <div style="display:flex;gap:18px;align-items:center;padding:12px 0">
+            <div style="width:92px;height:92px;border-radius:16px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:46px;flex-shrink:0">🎧</div>
+            <div style="flex:1">
+              <h4 style="font-size:23px;margin-bottom:4px">降噪蓝牙耳机 Pro</h4>
+              <p style="font-size:19px;margin-bottom:10px">主动降噪 48dB · 官方直营包邮</p>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong style="font-size:28px;color:var(--accent)">¥799</strong>
+                <span class="btn-scholar sm">+ 加入购物车</span>
+              </div>
+            </div>
+          </div>
+          <div class="note-strip">👀 屏幕看到圆角、配色与按钮；网络传输的只是右侧几行纯文本。</div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>item.html（查看网页源代码）</span>
+            <span>TEXT / HTML</span>
+          </div>
+<pre><span class="cmt">&lt;!-- 1. 结构说明书 (HTML) --&gt;</span>
+<span class="kw">&lt;div</span> class=<span class="str">"sku-card"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;h3&gt;</span>降噪蓝牙耳机 Pro<span class="kw">&lt;/h3&gt;</span>
+  <span class="kw">&lt;p</span> class=<span class="str">"price"</span><span class="kw">&gt;</span>¥799<span class="kw">&lt;/p&gt;</span>
+  <span class="kw">&lt;button</span> id=<span class="str">"add-cart"</span><span class="kw">&gt;</span>+ 加入购物车<span class="kw">&lt;/button&gt;</span>
+<span class="kw">&lt;/div&gt;</span>
+
+<span class="cmt">&lt;!-- 2. 样式 (CSS) + 3. 交互脚本 (JS) --&gt;</span>
+<span class="kw">&lt;link</span> rel=<span class="str">"stylesheet"</span> href=<span class="str">"mall.css"</span><span class="kw">&gt;</span>
+<span class="kw">&lt;script</span> defer src=<span class="str">"trade.js"</span><span class="kw">&gt;&lt;/script&gt;</span></pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>核心认知：</b>HTML 作为入口文件，先描述页面骨架并指示浏览器继续并行下载关联的 CSS 样式表与 JavaScript 脚本。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>左边这个商品卡片虽然有图标、价格和按钮，但右键点击查看网页源代码时，看到的其实是右边这样轻量的纯文本指令。</p>
+      <p>服务器先发回一份入口 HTML 文档，浏览器读到其中的 link 和 script 标签后，再发出额外请求去拉取 CSS 样式文件和 JS 交互脚本。三类文件聚齐之后，浏览器的渲染流水线就开始运转。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P06: 浏览器关键渲染路径（CRP） ============ -->
+  <section class="slide" data-title="P06 · 浏览器关键渲染路径">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="current">01 网络通信与渲染管线</li>
+          <li>02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CRP 管线</span>
+          <span class="pill-academic">Reflow vs Repaint</span>
+          <span class="pill-academic">script defer</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="6" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 / CRITICAL RENDERING PATH · 文本如何变成像素</p>
+        <h2 class="h2">浏览器<em class="accent-em">关键渲染路径</em>：解析、布局与绘制</h2>
+        <p class="lede">理解浏览器如何把 HTML 和 CSS 转成屏幕像素，就能明白为何减少频繁 DOM 尺寸变更可以大幅提升流畅度。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">STEP 01</span><h4>📄 解析 HTML</h4><p>构建结构树 <code>DOM</code></p></div>
+        <div class="flow-arr">+</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>🎨 解析 CSS</h4><p>构建样式树 <code>CSSOM</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>🌲 渲染树</h4><p>剔除 <code>display: none</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 04</span><h4>📐 Layout 回流</h4><p>计算节点宽高与坐标</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 05</span><h4>🖌️ Paint 重绘</h4><p>填充色彩与文本像素</p></div>
+      </div>
+
+      <div class="grid g3">
+        <div class="concept-box top-rust">
+          <h4>📐 回流（Reflow / 重排）</h4>
+          <p>修改元素宽度、字体大小或增删 DOM 节点，迫使浏览器重新计算几何位置，性能开销较大。</p>
+        </div>
+        <div class="concept-box top-amber">
+          <h4>🖌️ 重绘（Repaint）</h4>
+          <p>仅改变颜色、背景色等外观而不影响几何尺寸位置，跳过 Layout 阶段，开销明显小于回流。</p>
+        </div>
+        <div class="concept-box top-green">
+          <h4>⏱️ 脚本放置与 <code>defer</code></h4>
+          <p>普通 <code>&lt;script&gt;</code> 会阻塞 HTML 解析；添加 <code>defer</code> 可后台下载并待 DOM 解析完毕再按序执行。</p>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>性能优化基石：</b>尽量用 <code>transform</code> 做位移悬停动画（仅触发合成，不触发布局回流），避免在循环中反复读写节点几何属性。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页梳理浏览器内部的渲染流水线，英文叫做 Critical Rendering Path（关键渲染路径）。</p>
+      <p>浏览器把 HTML 解析为 DOM 树、把 CSS 解析为 CSSOM 规则树，两者合并成仅包含可见节点的 Render Tree；接着进入 Layout 阶段计算每个盒子的准确坐标与大小，最后由 Paint 阶段完成像素填充与合成显示。</p>
+      <p>如果后期修改样式影响了尺寸和位置（比如把卡片变高），就会触发代价较高的回流并连带重绘；而如果只修改文字颜色或按钮背景色，就只触发重绘。这也是我们在前面实验大厅与卡片中优先使用 transform: translateY(-1px) 实现悬停微抬升的底层原因。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P07: 前端三件套在电商登录模块的分工 ============ -->
+  <section class="slide" data-title="P07 · 三件套：电商登录模块">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="current">02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">HTML 骨架</span>
+          <span class="pill-academic">CSS 样式</span>
+          <span class="pill-academic">JS 交互</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="7" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 / THE WEB TRIO · 阶段二：HTML 语义化与 CSS 布局</p>
+        <h2 class="h2">HTML 搭骨架，CSS 做皮肤，<em class="accent-em">JS 管认证</em></h2>
+        <p class="lede">以 StarMall 登录框为例：结构、样式与脚本严格各司其职，缺了任意一层都无法正常使用。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber">
+          <h3>🧱 HTML · 表单结构</h3>
+          <p><strong>只声明有哪些控件，不控制配色与排版。</strong></p>
+          <ul>
+            <li><code>&lt;input&gt;</code> 放置手机号与验证码输入框</li>
+            <li><code>&lt;button&gt;</code> 声明获取验证码与登录按钮</li>
+            <li><code>&lt;input type="checkbox"&gt;</code> 协议同意勾选框</li>
+          </ul>
+          <div class="note-strip">剥离 CSS 和 JS：退化为系统默认黑白竖排控件</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>🎨 CSS · 视觉表现</h3>
+          <p><strong>只控制外观与布局，不处理任何业务判断。</strong></p>
+          <ul>
+            <li>居中白卡、圆角边框与柔和阴影层次</li>
+            <li>输入框聚焦描边、校验失败红框样式</li>
+            <li>登录后的会员名片卡片视觉排版</li>
+          </ul>
+          <div class="note-strip">只有 HTML + CSS：外观完整但按钮点击无响应</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>⚡ JavaScript · 业务逻辑</h3>
+          <p><strong>承担数据校验、异步通信与状态切换。</strong></p>
+          <ul>
+            <li>校验 11 位手机号，驱动 60s 验证码倒计时</li>
+            <li>未勾选隐私协议时拦截提交并展示报错提示</li>
+            <li>登录成功切换显示当前用户头像与权益标签</li>
+          </ul>
+          <div class="note-strip green">三者协同：完整可用的电商登录认证入口</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 01</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">切换剥离 CSS 样式与 JS 逻辑开关：直观对比前端三件套各自作用</div>
+        </div>
+        <a class="btn-scholar" href="../examples/01_三件套拆解_电商登录与用户认证.html" target="_blank">打开实验 01 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第二阶段 HTML 与 CSS 核心基础，首先通过电商登录认证模块看清前端三件套的职责边界。</p>
+      <p>HTML 只负责用标签表达控件本身的存在；CSS 负责把登录表单居中排版、定义颜色与聚焦反馈；而校验手机号格式、启动验证码 60 秒倒计时以及登录后切换用户视图，则由 JavaScript 完成。点击实验 01 可以通过顶部开关单独禁用 CSS 或 JS，直观观察三层各自承担的作用。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P08: HTML5 语义化标签与表单规范 ============ -->
+  <section class="slide" data-title="P08 · HTML5 语义化与表单">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="current">02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">语义化标签</span>
+          <span class="pill-academic">label 关联</span>
+          <span class="pill-academic">button type</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="8" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 / SEMANTIC HTML &amp; FORMS · 告别满屏 div</p>
+        <h2 class="h2">HTML5 <em class="accent-em">语义化标签</em>与表单<em class="amber-em">交互规范</em></h2>
+        <p class="lede">正确的 HTML 标签不仅提升搜索引擎 SEO 权重与屏幕阅读器可访问性，也能避免按钮误触整页刷新。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>规范的 StarMall 语义化页面与表单结构</span><span>HTML5</span></div>
+<pre><span class="kw">&lt;header&gt;&lt;nav&gt;</span>导航链接<span class="kw">&lt;/nav&gt;&lt;/header&gt;</span>
+<span class="kw">&lt;main&gt;</span>
+  <span class="kw">&lt;article&gt;</span>商品详情与规格区<span class="kw">&lt;/article&gt;</span>
+  <span class="kw">&lt;form</span> id=<span class="str">"loginForm"</span><span class="kw">&gt;</span>
+    <span class="kw">&lt;label</span> for=<span class="str">"phone"</span><span class="kw">&gt;</span>手机号<span class="kw">&lt;/label&gt;</span>
+    <span class="kw">&lt;input</span> id=<span class="str">"phone"</span> type=<span class="str">"tel"</span> required <span class="kw">/&gt;</span>
+    <span class="cmt">&lt;!-- 非提交按钮务必显式写 type="button" --&gt;</span>
+    <span class="kw">&lt;button</span> type=<span class="str">"button"</span><span class="kw">&gt;</span>发送验证码<span class="kw">&lt;/button&gt;</span>
+    <span class="kw">&lt;button</span> type=<span class="str">"submit"</span><span class="kw">&gt;</span>立即登录<span class="kw">&lt;/button&gt;</span>
+  <span class="kw">&lt;/form&gt;</span>
+<span class="kw">&lt;/main&gt;</span></pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h4>🏷️ 语义化区块标签的价值</h4>
+            <p>用 <code>&lt;header&gt;</code>、<code>&lt;nav&gt;</code>、<code>&lt;main&gt;</code>、<code>&lt;article&gt;</code>、<code>&lt;footer&gt;</code> 替代通用 <code>&lt;div&gt;</code>，搜索引擎更容易识别商品主体信息，代码结构也更清晰。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h4>🖱️ <code>&lt;label&gt;</code> 扩大点击热区与 <code>type="button"</code></h4>
+            <p>用 <code>&lt;label for="id"&gt;</code> 绑定输入框可实现点击文字聚焦；<code>&lt;form&gt;</code> 内的 <code>&lt;button&gt;</code> 默认为 <code>submit</code>，非提交动作必须写 <code>type="button"</code> 防止误刷新页面。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>交互细节：</b>使用原生 <code>&lt;button&gt;</code> 替代 <code>&lt;div onclick&gt;</code>，可天然获得键盘 Tab 聚焦、回车触发与 <code>disabled</code> 禁用属性支持。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写好 HTML 有两个关键规范：结构语义化与表单控件规范。</p>
+      <p>不要在所有区块都堆砌 div，用 header、nav、main、article 和 footer 划分版面后，无论团队读代码还是第六篇做 SEO 抓取都能直接受益。</p>
+      <p>第二点是新手开发表单极常碰到的隐蔽故障：写在 form 标签里的 button 如果漏写 type="button"，浏览器会默认把它当作 submit 按钮，点击「发送验证码」时触发整页跳转刷新！显式区分 type="button" 与 type="submit" 并绑定 label，是写好表单的基本功。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P09: CSS 盒模型与选择器优先级 ============ -->
+  <section class="slide" data-title="P09 · CSS 盒模型与优先级">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="current">02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">border-box</span>
+          <span class="pill-academic">盒模型四层</span>
+          <span class="pill-academic">特异性权重</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="9" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 / CSS BOX MODEL &amp; SPECIFICITY · 为什么两张 50% 卡片会掉行？</p>
+        <h2 class="h2">CSS <em class="accent-em">盒模型</em>与选择器<em class="amber-em">优先级权重</em></h2>
+        <p class="lede">每个 HTML 元素在页面中都是由内到外的矩形盒子；样式不生效或尺寸超出，九成出自这两个基础规则。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="concept-box top-green" style="padding:18px 22px">
+          <h4>📦 content-box vs border-box</h4>
+          <p>盒子由 <strong>Content → Padding → Border → Margin</strong> 四层构成：</p>
+          <ul>
+            <li><strong>默认 <code>content-box</code>：</strong>设置 <code>width: 50%</code> 再加 <code>padding: 20px</code>，总宽超过 50%，导致并排两张商品卡被迫折行。</li>
+            <li><strong>推荐 <code>border-box</code>：</strong><code>width</code> 直接包含内容、内边距与边框，写 <code>* { box-sizing: border-box; }</code> 尺寸精确可控。</li>
+          </ul>
+          <div class="note-strip green">工程习惯：所有项目 CSS 首行统一设置 <code>box-sizing: border-box</code>。</div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:18px 22px">
+          <h4>⚖️ CSS 选择器优先级（特异性规则）</h4>
+          <p>当多条规则同时命中同一按钮（例如 <code>.btn</code> 与 <code>.btn.btn-primary</code>）时，权重高者生效：</p>
+          <ul>
+            <li><strong>行内 <code>style=""</code> (1,0,0,0)</strong> &gt; <strong>ID <code>#nav</code> (0,1,0,0)</strong></li>
+            <li><strong>类 / 伪类 / 属性 <code>.btn:hover</code> (0,0,1,0)</strong> &gt; <strong>标签 <code>a</code> (0,0,0,1)</strong></li>
+            <li>权重完全相同时，<strong>后声明的规则覆盖先声明的规则</strong>。</li>
+          </ul>
+          <div class="note-strip">避开 <code>!important</code> 滥用，优先通过清晰的类名组合与书写顺序管理样式覆盖。</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>典型案例：</b>若 <code>.btn:hover</code>（2 个类/伪类权重）写在后面只改 <code>color: #2d7d6e</code>，就会覆盖仅 1 个类权重的 <code>.btn-primary { color: #fff }</code>，需定义 <code>.btn.btn-primary:hover</code> 保持对比度。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>CSS 基础里最容易在实际写页面时遇到偏差的是盒模型与选择器特异性。</p>
+      <p>先看盒模型：浏览器默认盒模型是 content-box，这意味着设置 width: 50% 后，只要再加 padding 或 border，卡片实际宽度就会超过 50%，两个商品卡并排时第二张就会掉到下一行。因此在任何项目样式表第一行加上通配符 box-sizing: border-box，就能让宽高直接等同于视觉边框总尺寸。</p>
+      <p>再看选择器权重：记住「行内 > ID > 类与伪类 > 标签」的四级权重计算。如果按钮基础类的 :hover 写了两个类/伪类权重，就会意外覆盖掉单类主按钮的白色文字，写明 .btn.btn-primary:hover 或使用 :where() 降低基础权重即可彻底规避。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P10: CSS Flexbox 一维弹性布局 ============ -->
+  <section class="slide" data-title="P10 · Flexbox 一维弹性布局">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="current">02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Flexbox</span>
+          <span class="pill-academic">justify-content</span>
+          <span class="pill-academic">align-items</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="10" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 / FLEXBOX LAYOUT · 水平导航条与对齐利器</p>
+        <h2 class="h2">一维弹性布局 <em class="accent-em">Flexbox</em>：顶栏与按钮组对齐</h2>
+        <p class="lede">在沿单方向（一行或一列）排列元素时，用 <code>display: flex</code> 几行属性即可实现垂直居中与两端对齐。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>StarMall 顶部导航与价格底栏样式</span><span>FLEXBOX</span></div>
+<pre><span class="cmt">/* 1. 顶栏：左侧品牌与右侧菜单两端对齐并垂直居中 */</span>
+<span class="kw">.topbar</span> {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+<span class="cmt">/* 2. 搜索框自动撑满剩余空间 */</span>
+<span class="kw">.search-input</span> { flex: 1; }
+<span class="cmt">/* 3. 按钮标签在窄屏允许自动换行 */</span>
+<span class="kw">.tag-list</span> { display: flex; flex-wrap: wrap; gap: 8px; }</pre>
+        </div>
+
+        <div class="stack" style="gap:14px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h4>↔️ 主轴与交叉轴常用属性</h4>
+            <ul>
+              <li><code>flex-direction</code>：决定排布方向（默认 <code>row</code> 水平 / <code>column</code> 垂直）。</li>
+              <li><code>justify-content</code>：主轴分布（<code>space-between</code> 两端对齐 / <code>center</code> 居中）。</li>
+              <li><code>align-items</code>：交叉轴对齐（常用 <code>center</code> 实现元素垂直居中）。</li>
+            </ul>
+          </div>
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h4>📏 卡片内自动推到底部</h4>
+            <p>把商品卡片设为纵向 Flex，在底部操作栏设置 <code>margin-top: auto</code>，无论标题占一行还是两行，按钮都能对齐同一水平线。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>分工建议：</b>单行单列对齐（导航栏、表单行、卡片内部上下结构）首选 Flexbox；多行多列二维卡片墙则交给下一节 CSS Grid。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>现代布局不再使用早期易错的 float 浮动来排导航条，而是完全使用 Flexbox 和 Grid。</p>
+      <p>Flexbox 专注于一维方向排版，也就是一行或者一列。写商城顶栏时，给容器加 display: flex、justify-content: space-between 和 align-items: center，左侧的品牌标识与右侧按钮组立刻实现两端对齐与垂直居中；再给中间搜索框加上 flex: 1，它就能自动占满剩余全部宽度，无需人工计算像素。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P11: CSS Grid 二维网格与响应式 ============ -->
+  <section class="slide" data-title="P11 · CSS Grid 与响应式布局">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="current">02 HTML 语义化与 CSS 布局</li>
+          <li>03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">CSS Grid</span>
+          <span class="pill-academic">auto-fill</span>
+          <span class="pill-academic">@media 断点</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="11" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 / CSS GRID &amp; RESPONSIVE · 桌面三列到手机单列自适应</p>
+        <h2 class="h2">二维网格 <em class="accent-em">CSS Grid</em> 与响应式适配</h2>
+        <p class="lede">用几行 Grid 定义即可实现商城首页商品墙的等宽多列排布，并在手机、平板与桌面端自动调整列数。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>自适应商城商品墙与媒体查询断点</span><span>GRID &amp; MEDIA</span></div>
+<pre><span class="cmt">/* 方案 A：根据容器宽度自动放列，每卡最小 220px */</span>
+<span class="kw">.sku-grid</span> {
+  display: grid;
+  grid-template-columns: <span class="fn">repeat</span>(auto-fill, <span class="fn">minmax</span>(220px, 1fr));
+  gap: 18px;
+}
+
+<span class="cmt">/* 方案 B：用 @media 按屏幕宽度明确切换列数 */</span>
+<span class="kw">@media</span> (max-width: 768px) {
+  <span class="kw">.sku-grid</span> { grid-template-columns: 1fr; }
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:12px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h4>🔲 为什么商品墙适合用 Grid？</h4>
+            <p><code>1fr</code> 单位自动等分剩余空间，<code>gap: 18px</code> 只加在卡片之间而不会撑出外边距，天然规避了传统百分比布局算不准间距的问题。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h4>📱 响应式视口前提</h4>
+            <p>HTML <code>&lt;head&gt;</code> 内必须声明 <code>&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;</code>，否则手机端会按桌面宽度整体缩小显示。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 02</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">动手调盒模型与布局：实测 content-box 溢出换位、Flex 顶栏与 Grid 商品墙</div>
+        </div>
+        <a class="btn-scholar" href="../examples/02_CSS盒模型与Flex_Grid布局_商城导航与商品网格.html" target="_blank">打开实验 02 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>商品墙、管理台表格卡片区这类同时存在行和列的二维布局，非常适合用 CSS Grid 完成。</p>
+      <p>左边代码展示了两种经典方案：一种是利用 repeat(auto-fill, minmax(220px, 1fr))，容器够宽自动排三列四列，变窄自动折减列数；另一种是配合 @media 媒体查询在 768px 断点以下明确切换为单列。</p>
+      <p>建议打开新增的实验 02，亲自切换 content-box 与 border-box 看看两张 50% 卡片如何折行，并调节顶栏 Flex 对齐与商品墙视口尺寸。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P12: 核心概念：什么是 DOM 树？ ============ -->
+  <section class="slide" data-title="P12 · 核心概念：用户中心 DOM 树">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="current">03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">DOM 树</span>
+          <span class="pill-academic">Document 对象</span>
+          <span class="pill-academic">活体节点树</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="12" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 / THE REAL DOM · 阶段三：DOM 机制与事件委托</p>
+        <h2 class="h2">什么是 <em class="accent-em">DOM 树</em>？以电商用户中心为例</h2>
+        <p class="lede">HTML 只是静态文本；浏览器读完它后，会在内存中构建出一棵可供 JS 操作的活体对象树（DOM 树）。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head">
+            <span>1. 静态的用户中心 HTML 文本</span>
+            <span>STATIC TEXT</span>
+          </div>
+<pre><span class="kw">&lt;div</span> class=<span class="str">"user-panel"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;h3</span> id=<span class="str">"nick"</span><span class="kw">&gt;</span>陈默<span class="kw">&lt;/h3&gt;</span>
+  <span class="kw">&lt;span</span> id=<span class="str">"vip"</span><span class="kw">&gt;</span>普通注册会员<span class="kw">&lt;/span&gt;</span>
+  <span class="kw">&lt;p</span> id=<span class="str">"balance"</span><span class="kw">&gt;</span>钱包余额 ¥120<span class="kw">&lt;/p&gt;</span>
+  <span class="kw">&lt;ul</span> id=<span class="str">"addr-list"</span><span class="kw">&gt;</span>
+    <span class="kw">&lt;li&gt;</span>默认：北京市朝阳区…<span class="kw">&lt;/li&gt;</span>
+  <span class="kw">&lt;/ul&gt;</span>
+<span class="kw">&lt;/div&gt;</span></pre>
+        </div>
+
+        <div class="concept-box" style="padding:18px 20px">
+          <h4>2. 浏览器解析后在内存建起的「真实 DOM 树」</h4>
+          <div class="dom-tree">
+            <div class="dom-node"><span class="dom-tag">document</span><span class="dom-meta">网页文档根节点对象</span></div>
+            <div class="dom-node lv1"><span class="dom-tag">div.user-panel</span><span class="dom-meta">用户中心容器</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">h3#nick</span><span class="dom-meta">"陈默"（可被 JS 修改）</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">span#vip</span><span class="dom-meta">"普通注册会员"</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">p#balance</span><span class="dom-meta">"钱包余额 ¥120"</span></div>
+            <div class="dom-node lv2"><span class="dom-tag">ul#addr-list → li</span><span class="dom-meta">收货地址列表（可增删子节点）</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout green" style="display:flex;align-items:center;justify-content:space-between;gap:20px">
+        <div><b>关键结论：</b>修改内存 DOM 树节点即更新屏幕画面。后续 React / Vue 中的<strong>「虚拟 DOM」</strong>，正是对照这棵内存里的真实 DOM 树设计的。</div>
+        <a class="btn-scholar" href="../examples/03_DOM树与事件委托_电商用户中心.html" target="_blank">打开实验 03 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第三阶段 DOM 与事件机制，我们用用户的个人中心拆解 DOM 树。</p>
+      <p>静态 HTML 字符串本身无法在屏幕上响应点击，所以浏览器在内存中把它解析成一棵节点对象树，挂在全局 document 对象下：外层容器下面包含昵称节点、VIP 徽章节点、余额节点和地址列表节点。</p>
+      <p>JavaScript 不会回头修改服务器发来的文本文件，而是直接调用 DOM API 增删改内存中的节点对象，屏幕画面会随之更新。点击实验 03 可以在用户中心操作改名、充值和增删地址，实时高亮右侧 DOM 树结构。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P13: JS 怎么改页面：事件驱动五步流程 ============ -->
+  <section class="slide" data-title="P13 · 事件驱动五步流程">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="current">03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">addEventListener</span>
+          <span class="pill-academic">querySelector</span>
+          <span class="pill-academic">命令式代码</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="13" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 / EVENT-DRIVEN · 第一步：原生交互链路</p>
+        <h2 class="h2">JavaScript 怎么改页面：<em class="accent-em">事件驱动五步流程</em></h2>
+        <p class="lede">在原生阶段，页面上每响应一次用户点击操作，代码中都需要依次编写这套固定步骤。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">STEP 01</span><h4>👆 用户点击</h4><p>点击“升级黑卡”</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 02</span><h4>🔔 触发事件</h4><p>浏览器派发 <code>click</code></p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 03</span><h4>⚙️ 修改数据</h4><p>更新 VIP 状态与余额</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">STEP 04</span><h4>🔍 查节点改 DOM</h4><p>改文字与 CSS 类名</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">STEP 05</span><h4>✨ 屏幕重绘</h4><p>新徽章与余额生效</p></div>
+      </div>
+
+      <div class="grid g3">
+        <div class="concept-box top-green">
+          <h4>1. 查询目标 DOM 节点</h4>
+          <p>通过 <code>document.querySelector('#vip-badge')</code> 获取内存中的节点对象引用。</p>
+        </div>
+        <div class="concept-box top-amber">
+          <h4>2. 注册事件监听</h4>
+          <p>通过 <code>addEventListener('click', fn)</code> 绑定回调，同一节点可绑定多个独立监听器。</p>
+        </div>
+        <div class="concept-box top-rust">
+          <h4>3. 变量与 DOM 分别变更</h4>
+          <p>JS 数据变更后界面不会自动联动，必须显式编写操作对应 DOM 节点的语句。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>核心特征：</b>需要人工按先后顺序写出「先找哪个节点、再改哪个属性」，这种编程方式称为<strong>命令式编程</strong>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>明确了 DOM 树结构，再看原生 JS 通过哪些固定步骤驱动它变化。</p>
+      <p>当用户点击按钮触发事件，监听器先修改内存中的 JS 业务数据，随后再主动查找需要随之变化的 DOM 节点修改文字或样式类，最后由浏览器重绘。第三步与第四步在原生阶段完全分离，这个特征叫做命令式编程。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P14: 实例演练：点击升级黑卡 VIP ============ -->
+  <section class="slide" data-title="P14 · 实例演练：升级黑卡 VIP">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="current">03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">textContent</span>
+          <span class="pill-academic">classList</span>
+          <span class="pill-academic">视图耦合</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="14" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 / IMPERATIVE EXAMPLE · 第二步：真实代码与潜在耦合</p>
+        <h2 class="h2">实例演练：点击<em class="accent-em">升级黑卡 VIP</em> 的代码写法</h2>
+        <p class="lede">只有两三处控件联动时，命令式手写 DOM 逻辑直观清晰；但模块一旦增多，耦合隐患便开始出现。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>原生 JS 操控用户中心 DOM</span><span>IMPERATIVE</span></div>
+<pre><span class="kw">const</span> vipBtn  = document.<span class="fn">querySelector</span>(<span class="str">'#upgrade-vip'</span>);
+<span class="kw">const</span> badgeEl = document.<span class="fn">querySelector</span>(<span class="str">'#vip-badge'</span>);
+<span class="kw">const</span> balEl   = document.<span class="fn">querySelector</span>(<span class="str">'#balance'</span>);
+
+vipBtn.<span class="fn">addEventListener</span>(<span class="str">'click'</span>, () =&gt; {
+  user.isVip = <span class="kw">true</span>;
+  user.balance -= 99;
+  <span class="cmt">// 数据已改，必须手动逐个同步视图：</span>
+  badgeEl.<span class="fn">textContent</span> = <span class="str">'👑 黑卡 VIP (9折)'</span>;
+  badgeEl.classList.<span class="fn">add</span>(<span class="str">'vip-gold'</span>);
+  balEl.<span class="fn">textContent</span> = <span class="str">'余额 ¥'</span> + user.balance;
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h4>⚠️ 隐患 ①：数据与视图同步全靠人工</h4>
+            <p><code>user.isVip = true</code> 不会触发自动刷新，若漏写下方某行 DOM 更新语句，界面即显示错误状态。</p>
+          </div>
+          <div class="concept-box top-rust" style="padding:20px 24px">
+            <h4>⚠️ 隐患 ②：强绑定节点 ID 与跨模块耦合</h4>
+            <p>若改版调整了 <code>#vip-badge</code> 选择器，JS 立刻报错；若底部结算区也依赖会员等级，还需跨模块查找并修改节点。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>安全提示：</b>展示用户昵称或商品标题等动态文本时，始终使用 <code>textContent</code> 而非 <code>innerHTML</code>，从根源防止 XSS 脚本注入。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>对照这段用户中心升级 VIP 的代码，可以看到命令式操作在逻辑简单时的样子：先查询节点，再注册点击监听，修改变量后手动调用 textContent 和 classList.add 更新徽章和余额。</p>
+      <p>注意这里优先用 textContent 修改文本而不是 innerHTML，这是防 XSS 的重要习惯。但同时我们也能看到右侧两个结构耦合问题，为后面第 20 页交易台的多模块难题埋下了伏笔。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P15: DOM 事件传播机制与事件委托 ============ -->
+  <section class="slide" data-title="P15 · 事件传播与事件委托">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="current">03 DOM 机制与事件委托</li>
+          <li>04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">事件冒泡</span>
+          <span class="pill-academic">事件委托</span>
+          <span class="pill-academic">preventDefault</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="15" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 / EVENT BUBBLING &amp; DELEGATION · 动态列表如何只绑 1 次监听</p>
+        <h2 class="h2">DOM <em class="accent-em">事件传播</em>与<em class="amber-em">事件委托</em></h2>
+        <p class="lede">点击卡片内部的删除按钮时，事件会逐层向上冒泡至父容器；利用这一特性可以高效管理动态新增的列表项。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>父容器统一托管地址列表删除点击</span><span>DELEGATION</span></div>
+<pre><span class="cmt">// 不给 100 个 &lt;li&gt; 分别绑事件，统一绑在外层 &lt;ul&gt; 上</span>
+addrList.<span class="fn">addEventListener</span>(<span class="str">'click'</span>, (e) =&gt; {
+  <span class="kw">const</span> delBtn = e.target.<span class="fn">closest</span>(<span class="str">'[data-del-id]'</span>);
+  <span class="kw">if</span> (!delBtn) <span class="kw">return</span>;
+  <span class="kw">const</span> id = delBtn.dataset.delId;
+  <span class="fn">removeAddressById</span>(id);
+});</pre>
+        </div>
+
+        <div class="stack" style="gap:12px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h4>🫧 事件流三阶段</h4>
+            <p><strong>捕获阶段</strong>（从 <code>document</code> 向下找目标）→ <strong>目标阶段</strong> → <strong>冒泡阶段</strong>（从按钮逐级向上传回 <code>ul → body</code>，默认监听在冒泡阶段执行）。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h4>🛑 两个关键控制方法</h4>
+            <ul>
+              <li><code>e.preventDefault()</code>：阻止表单默认刷新或链接跳转（对应 Vue <code>.prevent</code>）。</li>
+              <li><code>e.stopPropagation()</code>：阻止事件继续冒泡到外层卡片点击事件（对应 Vue <code>.stop</code>）。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>事件委托优势：</b>内存只维护 1 个监听器，且之后通过 JS <strong>新追加进列表的收货地址节点</strong>无需重新绑定点击事件即可直接生效。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>理解事件传播与事件委托是看懂 React 合成事件和 Vue 事件修饰符的前提。</p>
+      <p>点击嵌套在商品卡片里的「加入购物车」按钮时，除了触发按钮自身点击，事件还会顺着 DOM 树向上冒泡通知外层卡片。如果商品卡片本身点击会进入详情页，那么加购按钮里必须调用 e.stopPropagation() 阻止冒泡；而在提交表单时则需要调用 e.preventDefault() 阻止浏览器默认整页提交刷新。</p>
+      <p>利用冒泡特性，对于动态增删的地址列表，我们不必给每一条 li 都绑定点击函数，只需在父级 ul 上注册一次监听并通过 e.target.closest 识别出点击的是哪个按钮即可。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P16: 框架前置必备的 ES6+ 核心语法 ============ -->
+  <section class="slide" data-title="P16 · 框架前置 ES6+ 核心语法">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="current">04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">解构与展开</span>
+          <span class="pill-academic">map / filter / reduce</span>
+          <span class="pill-academic">ES Module</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="16" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 / MODERN ES6+ · 阶段四：ES6+、异步与本地存储</p>
+        <h2 class="h2">框架前置必备：<em class="accent-em">ES6+ 核心语法</em>速览</h2>
+        <p class="lede">React、Vue 与 TypeScript 代码高度依赖解构、不可变数组方法与模块导入导出，提前掌握这四组写法。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>StarMall 数据处理与模块化高频语法</span><span>ES2015+</span></div>
+<pre><span class="cmt">// 1. 解构赋值与展开运算符（生成新对象/数组）</span>
+<span class="kw">const</span> { title, price } = sku;
+<span class="kw">const</span> nextCart = [...cart, { ...sku, qty: <span class="n">1</span> }];
+
+<span class="cmt">// 2. 数组非变异纯方法（筛选、转换与求和）</span>
+<span class="kw">const</span> onSale = skus.<span class="fn">filter</span>(s =&gt; s.stock &gt; <span class="n">0</span>);
+<span class="kw">const</span> total = nextCart.<span class="fn">reduce</span>((s, i) =&gt; s + i.price * i.qty, <span class="n">0</span>);
+
+<span class="cmt">// 3. ES Module 模块拆分</span>
+<span class="kw">export</span> <span class="kw">function</span> <span class="fn">calcPay</span>() { ... }
+<span class="kw">import</span> { calcPay } <span class="kw">from</span> <span class="str">'./utils/price'</span>;</pre>
+        </div>
+
+        <div class="stack" style="gap:12px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h4>🧬 为什么少用 <code>for</code> 循环与 <code>push</code>？</h4>
+            <p><code>.filter()</code>、<code>.map()</code> 与 <code>[...arr, item]</code> 不会修改原数组，直接返回新引用，是第三篇 React 不可变更新与列表渲染的核心语法基础。</p>
+          </div>
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h4>📦 ES Module 模块化边界</h4>
+            <p>通过 <code>export</code> / <code>import</code> 按业务文件拆分工具函数与组件，避免了早期所有全局变量挂载在 <code>window</code> 上造成的命名冲突。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>语法补充：</b>结合可选链 <code>user?.address?.city</code> 与空值合并 <code>qty ?? 1</code>，可安全读取可能缺失的后端嵌套字段，避免页面报错中断。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第四阶段，在写任何 React 或 Vue 业务之前，有四组 ES6+ 语法几乎出现在每一个组件里。</p>
+      <p>第一是对象解构和展开运算符 ...，不仅写 Props 取值更简洁，而且是 React 中创建新数组和新对象的标准写法；第二是数组的 filter 筛选、map 映射和 reduce 求和，它们都不破坏原数组而返回新数据，在渲染商品列表和购物车算价时高频使用；第三是 ES Module 的 import 和 export，让大项目能够拆分目录组织；最后配合可选链 ?. 与空值合并 ?? 做好空数据兜底。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P17: 异步通信进化：整页重载 vs Fetch ============ -->
+  <section class="slide" data-title="P17 · Fetch 异步物流与局部更新">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="current">04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">fetch()</span>
+          <span class="pill-academic">JSON 数据</span>
+          <span class="pill-academic">局部更新</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="17" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 / ASYNC FETCH · 订单物流与收货评价</p>
+        <h2 class="h2">异步交互演进：<em class="accent-em">Fetch 后台请求 JSON</em></h2>
+        <p class="lede">刷新最新物流或提交评价时，不再销毁整张网页重新加载 HTML，而是静默向服务端请求轻量纯数据包。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust">
+          <h3>📉 早期方案：整页重新加载</h3>
+          <p>点击“刷新物流进度”后，浏览器销毁当前 DOM 树并向服务器重新请求完整网页 HTML。</p>
+          <ul>
+            <li><strong>界面闪烁中断：</strong>样式表与商品图片反复重新下载</li>
+            <li><strong>运行时状态归零：</strong>正在走动的秒杀倒计时直接中断重置</li>
+            <li><strong>用户输入丢失：</strong>未保存的百字商品评价草稿随页面销毁而清空</li>
+          </ul>
+          <div class="note-strip rust">传回百 KB 级完整 HTML · 丢失页面现有交互上下文</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>📈 现代方案：Fetch 异步请求 JSON</h3>
+          <p>页面保持不销毁，JS 后台调用 <code>fetch('/api/orders/logistics')</code> 仅请求结构化数据。</p>
+          <ul>
+            <li><strong>传输体积小：</strong>仅返回 <code>{"time":"14:22","status":"派送中"}</code></li>
+            <li><strong>上下文完整：</strong>倒计时继续运行，评价输入框草稿保持不变</li>
+            <li><strong>精准插节点：</strong>收到 JSON 后仅在物流列表顶部插入 1 行节点</li>
+          </ul>
+          <div class="note-strip green">仅传输几十字节纯 JSON · 完整保留输入与计时状态</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 04</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">对比整页刷新与 Fetch：边写评价草稿边刷新物流，观察草稿保留与 JSON 数据</div>
+        </div>
+        <a class="btn-scholar" href="../examples/04_整页刷新vsFetch异步_订单物流与评价.html" target="_blank">打开实验 04 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在现代前后端分离架构下，页面切换和局部数据刷新依靠异步 HTTP 请求而非整页刷新。</p>
+      <p>早期的网页每次查看最新物流都会刷新整个文档，不仅闪烁卡顿，还会导致用户在评价框输入的内容、正在计时的秒杀倒计时全部重置；改用浏览器原生的 fetch 异步获取纯 JSON 数据后，JS 只需创建一条新的 li 节点插入物流列表，界面上下文完好保留。点击实验 04 可以直接对比两种方案的效果差异。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P18: JavaScript 异步编程模型 ============ -->
+  <section class="slide" data-title="P18 · Promise 与 async/await">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="current">04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Event Loop</span>
+          <span class="pill-academic">Promise 三态</span>
+          <span class="pill-academic">async / await</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="18" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 / ASYNC PROGRAMMING · 为什么 fetch 不能立刻拿到返回值？</p>
+        <h2 class="h2">JS 异步模型：<em class="accent-em">Promise</em> 与 <em class="amber-em">async / await</em></h2>
+        <p class="lede">JavaScript 在主线程单线程执行，耗时网络请求不能阻塞界面滚动，而是通过 Promise 约定在结果返回后恢复执行。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>标准 async / await 请求与异常处理模板</span><span>ASYNC / AWAIT</span></div>
+<pre><span class="kw">async function</span> <span class="fn">loadSkuDetail</span>(skuId) {
+  setLoading(<span class="kw">true</span>);
+  <span class="kw">try</span> {
+    <span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`/api/products/${skuId}`</span>);
+    <span class="kw">if</span> (!res.ok) <span class="kw">throw new Error</span>(<span class="str">`HTTP ${res.status}`</span>);
+    <span class="kw">const</span> data = <span class="kw">await</span> res.<span class="fn">json</span>();
+    <span class="fn">renderDetail</span>(data);
+  } <span class="kw">catch</span> (err) {
+    <span class="fn">showError</span>(err.message);
+  } <span class="kw">finally</span> {
+    setLoading(<span class="kw">false</span>); <span class="cmt">// 成功失败都要解锁按钮</span>
+  }
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:12px">
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h4>⏳ Promise 的三种不可逆状态</h4>
+            <ul>
+              <li><strong>Pending（进行中）：</strong>请求已发出，等待服务器响应。</li>
+              <li><strong>Fulfilled（已成功）：</strong>拿到结果，恢复 <code>await</code> 后方代码。</li>
+              <li><strong>Rejected（已失败）：</strong>断网或抛出异常，跳转 <code>catch</code> 分支。</li>
+            </ul>
+          </div>
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h4>⚠️ <code>fetch</code> 的一个常见陷阱</h4>
+            <p>后端返回 HTTP 404 或 500 时，<code>fetch</code> <strong>不会主动报错</strong>（仍走正常返回），必须手动判断 <code>if (!res.ok)</code> 抛出错误才会进入 <code>catch</code>。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>并发提示：</b>需要同时加载商品详情与评价列表时，不要串行写两个 <code>await</code>，改用 <code>await Promise.all([getSku(), getComments()])</code> 缩短加载耗时。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>写过 fetch 之后，常见疑惑是为什么必须加 async 和 await，直接 const res = fetch(...) 不行吗？</p>
+      <p>因为 JS 与渲染 UI 共用同一个主线程，如果网络请求傻等三秒才返回，整个网页的按钮和滚动就会彻底冻住。所以浏览器把网络通信交给后台线程，在主线程上返回一个 Promise 凭证对象；等到结果回来，事件循环会通知主线程继续执行 await 后面的代码。</p>
+      <p>左边的 try / catch / finally 模板是前端请求的标准写法：要注意 fetch 遇到 404/500 不会自动 reject，要自己检查 res.ok；并且在 finally 里恢复按钮可用状态，防止接口报错后提交按钮永远锁死。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P19: 浏览器本地存储方案对比 ============ -->
+  <section class="slide" data-title="P19 · 浏览器本地存储方案对比">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="current">04 ES6+、异步与本地存储</li>
+          <li>05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">localStorage</span>
+          <span class="pill-academic">sessionStorage</span>
+          <span class="pill-academic">HttpOnly Cookie</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="19" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 / BROWSER STORAGE · 刷新页面为什么购物车还在？</p>
+        <h2 class="h2">浏览器<em class="accent-em">本地存储</em>方案：Cookie、localStorage 与 sessionStorage</h2>
+        <p class="lede">内存中的 JS 变量在按 F5 刷新后全部清空；需要跨刷新持久化的数据必须按安全等级写入对应存储。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber">
+          <h3>🍪 Cookie（4 KB）</h3>
+          <p><strong>每次同源 HTTP 请求都会自动附带发给服务端。</strong></p>
+          <ul>
+            <li>支持服务端设置 <code>HttpOnly</code> 属性，前端 JS 无法读取</li>
+            <li>适合存放<strong>高敏感登录会话凭证</strong></li>
+            <li>容量极小，不宜存放大量商品数据</li>
+          </ul>
+          <div class="note-strip">注意配合 <code>SameSite</code> 防范 CSRF 跨站请求伪造</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>💾 localStorage（~5 MB）</h3>
+          <p><strong>同一域名下跨标签页、关机重启后永久保留。</strong></p>
+          <ul>
+            <li>需搭配 <code>JSON.stringify / JSON.parse</code> 存取对象</li>
+            <li>适合存放<strong>游客购物车、浏览历史与主题偏好</strong></li>
+            <li>可在多个标签页间通过 <code>storage</code> 事件同步</li>
+          </ul>
+          <div class="note-strip green">严禁存储用户明文密码，前端 JS 与第三方脚本均可读取</div>
+        </div>
+
+        <div class="concept-box top-green">
+          <h3>📑 sessionStorage（~5 MB）</h3>
+          <p><strong>仅限当前浏览器标签页生命周期有效。</strong></p>
+          <ul>
+            <li>刷新当前标签页保留，关闭标签页自动清理</li>
+            <li>不同标签页之间数据完全隔离互不干扰</li>
+            <li>适合存放<strong>分步表单草稿、页面临时跳转状态</strong></li>
+          </ul>
+          <div class="note-strip">避免多窗口同时打开下单流程时草稿相互覆盖</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>读写约定：</b>读取 <code>localStorage</code> 数据执行 <code>JSON.parse()</code> 时务必外包 <code>try/catch</code>，防止缓存字符串格式损坏导致页面初始化报错白屏。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这是基础篇第四阶段的最后一页，对比浏览器提供的三种本地存储能力，它们会在第二、五、六、八篇反复出现。</p>
+      <p>当用户把耳机加入购物车或填写了一半地址，内存 JS 对象会在 F5 刷新后清空。因此：涉及跨浏览器会话、容量较大的游客购物车、本地草稿和 UI 主题偏好放进 localStorage；仅单标签页有效的表单步骤草稿放进 sessionStorage；而真正高度敏感的认证会话，若架构采用后端签发，最佳存放位置是带 HttpOnly 与 SameSite 标志的 Cookie，这样连恶意 XSS 脚本也无法通过 document.cookie 读取到凭证。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P20: 综合场景：电商一体化交易结算台 ============ -->
+  <section class="slide" data-title="P20 · 综合场景：电商交易结算台">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">多视图同步</span>
+          <span class="pill-academic">共享状态</span>
+          <span class="pill-academic">DOM 耦合</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="20" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 / COMPLEX STATE · 阶段五：原生局限与声明式演进</p>
+        <h2 class="h2">综合场景：StarMall <em class="rust-em">一体化交易台</em>的 6 处联动</h2>
+        <p class="lede">当登录态、VIP 权益、商品加减、优惠券与下单按钮全部组合在同一页面，单一操作会牵动多处视图。</p>
+      </div>
+
+      <div class="grid g2" style="grid-template-columns:1fr 1.05fr;align-items:start">
+        <div class="wire-panel">
+          <div class="wire-row">
+            <span>👤 <strong>陈默（已登录 · 黑卡 VIP 9折）</strong></span>
+            <span class="pin">1</span>
+          </div>
+          <div class="wire-row" style="border:2px solid var(--accent)">
+            <div><strong>🎧 降噪耳机 Pro</strong> <span style="color:var(--accent);font-weight:700">¥799</span></div>
+            <div style="display:flex;align-items:center;gap:8px"><span>[-]</span><strong>1 件</strong><span class="pin">2</span><span>[+]</span></div>
+          </div>
+          <div class="wire-row">
+            <span>🎟️ 满500减50券 · 🚚 已满 ¥299 包邮</span>
+            <span class="pin">5</span>
+          </div>
+          <div class="wire-row" style="background:#fffdf8">
+            <span>🧾 发票抬头/备注：<em>正在输入公司税号…</em></span>
+            <span class="pin rust">⌨️</span>
+          </div>
+          <div class="wire-row" style="background:#eff7f5">
+            <div style="display:flex;align-items:center;gap:6px"><span>🛒 共 1 件</span><span class="pin">3</span><strong style="color:var(--accent);margin-left:8px">实付 ¥669</strong><span class="pin">4</span></div>
+            <div style="display:flex;align-items:center;gap:6px"><span class="btn-scholar sm">提交订单</span><span class="pin">6</span></div>
+          </div>
+        </div>
+
+        <div class="concept-box top-amber" style="padding:20px 22px">
+          <h4>🔗 每次操作背后需要同步的 6 个区域</h4>
+          <ul>
+            <li><span class="pin">1</span> 登录身份与黑卡 VIP 9 折标记</li>
+            <li><span class="pin">2</span> 单件商品购买数量小计</li>
+            <li><span class="pin">3</span> 页面角落购物车总件数徽标</li>
+            <li><span class="pin">4</span> 折后应付总额（VIP 9 折 + 满减）</li>
+            <li><span class="pin">5</span> 包邮门槛提示文字</li>
+            <li><span class="pin">6</span> 提交订单按钮禁用与可点击态</li>
+          </ul>
+          <div class="note-strip">额外约束 <span class="pin rust">⌨️</span>：实时刷新库存时绝不能打断发票框打字。</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">进入实验 05：在原生交易台中复现「同步漏改」与「全量重绘丢焦点」局限</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_原生开发三大局限复现_电商交易结算台.html" target="_blank">打开实验 05 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>前面四阶段打牢了前端核心基础。现在进入第五阶段，把登录态、会员、购物车、优惠券、发票备注与库存刷新组合到同一个 StarMall 一体化交易结算台中，直观体会为什么仅靠原生 DOM 操作难以驾驭中大型交互应用。</p>
+      <p>如左侧线框图所示，界面上一共有六个区域的状态强关联在一起，并且还有一个正在输入信息的发票备注框需要保持光标稳定。接下来四页，我们将拆解原生代码在应对这种高联动界面时暴露出的三类典型工程局限。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P21: 原生局限 ①（上）：同步 6 处节点 ============ -->
+  <section class="slide" data-title="P21 · 原生局限 ①：多节点手写同步">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">命令式同步</span>
+          <span class="pill-academic">DOM 操作分散</span>
+          <span class="pill-academic">维护复杂度</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="21" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 / LIMITATION 01 · 原生工程局限 ①（上）</p>
+        <h2 class="h2">原生局限 ①：一次状态变化要手改 <em class="rust-em">6 处节点</em></h2>
+        <p class="lede">在加购按钮的事件回调里，每变更一个商品数量，就必须人工追写全部关联 DOM 节点的更新语句。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>addSku() 中必须手写的全部同步代码</span><span>IMPERATIVE</span></div>
+<pre><span class="kw">function</span> <span class="fn">addSku</span>(id) {
+  cart[id]++;
+  <span class="cmt">// 下面每行对应页面上 1 个独立区域，缺一不可：</span>
+  document.<span class="fn">querySelector</span>(<span class="str">'#qty-'</span> + id).textContent = cart[id];
+  document.<span class="fn">querySelector</span>(<span class="str">'#bag-badge'</span>).textContent = sumQty();
+  document.<span class="fn">querySelector</span>(<span class="str">'#pay-total'</span>).textContent = calcPay();
+  document.<span class="fn">querySelector</span>(<span class="str">'#ship-tip'</span>).textContent = getTip();
+  document.<span class="fn">querySelector</span>(<span class="str">'#submit-order'</span>).disabled = <span class="kw">false</span>;
+}</pre>
+        </div>
+
+        <div class="stack" style="gap:16px">
+          <div class="concept-box top-amber" style="padding:20px 24px">
+            <h4>操作入口叠加导致逻辑重复</h4>
+            <p>如果只有加购一个入口，手写这 5 行还算清晰；但交易台实际存在<strong>减少数量、删除单品、切换 VIP、勾选优惠券、清空、退出登录</strong>等 6 个以上入口。</p>
+          </div>
+          <div class="concept-box top-green" style="padding:20px 24px">
+            <h4>维护成本呈乘法增长</h4>
+            <p>只要需求新增第 7 处联动展示（如“预计获得积分”），开发者必须检索并修改所有 6 个事件函数，漏掉任意一处即埋下隐患。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>结构困境：</b>业务动作的数量（N）乘以界面联动节点数（M），导致同步代码量按 N × M 规模迅速膨胀。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>原生开发面临的第一个工程局限，就是数据与 DOM 的手工同步极易随着入口增加而失控。</p>
+      <p>左边代码仅仅只是「增加一件商品数量」这一个点击动作，后面已经要手动更新五个分散节点；而在真实项目里，减数量、切换优惠券、切换 VIP 登录、退出登录和清空购物车都要维护类似的同步语句。N 个入口乘以 M 处位置，让代码难以维护。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P22: 原生局限 ①（下）：漏改引发状态不一致 ============ -->
+  <section class="slide" data-title="P22 · 原生局限 ①：漏改导致数据冲突">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">多入口修改</span>
+          <span class="pill-academic">同步遗漏</span>
+          <span class="pill-academic">状态不一致</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="22" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 / SYNC BUG · 原生工程局限 ①（下）</p>
+        <h2 class="h2">当入口增多时：漏改一处引发的<em class="rust-em">界面不一致</em></h2>
+        <p class="lede">点「清空购物车」或「退出登录」时少同步两行 DOM 更新，页面就会呈现相互矛盾的状态。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>clearCart() 遗漏同步语句示例</span><span>BUGGY</span></div>
+<pre><span class="kw">function</span> <span class="fn">clearCart</span>() {
+  cart = {};
+  document.<span class="fn">querySelector</span>(<span class="str">'#qty-8848'</span>).textContent = <span class="n">0</span>;
+  document.<span class="fn">querySelector</span>(<span class="str">'#pay-total'</span>).textContent = <span class="str">'¥0'</span>;
+  <span class="bad">// ❌ 漏改了 #bag-badge 总件数与禁用 #submit-order！</span>
+}</pre>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h4>⚠️ 典型线上隐患：界面显示自相矛盾</h4>
+          <p>点击「清空购物车」后，因为漏写两行同步语句，界面出现以下不一致：</p>
+          <div class="wire-panel" style="border-color:var(--accent-3);background:#fdf3f1">
+            <div class="wire-row">
+              <span>🎧 降噪耳机购买数量</span>
+              <strong>0 件</strong>
+            </div>
+            <div class="wire-row" style="border-color:var(--accent-3)">
+              <span>🛒 顶栏角标仍显示 <span class="pin rust">3</span> · 应付 <strong>¥0</strong></span>
+              <span style="color:var(--accent-3);font-weight:800">[提交订单] 仍可点击</span>
+            </div>
+          </div>
+          <div class="note-strip rust">界面局部彼此矛盾，甚至允许用户向后端提交 0 元无效空单。</div>
+        </div>
+      </div>
+
+      <div class="callout danger">
+        <b>问题根源：</b>「更改内存状态」与「修改页面 DOM」相互分离，只要任意交互分支遗漏一两行同步代码就会产生显示冲突。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这页展示刚才同步遗漏在交易台导致的实际 Bug。</p>
+      <p>在清空购物车函数里，开发者修改了单品数量和应付总额，却忘了把顶栏总角标置零并禁用提交订单按钮。结果页面上出现数量为 0 但角标还显示 3、甚至可以提交 0 元订单的矛盾界面。这种隐蔽错误在多人协作修改同一结算页时尤其常见，根本原因在于状态修改与界面节点更新之间缺少强绑定约束。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P23: 原生局限 ②：拼接字符串难以封装复用 ============ -->
+  <section class="slide" data-title="P23 · 原生局限 ②：难以封装复用">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">字符串拼接</span>
+          <span class="pill-academic">XSS 风险</span>
+          <span class="pill-academic">组件复用</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="23" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 / LIMITATION 02 · 原生工程局限 ②</p>
+        <h2 class="h2">原生局限 ②：商品与订单卡片<em class="amber-em">难以优雅复用</em></h2>
+        <p class="lede">首页、搜索结果页与历史订单都要展示商品卡片；在 JS 中手动拼接 HTML 字符串极易出错且无法封装。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="code-card">
+          <div class="code-head"><span>原生循环拼字符串渲染商品列表</span><span>ANTI-PATTERN</span></div>
+<pre><span class="kw">let</span> html = <span class="str">''</span>;
+skuList.<span class="fn">forEach</span>(sku =&gt; {
+  html += <span class="str">`
+    &lt;div class="sku-card"&gt;
+      &lt;h4&gt;${sku.title}&lt;/h4&gt;
+      &lt;span&gt;¥${user.isVip ? sku.price * 0.9 : sku.price}&lt;/span&gt;
+      &lt;button onclick="addSku('${sku.id}')"&gt;加购&lt;/button&gt;
+    &lt;/div&gt;
+  `</span>;
+});
+skuContainer.<span class="bad">innerHTML</span> = html;</pre>
+        </div>
+
+        <div class="stack" style="gap:12px">
+          <div class="concept-box top-amber" style="padding:18px 22px">
+            <h4>🔗 1. 缺乏编辑器静态检查</h4>
+            <p>HTML 标签作为纯字符串拼接时，漏写闭合标签在编译和编码阶段毫无提示，运行时直接导致排版错乱。</p>
+          </div>
+          <div class="concept-box top-rust" style="padding:18px 22px">
+            <h4>🛡️ 2. 引号转义与 XSS 注入风险</h4>
+            <p>若商品标题或用户评价中含有尖括号、引号等特殊字符，拼接出的代码可能截断属性甚至注入恶意脚本。</p>
+          </div>
+          <div class="concept-box top-green" style="padding:18px 22px">
+            <h4>🧱 3. 结构与事件分散，难以复用</h4>
+            <p>登录框、商品卡片在多个页面均需使用，但 HTML、CSS 与 <code>onclick</code> 分散各处，修改样式易不同步。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>演进需求：</b>需要一种组件化机制，把登录条、商品卡片和结算栏打包成自带结构与交互的独立模块。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这是原生开发的第二类工程局限：当界面需要把一组数据列表画成商品卡片或订单条目时，JS 拼模板字符串再塞给 innerHTML 的写法存在三个明显短板。</p>
+      <p>首先引号内的标签没有语法校验提示；其次如果标题或用户输入内容包含特殊符号而未做转义，就会引入跨站脚本 XSS 漏洞；第三，首页、搜索页和订单页共用的商品卡片无法整块打包封装复用。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P24: 原生局限 ③：全量重绘丢失焦点 ============ -->
+  <section class="slide" data-title="P24 · 原生局限 ③：全量重绘丢焦点">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">innerHTML 覆盖</span>
+          <span class="pill-academic">节点重建</span>
+          <span class="pill-academic">焦点丢失</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="24" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">24 / LIMITATION 03 · 原生工程局限 ③</p>
+        <h2 class="h2">原生局限 ③：<em class="rust-em">全量覆盖重绘</em>丢失输入框焦点</h2>
+        <p class="lede">为避免漏改节点而每次执行 <code>tradeBox.innerHTML = 新HTML</code>，相当于为更新局部数字而销毁重建整块区域。</p>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head"><span>每次状态变动全量覆盖 innerHTML 的写法</span><span>EVERY 2 SECONDS</span></div>
+<pre><span class="fn">setInterval</span>(() =&gt; {
+  stock--;
+  tradeBox.<span class="bad">innerHTML</span> = <span class="fn">buildFullCheckoutHTML</span>(stock, userNote); <span class="cmt">// ❌ 销毁整块容器的旧 DOM 树并重建！</span>
+}, <span class="n">2000</span>);</pre>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-rust">
+          <h4>🏚️ 无关节点连带重建</h4>
+          <p>仅库存数字由 8 变为 7，全量赋值 <code>innerHTML</code> 却把周围数十个无变化的商品图和提示节点全部重建一遍。</p>
+          <div class="note-strip rust">增加浏览器回流与重绘负担</div>
+        </div>
+        <div class="concept-box top-rust">
+          <h4>⌨️ 发票输入框焦点丢失</h4>
+          <p>用户正在<strong>“发票抬头/备注框”</strong>连续输入税号时，定时器重绘销毁旧 <code>&lt;input&gt;</code> 节点，输入焦点与选中态瞬间重置。</p>
+          <div class="note-strip rust">直接打断用户正在进行的输入</div>
+        </div>
+        <div class="concept-box top-rust">
+          <h4>📜 滚动位置与媒体中断</h4>
+          <p>正在下滑查看订单明细或播放商品视频时，容器重建导致滚动条回到顶部，图片与媒体流重新加载。</p>
+          <div class="note-strip rust">破坏页面现有运行交互状态</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 05 · 故障模式二</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">开启“每 2 秒刷新库存”，在发票备注框中打字，观察输入框焦点丢失过程</div>
+        </div>
+        <a class="btn-scholar" href="../examples/05_原生开发三大局限复现_电商交易结算台.html" target="_blank">去复现丢焦点 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>既然手工同步容易漏、那为了保证所有数字不错乱，干脆每次数据一变就把整块交易区用 innerHTML 全量重画行不行？</p>
+      <p>这就是第三类工程局限：赋值 innerHTML 会彻底销毁容器内部原有的全部 DOM 节点再重新解析构建。最严重的问题发生在中间这张卡：用户正在交易台的发票备注框里连续输入公司名称，一旦后台每两秒推来一次库存变更，旧的 input 节点被销毁重建，输入框焦点当场丢失，用户体验遭到严重破坏。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P25: 问题归纳：现代前端框架要解决哪三件事？ ============ -->
+  <section class="slide" data-title="P25 · 框架解决的三项核心问题">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">UI = f(State)</span>
+          <span class="pill-academic">组件化</span>
+          <span class="pill-academic">局部更新</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="25" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">25 / WHY FRAMEWORKS · 一一对应的工程解法</p>
+        <h2 class="h2">问题归纳：现代框架重点解决哪<em class="accent-em">三件事？</em></h2>
+        <p class="lede">React 与 Vue 的核心架构并非凭空设计，它们的三项核心能力正好对应上述三类原生开发局限。</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target style="gap:16px">
+        <div class="map-row">
+          <div class="map-bad">
+            <div style="font-size:19.5px;font-weight:800;color:var(--accent-3)">局限 ① · 手工同步 6 处分散 DOM</div>
+            <div style="font-size:21px;font-weight:700;margin-top:6px">入口一多易遗漏，引发显示冲突</div>
+          </div>
+          <div class="flow-arr" style="justify-content:center">⇒</div>
+          <div class="map-good">
+            <div style="font-size:19.5px;font-weight:800;color:var(--accent)">解法 ① · 声明式 UI = f(State)</div>
+            <div style="font-size:21px;font-weight:700;margin-top:6px">维护唯一数据源 <code>state</code>，视图自动对齐</div>
+          </div>
+        </div>
+
+        <div class="map-row">
+          <div class="map-bad" style="background:#fff8ed;border-left-color:var(--accent-2)">
+            <div style="font-size:19.5px;font-weight:800;color:var(--accent-2)">局限 ② · 拼字符串渲染卡片</div>
+            <div style="font-size:21px;font-weight:700;margin-top:6px">缺少语法检查，难以独立复用</div>
+          </div>
+          <div class="flow-arr" style="justify-content:center">⇒</div>
+          <div class="map-good">
+            <div style="font-size:19.5px;font-weight:800;color:var(--accent)">解法 ② · 组件化 Component</div>
+            <div style="font-size:21px;font-weight:700;margin-top:6px">封装 <code>&lt;UserBadge /&gt;</code> 与 <code>&lt;SkuCard /&gt;</code> 模块</div>
+          </div>
+        </div>
+
+        <div class="map-row">
+          <div class="map-bad">
+            <div style="font-size:19.5px;font-weight:800;color:var(--accent-3)">局限 ③ · 全量重绘丢失焦点</div>
+            <div style="font-size:21px;font-weight:700;margin-top:6px">更新局部库存，重建整块交易容器</div>
+          </div>
+          <div class="flow-arr" style="justify-content:center">⇒</div>
+          <div class="map-good">
+            <div style="font-size:19.5px;font-weight:800;color:var(--accent)">解法 ③ · 精准最小化局部更新</div>
+            <div style="font-size:21px;font-weight:700;margin-top:6px">对比前后差异只改文本，保留原有输入框</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>总结：</b>组件化解决模块复用与转义安全，声明式状态解决多视图同步，差异化局部更新保障性能与输入连贯性。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>把上面三类原生局限收束到这张对照表上，现代框架的设计目标就一目了然：针对手动同步漏改，推出声明式状态驱动 UI = f(State)；针对拼字符串难复用，推出组件化封装；针对全量覆盖重绘丢焦点，推出基于虚拟 DOM 差异对比或 Proxy 依赖追踪的精准局部更新。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P26: 范式对比：命令式 vs 声明式 ============ -->
+  <section class="slide" data-title="P26 · 命令式 vs 声明式交易台">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+        <h5>本页关键词 · Key Terms</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">单一数据源</span>
+          <span class="pill-academic">声明式渲染</span>
+          <span class="pill-academic">状态驱动</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="26" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">26 / TWO PARADIGMS · 从命令节点转向维护状态</p>
+        <h2 class="h2">命令式 vs <em class="accent-em">声明式</em>：从根源保证界面一致</h2>
+        <p class="lede">命令式靠人工逐一指挥节点更新；声明式只需更新唯一业务 <code>state</code>，画面由状态统一计算输出。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+        <div class="concept-box top-rust" style="padding:18px 20px">
+          <h4 style="color:var(--accent-3)">❌ 原生命令式（编写“如何逐个修改节点”）</h4>
+          <div class="code-card">
+<pre><span class="kw">function</span> <span class="fn">toggleVip</span>() {
+  isVip = !isVip;
+  document.<span class="fn">querySelector</span>(<span class="str">'#vip-tag'</span>).textContent = ...;
+  document.<span class="fn">querySelector</span>(<span class="str">'#pay-total'</span>).textContent = ...;
+  document.<span class="fn">querySelector</span>(<span class="str">'#ship-tip'</span>).textContent = ...;
+  <span class="bad">// 遗漏重算商品会员价与按钮启用状态</span>
+}</pre>
+          </div>
+          <div class="note-strip rust">局限：每次数据变动都需人工枚举所有关联节点</div>
+        </div>
+
+        <div class="concept-box top-green" style="padding:18px 20px">
+          <h4 style="color:var(--accent)">✅ 声明式思路（编写“状态与界面的映射规则”）</h4>
+          <div class="code-card">
+<pre><span class="cmt">// 1. 唯一电商总状态对象 state</span>
+state = { user: { loggedIn, isVip }, cart: {...}, coupon: <span class="n">50</span>, orders: [] };
+
+<span class="cmt">// 2. 交互动作只更新 state，6 处 UI 同源派生：</span>
+state.user.isVip = !state.user.isVip;
+<span class="str">// 会员徽章 / 实付总额 / 包邮提示 / 提交按钮 / 订单流水
+// 均基于同一份 state 渲染，保证多区域数据始终一致</span></pre>
+          </div>
+          <div class="note-strip green">转变：业务逻辑仅负责更新 state，节点更新交给框架调度</div>
+        </div>
+      </div>
+
+      <div class="exercise">
+        <div>
+          <div class="ex-label">✎ 配套互动实验 06</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">体验声明式交易台：提交生成真实订单 + 实时查看 JSON 状态树 + 打字不断开</div>
+        </div>
+        <a class="btn-scholar" href="../examples/06_声明式状态驱动预览_星选电商交易台.html" target="_blank">打开实验 06 →</a>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这页代码直观对比了重构前后的开发范式差异。命令式代码需要手工写清楚每一步去改哪个标签、哪个属性；声明式代码把登录状态、购物车与订单流水收敛到唯一数据源 state，业务动作只改动 state 本身，画面上的所有板块由统一映射规则自动重算，彻底消除了多处显示不一致的风险，并在局部更新下保证发票框焦点稳定。点击实验 06 可以亲自对比体验。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P27: 配套 7 个电商互动实验总览 ============ -->
+  <section class="slide" data-title="P27 · 配套电商互动实验">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="27" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">27 / HANDS-ON SANDBOX</p>
+        <h2 class="h2">第一篇配套 <em class="accent-em">7 个电商互动实验</em></h2>
+        <p class="lede">串联登录三件套、盒模型与 Flex/Grid、DOM 事件委托、Fetch 物流、原生局限复现与声明式对比。</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target style="gap:14px">
+        <div class="grid g4" style="gap:14px">
+          <div class="concept-box" style="padding:16px 18px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 01</span><span class="pill-academic">登录认证</span></div>
+            <h4 style="margin-top:8px">三件套登录框</h4>
+            <p class="lab-card-desc">开关 CSS 与 JS，观察登录页与 60s 倒计时变化。</p>
+            <a class="btn-scholar outline sm" style="margin-top:auto" href="../examples/01_三件套拆解_电商登录与用户认证.html" target="_blank">启动 01 →</a>
+          </div>
+
+          <div class="concept-box" style="padding:16px 18px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 02</span><span class="pill-academic">布局基础</span></div>
+            <h4 style="margin-top:8px">盒模型与 Flex/Grid</h4>
+            <p class="lab-card-desc">切换 border-box、顶栏对齐与自适应商品网格列数。</p>
+            <a class="btn-scholar outline sm" style="margin-top:auto" href="../examples/02_CSS盒模型与Flex_Grid布局_商城导航与商品网格.html" target="_blank">启动 02 →</a>
+          </div>
+
+          <div class="concept-box" style="padding:16px 18px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 03</span><span class="pill-academic">用户中心</span></div>
+            <h4 style="margin-top:8px">DOM 树与事件委托</h4>
+            <p class="lab-card-desc">增删改用户资料与地址，高亮内存 DOM 树节点变化。</p>
+            <a class="btn-scholar outline sm" style="margin-top:auto" href="../examples/03_DOM树与事件委托_电商用户中心.html" target="_blank">启动 03 →</a>
+          </div>
+
+          <div class="concept-box" style="padding:16px 18px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 04</span><span class="pill-academic">订单物流</span></div>
+            <h4 style="margin-top:8px">刷新 vs Fetch 物流</h4>
+            <p class="lab-card-desc">对比重刷丢评价草稿与 Fetch 局部插入 JSON。</p>
+            <a class="btn-scholar outline sm" style="margin-top:auto" href="../examples/04_整页刷新vsFetch异步_订单物流与评价.html" target="_blank">启动 04 →</a>
+          </div>
+        </div>
+
+        <div class="grid g3" style="gap:14px">
+          <div class="concept-box top-rust" style="padding:16px 18px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-3);color:#fff">LAB 05</span><span class="pill-academic">局限复现</span></div>
+            <h4 style="margin-top:8px">原生交易台三大工程局限</h4>
+            <p class="lab-card-desc">复现清空/退登漏改不一致，与全量 innerHTML 重绘丢焦点。</p>
+            <a class="btn-scholar outline sm" style="margin-top:auto;border-color:#b5472f;color:#b5472f" href="../examples/05_原生开发三大局限复现_电商交易结算台.html" target="_blank">启动实验 05 →</a>
+          </div>
+
+          <div class="concept-box top-green" style="padding:16px 18px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent);color:#fff">LAB 06</span><span class="pill-academic">声明式写法</span></div>
+            <h4 style="margin-top:8px">State 驱动交易流水</h4>
+            <p class="lab-card-desc">唯一 state 驱动生成订单与 JSON 透视，刷新库存打字不失焦。</p>
+            <a class="btn-scholar outline sm" style="margin-top:auto" href="../examples/06_声明式状态驱动预览_星选电商交易台.html" target="_blank">启动实验 06 →</a>
+          </div>
+
+          <div class="concept-box" style="padding:16px 18px;border:2px solid var(--accent)">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill-academic" style="background:var(--accent-2);color:#fff">LAB 07</span><span class="pill-academic">基础验收</span></div>
+            <h4 style="margin-top:8px">第一篇 10 题随堂闯关</h4>
+            <p class="lab-card-desc">覆盖渲染管线、布局、DOM 委托、异步存储与原生排障 10 题。</p>
+            <a class="btn-scholar sm" style="margin-top:auto" href="../examples/07_第一篇随堂闯关自测_Web基础与原生排障10题.html" target="_blank">开始 10 题自测 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这一页汇总了拓展后的第一篇七个互动实验入口，按电商完整交互动线排列：01 登录三件套、02 CSS 盒模型与 Flex/Grid 响应式商城网格、03 用户中心 DOM 树与事件委托、04 订单物流 Fetch 异步加载、05 原生局限复现对比、06 声明式 state 预览，以及 07 号十题闯关自测。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P28: 第一篇随堂检验 & 总结 ============ -->
+  <section class="slide" data-title="P28 · 随堂检验与本篇总结">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">StarMall · 第一篇</div>
+        <div class="sub-brand">Web 前端基础与运行机制</div>
+        <h5>课程进度 · Progress</h5>
+        <ul class="obj-list">
+          <li class="done">01 网络通信与渲染管线</li>
+          <li class="done">02 HTML 语义化与 CSS 布局</li>
+          <li class="done">03 DOM 机制与事件委托</li>
+          <li class="done">04 ES6+、异步与本地存储</li>
+          <li class="current">05 原生局限与声明式演进</li>
+        </ul>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Module 01</span><span class="slide-number" data-current="28" data-total="28"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">28 / CHECK YOUR UNDERSTANDING</p>
+        <h2 class="h2">第一篇随堂检验与<em class="accent-em">核心总结</em></h2>
+        <p class="lede">能够清晰回答下面 4 个 Web 基础与排障问题，即已做好进入第二篇框架思想与工程化学习的准备。</p>
+      </div>
+
+      <div class="grid g2" style="gap:12px">
+        <div class="mcq correct">
+          <div class="letter">Q1</div>
+          <div>
+            <b>两张并排 <code>width: 50%</code> 商品卡加完内边距后意外换行，如何解决？</b>
+            <p>→ 设置 <code>box-sizing: border-box</code>，或改用 Grid <code>1fr</code> 搭配 <code>gap</code> 排版</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q2</div>
+          <div>
+            <b>动态新增的收货地址行如何免去逐个绑事件的开销？</b>
+            <p>→ 利用冒泡机制把事件监听器注册在父容器，结合 <code>closest()</code> 实现事件委托</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q3</div>
+          <div>
+            <b><code>fetch()</code> 遇到 HTTP 404 时为什么需要手动检查 <code>res.ok</code>？</b>
+            <p>→ 浏览器仅在断网时才使 Promise reject，4xx/5xx 需显式判断 <code>!res.ok</code> 后抛错</p>
+          </div>
+        </div>
+        <div class="mcq correct">
+          <div class="letter">Q4</div>
+          <div>
+            <b>为什么原生交易台在退出 VIP 时金额漏还原、发票框打字丢焦点？</b>
+            <p>→ 命令式漏同步 DOM 引发显示冲突；全量赋值 <code>innerHTML</code> 销毁重建了旧输入框</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="callout green" style="margin:0;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:19.5px">
+          <div style="font-size:21px;font-weight:800;color:var(--accent);margin-bottom:2px">🧩 大作业拼图进度（1 / 7）：Web 基础交互层就绪</div>
+          <div><b>✓ 已点亮模块：</b>HTTP/JSON 通信、语义化登录表单、Flex/Grid 响应式货架与地址簿事件委托。</div>
+          <div><b>✓ 本地存储基础：</b>理清 Cookie、localStorage 与 sessionStorage 在凭证和草稿缓存中的分工。</div>
+          <div><b>→ 下一篇衔接：</b>化解多节点漏同步与重绘失焦，建立整数分派生算价与 C/B 双端单页路由。</div>
+        </div>
+
+        <div class="exercise-col" style="justify-content:center">
+          <div class="ex-label">✦ NEXT MODULE · 第二篇预告：框架思想与工程化</div>
+          <div style="font-size:21px;font-weight:700;color:var(--text-1)">声明式模型 UI = f(State) 与 Node / npm / Vite 工程化</div>
+          <div class="bm-sub">为何现代框架项目需要编译打包？如何拆解组件树与状态提升？</div>
+          <div class="row" style="gap:12px;margin-top:4px">
+            <a class="btn-scholar sm" href="../examples/07_第一篇随堂闯关自测_Web基础与原生排障10题.html" target="_blank">🎯 去做 10 题基础闯关</a>
+            <a class="btn-scholar outline sm" href="../examples/index.html" target="_blank">🛒 返回实验大厅</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第一篇基础篇全部二十八页内容至此讲授完毕。通过这四道核心检验题，可以把今天学习的布局盒模型、DOM 事件委托、异步异常处理以及原生开发三类局限串成一条完整逻辑。</p>
+      <p>下一篇我们将正式进入第二篇《框架思想与工程化》，展开声明式模型 UI = f(State)、原始与派生状态分离，以及 Node、npm 和 Vite 构建流水线。建议先完成实验 07 的十道闯关测试巩固基础。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>

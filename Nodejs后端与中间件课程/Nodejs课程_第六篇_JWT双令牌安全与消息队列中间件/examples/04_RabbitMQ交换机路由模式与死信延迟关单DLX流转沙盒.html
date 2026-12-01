@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：RabbitMQ 交换机路由模式与死信延迟关单 DLX 流转沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .q-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; }
+    .q-box.hit { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .q-box.dlx { border-left: 4px solid var(--amber); background: var(--amber-soft); }
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .stat { background: var(--surface); border-radius: 9px; padding: 8px 10px; text-align: center; font-size: 12.5px; }
+    .stat b { display: block; font-size: 17px; color: var(--accent); }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· RabbitMQ 交换机路由与死信延迟关单 DLX 沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_同步串行阻塞vs_MQ异步解耦与削峰填谷压测对比台.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/22">返回 PPT 第 22 页</a>
+      <a class="nav-btn" href="05_消息重复投递引发双倍退库vs消费者幂等表防护实验室.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>RabbitMQ 交换机路由分流与 15 分钟死信自动关单沙盒</h1>
+    <p class="sub">上半区测试 Direct / Topic / Fanout 路由命中规则；下半区模拟买家下单后推进虚拟时间，追踪 TTL 过期转入 DLX 回滚库存。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 6px">🔀 模块 A：AMQP Exchange 路由模式验证</h3>
+        <div class="btn-row" id="exModeBtns"></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+          <span style="font-size:13px;font-weight:700">RoutingKey：</span>
+          <input id="rkInput" value="order.created" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13.5px;width:190px" />
+          <button class="btn primary" id="btnRoute">投递测试消息</button>
+        </div>
+        <div id="queueRoutes"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 6px">⏳ 模块 B：StarMall 15 分钟 TTL + DLX 自动关单</h3>
+        <div class="stat-row" id="invStats"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnNewOrder">1. 买家提交新订单（占库 -2，TTL=15m）</button>
+          <button class="btn amber" id="btnTick5">+5 分钟</button>
+          <button class="btn primary" id="btnPayFirst">模拟买家抢先支付</button>
+          <button class="btn" id="btnResetDlx">↻ 重置沙盒</button>
+        </div>
+        <div id="dlxPipeline"></div>
+      </div>
+    </div>
+
+    <pre class="code" id="topoCode"></pre>
+  </div>
+
+  <script>
+    const QUEUES = [
+      { name: 'q.order.close', direct: 'order.close', topic: 'order.*' },
+      { name: 'q.sms.notify', direct: 'order.created', topic: 'order.#' },
+      { name: 'q.analytics.log', direct: 'log.audit', topic: '#.created' }
+    ];
+
+    const state = {
+      exMode: 'direct',
+      lastRk: '',
+      hits: [],
+      stock: 10,
+      order: null,
+      dlxQueue: [],
+      logMsg: '尚未提交订单，当前可用库存 10 件。'
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function matchTopic(pattern, rk) {
+      const p = pattern.split('.');
+      const r = rk.split('.');
+      function dfs(i, j) {
+        if (i === p.length && j === r.length) return true;
+        if (p[i] === '#') {
+          if (dfs(i + 1, j)) return true;
+          return j < r.length && dfs(i, j + 1);
+        }
+        if (i < p.length && j < r.length && (p[i] === '*' || p[i] === r[j])) {
+          return dfs(i + 1, j + 1);
+        }
+        return false;
+      }
+      return dfs(0, 0);
+    }
+
+    function renderRoutes() {
+      const modes = [
+        ['direct', 'Direct（精确匹配）'],
+        ['topic', 'Topic（* 与 # 通配）'],
+        ['fanout', 'Fanout（广播全部队列）']
+      ];
+      document.getElementById('exModeBtns').innerHTML = modes.map(([k, lbl]) => {
+        const cls = 'btn' + (state.exMode === k ? ' active' : '');
+        return `<button class="${cls}" onclick="pickEx('${k}')">${esc(lbl)}</button>`;
+      }).join('');
+
+      document.getElementById('queueRoutes').innerHTML = QUEUES.map((q) => {
+        const isHit = state.hits.includes(q.name);
+        const bindRule = state.exMode === 'fanout' ? '任意绑定（广播忽略 RoutingKey）' : q[state.exMode];
+        return `<div class="q-box${isHit ? ' hit' : ''}">` +
+          `<b>${esc(q.name)}</b> · 绑定规则：<code>${esc(bindRule)}</code>` +
+          `<div style="margin-top:4px">${isHit ? '✅ 已收到投递消息 (' + esc(state.lastRk) + ')' : '⚪ 未命中'}</div></div>`;
+      }).join('');
+    }
+
+    function renderDlx() {
+      const o = state.order;
+      document.getElementById('invStats').innerHTML = [
+        `<div class="stat"><b>${state.stock} 件</b><span>SKU 实时库存</span></div>`,
+        `<div class="stat"><b>${o ? esc(o.status) : '无订单'}</b><span>订单状态</span></div>`,
+        `<div class="stat"><b>${o ? o.ttl + ' min' : '--'}</b><span>order.delay.q 剩余 TTL</span></div>`
+      ].join('');
+
+      const delayHtml = o && o.status === 'PENDING'
+        ? `<div class="q-box dlx"><b>① 延迟缓冲队列 (order.delay.q · 无消费者)</b><div>消息：<code>{ orderId: "${esc(o.id)}", qty: 2 }</code> · 剩余 TTL：${o.ttl} 分钟</div></div>`
+        : `<div class="q-box"><b>① 延迟缓冲队列 (order.delay.q · 无消费者)</b><div>当前队列为空</div></div>`;
+
+      const dlqHtml = state.dlxQueue.length > 0
+        ? `<div class="q-box hit"><b>② 死信队列 (order.close.dlq · 关单消费者)</b><div>${esc(state.dlxQueue[0])}</div></div>`
+        : `<div class="q-box"><b>② 死信队列 (order.close.dlq · 关单消费者)</b><div>等待 TTL 过期经 order.dlx.ex 转发...</div></div>`;
+
+      document.getElementById('dlxPipeline').innerHTML = delayHtml + dlqHtml +
+        `<div style="margin-top:8px;font-size:13.5px;font-weight:600;color:var(--ink-soft)">📌 ${esc(state.logMsg)}</div>`;
+    }
+
+    window.pickEx = (m) => { state.exMode = m; state.hits = []; renderRoutes(); };
+
+    document.getElementById('btnRoute').addEventListener('click', () => {
+      const rk = document.getElementById('rkInput').value.trim();
+      state.lastRk = rk;
+      state.hits = QUEUES.filter((q) => {
+        if (state.exMode === 'fanout') return true;
+        if (state.exMode === 'direct') return q.direct === rk;
+        return matchTopic(q.topic, rk);
+      }).map((q) => q.name);
+      renderRoutes();
+    });
+
+    document.getElementById('btnNewOrder').addEventListener('click', () => {
+      if (state.order && state.order.status === 'PENDING') return;
+      state.stock -= 2;
+      state.order = { id: 'ORD_' + Math.floor(1000 + Math.random() * 9000), status: 'PENDING', ttl: 15 };
+      state.dlxQueue = [];
+      state.logMsg = '下单成功扣减库存 2 件，延迟消息进入 order.delay.q（15 分钟 TTL）。';
+      renderDlx();
+    });
+
+    document.getElementById('btnTick5').addEventListener('click', () => {
+      if (!state.order || state.order.status !== 'PENDING') return;
+      state.order.ttl = Math.max(0, state.order.ttl - 5);
+      if (state.order.ttl === 0) {
+        state.order.status = 'CLOSED';
+        state.stock += 2;
+        state.dlxQueue = ['TTL 到期变成死信 → order.dlx.ex 投递至 DLQ → 关单并退回库存 +2！'];
+        state.logMsg = '15 分钟未支付超时！订单自动变为 CLOSED，库存已回滚恢复。';
+      } else {
+        state.logMsg = `时间推进 5 分钟，当前订单仍处于 PENDING，继续在延迟队列等待。`;
+      }
+      renderDlx();
+    });
+
+    document.getElementById('btnPayFirst').addEventListener('click', () => {
+      if (!state.order || state.order.status !== 'PENDING') return;
+      state.order.status = 'PAID';
+      state.dlxQueue = ['即使 15 分钟后死信到达，消费者查库见状态为 PAID，直接 ack 忽略。'];
+      state.logMsg = '买家已完成支付！后续死信到期也不会错误关单退库存。';
+      renderDlx();
+    });
+
+    document.getElementById('btnResetDlx').addEventListener('click', () => {
+      state.stock = 10;
+      state.order = null;
+      state.dlxQueue = [];
+      state.logMsg = '沙盒已重置，当前可用库存 10 件。';
+      renderDlx();
+    });
+
+    document.getElementById('topoCode').textContent = [
+      '// RabbitMQ TTL + 死信交换机 DLX 核心配置',
+      'await ch.assertQueue("order.delay.q", {',
+      '  durable: true,',
+      '  arguments: {',
+      '    "x-message-ttl": 15 * 60 * 1000,',
+      '    "x-dead-letter-exchange": "order.dlx.ex",',
+      '    "x-dead-letter-routing-key": "close"',
+      '  }',
+      '});'
+    ].join('\n');
+
+    renderRoutes();
+    renderDlx();
+  </script>
+</body>
+</html>

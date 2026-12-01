@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：原生 HTTP 报文分片组装与路由匹配沙盒</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; color: var(--ink-soft); }
+    select, input, textarea { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--bg); font-family: inherit; font-size: 13.5px; color: var(--ink); }
+    textarea { font-family: ui-monospace, Menlo, monospace; resize: vertical; min-height: 76px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .chunk-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .chunk-item { padding: 9px 12px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; }
+    .chunk-item.warn { border-left: 4px solid #8f3520; background: var(--red-soft); }
+    .chunk-item.good { border-left: 4px solid #2d7d6e; background: var(--accent-soft); }
+    pre.code { margin: 10px 0 0; padding: 13px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· 原生 HTTP 报文分片组装与路由匹配沙盒</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_全量读文件爆内存vs_Stream流式背压对比台.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/18">返回 PPT 第 18 页</a>
+      <a class="nav-btn" href="04_CPU密集阻塞主线程与worker_threads分流演练.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>TCP 报文分片重组与原生 HTTP 路由正则匹配沙盒</h1>
+    <p class="sub">模拟含多字节中文的商品下单请求经过 TCP 按任意字节长度切分到达服务端时，直接转换乱码 vs Buffer.concat 组装并命中对应接口分支。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <strong style="font-size:15px">📡 构造请求报文与分片大小</strong>
+        <div style="display:grid;grid-template-columns:120px 1fr;gap:10px">
+          <div>
+            <label>HTTP 方法</label>
+            <select id="methodSel">
+              <option value="POST">POST</option>
+              <option value="GET">GET</option>
+            </select>
+          </div>
+          <div>
+            <label>请求 URL（含 Query 参数）</label>
+            <input id="urlInput" value="/api/c/orders?source=app" />
+          </div>
+        </div>
+
+        <label>请求 Body JSON（含中文字符，UTF-8 每字 3 字节）</label>
+        <textarea id="bodyInput">{"skuId":102,"title":"星选优品纯棉卫衣","qty":2}</textarea>
+
+        <label>每次 TCP 到达的分片字节数：<strong id="chunkLbl">7</strong> bytes（故意切在汉字中间）</label>
+        <input id="chunkRange" type="range" min="4" max="24" value="7" />
+
+        <div class="btn-row">
+          <button id="sendBtn" class="btn primary">🚀 发送分片请求并组装</button>
+          <button id="presetGetBtn" class="btn">切换 GET 商品详情</button>
+          <button id="presetHugeBtn" class="btn amber">测试超大报文拦截</button>
+        </div>
+
+        <pre class="code">const chunks = []; let total = 0;
+for await (const chunk of req) {
+  total += chunk.length;
+  if (total &gt; 1024 * 1024) throw new Error('413 报文超限');
+  chunks.push(chunk);
+}
+const data = JSON.parse(Buffer.concat(chunks).toString('utf8'));</pre>
+      </div>
+
+      <div class="panel">
+        <strong style="font-size:15px">🧩 服务端分片接收过程与路由结果</strong>
+        <div id="routeOut" style="margin-top:10px"></div>
+        <div id="chunkOut" class="chunk-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder('utf-8');
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function matchRoute(method, rawUrl) {
+      const full = new URL(rawUrl.startsWith('/') ? rawUrl : '/' + rawUrl, 'http://localhost');
+      const p = full.pathname;
+      if (method === 'GET' && p === '/api/c/products') {
+        return { code: 200, route: 'GET /api/c/products', note: '买家商品列表查询（page=' + (full.searchParams.get('page') || '1') + '）' };
+      }
+      const m = p.match(/^\/api\/c\/products\/(\d+)$/);
+      if (method === 'GET' && m) {
+        return { code: 200, route: 'GET /api/c/products/:id', note: '正则提取动态参数 skuId = ' + m[1] };
+      }
+      if (method === 'POST' && p === '/api/c/orders') {
+        return { code: 201, route: 'POST /api/c/orders', note: '买家下单接口，进入 Body JSON 解析' };
+      }
+      return { code: 404, route: '未匹配路由', note: '进入兜底 404 Not Found 分支并调用 res.end()' };
+    }
+
+    function runSim(forceHuge) {
+      const method = document.getElementById('methodSel').value;
+      const rawUrl = document.getElementById('urlInput').value.trim();
+      const bodyStr = document.getElementById('bodyInput').value;
+      const chunkSize = Number(document.getElementById('chunkRange').value);
+      const rInfo = matchRoute(method, rawUrl);
+
+      if (forceHuge) {
+        document.getElementById('routeOut').innerHTML = [
+          `<div class="chunk-item warn"><strong>413 Payload Too Large</strong>`,
+          `<div>累计 chunk.length 超过 maxBytes (1MB) 阈值，服务端主动销毁连接防止内存溢出。</div></div>`
+        ].join('');
+        document.getElementById('chunkOut').innerHTML = '';
+        return;
+      }
+
+      const routeHtml = `<div class="chunk-item good"><strong>路由判决 HTTP ${rInfo.code} · ${esc(rInfo.route)}</strong><div>${esc(rInfo.note)}</div></div>`;
+      document.getElementById('routeOut').innerHTML = routeHtml;
+
+      if (method === 'GET') {
+        document.getElementById('chunkOut').innerHTML = '<div class="chunk-item">GET 请求无请求体，直接从 URL searchParams 取参响应。</div>';
+        return;
+      }
+
+      const bytes = encoder.encode(bodyStr);
+      const chunks = [];
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        chunks.push(bytes.slice(i, i + chunkSize));
+      }
+
+      let rows = chunks.map((ck, idx) => {
+        const naive = decoder.decode(ck);
+        const hasBroken = naive.includes('\uFFFD');
+        const hex = Array.from(ck.slice(0, 6)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+        const warnTxt = hasBroken ? '（⚠️ 中文字节被腰斩出现乱码字符）' : '';
+        return [
+          `<div class="chunk-item${hasBroken ? ' warn' : ''}">`,
+          `<strong>data 事件 #${idx + 1}</strong> (${ck.length}B · hex: ${hex})<br>`,
+          `直接解码结果：<code>${esc(naive)}</code>${warnTxt}</div>`
+        ].join('');
+      });
+
+      const merged = new Uint8Array(bytes.length);
+      let offset = 0;
+      chunks.forEach(c => { merged.set(c, offset); offset += c.length; });
+      const finalStr = decoder.decode(merged);
+      let parseBanner = '';
+      try {
+        const obj = JSON.parse(finalStr);
+        parseBanner = `<div class="chunk-item good"><strong>end 事件触发 · Buffer.concat 后完整解码：</strong><br><code>${esc(JSON.stringify(obj))}</code></div>`;
+      } catch (err) {
+        parseBanner = `<div class="chunk-item warn"><strong>JSON.parse 语法异常：</strong>${esc(err.message)} -> 捕获并返回 400 Bad Request</div>`;
+      }
+
+      document.getElementById('chunkOut').innerHTML = rows.join('') + parseBanner;
+    }
+
+    document.getElementById('chunkRange').addEventListener('input', (e) => {
+      document.getElementById('chunkLbl').textContent = e.target.value;
+    });
+    document.getElementById('sendBtn').addEventListener('click', () => runSim(false));
+    document.getElementById('presetGetBtn').addEventListener('click', () => {
+      document.getElementById('methodSel').value = 'GET';
+      document.getElementById('urlInput').value = '/api/c/products/8801?detail=full';
+      runSim(false);
+    });
+    document.getElementById('presetHugeBtn').addEventListener('click', () => runSim(true));
+    runSim(false);
+  </script>
+</body>
+</html>

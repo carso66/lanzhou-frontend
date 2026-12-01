@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：TypeScript 静态排雷室（电商接口与价格字段体检）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 50px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .status-bar { padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; font-weight: 800; border: 1.5px solid var(--border); background: var(--card); display: flex; justify-content: space-between; align-items: center; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 840px) { .grid2 { grid-template-columns: 1fr; } }
+    .bug-card { background: var(--card); border: 1.5px solid var(--border); border-top: 4px solid var(--red); border-radius: 14px; padding: 16px; }
+    .bug-card.fixed { border-top-color: var(--accent); background: var(--accent-soft); }
+    pre.code { margin: 8px 0; padding: 12px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; }
+    .err-line { color: #ffaba0; text-decoration: wavy underline #ff6b57; font-weight: 700; }
+    .ok-line { color: #8ec6b2; font-weight: 700; text-decoration: none; border-bottom: 2px solid #2d7d6e; padding-bottom: 1px; }
+    .btn { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; margin: 4px 6px 0 0; }
+    .btn.ok, .btn.ok:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.wrong, .btn.wrong:hover { background: #b5472f; border-color: #b5472f; color: #fff; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· TypeScript 静态排雷体检室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_原子样式与主题换肤_StarMall商品卡皮肤实验室.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/16">返回 PPT 第 16 页</a>
+      <a class="nav-btn" href="04_Axios请求拦截器模拟器_Token鉴权与401自动跳登.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>TypeScript 编辑器防线：把这 4 个线上白屏事故拦在写代码时</h1>
+    <p class="sub">下面 4 段 StarMall 真实代码在纯 JS 里不会报任何错，一旦上线就会出事故；点击选择正确的 TS 修复方案通过编译！</p>
+
+    <div class="status-bar">
+      <span id="tscStatus">🚨 tsc 类型体检：当前发现 4 个红线隐患，禁止打包上线</span>
+      <button id="resetBtn" class="btn">重置排雷</button>
+    </div>
+
+    <div id="bugsWrap" class="grid2"></div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    const BUGS = [
+      {
+        title: '隐患 ①：商品单价拼写错成 pirce（上线算出 NaN）',
+        badCode: `interface Sku { title: string; price: number; }\nconst pay = sku.<span class="err-line">pirce</span> * 0.9;`,
+        optCodes: [
+          `interface Sku { title: string; price: number; }\nconst pay = sku.<span class="ok-line">price</span> * 0.9; // ✅ 字段匹配通过`,
+          `interface Sku { title: string; price: number; }\nconst pay = (sku <span class="err-line">as any).pirce</span> * 0.9; // ❌ 强行跳过检查，运行时算出 NaN`,
+          `interface Sku { title: string; <span class="err-line">price: string</span>; }\nconst pay = sku.<span class="err-line">pirce</span> * 0.9; // ❌ 类型与拼写均错误`
+        ],
+        opts: ['改成 sku.price', '加上 as any 强行忽略', '把 price 改成 string'],
+        ans: 0,
+        why: 'interface 明确了只有 price，敲错字母编辑器立刻画红波浪线阻止上线。'
+      },
+      {
+        title: '隐患 ②：把订单联合状态写错字母',
+        badCode: [
+          `type Status = 'pending' | 'paid' | 'shipped' | 'done' | 'cancelled';`,
+          `const st: Status = <span class="err-line">'paied'</span>;`
+        ].join('\n'),
+        optCodes: [
+          [
+            `type Status = 'pending' | 'paid' | 'shipped' | 'done' | 'cancelled';`,
+            `const st: Status = <span class="ok-line">'paid'</span>; // ✅ 符合联合字面量类型`
+          ].join('\n'),
+          `const list: <span class="err-line">any[]</span> = ['paied']; // ❌ 丢失联合类型约束`,
+          `const st = <span class="err-line">'paied'</span>; // ❌ 退化为宽泛 string，拼错无人拦截`
+        ],
+        opts: ["改成合法联合值 'paid'", "放进 any 数组里", "删掉 type 定义"],
+        ans: 0,
+        why: '联合类型将订单状态严格限定为 5 个固定字符串枚举，写错多一个 e 当场报错。'
+      },
+      {
+        title: '隐患 ③：可选副标题未判空直接调 .toUpperCase()',
+        badCode: `interface Sku { subtitle?: string; }\nconst s = sku.subtitle.<span class="err-line">toUpperCase()</span>;`,
+        optCodes: [
+          `interface Sku { subtitle?: string; }\nconst s = <span class="ok-line">sku.subtitle?.toUpperCase() ?? ""</span>; // ✅ 可选链安全兜底`,
+          `interface Sku { subtitle?: string; }\nconst s = sku.<span class="err-line">subtitle!</span>.toUpperCase(); // ❌ 非空断言欺骗编译器，空值照样崩溃`,
+          `interface Sku { <span class="err-line">/* 已删掉 subtitle */</span> }\n// ❌ 破坏业务数据结构`
+        ],
+        opts: ['使用可选链 sku.subtitle?.toUpperCase() ?? ""', '闭眼强行写 subtitle!.toUpperCase()', '把 subtitle 删掉'],
+        ans: 0,
+        why: '带 ? 的字段可能是 undefined，直接调方法会当场白屏崩溃，必须判空或加 ?. 兜底。'
+      },
+      {
+        title: '隐患 ④：泛型 ApiResponse<T> 忘填内层业务类型',
+        badCode: `interface ApiRes&lt;T&gt; { code: number; data: T; }\nconst res: ApiRes&lt;<span class="err-line">any</span>&gt; = await getSku();`,
+        optCodes: [
+          [
+            'interface SkuItem { id: number; title: string; price: number; }',
+            'interface ApiRes&lt;T&gt; { code: number; data: T; }',
+            'const res: ApiRes&lt;<span class="ok-line">SkuItem</span>&gt; = await getSku(); // ✅ 字段提示通过'
+          ].join('\n'),
+          `const res: <span class="err-line">any</span> = await getSku(); // ❌ 丧失全部接口类型校验`,
+          `const res: ApiRes&lt;<span class="err-line">object</span>&gt; = await getSku(); // ❌ 无法读取 res.data.price`
+        ],
+        opts: ['填入真实类型 ApiRes<SkuItem>', '不写泛型接口直接裸读', '全部写成 object'],
+        ans: 0,
+        why: '填进真实的 SkuItem，后面敲 res.data. 才能获得精确的字段提示和类型护栏。'
+      }
+    ];
+
+    const picked = {};
+    function render() {
+      const okCnt = BUGS.filter((b, i) => picked[i] === b.ans).length;
+      document.getElementById('tscStatus').textContent = okCnt === 4
+        ? '✅ tsc --noEmit 检查通过：0 个类型错误，准许打包上线！'
+        : `🚨 tsc 类型体检：还剩 ${4 - okCnt} 个红线隐患，禁止打包上线`;
+      document.getElementById('tscStatus').style.color = okCnt === 4 ? 'var(--accent)' : 'var(--red)';
+
+      document.getElementById('bugsWrap').innerHTML = BUGS.map((b, i) => {
+        const isOk = picked[i] === b.ans;
+        const curCode = picked[i] === undefined ? b.badCode : b.optCodes[picked[i]];
+        return `
+          <div class="bug-card ${isOk ? 'fixed' : ''}">
+            <strong>${esc(b.title)}</strong>
+            <pre class="code">${curCode}</pre>
+            <div>${b.opts.map((o, oi) => {
+              let cls = 'btn';
+              if (picked[i] === oi) cls += (oi === b.ans ? ' ok' : ' wrong');
+              return `<button class="${cls}" onclick="fix(${i},${oi})">${esc(o)}</button>`;
+            }).join('')}</div>
+            ${picked[i] !== undefined ? (() => {
+              const color = isOk ? 'var(--accent)' : 'var(--red)';
+              const tip = isOk
+                ? '✅ 修复成功！' + esc(b.why)
+                : '❌ 这样依然不安全，换个严谨的类型护栏方案试试';
+              return `<div style="margin-top:8px;font-size:13px;font-weight:700;color:${color}">${tip}</div>`;
+            })() : ''}
+          </div>
+        `;
+      }).join('');
+    }
+    window.fix = (i, oi) => { picked[i] = oi; render(); };
+    document.getElementById('resetBtn').addEventListener('click', () => { for (const k in picked) delete picked[k]; render(); });
+    render();
+  </script>
+</body>
+</html>

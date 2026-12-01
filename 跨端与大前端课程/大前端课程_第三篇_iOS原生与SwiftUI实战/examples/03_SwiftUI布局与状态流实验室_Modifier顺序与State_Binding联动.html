@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：SwiftUI 布局与状态流实验室</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14.5px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 3px 4px 3px 0; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-a, .btn.on-a:hover { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .phone-stage { border: 2px solid var(--border); border-radius: 16px; padding: 16px; background: var(--surface); margin-top: 10px; }
+    .outer-dash { border: 2px dashed var(--gold); border-radius: 12px; display: inline-block; background: rgba(216,138,58,0.08); }
+    .swift-btn-good { padding: 12px 24px; background: var(--accent); color: #fff; font-weight: 700; border-radius: 999px; display: inline-block; }
+    .swift-btn-bad { padding: 0; background: var(--accent); color: #fff; font-weight: 700; border-radius: 4px; display: inline-block; margin: 14px; }
+    .tier-box { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: var(--bg); }
+    .tier-tag { font-size: 12px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+    .badge-num { display: inline-block; min-width: 24px; text-align: center; padding: 2px 8px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; font-weight: 800; }
+    pre.code { margin: 10px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· SwiftUI 布局与状态流实验室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_Swift可选绑定与枚举状态建模沙盒_guard_let与关联值订单流.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/13">返回 PPT 第 13 页</a>
+      <a class="nav-btn" href="04_iOS证书签名链与FaceID支付模拟器_Provisioning校验与核身流.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>SwiftUI <code>Modifier</code> 包装顺序 &amp; <code>@State / @Binding / @Observable</code> 联动</h1>
+    <p class="sub">左侧对比修饰符顺序对按钮盒模型的影响；右侧联动操作三级状态，同步全局购物车角标。</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 10px">1. Modifier 链式顺序实测（虚线框为整块视图边界）</h3>
+        <div>
+          <button id="orderGood" class="btn on-g">✅ .padding() 在 .background() 前</button>
+          <button id="orderBad" class="btn">⚠️ .background() 在 .padding() 前</button>
+        </div>
+        <div class="phone-stage">
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">StarMall 商品按钮实时渲染效果：</div>
+          <div id="btnPreview"></div>
+          <div id="modExplain" style="margin-top:10px;font-size:13.5px;font-weight:700"></div>
+        </div>
+        <pre id="modCode" class="code"></pre>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">2. @State、@Binding 与 @Observable 跨页联动</h3>
+        <div class="tier-box">
+          <div class="tier-tag">全局 @Observable CartStore · 底部 Tab 购物车角标</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <span>StarMall 降噪耳机（¥299/件）· 购物车总数：<span id="cartBadge" class="badge-num">1</span></span>
+            <strong id="cartTotal" style="color:var(--accent)">¥299</strong>
+          </div>
+        </div>
+
+        <div class="tier-box">
+          <div class="tier-tag">父页面 ProductDetailView · @State 私有源状态</div>
+          <div id="parentControls"></div>
+          <div id="sheetBox" style="margin-top:8px"></div>
+        </div>
+
+        <div class="tier-box">
+          <div class="tier-tag">子组件 StepperBar · @Binding var qty: Int 双向引用</div>
+          <div id="childControls"></div>
+        </div>
+
+        <pre id="flowCode" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      modOrder: 'good',
+      showSheet: false,
+      draftQty: 1,
+      cartQty: 1
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function toggleSheet() { state.showSheet = !state.showSheet; render(); }
+    function stepDraft(delta) {
+      state.draftQty = Math.max(1, Math.min(10, state.draftQty + delta));
+      render();
+    }
+    function commitToCart() {
+      state.cartQty += state.draftQty;
+      state.showSheet = false;
+      render();
+    }
+    function clearCart() { state.cartQty = 0; state.draftQty = 1; render(); }
+
+    function render() {
+      const isGood = state.modOrder === 'good';
+      document.getElementById('orderGood').className = 'btn' + (isGood ? ' on-g' : '');
+      document.getElementById('orderBad').className = 'btn' + (!isGood ? ' on-a' : '');
+
+      document.getElementById('btnPreview').innerHTML = isGood
+        ? '<div class="outer-dash"><span class="swift-btn-good">立即购买 ¥299</span></div>'
+        : '<div class="outer-dash"><span class="swift-btn-bad">立即购买 ¥299</span></div>';
+
+      document.getElementById('modExplain').textContent = isGood
+        ? '✅ 先用 padding 撑开内边距，再铺 background 和 Capsule 圆角，色块饱满覆盖可点击热区。'
+        : '⚠️ 先给紧贴文字涂底色，外层 padding 只产生透明空白，按钮看起来局促窄小。';
+      document.getElementById('modExplain').style.color = isGood ? 'var(--accent)' : 'var(--gold)';
+
+      document.getElementById('modCode').textContent = isGood
+        ? [
+            'Text("立即购买 ¥299")',
+            '  .padding(.horizontal, 24)  // 1. 先扩展内边距',
+            '  .padding(.vertical, 12)',
+            '  .background(Color.teal)    // 2. 背景填满扩张后的空间',
+            '  .foregroundStyle(.white)',
+            '  .clipShape(Capsule())'
+          ].join('\n')
+        : [
+            'Text("立即购买 ¥299")',
+            '  .background(Color.teal)    // 1. 只涂在紧贴文字的小矩形上',
+            '  .foregroundStyle(.white)',
+            '  .padding(14)               // 2. 外圈留白不会染上背景色！'
+          ].join('\n');
+
+      document.getElementById('cartBadge').textContent = state.cartQty;
+      document.getElementById('cartTotal').textContent = '¥' + (state.cartQty * 299);
+
+      const sheetLabel = state.showSheet ? '🔽 收起规格弹窗 (.sheet)' : '🔼 打开规格弹窗 (@State)';
+      document.getElementById('parentControls').innerHTML = [
+        `<button class="btn on-g" onclick="toggleSheet()">${esc(sheetLabel)}</button>`,
+        '<button class="btn" onclick="clearCart()">🧹 清空购物车</button>',
+        `<span style="font-size:13px;margin-left:6px">待选数量 draftQty = <strong>${state.draftQty}</strong></span>`
+      ].join('');
+
+      document.getElementById('sheetBox').innerHTML = state.showSheet
+        ? [
+            '<div style="padding:10px;border-radius:8px;background:var(--accent-soft);',
+            'border:1px solid var(--accent);font-size:13px">',
+            '<strong>已弹出 .sheet(isPresented: $showSheet)：</strong>',
+            '当前选中「星选降噪耳机 · 极夜黑」，数量 ' + state.draftQty + ' 件 ',
+            '<button class="btn on-g" style="margin-left:8px" onclick="commitToCart()">',
+            '确认加入 CartStore</button></div>'
+          ].join('')
+        : '<span style="font-size:12.5px;color:var(--muted)">规格弹层当前关闭（showSheet = false）</span>';
+
+      document.getElementById('childControls').innerHTML = [
+        '<button class="btn" onclick="stepDraft(-1)">－ 减少 ($qty)</button>',
+        `<strong style="margin:0 10px">子组件读到 $draftQty = ${state.draftQty}</strong>`,
+        '<button class="btn" onclick="stepDraft(1)">＋ 增加 ($qty)</button>',
+        '<div style="font-size:12.5px;color:var(--ink-soft);margin-top:4px">',
+        '子组件不自己拷贝副本，通过 @Binding 直接改写父页面 @State。</div>'
+      ].join('');
+
+      document.getElementById('flowCode').textContent = [
+        '@Observable final class CartStore { var count = ' + state.cartQty + ' }',
+        'struct ProductDetailView: View {',
+        '  @Environment(CartStore.self) var cart',
+        '  @State private var showSheet = ' + state.showSheet,
+        '  @State private var draftQty = ' + state.draftQty,
+        '  var body: some View { StepperBar(qty: $draftQty) }',
+        '}'
+      ].join('\n');
+    }
+
+    document.getElementById('orderGood').addEventListener('click', () => { state.modOrder = 'good'; render(); });
+    document.getElementById('orderBad').addEventListener('click', () => { state.modOrder = 'bad'; render(); });
+    window.toggleSheet = toggleSheet;
+    window.stepDraft = stepDraft;
+    window.commitToCart = commitToCart;
+    window.clearCart = clearCart;
+    render();
+  </script>
+</body>
+</html>

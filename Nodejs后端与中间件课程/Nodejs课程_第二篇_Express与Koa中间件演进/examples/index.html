@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第二篇 Express 与 Koa 中间件演进实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(164,91,22,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 78ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: #1f5c50; }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #8e4c10; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: #1f5c50; justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: #eff7f5; border-color: #1f5c50; color: #1f5c50; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第二篇实验大厅 <small>Express 与 Koa 中间件演进</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第二篇 PPT 课件（24 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 02 LABS · RESTful 契约、Express 队列、Koa 洋葱圈与内存接口台</div>
+      <h1>围绕「星选优品 StarMall API 服务端」的 6 个中间件演进互动实验</h1>
+      <p>在浏览器中亲手验证 RESTful 状态码与 JSON 包壳规范、单步追踪 Express 线性中间件与 next(err) 错误跳转、模拟 Koa 洋葱圈进出栈与 await 断链、对比 Express 4 异步漏捕与 Koa 顶层捕获，并实操带四大通用中间件的 StarMall 内存接口工作台。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 契约判定</b>URI 动词与 9 个状态码</div>
+        <div class="pipe-step"><b>② 线性管道</b>Layer 队列与 next(err)</div>
+        <div class="pipe-step"><b>③ 洋葱调度</b>dispatch(i) 与 await 断链</div>
+        <div class="pipe-step"><b>④ 异常对比</b>Express 漏捕 vs Koa 兜底</div>
+        <div class="pipe-step"><b>⑤ 接口实战</b>四大中间件与内存隐患</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P05</span></div>
+          <span class="module-pill">阶段一：RESTful 契约设计</span>
+          <h2>RESTful 路由与 HTTP 状态码判定器</h2>
+          <p>选择 StarMall 商品、购物车与订单业务场景及异常触发条件，即时判定标准 URI、HTTP 方法、状态码与四字段 JSON 响应包壳。</p>
+          <div class="watch-box"><strong>观察要点：</strong>区分 <code>401</code>（未认证）与 <code>403</code>（无权限），以及库存冲突专用的 <code>409</code>。</div>
+        </div>
+        <a class="btn btn-outline" href="01_RESTful路由设计与HTTP状态码判定器.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P10</span></div>
+          <span class="module-pill">阶段二：Express 线性管道</span>
+          <h2>Express 线性队列与 next(err) 追踪器</h2>
+          <p>单步推进或自动运行 Express Layer 队列，测试正常流、路由提前响应、漏调 <code>next()</code> 挂起及 <code>next(err)</code> 跳转四参数错误中间件。</p>
+          <div class="watch-box"><strong>观察要点：</strong>一旦传入 <code>err</code>，调度器直接跳过后续所有三参数普通节点。</div>
+        </div>
+        <a class="btn btn-outline" href="02_Express线性中间件队列与next_err跳转追踪器.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P17</span></div>
+          <span class="module-pill">阶段四：Koa 洋葱圈模型</span>
+          <h2>Koa 洋葱圈 await next() 进出栈模拟器</h2>
+          <p>可视化演示请求从外向内入栈、再按逆序出栈的双向流，并一键复现遗漏 <code>await</code> 或重复调用 <code>next()</code> 导致的断链故障。</p>
+          <div class="watch-box"><strong>观察要点：</strong>缺少 <code>await</code> 会使外层提前解决，导致下游未写完时先发 404。</div>
+        </div>
+        <a class="btn btn-outline" href="03_Koa洋葱圈await_next进出栈动画模拟器.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P13</span></div>
+          <span class="module-pill">阶段三：Express 异步局限</span>
+          <h2>Express 异步漏捕 vs Koa 顶层捕获对比台</h2>
+          <p>在相同异步库存扣减场景下注入同步抛错与 Promise 拒绝，实时对比 Express 4 漏捕挂起、包装器补丁与 Koa 顶层 <code>try/catch</code> 表现。</p>
+          <div class="watch-box"><strong>观察要点：</strong>Express 4 的同步 <code>try/catch</code> 退出栈帧后无法捕获异步拒绝。</div>
+        </div>
+        <a class="btn btn-outline" href="04_Express异步异常漏捕vs_Koa顶层try_catch对比台.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P21</span></div>
+          <span class="module-pill">阶段五：生产级中间件</span>
+          <h2>Koa 版 StarMall 内存接口工作台</h2>
+          <p>向集成异常兜底、耗时日志、CORS 预检与入参校验的 Koa 模拟服务发送真实 HTTP 请求操作商品与购物车，并一键复现进程重启丢数据与并发超卖。</p>
+          <div class="watch-box"><strong>观察要点：</strong>内存 Map 仅作原型演示，线上持久化与并发锁必须依赖数据库事务。</div>
+        </div>
+        <a class="btn btn-outline" href="05_Koa版StarMall商品与购物车内存接口工作台.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P24</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第二篇随堂闯关自测 10 题</h2>
+          <p>涵盖 RESTful 状态码、Express 线性队列与异步漏捕、<code>koa-compose</code> 源码机制及 CORS/校验中间件的 10 道综合单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时判分与详细解析，每道题均可跳转回到对应实验或 PPT 复习。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第二篇随堂闯关自测_Express与Koa原理10题.html">开始本篇 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：MySQL 对比 MongoDB 选型与 Mongoose 聚合查询工作台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: #eff7f5; color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .pick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+    @media (max-width: 720px) { .pick-grid { grid-template-columns: 1fr; } }
+    .pick-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface); }
+    .verdict { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; background: var(--card); border-left: 4px solid var(--accent); }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface); font-weight: 700; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· MySQL 对比 MongoDB 选型与 Mongoose 聚合查询工作台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_Redis_ZSet实时商品热销排行榜动态计分器.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/24">返回 PPT 第 24 页</a>
+      <a class="nav-btn" href="06_第四篇随堂闯关自测_Redis与MongoDB实战10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>混合存储选型工作台：业务归属裁决 &amp; Mongoose 聚合管道</h1>
+    <p class="sub">上半区先对 StarMall 四类典型业务数据选择最佳存储引擎；下半区自由组合 <code>$match</code> / <code>$group</code> / <code>$sort</code> 观察聚合管道输出。</p>
+
+    <section class="panel">
+      <h3 style="margin:0 0 4px">一、StarMall 业务存储选型快速裁决</h3>
+      <div id="pickGrid" class="pick-grid"></div>
+    </section>
+
+    <div class="grid2">
+      <section class="panel" style="margin:0">
+        <h3 style="margin:0 0 6px">二、AuditLog 聚合管道实时调试（共 10 条操作审计样本）</h3>
+        <div class="controls">
+          <span style="font-size:13px;font-weight:700">$match 动作过滤：</span>
+          <button class="btn active" id="mAll" onclick="setMatch('ALL')">全部动作</button>
+          <button class="btn" id="mPrice" onclick="setMatch('PRICE')">仅 PRICE 改价</button>
+          <button class="btn" id="mStock" onclick="setMatch('STOCK')">仅 STOCK 调库存</button>
+        </div>
+        <div class="controls">
+          <span style="font-size:13px;font-weight:700">$group 分组维度：</span>
+          <button class="btn active" id="gCat" onclick="setGroup('category')">按商品品类 category</button>
+          <button class="btn" id="gOp" onclick="setGroup('operatorId')">按操作员 operatorId</button>
+          <button class="btn amber" id="sBtn" onclick="toggleSort()">排序：次数降序 (-1)</button>
+        </div>
+        <table>
+          <thead><tr><th>_id (分组键)</th><th>操作次数 (count)</th><th>平均变动幅度 (avgDelta)</th></tr></thead>
+          <tbody id="aggBody"></tbody>
+        </table>
+      </section>
+
+      <section class="panel" style="margin:0">
+        <h3 style="margin:0 0 6px">📄 动态生成的 Mongoose Aggregate 代码</h3>
+        <p style="margin:0;font-size:13px;color:var(--ink-soft)">注意 <code>$match</code> 永远应排在管道最前段，以便命中复合索引减少后续阶段数据量。</p>
+        <pre id="codeView" class="code"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const TASKS = [
+      { id: 't1', title: '1. 订单支付状态与资金流水表', best: 'MySQL', why: '强一致性事务与行锁保障资金账目零差错，需外键/对账关联。' },
+      { id: 't2', title: '2. 手机/服饰/生鲜异构扩展规格', best: 'MongoDB', why: '各品类属性差异极大，BSON 嵌套对象免频繁改表结构。' },
+      { id: 't3', title: '3. 运营后台千万级审计操作日志', best: 'MongoDB', why: '高并发追加写 + TTL 自动到期清理 + 聚合管道分析报表。' },
+      { id: 't4', title: '4. 大促商品详情缓存与防重限流锁', best: 'Redis', why: '纯内存亚毫秒响应 + 原子 Lua 脚本 + TTL 与 ZSet 计数。' }
+    ];
+    const picked = {};
+
+    const DOCS = [
+      { operatorId: 'op_alice', action: 'PRICE', category: '数码影音', delta: 50 },
+      { operatorId: 'op_alice', action: 'PRICE', category: '数码影音', delta: 30 },
+      { operatorId: 'op_bob', action: 'STOCK', category: '服饰鞋包', delta: 120 },
+      { operatorId: 'op_cici', action: 'PRICE', category: '服饰鞋包', delta: 20 },
+      { operatorId: 'op_bob', action: 'PRICE', category: '数码影音', delta: 80 },
+      { operatorId: 'op_alice', action: 'STOCK', category: '家居百货', delta: 60 },
+      { operatorId: 'op_cici', action: 'PRICE', category: '家居百货', delta: 15 },
+      { operatorId: 'op_bob', action: 'PRICE', category: '数码影音', delta: 40 },
+      { operatorId: 'op_cici', action: 'STOCK', category: '数码影音', delta: 90 },
+      { operatorId: 'op_alice', action: 'PRICE', category: '家居百货', delta: 25 }
+    ];
+
+    let matchAction = 'ALL';
+    let groupField = 'category';
+    let sortDir = -1;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    window.chooseDb = (tid, db) => { picked[tid] = db; renderPicks(); };
+    window.setMatch = (m) => { matchAction = m; renderAgg(); };
+    window.setGroup = (g) => { groupField = g; renderAgg(); };
+    window.toggleSort = () => { sortDir = sortDir === -1 ? 1 : -1; renderAgg(); };
+
+    function renderPicks() {
+      document.getElementById('pickGrid').innerHTML = TASKS.map((t) => {
+        const ans = picked[t.id];
+        const ok = ans === t.best;
+        const btns = ['MySQL', 'MongoDB', 'Redis'].map((db) => {
+          const cls = 'btn' + (ans === db ? ' active' : '');
+          return `<button class="${cls}" onclick="chooseDb('${t.id}','${db}')">${esc(db)}</button>`;
+        }).join(' ');
+        const msg = ans
+          ? `<div class="verdict">${ok ? '✅ 选型准确！' : `❌ 建议选 ${esc(t.best)}：`} ${esc(t.why)}</div>`
+          : '';
+        return `<div class="pick-card"><strong>${esc(t.title)}</strong><div style="margin-top:8px">${btns}</div>${msg}</div>`;
+      }).join('');
+    }
+
+    function renderAgg() {
+      document.getElementById('mAll').className = 'btn' + (matchAction === 'ALL' ? ' active' : '');
+      document.getElementById('mPrice').className = 'btn' + (matchAction === 'PRICE' ? ' active' : '');
+      document.getElementById('mStock').className = 'btn' + (matchAction === 'STOCK' ? ' active' : '');
+      document.getElementById('gCat').className = 'btn' + (groupField === 'category' ? ' active' : '');
+      document.getElementById('gOp').className = 'btn' + (groupField === 'operatorId' ? ' active' : '');
+      document.getElementById('sBtn').textContent = sortDir === -1 ? '排序：次数降序 (-1)' : '排序：次数升序 (1)';
+
+      const filtered = matchAction === 'ALL' ? DOCS : DOCS.filter((d) => d.action === matchAction);
+      const map = new Map();
+      filtered.forEach((d) => {
+        const k = d[groupField];
+        if (!map.has(k)) map.set(k, { _id: k, count: 0, sum: 0 });
+        const acc = map.get(k);
+        acc.count += 1;
+        acc.sum += d.delta;
+      });
+      const rows = [...map.values()]
+        .map((r) => ({ _id: r._id, count: r.count, avgDelta: (r.sum / r.count).toFixed(1) }))
+        .sort((a, b) => sortDir === -1 ? (b.count - a.count) : (a.count - b.count));
+
+      document.getElementById('aggBody').innerHTML = rows.map((r) =>
+        `<tr><td><strong>${esc(r._id)}</strong></td><td>${r.count}</td><td>${r.avgDelta}</td></tr>`
+      ).join('');
+
+      const stages = [];
+      if (matchAction !== 'ALL') {
+        stages.push(`  { $match: { action: "${matchAction}" } },`);
+      }
+      stages.push(
+        '  { $group: {',
+        `      _id: "$${groupField}",`,
+        '      count: { $sum: 1 },',
+        '      avgDelta: { $avg: "$delta" }',
+        '  }},',
+        `  { $sort: { count: ${sortDir} } }`
+      );
+      document.getElementById('codeView').textContent = [
+        'const result = await AuditLog.aggregate([',
+        ...stages,
+        ']);',
+        '',
+        '// 管道输出文档：',
+        JSON.stringify(rows, null, 2)
+      ].join('\n');
+    }
+
+    renderPicks();
+    renderAgg();
+  </script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 06：第二篇随堂闯关自测（10 题电商工程化验收）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f3efe4;
+      --ink: #1f1d18; --ink-soft: #5f5b52; --muted: #8c8578;
+      --border: #e6e1d3; --accent: #2d7d6e; --accent-soft: #e6f2ef;
+      --gold: #d88a3a; --gold-soft: #fbf2e4; --red: #c4593f; --red-soft: #fceee9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .lab-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;
+      border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg);
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px 20px 56px; }
+    .score-bar {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px 20px;
+      margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      position: sticky; top: 64px; z-index: 10; box-shadow: 0 4px 16px rgba(31,29,24,0.05);
+    }
+    .score-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .q-card {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px;
+    }
+    .q-meta { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .q-title { font-size: 16.5px; font-weight: 700; margin: 0 0 14px; }
+    .opts { display: flex; flex-direction: column; gap: 8px; }
+    .opt-btn {
+      text-align: left; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--bg); color: var(--ink); font-size: 14.5px; cursor: pointer; transition: all 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #fff; }
+    .opt-btn.correct { border-color: var(--accent); background: var(--accent-soft); color: #195348; font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); color: #8c3420; }
+    .explain {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; display: none;
+      background: var(--surface); border-left: 4px solid var(--accent);
+    }
+    .explain.show { display: block; }
+    .explain a { color: var(--accent); font-weight: 700; margin-left: 8px; }
+    .reset-btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+      cursor: pointer; font-weight: 700; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 06 <span>· 第二篇随堂闯关自测（10 题）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="05_SPA单页路由模拟器_商城多模块无缝切换.html">← 上一实验 05</a>
+      <a class="nav-btn primary" href="../slides/index.html#/25">返回 PPT 第 25 页</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="score-bar">
+      <div>
+        <div style="font-size:13px;color:var(--ink-soft)">紧扣第二篇 25 页核心思想与工程化实践</div>
+        <div class="score-num">已作答 <span id="doneNum">0</span> / 10 题 · 正确 <span id="okNum">0</span> 题</div>
+      </div>
+      <button id="resetAll" class="reset-btn">🔄 清空重做全部题目</button>
+    </div>
+
+    <div id="quizWrap"></div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        tag: 'Q01 · 声明式 UI',
+        q: '在 StarMall 里用户登录成功后，采用声明式框架思想，业务事件代码最合理的做法是？',
+        opts: [
+          'A. 手动用 querySelector 找到头像、结算按钮和 VIP 徽章逐一修改文本',
+          'B. 只修改一份 user 登录状态数据，界面由组件规则自动对照最新状态同步更新',
+          'C. 把整张网页 innerHTML 清空重新拼接一次字符串',
+          'D. 重新刷新整个网页让服务器再发一次 HTML'
+        ],
+        ans: 1,
+        why: 'UI = f(State) 的核心就是开发者只管维护唯一源头 State，所有分散在页面上的角落由组件规则统一映射更新，杜绝漏改导致的显示不一致。',
+        lab: '../slides/index.html#/2'
+      },
+      {
+        tag: 'Q02 · 原始状态 vs 派生数据',
+        q: '开发星选结算台时，以下哪组数据最适合放进「原始 State」，而不该把所有结果存进去？',
+        opts: [
+          'A. 只存「商品总件数」和「实付金额」两个数字',
+          'B. 把单价、数量、小计、满减额、应付总价全部声明成 5 个独立 State',
+          'C. 只存「购物车 SKU 数量数组、选中优惠券、VIP 开关」，小计与实付每次渲染现场计算',
+          'D. 全部写死在 HTML 里不设状态'
+        ],
+        ans: 2,
+        why: '凡是能根据源头数据推算出来的算价金额，全部作为派生数据现场计算，才能从根源消除改了件数忘了改总价的线上事故。',
+        lab: '01_原始状态与派生数据_电商算价实验室.html'
+      },
+      {
+        tag: 'Q03 · Props 与 State 边界',
+        q: '关于商品卡片组件 <SkuCard title="耳机" price={599} /> 收到的数据，以下说法正确的是？',
+        opts: [
+          'A. 卡片内部可以直接写 props.price = 1 来给当前商品打折',
+          'B. title 与 price 属于父组件传入的只读 Props，卡片内部只能展示不能直接篡改',
+          'C. 商品卡片自己的「详情参数是否展开」开关必须强制放到全站最外层',
+          'D. Props 和 State 没有任何区别，可以混着随便改'
+        ],
+        ans: 1,
+        why: 'Props 是外部父组件发下来的参数，在子组件内必须只读；卡片内部自己控制的小开关（如详情展开与否）才适合放进私有 State。',
+        lab: '02_组件树与Props_State拆解_星选商品墙.html'
+      },
+      {
+        tag: 'Q04 · 父子与兄弟联动',
+        q: '顶栏 <TopNavbar /> 的 VIP 登录按钮和底部 <CheckoutPanel /> 结算台是平级兄弟组件，如何实现登录 VIP 后结算价实时打 9 折？',
+        opts: [
+          'A. 把 isVip 状态提升到共同父组件 <StarMallApp /> 管理，分别通过 Props 往下传并接收回调',
+          'B. 在 TopNavbar 里写 document.querySelector 去硬改底部价格数字',
+          'C. 让 TopNavbar 和 CheckoutPanel 各自私藏一份互不连通的 isVip 变量',
+          'D. 每次点登录都整页跳转到另一张新 HTML'
+        ],
+        ans: 0,
+        why: '兄弟之间没有上下级传导通道，标准解法是「状态提升」：把共用状态移到最近的公共父组件保管，改一处同时驱动两兄弟刷新。',
+        lab: '03_状态提升演示_登录态与搜索加购联动.html'
+      },
+      {
+        tag: 'Q05 · 精准更新与保焦点',
+        q: '为什么框架组件里每次状态变化都会重新执行渲染函数，却不会像原生 innerHTML 那样导致发票税号输入框丢失光标？',
+        opts: [
+          'A. 框架默认禁止了用户打字',
+          'B. 框架会先把新旧两张轻量化图纸在内存做比对，复用没变的输入框 DOM，只精准修改变动的那个文字节点',
+          'C. 框架把网页转成了图片显示',
+          'D. 框架在用户打字时不更新任何数据'
+        ],
+        ans: 1,
+        why: '声明式写全量结构图纸 + 运行时局部补丁更新（Diff / 编译定位），既好维护又保住了输入光标、动画与滚动状态。',
+        lab: '../slides/index.html#/10'
+      },
+      {
+        tag: 'Q06 · 为什么离不开构建工具',
+        q: '为什么现代框架写完后的 .jsx / .vue / .tsx 代码，不能直接像普通静态网页那样双击用 Chrome 打开？',
+        opts: [
+          'A. Chrome 故意屏蔽了所有前端框架开发者',
+          'B. 浏览器原生不认识 JSX、.vue 和 TypeScript 语法，且本地 file:// 协议拦截模块化 import 加载',
+          'C. 因为源码文件必须改名成 .txt 才能运行',
+          'D. 只有联网买了许可证才能打开'
+        ],
+        ans: 1,
+        why: '浏览器只认原生 HTML、CSS 和标准 JS，因此需要 Vite 等工程工具把高级开发语法翻译并组织成可运行文件。',
+        lab: '../slides/index.html#/12'
+      },
+      {
+        tag: 'Q07 · package.json 与依赖角色',
+        q: '打开 starmall-web/package.json，下面关于 devDependencies 和 package-lock.json 的描述哪项正确？',
+        opts: [
+          'A. vite 放在 devDependencies 中，表示它只在本地编译打包时使用，不会打进上线产物里；lock 文件负责锁死精确依赖版本防止团队环境不一致',
+          'B. package-lock.json 占用空间且没用，拉完代码应该第一时间删除',
+          'C. node_modules 必须连同几百兆文件一起提交进 Git 仓库',
+          'D. scripts 里写着运行脚本，但只能看不能用 npm run 执行'
+        ],
+        ans: 0,
+        why: 'devDependencies 放车间工具不上生产；package-lock.json 保版本统一必提交 Git；node_modules 则不该进 Git，换机器重新 npm install 即可。',
+        lab: '../slides/index.html#/14'
+      },
+      {
+        tag: 'Q08 · 开发期与线上 dist 产物',
+        q: '执行 npm run build 后生成的 dist/assets/index.a8f31c.js 文件名中，末尾那串 a8f31c 的核心作用是？',
+        opts: [
+          'A. 随便生成的装饰字符，没有任何工程意义',
+          'B. 根据文件内容算出的指纹哈希：一旦修改代码上线，文件名同步变化，逼着浏览器弃用老缓存拉取最新代码',
+          'C. 加密用户的银行卡密码',
+          'D. 告诉浏览器这是一个多页应用'
+        ],
+        ans: 1,
+        why: '文件指纹（Content Hash）让未改动的静态资源可以放心长期缓存，而改过一行的业务代码立刻换新文件名避免线上看到旧版本。',
+        lab: '04_Vite工程化编译模拟器_从源码到浏览器.html'
+      },
+      {
+        tag: 'Q09 · SPA 单页应用与动态路由',
+        q: '星选商城共有 10 万件商品，点击商品进入详情页时路径为 /item/8848 与 /item/9021，在 SPA 路由表中应该如何配置？',
+        opts: [
+          'A. 手写 10 万条静态路由规则',
+          'B. 只配置一条动态参数路由 /item/:id，让同一份 <ItemDetailPage /> 用参数取出 id 后发请求拉取各自数据',
+          'C. 为每件商品生成一张独立的 .html 文件放在服务器上',
+          'D. 全部写死跳到同一个默认耳机页面'
+        ],
+        ans: 1,
+        why: '动态路由参数 :id 就是专门匹配同类详情页的万能占位符，配合外层公共 Layout 外框，实现零白屏无刷新跳转。',
+        lab: '05_SPA单页路由模拟器_商城多模块无缝切换.html'
+      },
+      {
+        tag: 'Q10 · 分层架构与报错排查',
+        q: '同组新同学从 Git 拉下 starmall-web 仓库，直接敲 npm run dev 报错：Cannot find module / vite 不是内部命令，最先应该做什么？',
+        opts: [
+          'A. 重装电脑操作系统',
+          'B. 去 src/pages 里疯狂删代码',
+          'C. 先确认本地是否还没装依赖，在项目根目录执行一次 npm install 安装 node_modules',
+          'D. 把 package.json 删掉重新手写'
+        ],
+        ans: 2,
+        why: '因为 Git 仓库不保存 node_modules 文件夹，刚拉下来的代码第一件事永远是先运行 npm install / pnpm install 装齐第三方包。',
+        lab: '../slides/index.html#/23'
+      }
+    ];
+
+    const state = { picked: {} };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      const wrap = document.getElementById('quizWrap');
+      wrap.innerHTML = QUESTIONS.map((item, idx) => {
+        const p = state.picked[idx];
+        const answered = p !== undefined;
+        return `
+          <div class="q-card">
+            <div class="q-meta">${esc(item.tag)}</div>
+            <h3 class="q-title">${esc(item.q)}</h3>
+            <div class="opts">
+              ${item.opts.map((opt, oi) => {
+                let cls = 'opt-btn';
+                if (answered) {
+                  if (oi === item.ans) cls += ' correct';
+                  else if (oi === p) cls += ' wrong';
+                }
+                return `<button class="${cls}" ${answered ? 'disabled' : ''} onclick="pick(${idx}, ${oi})">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+            <div class="explain ${answered ? 'show' : ''}">
+              <strong>${p === item.ans ? '✅ 回答正确！' : '❌ 选错了，看解析：'}</strong>
+              ${esc(item.why)}
+              <a href="${item.lab}">去复习对应页 / 实验 →</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const done = Object.keys(state.picked).length;
+      const ok = Object.entries(state.picked).filter(([i, o]) => QUESTIONS[i].ans === o).length;
+      document.getElementById('doneNum').textContent = done;
+      document.getElementById('okNum').textContent = ok;
+    }
+
+    window.pick = function (qIdx, oIdx) {
+      state.picked[qIdx] = oIdx;
+      render();
+    };
+
+    document.getElementById('resetAll').addEventListener('click', () => {
+      state.picked = {};
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    render();
+  </script>
+</body>
+</html>

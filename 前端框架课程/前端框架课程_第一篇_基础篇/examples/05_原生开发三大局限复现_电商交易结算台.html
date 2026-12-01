@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>实验 05 · 原生开发三大工程局限：星选优品电商交易结算台</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background: #f3f6fb;
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .lab-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      flex-wrap: wrap;
+    }
+    .lab-nav a {
+      color: #2563eb;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 24px 48px; }
+    .mode-tabs {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    .mall-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 18px;
+      padding: 22px;
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .pin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .user-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
+    .mini-btn.danger { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+    .mini-btn.danger:hover { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+    .sku-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 10px;
+    }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .promo-strip {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 13px;
+      margin: 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .invoice-area {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+    }
+    .invoice-input {
+      width: 100%;
+      margin-top: 6px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1.5px solid #94a3b8;
+      font-size: 14px;
+    }
+    .checkout-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #0f172a;
+      color: #ffffff;
+      margin-top: 14px;
+    }
+    .submit-btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .submit-btn:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+    .diag-panel {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .bug-alert {
+      display: none;
+      background: #fef2f2;
+      border: 1.5px solid #dc2626;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      color: #991b1b;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .bug-alert.show { display: block; }
+    .code-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #f8fafc;
+      white-space: pre-wrap;
+    }
+    .hl-bad { color: #fb7185; font-weight: 700; }
+    .focus-banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div style="display:flex;align-items:center;gap:12px">
+      <strong style="font-size:15px">⚠️ 实验 05 · 原生开发三大工程局限：星选优品交易结算台</strong>
+      <span style="font-size:12px;color:#64748b">对应 PPT P20–P24</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="04_整页刷新vsFetch异步_订单物流与评价.html">← 上一实验 04</a>
+      <a href="index.html">🏠 实验大厅</a>
+      <a href="../slides/index.html#/24">返回 PPT 第 24 页</a>
+      <a href="06_声明式状态驱动预览_星选电商交易台.html">下一实验：声明式预览 →</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <div class="mode-tabs">
+      <button id="tab-mode1" class="tab-btn active" type="button">故障模式一：分散式 DOM 同步漏改（状态不一致 Bug）</button>
+      <button id="tab-mode2" class="tab-btn" type="button">故障模式二：innerHTML 全量重绘（输入丢焦点 Bug）</button>
+    </div>
+
+    <!-- 模式一容器 -->
+    <div id="mode1-view" class="layout">
+      <section class="mall-box">
+        <div class="user-bar">
+          <div>
+            <span class="pin">1</span>
+            <strong id="m1-user-text">陈默（已登录 · 黑卡 VIP 9折）</strong>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button id="m1-toggle-vip" class="mini-btn" type="button">切换 VIP</button>
+            <button id="m1-logout" class="mini-btn danger" type="button">退出登录</button>
+          </div>
+        </div>
+
+        <div class="sku-item">
+          <div>
+            <span class="pin">2</span><strong>🎧 降噪蓝牙耳机 Pro</strong>
+            <div style="font-size:12px;color:#64748b">单价 ¥799 · 库存 8 件</div>
+          </div>
+          <div class="qty-ctrl">
+            <button class="qty-btn" data-id="ear" data-delta="-1" type="button">-</button>
+            <strong id="m1-qty-ear">1</strong>
+            <button class="qty-btn" data-id="ear" data-delta="1" type="button">+</button>
+          </div>
+        </div>
+
+        <div class="sku-item">
+          <div>
+            <span class="pin">2</span><strong>⌨️ 客制化机械键盘</strong>
+            <div style="font-size:12px;color:#64748b">单价 ¥399 · 库存 12 件</div>
+          </div>
+          <div class="qty-ctrl">
+            <button class="qty-btn" data-id="kbd" data-delta="-1" type="button">-</button>
+            <strong id="m1-qty-kbd">1</strong>
+            <button class="qty-btn" data-id="kbd" data-delta="1" type="button">+</button>
+          </div>
+        </div>
+
+        <div class="promo-strip">
+          <div><span class="pin">5</span><span id="m1-ship-tip">已满足 ¥299 包邮 · 当前未使用满500减50券</span></div>
+          <div style="display:flex;gap:6px">
+            <button id="m1-coupon-btn" class="mini-btn" type="button">🎟️ 使用 ¥50 优惠券</button>
+            <button id="m1-clear-btn" class="mini-btn danger" type="button">🗑️ 一键清空购物车</button>
+          </div>
+        </div>
+
+        <div class="checkout-bar">
+          <div>
+            <span class="pin">3</span>🛒 总件数：<strong id="m1-bag-badge">2</strong> 件 &nbsp;|&nbsp;
+            <span class="pin">4</span>应付：<strong id="m1-pay-total" style="color:#38bdf8;font-size:20px">¥1078.2</strong>
+          </div>
+          <div>
+            <span class="pin">6</span>
+            <button id="m1-submit-btn" class="submit-btn" type="button">提交订单</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="diag-panel">
+        <h3 style="margin:0 0 12px 0;color:#fb7185">🩺 原生命令式同步体检报告</h3>
+        <div id="m1-bug-alert" class="bug-alert"></div>
+        <pre class="code-box" id="m1-code-box" style="margin:0">// 操作说明：
+// 1. 先点商品 + / - 号：此时同步了全部 6 处 DOM，暂时正常。
+// 2. 试试点【一键清空购物车】或【退出登录】或【使用 ¥50 优惠券】：
+//    还原真实开发中最容易漏写 2 行 querySelector 的过程式代码，立刻触发状态不一致！</pre>
+      </aside>
+    </div>
+
+    <!-- 模式二容器 -->
+    <div id="mode2-view" class="layout" style="display:none">
+      <section class="mall-box">
+        <div class="focus-banner">
+          <strong>⚠️ 操作指南：</strong>先开启下方【模拟后台每 2 秒刷新库存并 innerHTML 重绘交易区】，然后立刻把鼠标点进“发票抬头/备注输入框”里连续打字！
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <strong>星选优品交易确认区（暴力 innerHTML 重绘演示）</strong>
+          <button id="m2-toggle-refresh" class="mini-btn danger" type="button">▶️ 开启每 2 秒库存重绘</button>
+        </div>
+        <div id="m2-render-root"></div>
+      </section>
+
+      <aside class="diag-panel">
+        <h3 style="margin:0 0 12px 0;color:#d97706">🔥 为什么发票输入框的焦点会丢失？</h3>
+        <p style="font-size:13px;color:#334155;line-height:1.7;margin:0 0 12px">因为原生代码为省去逐一查找更新 DOM 节点的繁琐步骤，直接执行了：</p>
+        <pre class="code-box" style="margin:0">setInterval(() =&gt; {
+  stock--;
+  <span class="hl-bad">// 每次重绘把整块容器（连同里面的 &lt;input&gt;）全盘销毁重建！</span>
+  tradeRoot.innerHTML = buildFullOrderHtml(stock, noteValue);
+}, 2000);</pre>
+        <p style="font-size:13px;color:#dc2626;font-weight:700;margin:12px 0 0;line-height:1.7" id="m2-log">当前重绘次数：0 次（尚未开启自动刷新）</p>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const tabMode1 = document.getElementById('tab-mode1');
+    const tabMode2 = document.getElementById('tab-mode2');
+    const mode1View = document.getElementById('mode1-view');
+    const mode2View = document.getElementById('mode2-view');
+
+    tabMode1.addEventListener('click', () => {
+      tabMode1.classList.add('active');
+      tabMode2.classList.remove('active');
+      mode1View.style.display = 'grid';
+      mode2View.style.display = 'none';
+    });
+
+    tabMode2.addEventListener('click', () => {
+      tabMode2.classList.add('active');
+      tabMode1.classList.remove('active');
+      mode2View.style.display = 'grid';
+      mode1View.style.display = 'none';
+    });
+
+    // ================= 模式一逻辑（故意还原漏改 DOM 的面条代码） =================
+    let loggedIn = true;
+    let isVip = true;
+    let useCoupon = false;
+    const cart = { ear: 1, kbd: 1 };
+    const prices = { ear: 799, kbd: 399 };
+
+    const m1UserText = document.getElementById('m1-user-text');
+    const m1QtyEar = document.getElementById('m1-qty-ear');
+    const m1QtyKbd = document.getElementById('m1-qty-kbd');
+    const m1ShipTip = document.getElementById('m1-ship-tip');
+    const m1BagBadge = document.getElementById('m1-bag-badge');
+    const m1PayTotal = document.getElementById('m1-pay-total');
+    const m1SubmitBtn = document.getElementById('m1-submit-btn');
+    const m1BugAlert = document.getElementById('m1-bug-alert');
+    const m1CodeBox = document.getElementById('m1-code-box');
+
+    function trueTotalQty() { return cart.ear + cart.kbd; }
+    function truePayTotal() {
+      const raw = cart.ear * prices.ear + cart.kbd * prices.kbd;
+      const discounted = isVip ? raw * 0.9 : raw;
+      const couponVal = (useCoupon && raw >= 500) ? 50 : 0;
+      return Math.max(0, Number((discounted - couponVal).toFixed(1)));
+    }
+
+    function syncAllSixCorrectly() {
+      const qty = trueTotalQty();
+      const pay = truePayTotal();
+      m1UserText.textContent = loggedIn
+        ? (isVip ? '陈默（已登录 · 黑卡 VIP 9折）' : '陈默（已登录 · 普通会员）')
+        : '未登录访客（请先登录再下单）';
+      m1QtyEar.textContent = cart.ear;
+      m1QtyKbd.textContent = cart.kbd;
+      m1BagBadge.textContent = qty;
+      m1PayTotal.textContent = '¥' + pay;
+      m1ShipTip.textContent = pay >= 299
+        ? `已满足 ¥299 包邮 · ${useCoupon ? '已扣 ¥50 券' : '未使用优惠券'}`
+        : `还差 ¥${(299 - pay).toFixed(1)} 满 ¥299 包邮`;
+      m1SubmitBtn.disabled = !loggedIn || qty === 0;
+      m1SubmitBtn.textContent = !loggedIn ? '请先登录' : '提交订单';
+    }
+
+    document.querySelectorAll('.qty-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const delta = parseInt(btn.dataset.delta, 10);
+        cart[id] = Math.max(0, cart[id] + delta);
+        syncAllSixCorrectly();
+        m1BugAlert.classList.remove('show');
+        m1CodeBox.textContent = `// addSku('${id}')：手工写了 6 行 querySelector，当前暂时全部同步`;
+      });
+    });
+
+    document.getElementById('m1-clear-btn').addEventListener('click', () => {
+      cart.ear = 0;
+      cart.kbd = 0;
+      useCoupon = false;
+      // 故意漏写更新 #m1-bag-badge 和禁用 #m1-submit-btn 与运费条！
+      m1QtyEar.textContent = '0';
+      m1QtyKbd.textContent = '0';
+      m1PayTotal.textContent = '¥0';
+
+      m1BugAlert.innerHTML = [
+        '💥 <strong>触发“页面数据不一致”线上事故！</strong><br>',
+        '真实购物车已是 0 件，但因为漏写了更新角标与按钮两行代码：<br>',
+        `• 商品数量显示 <b>0</b> 件，底部购物袋角标却还挂着 <b>${m1BagBadge.textContent}</b> 件！<br>`,
+        '• 应付金额是 <b>¥0</b>，但 <b>[提交订单]</b> 按钮居然依然亮着可点！'
+      ].join('');
+      m1BugAlert.classList.add('show');
+      m1CodeBox.innerHTML = [
+        'function clearCart() {',
+        '  cart = { ear: 0, kbd: 0 };',
+        '  document.querySelector(\'#m1-qty-ear\').textContent = 0;',
+        '  document.querySelector(\'#m1-qty-kbd\').textContent = 0;',
+        '  document.querySelector(\'#m1-pay-total\').textContent = \'¥0\';',
+        '  <span class="hl-bad">// ❌ 漏改了 #m1-bag-badge、#m1-ship-tip 和 #m1-submit-btn.disabled！</span>',
+        '}'
+      ].join('\n');
+    });
+
+    document.getElementById('m1-logout').addEventListener('click', () => {
+      loggedIn = !loggedIn;
+      if (!loggedIn) {
+        isVip = false;
+        // 故意只改了顶部用户文字，漏改应付金额和提交按钮状态
+        m1UserText.textContent = '未登录访客（请先登录再下单）';
+        m1BugAlert.innerHTML = [
+          '💥 <strong>触发“退出登录权限漏同步”事故！</strong><br>',
+          '顶部已显示“未登录访客”，但因为 <code>logout()</code> 忘了同步重算交易区：<br>',
+          `• 应付总额仍然按已失效的 VIP 9 折算成了 <b>${m1PayTotal.textContent}</b><br>`,
+          '• 底部 <b>[提交订单]</b> 按钮未禁止点击！'
+        ].join('');
+        m1BugAlert.classList.add('show');
+        m1CodeBox.innerHTML = [
+          'function logout() {',
+          '  loggedIn = false; isVip = false;',
+          '  document.querySelector(\'#m1-user-text\').textContent = \'未登录访客\';',
+          '  <span class="hl-bad">// ❌ 跨模块同步遗漏：未重算购物车 VIP 折扣并禁用提交按钮！</span>',
+          '}'
+        ].join('\n');
+      } else {
+        syncAllSixCorrectly();
+        m1BugAlert.classList.remove('show');
+      }
+    });
+
+    document.getElementById('m1-toggle-vip').addEventListener('click', () => {
+      if (!loggedIn) loggedIn = true;
+      isVip = !isVip;
+      syncAllSixCorrectly();
+      m1BugAlert.classList.remove('show');
+      m1CodeBox.textContent = '// 切换 VIP 后重算了全部 6 处（前提是程序员每次都记住了这 6 行）';
+    });
+
+    document.getElementById('m1-coupon-btn').addEventListener('click', () => {
+      useCoupon = !useCoupon;
+      // 故意只改优惠条文字，忘了重算底部 #m1-pay-total
+      m1ShipTip.textContent = useCoupon ? '✅ 已勾选满500减50优惠券！' : '当前未使用优惠券';
+      m1BugAlert.innerHTML = [
+        '💥 <strong>触发“优惠券金额不同步”事故！</strong><br>',
+        '上面提示“已勾选满500减50”，但因为 <code>applyCoupon()</code> 漏写重算总额，',
+        `底部应付金额仍停留在 <b>${m1PayTotal.textContent}</b>（应为 ¥${truePayTotal()}）！`
+      ].join('');
+      m1BugAlert.classList.add('show');
+      m1CodeBox.innerHTML = [
+        'function applyCoupon() {',
+        `  useCoupon = ${useCoupon};`,
+        '  document.querySelector(\'#m1-ship-tip\').textContent = \'...\';',
+        '  <span class="hl-bad">// ❌ 漏改了 #m1-pay-total 应付总额！</span>',
+        '}'
+      ].join('\n');
+    });
+
+    m1SubmitBtn.addEventListener('click', () => {
+      const msg = [
+        '⚠️ 异常下单警告：当前页面展示的角标(' + m1BagBadge.textContent + ')、',
+        '金额(' + m1PayTotal.textContent + ')与真实数据(0件/¥' + truePayTotal() + ')可能已不一致！'
+      ].join('');
+      alert(msg);
+    });
+
+    // ================= 模式二逻辑（暴力 innerHTML 重绘丢焦点） =================
+    const m2Root = document.getElementById('m2-render-root');
+    const m2ToggleBtn = document.getElementById('m2-toggle-refresh');
+    const m2Log = document.getElementById('m2-log');
+    let m2Stock = 18;
+    let m2Note = '';
+    let m2Count = 0;
+    let m2Timer = null;
+
+    function renderMode2ByInnerHTML() {
+      const safeVal = m2Note.replace(/"/g, '&quot;');
+      m2Root.innerHTML = `
+        <div class="sku-item">
+          <div>
+            <strong>🎧 降噪蓝牙耳机 Pro（实时抢购中）</strong>
+            <div style="font-size:13px;color:#dc2626;font-weight:700">实时剩余库存：${m2Stock} 件</div>
+          </div>
+          <strong>¥799</strong>
+        </div>
+        <div class="invoice-area">
+          <label style="font-size:13px;font-weight:700;color:#334155">🧾 发票抬头 / 收货备注输入框（试试连续打字）：</label>
+          <input id="m2-note-input" class="invoice-input" type="text" value="${safeVal}" placeholder="输入公司发票抬头或快递要求…">
+        </div>
+        <div class="checkout-bar">
+          <span>合计：¥799</span>
+          <button class="submit-btn" type="button">提交订单</button>
+        </div>
+      `;
+      const inputEl = document.getElementById('m2-note-input');
+      inputEl.addEventListener('input', (e) => { m2Note = e.target.value; });
+    }
+
+    m2ToggleBtn.addEventListener('click', () => {
+      if (m2Timer) {
+        clearInterval(m2Timer);
+        m2Timer = null;
+        m2ToggleBtn.textContent = '▶️ 开启每 2 秒库存重绘';
+        m2ToggleBtn.classList.add('danger');
+      } else {
+        m2ToggleBtn.textContent = '⏹️ 停止库存重绘（当前每2秒毁灭重建中）';
+        m2ToggleBtn.classList.remove('danger');
+        m2Timer = setInterval(() => {
+          m2Stock = m2Stock > 1 ? m2Stock - 1 : 18;
+          m2Count++;
+          renderMode2ByInnerHTML();
+          m2Log.textContent = `💥 已执行 ${m2Count} 次 innerHTML 全量重绘：每次执行都把旧 <input> 销毁重建，导致输入框焦点丢失！`;
+        }, 2000);
+      }
+    });
+
+    renderMode2ByInnerHTML();
+  </script>
+</body>
+</html>

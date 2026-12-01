@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：Vue 3 指令与 v-model 实验室（登录与筛选）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .inp { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; margin-bottom: 10px; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink); }
+    .btn-green { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green:hover:not(:disabled) { background: #236457; border-color: #236457; color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .sku-item { padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
+    .dom-inspect { background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; margin-top: 10px; }
+    :where(.btn:not(.btn-g):not(.btn-green):not(.btn-primary):not(.btn-r):not(.btn-red):not(.btn-gold):not(.btn-warn):not(.btn-a):not(.btn-good):not(.btn-bad):not(.btn-del):not(.on):not(.active):not(.ok):not(.wrong):not(.on-g):not(.on-r):not(.on-a):not(.on-green):not(.on-red):not(.on-gold):not(.active-dev):not(.active-build):not(.active-raw):hover:not(:disabled)) { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); color: var(--accent, #1d4ed8); }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· Vue 指令与 v-model 实验室</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_Proxy响应式原理_自动追踪与精准刷新实验室.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/10">返回 PPT 第 10 页</a>
+      <a class="nav-btn" href="03_computed缓存与watch防串台_算价与详情实验室.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1><code>v-model.trim</code> 登录搜索 &amp; <code>v-if</code> vs <code>v-show</code> 真实 DOM 节点对比</h1>
+    <p class="sub">左边体验 <code>v-model.trim</code> 自动去空格搜索和表单校验；右边开关筛选抽屉，对比底下真实 DOM 树里节点还在不在！</p>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 12px">🔐 1. <code>v-model.trim</code> + <code>@submit.prevent</code> 登录表单</h3>
+        <form id="loginForm">
+          <input id="phoneInp" class="inp" type="text" placeholder="输入 11 位手机号（前后带空格也会自动 trim）" />
+          <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:12px">
+            <input id="agreeChk" type="checkbox" /> 我已阅读并同意星选优品会员协议（v-model="agreed"）
+          </label>
+          <button id="loginSubmit" class="btn btn-green" disabled>登录星选账号</button>
+        </form>
+        <div id="loginMsg" style="margin-top:10px;font-size:13.5px;font-weight:700;color:var(--accent)"></div>
+
+        <hr style="border:none;border-top:1px dashed var(--border);margin:18px 0">
+        <h3 style="margin:0 0 10px">🔎 2. <code>v-model.trim</code> 实时筛选 + <code>v-for :key</code></h3>
+        <input id="searchInp" class="inp" type="text" placeholder="试试输入「  耳机  」体会自动去空格..." />
+        <div id="skuList"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 10px">🎛️ 3. 对比 <code>v-if</code> vs <code>v-show</code> 操控筛选抽屉</h3>
+        <button id="toggleDrawer" class="btn btn-green" style="margin-bottom:12px">切换隐藏 / 显示两个抽屉</button>
+
+        <div style="margin-bottom:12px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--red)">抽屉 A（v-if="showDrawer" · 隐藏时真删节点）：</div>
+          <div id="ifMount"></div>
+        </div>
+
+        <div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--accent)">抽屉 B（v-show="showDrawer" · 隐藏时仅设 display:none）：</div>
+          <div id="showDrawerBox" style="padding:12px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent)">
+            我是高频筛选抽屉 B（隐藏时我在 DOM 树里还保留着输入框草稿：<input id="keepDraft" placeholder="写几个字再隐藏试试" style="padding:4px 8px;border:1px solid #bbb;border-radius:5px" />）
+          </div>
+        </div>
+
+        <div id="domInspector" class="dom-inspect"></div>
+        <div style="margin-top:12px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink-soft)">📄 对应 Vue 3 模板核心写法</div>
+          <pre style="margin:0;background:#1f1a13;color:#f5efdf;padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">&lt;form @submit.prevent="handleLogin"&gt;
+  &lt;input v-model.trim="phone" /&gt;
+  &lt;div v-for="sku in matchedSkus" :key="sku.skuId"&gt;{{ sku.name }}&lt;/div&gt;
+&lt;/form&gt;
+&lt;DrawerA v-if="showDrawer" /&gt;   &lt;!-- 隐藏时真销毁 DOM --&gt;
+&lt;DrawerB v-show="showDrawer" /&gt; &lt;!-- 隐藏时仅切换 display: none --&gt;</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SKUS = [
+      { skuId: 8848, name: '🎧 星选降噪耳机 Pro', price: 599 },
+      { skuId: 9021, name: '⌨️ 星选矮轴机械键盘', price: 429 },
+      { skuId: 3305, name: '🔊 星选桌面蓝牙音箱', price: 299 }
+    ];
+
+    let showDrawer = true;
+
+    function updateLogin() {
+      const cleanPhone = document.getElementById('phoneInp').value.trim();
+      const agreed = document.getElementById('agreeChk').checked;
+      document.getElementById('loginSubmit').disabled = !(/^1\d{10}$/.test(cleanPhone) && agreed);
+    }
+
+    function updateSearch() {
+      const kw = document.getElementById('searchInp').value.trim();
+      const matched = SKUS.filter(s => s.name.includes(kw));
+      document.getElementById('skuList').innerHTML = matched.map(s =>
+        `<div class="sku-item"><b>${s.name}</b> · ¥${s.price} <span style="color:var(--muted);font-size:12px">(:key="${s.skuId}")</span></div>`
+      ).join('') || '<div style="color:var(--muted)">无匹配商品</div>';
+    }
+
+    function updateDrawers() {
+      const ifMount = document.getElementById('ifMount');
+      if (showDrawer) {
+        ifMount.innerHTML = [
+          '<div style="padding:12px;border-radius:10px;background:var(--red-soft);border:1px solid var(--red)">',
+          '我是 v-if 抽屉 A（每次隐藏再打开都会被销毁重建：',
+          '<input placeholder="写几个字再隐藏会丢失！" style="padding:4px 8px;border:1px solid #bbb;border-radius:5px" />）',
+          '</div>'
+        ].join('');
+      } else {
+        ifMount.innerHTML = '';
+      }
+      document.getElementById('showDrawerBox').style.display = showDrawer ? 'block' : 'none';
+
+      const domTrue = [
+        '<!-- 当前 showDrawer = true -->',
+        '<div id="ifMount"><div class="drawer-a">...</div></div>  <!-- 存在 -->',
+        '<div id="showDrawerBox" style="display: block">...</div> <!-- 存在 -->'
+      ].join('\n');
+      const domFalse = [
+        '<!-- 当前 showDrawer = false -->',
+        '<div id="ifMount"><!-- v-if 已销毁真实 DOM 节点！ --></div>',
+        '<div id="showDrawerBox" style="display: none">...</div>  <!-- 还在 DOM 树，输入框草稿没丢 -->'
+      ].join('\n');
+      document.getElementById('domInspector').textContent = showDrawer ? domTrue : domFalse;
+    }
+
+    document.getElementById('phoneInp').addEventListener('input', updateLogin);
+    document.getElementById('agreeChk').addEventListener('change', updateLogin);
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const p = document.getElementById('phoneInp').value.trim();
+      document.getElementById('loginMsg').textContent = `✅ @submit.prevent 拦截成功！已登录账号：${p}`;
+    });
+    document.getElementById('searchInp').addEventListener('input', updateSearch);
+    document.getElementById('toggleDrawer').addEventListener('click', () => { showDrawer = !showDrawer; updateDrawers(); });
+
+    updateLogin();
+    updateSearch();
+    updateDrawers();
+  </script>
+</body>
+</html>

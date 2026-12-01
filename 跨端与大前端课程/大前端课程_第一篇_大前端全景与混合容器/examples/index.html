@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星选优品 StarMall · 第一篇大前端全景与混合容器实验大厅</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60, 45, 20, 0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .topbar { background: rgba(255,255,255,0.95); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 18px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 13px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--card); transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.btn-primary:hover, .btn-primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 18px; padding: 28px 32px; margin-bottom: 26px; box-shadow: 0 10px 26px rgba(60,45,20,0.06); }
+    .hero-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: var(--gold); background: var(--gold-soft); border: 1px solid rgba(216,138,58,0.3); padding: 4px 12px; border-radius: 999px; margin-bottom: 12px; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; }
+    .hero p { margin: 0 0 18px; color: var(--ink-soft); font-size: 15.5px; max-width: 76ch; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } }
+    .pipe-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); }
+    .pipe-step b { display: block; color: var(--accent); margin-bottom: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; box-shadow: 0 8px 20px rgba(60,45,20,0.045); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .lab-id { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+    .ppt-ref { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .module-pill { display: inline-block; font-size: 12px; font-weight: 700; color: #9c5b17; background: var(--gold-soft); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); }
+    .watch-box { background: var(--surface); border-left: 3px solid var(--gold); border-radius: 6px; padding: 9px 12px; font-size: 13px; color: var(--ink-soft); }
+    .btn-outline { border-color: var(--accent); color: var(--accent); justify-content: center; }
+    .btn.btn-outline:hover, .btn-outline:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">✦ StarMall · 第一篇实验大厅 <small>大前端全景与混合容器实战</small></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="../slides/index.html">📽️ 打开第一篇 PPT 课件（22 页）</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-tag">MODULE 01 LABS · 渲染管线、混合通信、双线程与真机适配</div>
+      <h1>围绕「星选优品 StarMall」的大前端全景与混合容器 6 个互动实验</h1>
+      <p>在浏览器本地对比四代跨端渲染管线、抓包分析 JSBridge 安全校验与双向回调、量化小程序 setData 路径增量更新、实测离线包拦截加速，并亲自演练刘海屏 SafeArea 与软键盘底栏适配。</p>
+      <div class="pipeline">
+        <div class="pipe-step"><b>① 管线透视</b>原生 / WebView / RN / Flutter</div>
+        <div class="pipe-step"><b>② 桥接抓包</b>callbackId 与域名白名单</div>
+        <div class="pipe-step"><b>③ 双线程压测</b>setData 路径增量更新</div>
+        <div class="pipe-step"><b>④ 离线加速</b>预热池与本地资源拦截</div>
+        <div class="pipe-step"><b>⑤ 视口适配</b>刘海屏安全区与软键盘</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 01</span><span class="ppt-ref">对应 PPT P06</span></div>
+          <span class="module-pill">跨端全景：渲染管线</span>
+          <h2>四代跨端渲染路线对比台</h2>
+          <p>切换纯原生、Hybrid WebView、React Native 与 Flutter 四条管线，对比渲染链路、线程调度与单帧耗时。</p>
+          <div class="watch-box"><strong>观察要点：</strong>各路线差异核心在于「逻辑运行在何处」及「像素由谁绘制」。</div>
+        </div>
+        <a class="btn btn-outline" href="01_四代跨端渲染路线对比台_原生_WebView_RN与Flutter管线透视.html">启动实验 01 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 02</span><span class="ppt-ref">对应 PPT P14</span></div>
+          <span class="module-pill">混合通信：JSBridge</span>
+          <h2>JSBridge 双向通信抓包台</h2>
+          <p>触发扫码与 FaceID 生物支付，切换域名白名单、系统授权与老版本降级，查看完整双向通信报文与桥接源码。</p>
+          <div class="watch-box"><strong>观察要点：</strong>每次调用生成唯一 <code>callbackId</code> 存入回调表，原生校验域名白名单后回传。</div>
+        </div>
+        <a class="btn btn-outline" href="02_JSBridge双向通信抓包台_H5调用原生扫码与生物支付模拟.html">启动实验 02 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 03</span><span class="ppt-ref">对应 PPT P17</span></div>
+          <span class="module-pill">小程序底层：双线程</span>
+          <h2>双线程与 setData 性能实验室</h2>
+          <p>模拟 200 条购物车列表更新，对比全量 <code>setData</code> 传输与路径 <code>'cart[0].qty'</code> 增量更新的字节数与耗时。</p>
+          <div class="watch-box"><strong>观察要点：</strong>精准路径更新可将跨线程 JSON 序列化体积压低 99% 以上。</div>
+        </div>
+        <a class="btn btn-outline" href="03_小程序双线程与setData性能实验室_全量传输vs增量路径更新.html">启动实验 03 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 04</span><span class="ppt-ref">对应 PPT P18</span></div>
+          <span class="module-pill">容器提速：离线包</span>
+          <h2>离线包拦截加速器</h2>
+          <p>切换 4G 与地铁弱网环境，对比远程在线打开白屏耗时与容器预热池加本地沙盒磁盘拦截的首屏表现。</p>
+          <div class="watch-box"><strong>观察要点：</strong>离线包消除网络传输耗时，但页面内部 DOM 重排上限仍取决于内核。</div>
+        </div>
+        <a class="btn btn-outline" href="04_离线包拦截加速器_远程弱网白屏vs本地沙盒命中对比.html">启动实验 04 →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top"><span class="lab-id">LAB 05</span><span class="ppt-ref">对应 PPT P20</span></div>
+          <span class="module-pill">真机排障：视口与键盘</span>
+          <h2>刘海屏 SafeArea 与软键盘沙盒</h2>
+          <p>在 StarMall 结算页面开关全面屏安全区避让，并点击输入框弹出软键盘，观察固定支付底栏的适配状态。</p>
+          <div class="watch-box"><strong>观察要点：</strong>未写 <code>viewport-fit=cover</code> 时，安全区环境内边距恒为 0。</div>
+        </div>
+        <a class="btn btn-outline" href="05_移动端刘海屏SafeArea与软键盘适配沙盒_StarMall结算底栏.html">启动实验 05 →</a>
+      </article>
+
+      <article class="card" style="border:2px solid var(--accent)">
+        <div>
+          <div class="card-top"><span class="lab-id" style="background:var(--accent);color:#fff">LAB 06</span><span class="ppt-ref">对应 PPT P22</span></div>
+          <span class="module-pill">全篇验收测验</span>
+          <h2>第一篇随堂 10 题自测</h2>
+          <p>覆盖大前端四代路线、Hybrid 离线包、JSBridge 安全通信、小程序双线程与分包排障的 10 道综合单选题。</p>
+          <div class="watch-box"><strong>观察要点：</strong>即时打分与详细解析，支持跳转回到对应实验或 PPT 复习。</div>
+        </div>
+        <a class="btn btn-primary" href="06_第一篇随堂闯关自测_大前端全景与混合容器10题.html">开始本篇 10 题自测 →</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

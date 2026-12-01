@@ -1,0 +1,670 @@
+openapi: 3.0.3
+info:
+  title: StarMall 交易核心 API
+  version: 1.0.0
+  description: |
+    前端第八篇与 Node 第八篇共用的大作业接口契约（唯一来源）。
+
+    三条硬规则：
+    1. 金额一律用整数分（amount: 1990 = ¥19.90），禁止浮点。
+    2. 时间一律 ISO 8601 UTC。
+    3. 删字段/改类型属破坏性变更，需升 minor 并写 CHANGELOG。
+
+    每个操作下的 `x-acceptance` 对应 `考核方案.md` 附录 B 的验收项编号。
+  contact:
+    name: StarMall 课程组
+servers:
+  - url: http://localhost:3000/api/v1
+    description: 本地开发
+  - url: https://api.starmall.com/api/v1
+    description: 示例环境（仅文档用途，不会真实请求）
+
+tags:
+  - name: auth
+    description: 登录、刷新、登出
+  - name: catalog
+    description: 商品与库存展示
+  - name: cart
+    description: 购物车
+  - name: order
+    description: 下单、查询、取消
+  - name: payment
+    description: 支付回调
+  - name: admin
+    description: 商家/运营端
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: 账号密码登录，返回双令牌
+      security: []
+      x-acceptance: [10]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, example: buyer01 }
+                password: { type: string, format: password, example: StarMall@2026 }
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: 用 refresh token 换新 access token（轮换）
+      security: []
+      x-acceptance: [10]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: 新令牌对；旧 refresh token 立即失效
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: 登出并使 refresh token 进黑名单
+      responses:
+        '204': { description: 已登出 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /products:
+    get:
+      tags: [catalog]
+      summary: 商品列表（搜索、筛选、分页）
+      security: []
+      x-acceptance: [1, 2]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+          description: 关键词，匹配标题与副标题
+        - name: categoryId
+          in: query
+          schema: { type: string }
+        - name: minPrice
+          in: query
+          description: 最低价，整数分
+          schema: { type: integer, minimum: 0 }
+        - name: maxPrice
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [recommend, price_asc, price_desc, sales_desc] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 商品分页
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, pageSize]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductSummary' }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+
+  /products/{productId}:
+    get:
+      tags: [catalog]
+      summary: 商品详情（含 SKU 与库存）
+      security: []
+      x-acceptance: [3]
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: 商品详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /cart:
+    get:
+      tags: [cart]
+      summary: 当前用户购物车
+      x-acceptance: [4, 5]
+      responses:
+        '200':
+          description: 购物车
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /cart/items:
+    post:
+      tags: [cart]
+      summary: 加入购物车（同 SKU 累加数量）
+      x-acceptance: [4]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [skuId, quantity]
+              properties:
+                skuId: { type: string }
+                quantity: { type: integer, minimum: 1, maximum: 99 }
+      responses:
+        '201':
+          description: 已加入
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /cart/items/{itemId}:
+    patch:
+      tags: [cart]
+      summary: 改数量 / 改选中状态
+      x-acceptance: [4]
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity: { type: integer, minimum: 1, maximum: 99 }
+                selected: { type: boolean }
+      responses:
+        '200':
+          description: 更新后的购物车
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [cart]
+      summary: 删除一项
+      x-acceptance: [4]
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: 更新后的购物车
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+
+  /orders:
+    post:
+      tags: [order]
+      summary: 提交订单（幂等）
+      x-acceptance: [5, 6, 7]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: 客户端生成的 UUID；同 key 重放返回同一订单，不重复扣库存
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrderRequest' }
+      responses:
+        '201':
+          description: 下单成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '409':
+          description: |
+            库存不足或价格变动。`code` 取值：
+            - STOCK_NOT_ENOUGH：库存不足，data 里带可用库存
+            - PRICE_CHANGED：价格变动，需前端刷新购物车
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    get:
+      tags: [order]
+      summary: 我的订单列表
+      x-acceptance: [8, 11]
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/OrderStatus' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 订单分页
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/OrderSummary' }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+
+  /orders/{orderId}:
+    get:
+      tags: [order]
+      summary: 订单详情（仅本人或管理员）
+      x-acceptance: [8, 11]
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 订单详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders/{orderId}/cancel:
+    post:
+      tags: [order]
+      summary: 取消订单（仅 CREATED 状态可取消，释放库存）
+      x-acceptance: [9]
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: 已取消
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '409':
+          description: 状态不允许取消
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /payments/callback:
+    post:
+      tags: [payment]
+      summary: 支付平台异步回调（验签 + 幂等）
+      security: []
+      x-acceptance: [8]
+      parameters:
+        - name: X-Signature
+          in: header
+          required: true
+          description: HMAC-SHA256(body, secret)
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderNo, tradeNo, amount, status, paidAt]
+              properties:
+                orderNo: { type: string }
+                tradeNo: { type: string }
+                amount: { $ref: '#/components/schemas/Money' }
+                status: { type: string, enum: [SUCCESS, FAILED] }
+                paidAt: { type: string, format: date-time }
+      responses:
+        '200':
+          description: 已处理（重复回调也返回 200）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received: { type: boolean }
+        '400':
+          description: 验签失败
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /admin/orders:
+    get:
+      tags: [admin]
+      summary: 商家/运营端订单列表
+      x-acceptance: [8]
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/OrderStatus' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 订单分页
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/OrderSummary' }
+                  total: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/orders/{orderId}/ship:
+    post:
+      tags: [admin]
+      summary: 发货（PAID → SHIPPED）
+      x-acceptance: [8]
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [carrier, trackingNo]
+              properties:
+                carrier: { type: string, example: SF }
+                trackingNo: { type: string }
+      responses:
+        '200':
+          description: 已发货
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Authorization - Bearer <accessToken>，有效期 15 分钟
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string }
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema: { type: string }
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    Unauthorized:
+      description: 未登录或令牌失效
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 越权
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 参数校验失败
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: 触发限流
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Money:
+      type: integer
+      minimum: 0
+      description: 金额，单位「分」。¥19.90 写作 1990
+      example: 1990
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: STOCK_NOT_ENOUGH
+        message:
+          type: string
+          example: 库存不足，仅剩 2 件
+        requestId:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, expiresIn]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, description: accessToken 有效期（秒） }
+        user:
+          type: object
+          properties:
+            id: { type: string }
+            nickname: { type: string }
+            roles:
+              type: array
+              items: { type: string, enum: [buyer, merchant, operator] }
+
+    ProductSummary:
+      type: object
+      required: [id, title, price, cover, sales]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        price: { $ref: '#/components/schemas/Money' }
+        originalPrice: { $ref: '#/components/schemas/Money' }
+        cover: { type: string, description: 图片 URL 或本地相对路径 }
+        sales: { type: integer }
+        tags:
+          type: array
+          items: { type: string }
+        stockState:
+          type: string
+          enum: [IN_STOCK, LOW_STOCK, SOLD_OUT]
+
+    Sku:
+      type: object
+      required: [id, spec, price, stock]
+      properties:
+        id: { type: string }
+        spec: { type: string, example: '512G · 星空黑' }
+        price: { $ref: '#/components/schemas/Money' }
+        stock: { type: integer, minimum: 0 }
+        image: { type: string }
+
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProductSummary'
+        - type: object
+          required: [description, skus]
+          properties:
+            description: { type: string }
+            gallery:
+              type: array
+              items: { type: string }
+            skus:
+              type: array
+              items: { $ref: '#/components/schemas/Sku' }
+
+    CartItem:
+      type: object
+      required: [id, skuId, productId, title, spec, price, quantity, selected, stock]
+      properties:
+        id: { type: string }
+        skuId: { type: string }
+        productId: { type: string }
+        title: { type: string }
+        spec: { type: string }
+        image: { type: string }
+        price: { $ref: '#/components/schemas/Money' }
+        quantity: { type: integer, minimum: 1 }
+        selected: { type: boolean }
+        stock: { type: integer, description: 当前可售库存，用于前端置灰 }
+
+    Cart:
+      type: object
+      required: [items, selectedAmount, shippingFee, discount, payable]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CartItem' }
+        selectedAmount:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: 选中商品小计 = Σ price × quantity
+        shippingFee: { $ref: '#/components/schemas/Money' }
+        discount:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: 优惠金额，正数表示减免
+        payable:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: 应付 = selectedAmount + shippingFee - discount，后端计算，前端不得自行累加
+
+    OrderStatus:
+      type: string
+      enum: [CREATED, PAID, SHIPPED, COMPLETED, CANCELLED, REFUNDING, REFUNDED]
+      description: |
+        合法迁移：
+        CREATED → PAID | CANCELLED
+        PAID → SHIPPED | REFUNDING
+        SHIPPED → COMPLETED
+        REFUNDING → REFUNDED
+        其余迁移一律 409
+
+    OrderItem:
+      type: object
+      required: [skuId, title, price, quantity]
+      properties:
+        skuId: { type: string }
+        title: { type: string }
+        spec: { type: string }
+        price: { $ref: '#/components/schemas/Money' }
+        quantity: { type: integer }
+        image: { type: string }
+
+    OrderSummary:
+      type: object
+      required: [id, orderNo, status, payable, createdAt]
+      properties:
+        id: { type: string }
+        orderNo: { type: string }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        payable: { $ref: '#/components/schemas/Money' }
+        itemCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    Order:
+      allOf:
+        - $ref: '#/components/schemas/OrderSummary'
+        - type: object
+          required: [items, amount, shippingFee, discount, address]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/OrderItem' }
+            amount: { $ref: '#/components/schemas/Money' }
+            shippingFee: { $ref: '#/components/schemas/Money' }
+            discount: { $ref: '#/components/schemas/Money' }
+            address:
+              type: object
+              properties:
+                receiver: { type: string }
+                phone: { type: string }
+                detail: { type: string }
+            timeline:
+              type: array
+              items:
+                type: object
+                properties:
+                  status: { $ref: '#/components/schemas/OrderStatus' }
+                  at: { type: string, format: date-time }
+                  note: { type: string }
+
+    CreateOrderRequest:
+      type: object
+      required: [items, addressId, clientTotal]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [skuId, quantity]
+            properties:
+              skuId: { type: string }
+              quantity: { type: integer, minimum: 1 }
+        addressId: { type: string }
+        couponCode: { type: string }
+        clientTotal:
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+          description: 前端算出的应付金额，后端必须重新计算并比对；不一致返回 PRICE_CHANGED

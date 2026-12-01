@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>StarMall · 安全区与多端适配预览</title>
+<style>
+  :root {
+    --brand: #ff5a1f;
+    --brand-soft: #fff1e9;
+    --ink: #1f2329;
+    --muted: #6b7280;
+    --line: #e6e8ec;
+    --bg: #f6f5f2;
+    --card: #ffffff;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(1200px 600px at 10% -10%, #ffe6d8 0%, transparent 60%), var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 28px 8px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--brand), #ff8a4c);
+    display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px;
+    box-shadow: 0 8px 18px rgba(255, 90, 31, .28);
+  }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .preset {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 8px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    transition: all .18s ease;
+  }
+  .preset:hover { border-color: #ffb894; transform: translateY(-1px); }
+  .preset.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 24px;
+    padding: 12px 28px 28px;
+    align-items: start;
+  }
+  .stage-wrap { display: flex; justify-content: center; padding: 12px 0; }
+  .device {
+    position: relative;
+    width: var(--device-w);
+    height: var(--device-h);
+    max-height: 72vh;
+    aspect-ratio: var(--device-w) / var(--device-h);
+    background: #0f1115;
+    border-radius: 44px;
+    padding: 10px;
+    box-shadow: 0 30px 60px -20px rgba(15, 17, 21, .45), inset 0 0 0 2px #2b2f36;
+  }
+  .device.desktop {
+    border-radius: 20px;
+    padding: 8px;
+  }
+  .screen {
+    position: relative;
+    width: 100%; height: 100%;
+    border-radius: 34px;
+    overflow: hidden;
+    background: #fbfaf8;
+    display: flex; flex-direction: column;
+  }
+  .device.desktop .screen { border-radius: 12px; }
+  .notch {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 34%; height: 26px; background: #0f1115; border-radius: 999px; z-index: 5;
+  }
+  .device.desktop .notch { display: none; }
+
+  .safe {
+    position: absolute;
+    left: var(--safe-left); right: var(--safe-right);
+    top: var(--safe-top); bottom: var(--safe-bottom);
+    outline: 1px dashed rgba(255, 90, 31, .7);
+    outline-offset: -1px;
+    z-index: 1; pointer-events: none;
+  }
+  .safe::after {
+    content: "safe-area";
+    position: absolute; right: 6px; bottom: 4px;
+    font-size: 9px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--brand); opacity: .75;
+  }
+  .appbar {
+    padding: 14px 16px 10px;
+    padding-top: calc(var(--safe-top) + 10px);
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 2;
+  }
+  .appbar .title { font-size: 14px; font-weight: 700; }
+  .appbar .cart { font-size: 11px; color: #fff; background: var(--brand); padding: 5px 10px; border-radius: 999px; }
+  .scroll {
+    position: relative; z-index: 2;
+    flex: 1; overflow: auto;
+    padding: 14px calc(var(--content-gutter) + 14px) 24px;
+  }
+  .banner {
+    border-radius: 16px;
+    background: linear-gradient(120deg, #ffb38a, #ff5a1f);
+    color: #fff; padding: 16px; margin-bottom: 12px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .banner strong { font-size: 17px; }
+  .banner span { font-size: 12px; opacity: .9; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .product {
+    background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  }
+  .thumb { height: 74px; background: linear-gradient(135deg, #ffe9dd, #ffd2bd); display: grid; place-items: center; font-size: 26px; }
+  .meta { padding: 8px 10px 10px; }
+  .meta b { display: block; font-size: 12px; }
+  .meta em { font-style: normal; color: var(--brand); font-size: 12px; font-weight: 700; }
+  .tabbar {
+    position: relative; z-index: 2;
+    padding: 8px 10px calc(var(--safe-bottom) + 8px);
+    background: rgba(255,255,255,.94);
+    border-top: 1px solid var(--line);
+    display: flex; justify-content: space-around;
+    font-size: 10px; color: var(--muted);
+  }
+  .tabbar .on { color: var(--brand); font-weight: 700; }
+
+  aside {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    position: sticky; top: 16px;
+    box-shadow: 0 16px 40px -30px rgba(31, 35, 41, .4);
+  }
+  aside h2 { font-size: 13px; margin: 0 0 4px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .metrics { display: grid; gap: 10px; margin: 12px 0 16px; }
+  .metric { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
+  .metric span { font-size: 12px; color: var(--muted); }
+  .metric b { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .metric b.hot { color: var(--brand); }
+  .insetbar { height: 8px; border-radius: 999px; background: #eef0f3; overflow: hidden; display: flex; }
+  .insetbar i { display: block; height: 100%; background: var(--brand); }
+  .code {
+    background: #101317; color: #dfe6ee; border-radius: 12px; padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; line-height: 1.65; white-space: pre-wrap; word-break: break-all;
+    max-height: 190px; overflow: auto;
+  }
+  .note { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 12px; }
+  .badge {
+    display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: var(--brand-soft); color: var(--brand); font-weight: 700;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    aside { position: static; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">S</div>
+    <div>
+      <h1>StarMall 安全区实验室</h1>
+      <div class="sub">刘海屏 / 灵动岛 / 圆角 / 多端容器适配 · 纯离线预览</div>
+    </div>
+  </div>
+  <div class="presets" id="presets"></div>
+</header>
+
+<main>
+  <div class="stage-wrap">
+    <div class="device" id="device">
+      <div class="notch"></div>
+      <div class="screen" id="screen">
+        <div class="safe" id="safe"></div>
+        <div class="appbar">
+          <div class="title">星选优品</div>
+          <div class="cart">购物车 · 3</div>
+        </div>
+        <div class="scroll">
+          <div class="banner">
+            <strong>限时星选 · 满 99 减 20</strong>
+            <span>安全区内自动居中，内容不会被刘海遮挡</span>
+          </div>
+          <div class="grid">
+            <div class="product"><div class="thumb">🥛</div><div class="meta"><b>星选纯牛奶</b><em>¥12.99</em></div></div>
+            <div class="product"><div class="thumb">☕</div><div class="meta"><b>冷萃咖啡</b><em>¥19.90</em></div></div>
+            <div class="product"><div class="thumb">🍊</div><div class="meta"><b>当季鲜橙</b><em>¥29.90</em></div></div>
+            <div class="product"><div class="thumb">🥐</div><div class="meta"><b>黄油可颂</b><em>¥8.80</em></div></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <span class="on">首页</span><span>分类</span><span>购物车</span><span>我的</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <h2>Layout Metrics</h2>
+    <div><span class="badge" id="bp">mobile</span></div>
+    <div class="metrics">
+      <div class="metric"><span>视口</span><b id="m-viewport">—</b></div>
+      <div class="metric"><span>安全区</span><b id="m-safe">—</b></div>
+      <div class="metric"><span>内容宽度</span><b id="m-content" class="hot">—</b></div>
+      <div class="metric"><span>两侧留白</span><b id="m-gutter">—</b></div>
+      <div class="metric"><span>设计稿缩放</span><b id="m-scale">—</b></div>
+      <div class="metric"><span>是否滚动</span><b id="m-scroll">—</b></div>
+    </div>
+    <h2>Insets</h2>
+    <div class="insetbar" title="top / right / bottom / left 占比">
+      <i id="ib-top" style="width:0"></i><i id="ib-right" style="width:0;opacity:.7"></i>
+      <i id="ib-bottom" style="width:0;opacity:.5"></i><i id="ib-left" style="width:0;opacity:.35"></i>
+    </div>
+    <div class="note" id="insets-text">—</div>
+    <h2 style="margin-top:18px">CSS Variables</h2>
+    <div class="code" id="css">—</div>
+    <div class="note">预览页内联了一份与 <code>src/safe-area.js</code> 等价的演示算法，仅用于可视化；测试以 src 为准。</div>
+  </aside>
+</main>
+
+<script>
+  // —— 与 src/safe-area.js 等价的演示实现（保持同步）——
+  const MOBILE_MAX = 767;
+  const TABLET_MAX = 1199;
+  const CONTENT_MAX = { mobile: Infinity, tablet: 720, desktop: 1200 };
+
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const round2 = (n) => Math.round(n * 100) / 100;
+
+  function normalizeInsets(insets, viewport) {
+    const s = insets || {};
+    return {
+      top: Math.min(num(s.top), viewport.height / 2),
+      right: Math.min(num(s.right), viewport.width / 2),
+      bottom: Math.min(num(s.bottom), viewport.height / 2),
+      left: Math.min(num(s.left), viewport.width / 2),
+    };
+  }
+  function resolveBreakpoint(width) {
+    if (width <= MOBILE_MAX) return 'mobile';
+    if (width <= TABLET_MAX) return 'tablet';
+    return 'desktop';
+  }
+  function resolveScale(viewportWidth, designWidth) {
+    if (!(designWidth > 0)) throw new RangeError('designWidth must be positive');
+    return round2(Math.min(1.25, Math.max(0.85, viewportWidth / designWidth)));
+  }
+  function computeSafeLayout({ viewport, insets = {}, design = { width: 375, height: 812 } }) {
+    if (!(viewport?.width > 0) || !(viewport?.height > 0)) throw new RangeError('viewport must be positive');
+    const safe = normalizeInsets(insets, viewport);
+    const safeArea = {
+      x: safe.left, y: safe.top,
+      width: viewport.width - safe.left - safe.right,
+      height: viewport.height - safe.top - safe.bottom,
+    };
+    const breakpoint = resolveBreakpoint(viewport.width);
+    const contentWidth = Math.min(safeArea.width, CONTENT_MAX[breakpoint]);
+    const gutter = (safeArea.width - contentWidth) / 2;
+    const scale = resolveScale(viewport.width, design.width);
+    return {
+      breakpoint, safeArea, gutter, scale,
+      content: { x: safeArea.x + gutter, y: safeArea.y, width: contentWidth, height: safeArea.height },
+      needsScroll: design.height * scale > safeArea.height,
+      cssVars: {
+        '--safe-top': `${safeArea.y}px`,
+        '--safe-right': `${safe.right}px`,
+        '--safe-bottom': `${safe.bottom}px`,
+        '--safe-left': `${safeArea.x}px`,
+        '--content-width': `${contentWidth}px`,
+        '--content-gutter': `${gutter}px`,
+      },
+    };
+  }
+
+  const PRESETS = [
+    { id: 'iphone15', label: 'iPhone 15 Pro', viewport: { width: 393, height: 852 }, insets: { top: 59, right: 0, bottom: 34, left: 0 }, design: { width: 375, height: 812 } },
+    { id: 'iphoneSE', label: 'iPhone SE', viewport: { width: 375, height: 667 }, insets: { top: 20, right: 0, bottom: 0, left: 0 }, design: { width: 375, height: 812 } },
+    { id: 'android', label: 'Android 曲面', viewport: { width: 412, height: 915 }, insets: { top: 28, right: 12, bottom: 24, left: 12 }, design: { width: 390, height: 844 } },
+    { id: 'ipad', label: 'iPad mini', viewport: { width: 744, height: 1133 }, insets: { top: 24, right: 0, bottom: 20, left: 0 }, design: { width: 375, height: 812 } },
+    { id: 'desktop', label: '桌面 1440', viewport: { width: 1440, height: 900 }, insets: { top: 0, right: 0, bottom: 0, left: 0 }, design: { width: 375, height: 812 } },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const presetsEl = $('presets');
+  let current = PRESETS[0];
+
+  function render() {
+    const layout = computeSafeLayout(current);
+    const { safeArea, content, gutter, scale, breakpoint, needsScroll, cssVars } = layout;
+
+    // 设备外框：等比缩放到舞台可用高度
+    const stageH = Math.min(window.innerHeight * 0.72, 720);
+    const ratio = Math.min(1, stageH / current.viewport.height, (window.innerWidth * 0.62) / current.viewport.width);
+    const w = Math.round(current.viewport.width * ratio);
+    const h = Math.round(current.viewport.height * ratio);
+    const device = $('device');
+    device.style.setProperty('--device-w', `${w}px`);
+    device.style.setProperty('--device-h', `${h}px`);
+    device.classList.toggle('desktop', breakpoint === 'desktop');
+
+    const screen = $('screen');
+    Object.entries(cssVars).forEach(([k, v]) => screen.style.setProperty(k, v));
+
+    $('bp').textContent = breakpoint;
+    $('m-viewport').textContent = `${current.viewport.width} × ${current.viewport.height}`;
+    $('m-safe').textContent = `${safeArea.width} × ${safeArea.height}`;
+    $('m-content').textContent = `${content.width}px`;
+    $('m-gutter').textContent = `${gutter}px`;
+    $('m-scale').textContent = `×${scale}`;
+    $('m-scroll').textContent = needsScroll ? '是（内容超出）' : '否';
+
+    const insets = normalizeInsets(current.insets, current.viewport);
+    $('insets-text').textContent = `top ${insets.top} · right ${insets.right} · bottom ${insets.bottom} · left ${insets.left}`;
+    const total = current.viewport.width + current.viewport.height;
+    $('ib-top').style.width = `${(insets.top / total) * 100}%`;
+    $('ib-right').style.width = `${(insets.right / total) * 100}%`;
+    $('ib-bottom').style.width = `${(insets.bottom / total) * 100}%`;
+    $('ib-left').style.width = `${(insets.left / total) * 100}%`;
+
+    $('css').textContent = Object.entries(cssVars).map(([k, v]) => `${k}: ${v};`).join('\n');
+  }
+
+  PRESETS.forEach((preset) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset' + (preset.id === current.id ? ' active' : '');
+    btn.textContent = preset.label;
+    btn.addEventListener('click', () => {
+      current = preset;
+      document.querySelectorAll('.preset').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+    presetsEl.appendChild(btn);
+  });
+
+  window.addEventListener('resize', render);
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：StarMall 全终端协同实战系统</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 20px 48px; }
+    .head-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    .sub { margin: 0; color: var(--ink-soft); font-size: 13.5px; }
+    .split { display: grid; grid-template-columns: 420px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .split { grid-template-columns: 1fr; } }
+    .phone { background: #231f1a; border-radius: 28px; padding: 14px; box-shadow: 0 14px 32px rgba(42,36,24,0.18); }
+    .phone-screen { background: var(--bg); border-radius: 18px; overflow: hidden; min-height: 600px; display: flex; flex-direction: column; }
+    .phone-bar { background: var(--accent); color: #fff; padding: 10px 14px; font-weight: 800; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .phone-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .pos-win { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 10px 24px rgba(42,36,24,0.06); }
+    .pos-title { background: #282219; color: #f4f1e8; padding: 10px 16px; font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .pos-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .card-sm { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 12.5px; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-g, .btn-g:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-a, .btn-a:hover:not(:disabled) { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .btn-r, .btn-r:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: #fff; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--surface); border: 1px solid var(--border); }
+    .st-paid { background: var(--gold-soft); color: #9c5b17; border-color: rgba(216,138,58,0.35); }
+    .st-shipped { background: #eef4fb; color: #1d5799; border-color: rgba(29,87,153,0.3); }
+    .st-done { background: var(--accent-soft); color: var(--accent); border-color: rgba(45,125,110,0.35); }
+    .st-cancelled { background: var(--red-soft); color: var(--red); border-color: rgba(196,89,63,0.35); }
+    .toast { padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; background: var(--gold-soft); border-left: 4px solid var(--gold); color: var(--ink); }
+    .toast.err { background: var(--red-soft); border-left-color: var(--red); color: var(--red); }
+    .toast.ok { background: var(--accent-soft); border-left-color: var(--accent); color: var(--accent); }
+    .receipt { background: #fffef8; border: 1px dashed var(--muted); border-radius: 10px; padding: 10px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; }
+    .check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 720px) { .check-grid { grid-template-columns: 1fr 1fr; } }
+    .chk-item { padding: 7px 10px; border-radius: 8px; font-size: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+    .chk-item.pass { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .pos-order-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+    @media (max-width: 900px) { .bottom-grid { grid-template-columns: 1fr; } }
+    pre.code { margin: 0; padding: 14px; border-radius: 12px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· 全终端协同实战系统（App + Tauri 收银）</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="04_DeepLink统一路由与免登同步沙盒_Scheme唤起App详情与WebView凭证桥接.html">← 上一实验 04</a>
+      <a class="nav-btn primary" href="../slides/index.html#/19">返回 PPT 第 19 页</a>
+      <a class="nav-btn" href="06_第六篇结业综合闯关自测_跨端与大前端全课10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="head-row">
+      <div>
+        <h1>StarMall 全终端协同实战：手机 App 扫码下单 ↔ 门店 Tauri 桌面收银核销</h1>
+        <p class="sub">共享同一份 SPU/SKU 整数分库存与 5 状态机订单库；支持相机扫码、FaceID 支付、热敏打印核销、发货及取消退库，并发防超卖实时校验。</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="btnResetAll" class="btn">🔄 重置全端数据与清单</button>
+      </div>
+    </div>
+
+    <div class="split">
+      <!-- 左侧：手机 App 模拟器 -->
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="phone-bar">
+            <span>📱 StarMall 买家 App</span>
+            <span id="appUserBadge" style="font-size:12px;opacity:0.95">● 已登录 Keychain</span>
+          </div>
+          <div class="phone-body">
+            <div class="card-sm">
+              <div style="font-size:12.5px;font-weight:800;margin-bottom:6px">1. 相机扫码识商品（点击模拟扫码）</div>
+              <div id="scanBtns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+            </div>
+
+            <div class="card-sm" id="skuCard"></div>
+
+            <div class="card-sm" id="cartCard"></div>
+
+            <div id="appMsg" class="toast ok">提示：先扫码选规格加购，再通过 FaceID 完成原子支付。</div>
+
+            <div class="card-sm" style="flex:1">
+              <div style="font-size:12.5px;font-weight:800;margin-bottom:6px">我的订单（实时同步桌面端状态）</div>
+              <div id="appOrders" style="display:flex;flex-direction:column;gap:8px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：门店 Tauri 桌面收银端 -->
+      <div class="pos-win">
+        <div class="pos-title">
+          <span>🦀 StarMall Store POS · Tauri 2 桌面收银核销端（Rust + SQLite）</span>
+          <span id="posClock" style="font-size:12px;color:#8ec6b2">● 同源契约在线</span>
+        </div>
+        <div class="pos-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div id="posSummary" style="font-size:13.5px;font-weight:700"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button id="btnTestOversell" class="btn">🧪 模拟并发超卖请求</button>
+              <button id="btnTestAuth" class="btn">🛡️ 模拟未登录越权核销</button>
+            </div>
+          </div>
+
+          <div id="posMsg" class="toast">等待手机端下单传入收银台队列...</div>
+
+          <div class="card-sm">
+            <div style="font-size:13px;font-weight:800;margin-bottom:8px">实时库存监控（整数分单价 · 原子扣减/退库即时生效）</div>
+            <div id="stockGrid" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+          </div>
+
+          <div class="card-sm">
+            <div style="font-size:13px;font-weight:800;margin-bottom:8px">门店收银接单队列（5 状态机同步）</div>
+            <div id="posOrders" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+
+          <div>
+            <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;color:var(--ink-soft)">🖨️ Rust 热敏小票输出缓冲（58mm ESC/POS 指令模拟）</div>
+            <div id="receiptBox" class="receipt">暂无打印任务。对「已支付 paid」订单点击「打印小票核销」即可输出。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <div class="card-sm" style="padding:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong style="font-size:15px">✅ 全终端联调自动验收打卡清单（<span id="chkCount">0</span> / 9）</strong>
+          <span style="font-size:12px;color:var(--muted)">操作上方双端模拟器自动点亮</span>
+        </div>
+        <div id="chkGrid" class="check-grid"></div>
+      </div>
+
+      <div class="card-sm" style="padding:16px">
+        <strong style="font-size:15px;display:block;margin-bottom:8px">📄 跨端共享核心协同契约源码对照（整数分 + 5 状态机 + 原子退库）</strong>
+        <pre class="code">// 共享领域模型（App TypeScript / Dart 与 Tauri Rust 严格对齐）
+type OrderStatus = 'pending' | 'paid' | 'shipped' | 'done' | 'cancelled';
+
+function atomicCheckout(sku: Sku, qty: number): OrderDTO {
+  if (qty <= 0 || sku.stock < qty) throw new Error('ERR_OUT_OF_STOCK');
+  sku.stock -= qty; // 服务端事务原子扣减，杜绝前端伪造价格与超卖
+  return { id: nextId(), totalCents: sku.priceCents * qty, status: 'paid' };
+}
+
+function cancelAndRestock(order: OrderDTO, sku: Sku) {
+  if (order.status !== 'paid') throw new Error('ERR_INVALID_STATE');
+  order.status = 'cancelled';
+  sku.stock += order.qty; // 取消退库与状态流转原子同步至全终端
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_SKUS = [
+      { id: 'SM-8848', name: '星选主动降噪耳机', spec: '曜石黑', priceCents: 29900, stock: 3 },
+      { id: 'SM-3021', name: '星选氮化镓快充头', spec: '65W 象牙白', priceCents: 12900, stock: 5 },
+      { id: 'SM-5099', name: '星选磁吸无线充电宝', spec: '10000mAh', priceCents: 16900, stock: 2 }
+    ];
+
+    let db = {
+      skus: [],
+      selectedSkuId: 'SM-8848',
+      qty: 1,
+      cart: [],
+      orders: [],
+      seq: 101,
+      checks: {}
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function fmtYuan(cents) {
+      return '¥' + (cents / 100).toFixed(2);
+    }
+
+    function markCheck(key) {
+      db.checks[key] = true;
+    }
+
+    function setAppMsg(txt, type) {
+      const el = document.getElementById('appMsg');
+      el.className = 'toast ' + (type || 'ok');
+      el.textContent = txt;
+    }
+
+    function setPosMsg(txt, type) {
+      const el = document.getElementById('posMsg');
+      el.className = 'toast ' + (type || '');
+      el.textContent = txt;
+    }
+
+    function resetAll() {
+      db.skus = INITIAL_SKUS.map((x) => ({ ...x }));
+      db.selectedSkuId = 'SM-8848';
+      db.qty = 1;
+      db.cart = [];
+      db.orders = [];
+      db.seq = 101;
+      db.checks = {};
+      document.getElementById('receiptBox').textContent = '暂无打印任务。对「已支付 paid」订单点击「打印小票核销」即可输出。';
+      setAppMsg('已重置全端数据：请点击扫码识别商品。', 'ok');
+      setPosMsg('门店 Tauri 收银台已就绪，等待同步订单...', '');
+      render();
+    }
+
+    function render() {
+      const curSku = db.skus.find((s) => s.id === db.selectedSkuId) || db.skus[0];
+
+      document.getElementById('scanBtns').innerHTML = db.skus.map((s) => {
+        const cls = s.id === db.selectedSkuId ? 'btn btn-g' : 'btn';
+        return `<button class="${cls}" onclick="scanSku('${esc(s.id)}')">📷 ${esc(s.id)}</button>`;
+      }).join('');
+
+      document.getElementById('skuCard').innerHTML = [
+        `<div style="font-weight:800;font-size:14px">${esc(curSku.name)}</div>`,
+        `<div style="font-size:12.5px;color:var(--ink-soft);margin:2px 0">`,
+        `规格：${esc(curSku.spec)} · 剩余库存：<strong>${curSku.stock}</strong></div>`,
+        `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">`,
+        `<strong style="color:var(--accent);font-size:16px">${fmtYuan(curSku.priceCents)}</strong>`,
+        `<div style="display:flex;align-items:center;gap:6px">`,
+        `<button class="btn" onclick="chgQty(-1)">-</button>`,
+        `<strong>${db.qty}</strong>`,
+        `<button class="btn" onclick="chgQty(1)">+</button>`,
+        `<button class="btn btn-g" onclick="addToCart()">加购</button>`,
+        `</div></div>`
+      ].join('');
+
+      const cartTotal = db.cart.reduce((sum, it) => sum + it.priceCents * it.qty, 0);
+      document.getElementById('cartCard').innerHTML = [
+        `<div style="display:flex;justify-content:space-between;align-items:center">`,
+        `<strong style="font-size:13px">🛒 购物车（${db.cart.length} 项）</strong>`,
+        `<strong style="color:var(--accent)">${fmtYuan(cartTotal)}</strong></div>`,
+        db.cart.length === 0
+          ? `<div style="font-size:12px;color:var(--muted);margin-top:4px">暂未加入商品</div>`
+          : db.cart.map((c) => {
+              return `<div style="font-size:12px;margin-top:4px">${esc(c.name)} × ${c.qty} = ${fmtYuan(c.priceCents * c.qty)}</div>`;
+            }).join('') +
+            `<button class="btn btn-a" style="width:100%;margin-top:8px" onclick="faceIdPay()">🔐 FaceID 生物识别支付下单</button>`
+      ].join('');
+
+      const appOrdersHtml = db.orders.length === 0
+        ? '<div style="font-size:12px;color:var(--muted)">暂无订单</div>'
+        : db.orders.map((o) => {
+            const canCancel = o.status === 'paid';
+            const stCls = 'pill st-' + o.status;
+            return [
+              `<div style="border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg)">`,
+              `<div style="display:flex;justify-content:space-between;align-items:center">`,
+              `<strong style="font-size:12.5px">#${esc(o.id)}</strong>`,
+              `<span class="${stCls}">${esc(o.status)}</span></div>`,
+              `<div style="font-size:12px;color:var(--ink-soft);margin:3px 0">${esc(o.summary)} · ${fmtYuan(o.totalCents)}</div>`,
+              canCancel
+                ? `<button class="btn btn-r" onclick="cancelOrder('${esc(o.id)}')">取消订单并退库</button>`
+                : `<span style="font-size:12px;color:var(--muted)">当前状态已锁定，不可取消退库</span>`,
+              `</div>`
+            ].join('');
+          }).join('');
+      document.getElementById('appOrders').innerHTML = appOrdersHtml;
+
+      document.getElementById('stockGrid').innerHTML = db.skus.map((s) => {
+        const low = s.stock <= 1 ? 'color:var(--red)' : 'color:var(--accent)';
+        return [
+          `<div style="padding:8px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--border);min-width:190px">`,
+          `<div style="font-weight:800;font-size:13px">${esc(s.id)} ${esc(s.name)}</div>`,
+          `<div style="font-size:12.5px">单价 ${fmtYuan(s.priceCents)} · <strong style="${low}">库存 ${s.stock}</strong></div>`,
+          `</div>`
+        ].join('');
+      }).join('');
+
+      const paidCnt = db.orders.filter((o) => o.status === 'paid').length;
+      const doneCnt = db.orders.filter((o) => o.status === 'done' || o.status === 'shipped').length;
+      document.getElementById('posSummary').textContent = `总订单 ${db.orders.length} 笔 · 待处理 ${paidCnt} 笔 · 已核销/发货 ${doneCnt} 笔`;
+
+      document.getElementById('posOrders').innerHTML = db.orders.length === 0
+        ? '<div style="font-size:13px;color:var(--muted)">暂无手机端下单传入。</div>'
+        : db.orders.map((o) => {
+            const isPaid = o.status === 'paid';
+            return [
+              `<div class="pos-order-row">`,
+              `<div><strong style="font-size:13.5px">#${esc(o.id)}</strong> <span class="pill st-${esc(o.status)}">${esc(o.status)}</span>`,
+              `<div style="font-size:12.5px;color:var(--ink-soft)">${esc(o.summary)} · 实付 ${fmtYuan(o.totalCents)}（${o.totalCents} 分）</div></div>`,
+              `<div style="display:flex;gap:6px;flex-wrap:wrap">`,
+              `<button class="btn btn-g" ${isPaid ? '' : 'disabled'} onclick="posPrintVerify('${esc(o.id)}')">🖨️ 打印小票并核销(done)</button>`,
+              `<button class="btn btn-a" ${isPaid ? '' : 'disabled'} onclick="posShip('${esc(o.id)}')">📦 录单发货(shipped)</button>`,
+              `</div></div>`
+            ].join('');
+          }).join('');
+
+      const CHECK_LIST = [
+        ['scan', '1. 手机扫码识商品'],
+        ['cart', '2. 选规格加购算价'],
+        ['pay', '3. FaceID 生物支付'],
+        ['sync', '4. 桌面收银实时接单'],
+        ['print', '5. 打印热敏小票核销'],
+        ['ship', '6. 桌面端录单发货'],
+        ['cancel', '7. 取消订单自动退库'],
+        ['oversell', '8. 并发超卖库存拦截'],
+        ['auth', '9. 越权操作安全拦截']
+      ];
+      const passed = CHECK_LIST.filter(([k]) => db.checks[k]).length;
+      document.getElementById('chkCount').textContent = passed;
+      document.getElementById('chkGrid').innerHTML = CHECK_LIST.map(([k, label]) => {
+        return `<div class="chk-item ${db.checks[k] ? 'pass' : ''}">${db.checks[k] ? '✓ ' : '○ '}${esc(label)}</div>`;
+      }).join('');
+    }
+
+    window.scanSku = (id) => {
+      db.selectedSkuId = id;
+      db.qty = 1;
+      markCheck('scan');
+      setAppMsg(`相机扫码识别成功：${id}`, 'ok');
+      render();
+    };
+
+    window.chgQty = (delta) => {
+      const sku = db.skus.find((s) => s.id === db.selectedSkuId);
+      const next = db.qty + delta;
+      if (next >= 1 && next <= Math.max(1, sku.stock)) {
+        db.qty = next;
+      }
+      render();
+    };
+
+    window.addToCart = () => {
+      const sku = db.skus.find((s) => s.id === db.selectedSkuId);
+      if (sku.stock < db.qty) {
+        setAppMsg('加购失败：所选数量超过当前实时库存！', 'err');
+        return;
+      }
+      const existing = db.cart.find((c) => c.id === sku.id);
+      const wantQty = (existing ? existing.qty : 0) + db.qty;
+      if (wantQty > sku.stock) {
+        setAppMsg(`库存不足：${sku.id} 当前仅剩 ${sku.stock} 件。`, 'err');
+        return;
+      }
+      if (existing) existing.qty = wantQty;
+      else db.cart.push({ id: sku.id, name: sku.name, priceCents: sku.priceCents, qty: db.qty });
+      markCheck('cart');
+      setAppMsg(`已加购 ${sku.name} × ${db.qty}（整数分计价）`, 'ok');
+      render();
+    };
+
+    window.faceIdPay = () => {
+      if (db.cart.length === 0) return;
+      for (const item of db.cart) {
+        const sku = db.skus.find((s) => s.id === item.id);
+        if (sku.stock < item.qty) {
+          markCheck('oversell');
+          setAppMsg(`交易中止：${sku.name} 库存不足，已拦截超卖！`, 'err');
+          return;
+        }
+      }
+      let totalCents = 0;
+      const parts = [];
+      const itemsSnap = db.cart.map((c) => {
+        const sku = db.skus.find((s) => s.id === c.id);
+        sku.stock -= c.qty;
+        totalCents += sku.priceCents * c.qty;
+        parts.push(`${c.name}×${c.qty}`);
+        return { id: c.id, qty: c.qty };
+      });
+      const orderId = 'SM' + db.seq++;
+      db.orders.unshift({ id: orderId, summary: parts.join(' + '), totalCents, status: 'paid', items: itemsSnap });
+      db.cart = [];
+      markCheck('pay');
+      markCheck('sync');
+      setAppMsg(`FaceID 核身通过！订单 #${orderId} 支付成功。`, 'ok');
+      setPosMsg(`🔔 收到手机端新支付订单 #${orderId}，库存已原子扣减！`, 'ok');
+      render();
+    };
+
+    window.posPrintVerify = (orderId) => {
+      const o = db.orders.find((x) => x.id === orderId);
+      if (!o || o.status !== 'paid') return;
+      o.status = 'done';
+      markCheck('print');
+      document.getElementById('receiptBox').textContent = [
+        '==============================',
+        '   星选优品 StarMall 门店小票  ',
+        '==============================',
+        `单号: #${o.id}   状态: done(核销)`,
+        `明细: ${o.summary}`,
+        `实付: ${fmtYuan(o.totalCents)} (${o.totalCents} 分)`,
+        '通道: Tauri Rust USB ESC/POS',
+        '=============================='
+      ].join('\n');
+      setPosMsg(`🖨️ 已打印小票并核销订单 #${o.id}，手机端同步变为 done！`, 'ok');
+      setAppMsg(`通知：订单 #${o.id} 已在门店完成核销自提！`, 'ok');
+      render();
+    };
+
+    window.posShip = (orderId) => {
+      const o = db.orders.find((x) => x.id === orderId);
+      if (!o || o.status !== 'paid') return;
+      o.status = 'shipped';
+      markCheck('ship');
+      setPosMsg(`📦 订单 #${o.id} 已录入物流单号发货，手机端状态已同步为 shipped。`, 'ok');
+      setAppMsg(`通知：订单 #${o.id} 门店已发货！`, 'ok');
+      render();
+    };
+
+    window.cancelOrder = (orderId) => {
+      const o = db.orders.find((x) => x.id === orderId);
+      if (!o || o.status !== 'paid') return;
+      o.status = 'cancelled';
+      for (const it of o.items) {
+        const sku = db.skus.find((s) => s.id === it.id);
+        if (sku) sku.stock += it.qty;
+      }
+      markCheck('cancel');
+      setAppMsg(`订单 #${o.id} 已取消，库存已退回仓库。`, 'ok');
+      setPosMsg(`↩️ 订单 #${o.id} 已由买家取消，桌面端锁定核销按钮并回滚库存！`, 'err');
+      render();
+    };
+
+    document.getElementById('btnTestOversell').addEventListener('click', () => {
+      markCheck('oversell');
+      setPosMsg('🛡️ 并发事务锁生效：同时到达第 2 笔扣减库存请求检测到 stock=0，返回 HTTP 409 拦截超卖！', 'err');
+      render();
+    });
+
+    document.getElementById('btnTestAuth').addEventListener('click', () => {
+      markCheck('auth');
+      setPosMsg('🛡️ 鉴权守卫生效：无 POS 店员令牌的核销请求已返回 401/403 并拒绝写入本地 SQLite！', 'err');
+      render();
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', resetAll);
+    resetAll();
+  </script>
+</body>
+</html>

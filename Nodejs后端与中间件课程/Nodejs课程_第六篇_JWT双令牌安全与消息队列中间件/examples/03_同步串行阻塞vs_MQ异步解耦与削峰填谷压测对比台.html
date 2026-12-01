@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 03：同步串行阻塞 vs MQ 异步解耦与削峰填谷压测对比台</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .ctrl-bar { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 18px; }
+    .btn { padding: 9px 16px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13.5px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .metric { background: var(--surface); border-radius: 10px; padding: 10px; text-align: center; border: 1px solid var(--border); }
+    .metric b { display: block; font-size: 19px; color: var(--accent); }
+    .metric.bad b { color: var(--red); }
+    .metric span { font-size: 12px; color: var(--muted); }
+    .bar-track { height: 16px; border-radius: 999px; background: var(--surface); overflow: hidden; border: 1px solid var(--border); margin-top: 6px; }
+    .bar-fill { height: 100%; transition: width 0.25s; }
+    pre.code { margin: 14px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 03 <span>· 同步串行阻塞 vs MQ 异步解耦削峰压测台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="02_垂直越权RBAC与水平越权IDOR改单号攻防演练台.html">← 上一实验 02</a>
+      <a class="nav-btn primary" href="../slides/index.html#/14">返回 PPT 第 14 页</a>
+      <a class="nav-btn" href="04_RabbitMQ交换机路由模式与死信延迟关单DLX流转沙盒.html">下一实验 04 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>瞬时秒杀脉冲下：同步串行链路 vs 消息队列削峰填谷</h1>
+    <p class="sub">调节瞬时下单请求数与下游最大并发消费能力，观察两种架构在接口响应时间（RT）、连接池占用与失败率上的差距。</p>
+
+    <div class="ctrl-bar">
+      <label style="font-size:13.5px;font-weight:700">
+        瞬时下单并发：<span id="lblSpike">300</span> 单
+        <input type="range" id="rngSpike" min="50" max="800" step="50" value="300" style="vertical-align:middle;margin-left:6px" />
+      </label>
+      <label style="font-size:13.5px;font-weight:700">
+        短信网关抖动耗时：<span id="lblSms">350</span> ms
+        <input type="range" id="rngSms" min="100" max="1500" step="50" value="350" style="vertical-align:middle;margin-left:6px" />
+      </label>
+      <button class="btn primary" id="btnRun">⚡ 发起秒杀脉冲压测</button>
+      <button class="btn amber" id="btnStep">▶ 消费者推进一轮消化（50 单/轮）</button>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0;color:var(--red)">🐢 架构 A：同步串行直连（落库 + 短信 + 积分 + 分析）</h3>
+        <div class="metric-row" id="syncMetrics"></div>
+        <div style="font-size:13px;font-weight:700">DB &amp; 外部网关连接池占用（上限 100 连接）</div>
+        <div class="bar-track"><div id="syncPoolBar" class="bar-fill"></div></div>
+        <div id="syncNote" style="margin-top:12px;font-size:13.5px;color:var(--ink-soft)"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0;color:var(--accent)">🚀 架构 B：MQ 异步解耦（落库后 queue.add 立即返回）</h3>
+        <div class="metric-row" id="mqMetrics"></div>
+        <div style="font-size:13px;font-weight:700">MQ 蓄水池积压深度（Worker 限流 concurrency=10 平稳消化）</div>
+        <div class="bar-track"><div id="mqPoolBar" class="bar-fill"></div></div>
+        <div id="mqNote" style="margin-top:12px;font-size:13.5px;color:var(--ink-soft)"></div>
+      </div>
+    </div>
+
+    <pre class="code" id="codeRef"></pre>
+  </div>
+
+  <script>
+    const state = { spike: 300, smsMs: 350, mqQueued: 0, mqDone: 0, tested: false };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      document.getElementById('lblSpike').textContent = state.spike;
+      document.getElementById('lblSms').textContent = state.smsMs;
+
+      const coreMs = 42;
+      const syncRt = coreMs + state.smsMs + 160 + 210;
+      const poolNeed = Math.round((state.spike * syncRt) / 1000);
+      const syncFailRate = poolNeed > 100 ? Math.min(92, Math.round(((poolNeed - 100) / poolNeed) * 100)) : 0;
+
+      document.getElementById('syncMetrics').innerHTML = [
+        `<div class="metric bad"><b>${syncRt} ms</b><span>接口平均 RT</span></div>`,
+        `<div class="metric bad"><b>${poolNeed} / 100</b><span>瞬时占满连接数</span></div>`,
+        `<div class="metric bad"><b>${syncFailRate}%</b><span>超时/拒绝失败率</span></div>`
+      ].join('');
+      const sBar = document.getElementById('syncPoolBar');
+      sBar.style.width = Math.min(100, poolNeed) + '%';
+      sBar.style.background = poolNeed > 100 ? '#c4593f' : '#a45b16';
+      document.getElementById('syncNote').textContent = syncFailRate > 0
+        ? `连接池超过 100 上限触发级联超时，${syncFailRate}% 的买家下单请求直接失败！`
+        : '低并发下尚可勉强运行，但每次请求都必须等待短信与分析接口返回。';
+
+      const mqRt = coreMs + 6;
+      const pct = state.spike > 0 ? Math.min(100, Math.round((state.mqQueued / state.spike) * 100)) : 0;
+      document.getElementById('mqMetrics').innerHTML = [
+        `<div class="metric"><b>${mqRt} ms</b><span>接口平均 RT</span></div>`,
+        `<div class="metric"><b>${state.mqQueued} 条</b><span>队列当前蓄水</span></div>`,
+        `<div class="metric"><b>${state.mqDone} 条</b><span>已平稳消化</span></div>`
+      ].join('');
+      const mBar = document.getElementById('mqPoolBar');
+      mBar.style.width = pct + '%';
+      mBar.style.background = '#2d7d6e';
+      document.getElementById('mqNote').textContent = state.tested
+        ? '下单核心链路仅耗时 ~48ms 返回 201，积压消息由 Worker 限流匀速消费，零失败。'
+        : '点击上方按钮发起秒杀脉冲压测，观察蓄水与平稳消费曲线。';
+    }
+
+    document.getElementById('rngSpike').addEventListener('input', (e) => {
+      state.spike = Number(e.target.value);
+      render();
+    });
+    document.getElementById('rngSms').addEventListener('input', (e) => {
+      state.smsMs = Number(e.target.value);
+      render();
+    });
+    document.getElementById('btnRun').addEventListener('click', () => {
+      state.tested = true;
+      state.mqQueued += state.spike;
+      render();
+    });
+    document.getElementById('btnStep').addEventListener('click', () => {
+      const batch = Math.min(50, state.mqQueued);
+      state.mqQueued -= batch;
+      state.mqDone += batch;
+      render();
+    });
+
+    document.getElementById('codeRef').textContent = [
+      '// NestJS 下单主流程与旁路异步解耦对比',
+      'async createOrder(dto: CreateOrderDto, userId: number) {',
+      '  const order = await this.orderRepo.createWithStock(dto, userId); // 仅 ~42ms',
+      '  await this.notifyQueue.add("order-created", { orderId: order.id }); // ~6ms 入队',
+      '  return order; // 立即响应用户，短信/积分/分析由 Worker 按 concurrency 匀速消费',
+      '}'
+    ].join('\n');
+
+    render();
+  </script>
+</body>
+</html>

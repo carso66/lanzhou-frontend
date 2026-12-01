@@ -1,0 +1,10 @@
+{
+  "name": "starmall-fe-02-reactivity-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StarMall 前端第二篇配套动手任务：响应式依赖收集与虚拟 DOM keyed diff",
+  "scripts": {
+    "test": "node --test"
+  }
+}

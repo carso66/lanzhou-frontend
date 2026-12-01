@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 02：Express 线性中间件队列与 next(err) 跳转追踪器</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #a45b16; --gold-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--card); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; justify-content: space-between; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 20px; }
+    .layer-list { display: flex; flex-direction: column; gap: 10px; }
+    .layer-card { padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: all 0.2s; }
+    .layer-card.cur { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 4px 12px rgba(45,125,110,0.14); }
+    .layer-card.skipped { opacity: 0.55; border-style: dashed; }
+    .layer-card.errhit { border-color: var(--red); background: var(--red-soft); }
+    .layer-card.hang { border-color: var(--gold); background: var(--gold-soft); }
+    .badge { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 6px; font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+    .badge.p3 { background: #fff; color: #1f5c50; border: 1px solid var(--border); }
+    .badge.p4 { background: var(--red-soft); color: #8f3520; border: 1px solid rgba(143,53,32,0.3); }
+    .log-box { background: var(--walnut); color: #f4f1e8; border-radius: 10px; padding: 12px 14px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; min-height: 150px; max-height: 210px; overflow-y: auto; line-height: 1.6; }
+    pre.code { margin: 12px 0 0; padding: 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+    .req-box { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 02 <span>· Express 线性中间件队列与 next(err) 跳转追踪器</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="01_RESTful路由设计与HTTP状态码判定器.html">← 上一实验 01</a>
+      <a class="nav-btn primary" href="../slides/index.html#/10">返回 PPT 第 10 页</a>
+      <a class="nav-btn" href="03_Koa洋葱圈await_next进出栈动画模拟器.html">下一实验 03 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>Express 线性中间件队列与 <code>next(err)</code> 跳转追踪器</h1>
+    <p class="sub">切换不同调度场景，点击「单步推进」观察指针如何穿过三参数 Layer、传递挂载属性，并在调用 <code>next(err)</code> 后跳过普通节点直达四参数错误处理器。</p>
+
+    <div class="toolbar">
+      <div id="sceneBtns" class="btn-group"></div>
+      <div class="btn-group">
+        <button id="stepBtn" class="btn primary">▶ 单步推进 Layer</button>
+        <button id="runAllBtn" class="btn amber">⚡ 一键跑到终点</button>
+        <button id="resetBtn" class="btn">↺ 重置指针</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h3 style="margin:0 0 12px">🧱 Express 注册队列（共 6 个 Layer）</h3>
+        <div id="layerList" class="layer-list"></div>
+        <div id="reqBox" class="req-box"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px">📜 调度执行日志与最终 HTTP 响应</h3>
+        <div id="logBox" class="log-box"></div>
+        <h4 style="margin:14px 0 4px;font-size:14px">当前 Layer 源码与核心机制：</h4>
+        <pre id="codeView" class="code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENES = {
+      normal: {
+        label: '1. 正常查询商品 (200)',
+        reqInit: { method: 'GET', url: '/api/v1/products/SM-101', traceId: null, body: null, user: null },
+        steps: [
+          { idx: 0, state: 'cur', mount: { traceId: 'tr-71a9' }, msg: 'L1 traceLogger: 挂载 req.traceId="tr-71a9"，调用 next()' },
+          { idx: 1, state: 'cur', mount: { body: {} }, msg: 'L2 express.json(): GET 无请求体，挂载空对象后调用 next()' },
+          { idx: 2, state: 'cur', mount: { user: 'uid-802' }, msg: 'L3 authGuard: Token 校验通过，挂载 req.user，调用 next()' },
+          { idx: 3, state: 'cur', done: true, msg: 'L4 productRouter: 命中 /SM-101，发送 200 JSON 并终结管道' },
+          { idx: 4, state: 'skipped', msg: 'L5 notFound404: 响应已发出，不再执行' },
+          { idx: 5, state: 'skipped', msg: 'L6 errorHandler: 无异常传入，跳过四参数错误处理器' }
+        ],
+        code: [
+          "app.use((req, res, next) => { req.traceId = 'tr-71a9'; next(); });",
+          "app.use(express.json());",
+          "app.use((req, res, next) => { req.user = 'uid-802'; next(); });",
+          "app.get('/api/v1/products/:id', (req, res) => {",
+          "  res.status(200).json({ code: 0, data: sku, traceId: req.traceId });",
+          "});"
+        ].join('\n')
+      },
+      nextErr: {
+        label: '2. 商品不存在 next(err) 跳转',
+        reqInit: { method: 'GET', url: '/api/v1/products/SM-999', traceId: null, body: null, user: null },
+        steps: [
+          { idx: 0, state: 'cur', mount: { traceId: 'tr-90c2' }, msg: 'L1 traceLogger: 挂载 req.traceId，调用 next()' },
+          { idx: 1, state: 'cur', mount: { body: {} }, msg: 'L2 express.json(): 跳过空体，调用 next()' },
+          { idx: 2, state: 'cur', mount: { user: 'uid-802' }, msg: 'L3 authGuard: 校验通过，调用 next()' },
+          { idx: 3, state: 'errhit', err: 'HttpError(404)', msg: 'L4 productRouter: 查无 SM-999 -> 调用 next(new HttpError(404))!' },
+          { idx: 4, state: 'skipped', msg: 'L5 notFound404: 仅有 3 个形参，处于错误模式被直接跳过' },
+          { idx: 5, state: 'errhit', done: true, msg: 'L6 errorHandler (4参数): 接管 err，输出 HTTP 404 JSON 包壳' }
+        ],
+        code: [
+          "app.get('/api/v1/products/:id', (req, res, next) => {",
+          "  const sku = store.get(req.params.id);",
+          "  if (!sku) return next(new HttpError(404, '商品 SM-999 不存在'));",
+          "});",
+          "// 跳过全部普通 3 参数中间件，直达 4 参数错误处理：",
+          "app.use((err, req, res, next) => {",
+          "  res.status(err.status || 500).json({ code: 40401, message: err.message });",
+          "});"
+        ].join('\n')
+      },
+      badJson: {
+        label: '3. 损坏 JSON 在 L2 直接抛错',
+        reqInit: { method: 'POST', url: '/api/v1/cart/items', traceId: null, body: 'raw:{bad', user: null },
+        steps: [
+          { idx: 0, state: 'cur', mount: { traceId: 'tr-33f1' }, msg: 'L1 traceLogger: 挂载 req.traceId，调用 next()' },
+          { idx: 1, state: 'errhit', err: 'SyntaxError(400)', msg: 'L2 express.json(): JSON.parse 失败 -> 调用 next(SyntaxError)' },
+          { idx: 2, state: 'skipped', msg: 'L3 authGuard: 错误模式跳过普通 3 参数中间件' },
+          { idx: 3, state: 'skipped', msg: 'L4 productRouter: 错误模式跳过业务路由' },
+          { idx: 4, state: 'skipped', msg: 'L5 notFound404: 错误模式跳过 404 兜底' },
+          { idx: 5, state: 'errhit', done: true, msg: 'L6 errorHandler (4参数): 捕获 SyntaxError 返回 HTTP 400' }
+        ],
+        code: [
+          "// express.json() 内部捕获解析异常并转发：",
+          "try { req.body = JSON.parse(rawText); next(); }",
+          "catch (syntaxErr) { syntaxErr.status = 400; next(syntaxErr); }",
+          "// L3、L4、L5 全部被跳过，直接由 L6 统一返回 400 JSON"
+        ].join('\n')
+      },
+      arityBug: {
+        label: '4. 少写第4参数导致漏接 err',
+        reqInit: { method: 'GET', url: '/api/v1/products/SM-999', traceId: null, body: null, user: null },
+        steps: [
+          { idx: 0, state: 'cur', mount: { traceId: 'tr-18d0' }, msg: 'L1 traceLogger: 挂载 req.traceId，调用 next()' },
+          { idx: 1, state: 'cur', mount: { body: {} }, msg: 'L2 express.json(): 调用 next()' },
+          { idx: 2, state: 'cur', mount: { user: 'uid-802' }, msg: 'L3 authGuard: 调用 next()' },
+          { idx: 3, state: 'errhit', err: 'HttpError(404)', msg: 'L4 productRouter: 触发 next(err)' },
+          { idx: 4, state: 'skipped', msg: 'L5 notFound404: 错误模式跳过' },
+          { idx: 5, state: 'hang', done: true, msg: '⚠️ L6 误删 next 形参导致 fn.length===3！Express 跳过它并输出默认 HTML 堆栈' }
+        ],
+        code: [
+          "// ❌ 反面示例：为了消除未使用变量提示而删掉第 4 个参数 next",
+          "app.use((err, req, res) => {",
+          "  // fn.length === 3，Express 将其视为普通中间件！",
+          "  res.status(500).json({ message: err.message }); // 永远不会执行",
+          "});",
+          "// ✅ 正确：必须保留四个形参 (err, req, res, next)"
+        ].join('\n')
+      },
+      forgotNext: {
+        label: '5. L3 遗漏 next() 导致挂起',
+        reqInit: { method: 'GET', url: '/api/v1/products/SM-101', traceId: null, body: null, user: null },
+        steps: [
+          { idx: 0, state: 'cur', mount: { traceId: 'tr-52b7' }, msg: 'L1 traceLogger: 挂载 req.traceId，调用 next()' },
+          { idx: 1, state: 'cur', mount: { body: {} }, msg: 'L2 express.json(): 调用 next()' },
+          { idx: 2, state: 'hang', done: true, msg: '⏳ L3 authGuard: 既未调 res.json() 也忘记调 next()，请求永远挂起直到超时！' }
+        ],
+        code: [
+          "app.use((req, res, next) => {",
+          "  if (req.headers.authorization) {",
+          "    req.user = verify(req.headers.authorization);",
+          "    // ❌ 忘记调用 next()！后续路由永远得不到控制权",
+          "  }",
+          "});"
+        ].join('\n')
+      }
+    };
+
+    const LAYERS = [
+      { name: 'L1 · traceLogger', sig: '(req, res, next)', arity: 3 },
+      { name: 'L2 · express.json()', sig: '(req, res, next)', arity: 3 },
+      { name: 'L3 · authGuard', sig: '(req, res, next)', arity: 3 },
+      { name: 'L4 · productRouter', sig: '(req, res, next)', arity: 3 },
+      { name: 'L5 · notFound404', sig: '(req, res, next)', arity: 3 },
+      { name: 'L6 · errorHandler', sig: '(err, req, res, next)', arity: 4 }
+    ];
+
+    let curScene = 'nextErr';
+    let stepPos = 0;
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      const sc = SCENES[curScene];
+      document.getElementById('sceneBtns').innerHTML = Object.entries(SCENES).map(([k, v]) => {
+        const cls = 'btn' + (k === curScene ? ' active' : '');
+        return `<button class="${cls}" onclick="pickScene('${k}')">${esc(v.label)}</button>`;
+      }).join('');
+
+      const executed = sc.steps.slice(0, stepPos);
+      const reqState = { ...sc.reqInit };
+      const stateMap = {};
+      executed.forEach((st) => {
+        stateMap[st.idx] = st.state;
+        if (st.mount) Object.assign(reqState, st.mount);
+      });
+
+      document.getElementById('layerList').innerHTML = LAYERS.map((ly, i) => {
+        const st = stateMap[i] || '';
+        const isArityBug = curScene === 'arityBug' && i === 5;
+        const sigTxt = isArityBug ? '(err, req, res) [length=3]' : ly.sig;
+        const badgeCls = (ly.arity === 4 && !isArityBug) ? 'badge p4' : 'badge p3';
+        const label = isArityBug ? '3参数(误删)' : `${ly.arity}参数`;
+        return [
+          `<div class="layer-card ${st}">`,
+          `<div><strong>${esc(ly.name)}</strong>`,
+          `<div style="font-size:12.5px;color:var(--ink-soft)">${esc(sigTxt)}</div></div>`,
+          `<span class="${badgeCls}">${esc(label)}</span>`,
+          `</div>`
+        ].join('');
+      }).join('');
+
+      document.getElementById('reqBox').textContent = '当前 req 上下文快照: ' + JSON.stringify(reqState);
+      const logs = executed.length ? executed.map((e, i) => `[Step ${i + 1}] ${e.msg}`) : ['等待执行：点击上方「单步推进 Layer」开始追踪。'];
+      document.getElementById('logBox').innerHTML = logs.map((l) => `<div>${esc(l)}</div>`).join('');
+      document.getElementById('codeView').textContent = sc.code;
+    }
+
+    window.pickScene = (k) => { curScene = k; stepPos = 0; render(); };
+    document.getElementById('stepBtn').addEventListener('click', () => {
+      const max = SCENES[curScene].steps.length;
+      if (stepPos < max) { stepPos += 1; render(); }
+    });
+    document.getElementById('runAllBtn').addEventListener('click', () => {
+      stepPos = SCENES[curScene].steps.length;
+      render();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      stepPos = 0;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

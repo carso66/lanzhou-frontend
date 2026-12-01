@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 05：Flutter 商城实战工作台（StarMall）</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --gold: #d88a3a; --gold-soft: #fff8ed; --red: #c4593f; --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--ink-soft); background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: var(--ink-soft); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 18px; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px; }
+    .phone-scroll { border: 2px solid var(--ink); border-radius: 18px; height: 390px; overflow-y: auto; background: var(--bg); position: relative; }
+    .sliver-appbar { background: var(--accent); color: #fff; padding: 18px 14px; font-weight: 800; font-size: 15px; }
+    .sliver-sticky { position: sticky; top: 0; background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border); padding: 8px 10px; display: flex; gap: 6px; z-index: 5; }
+    .sku-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+    .sku-card { background: #fff; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; transition: all 0.15s; }
+    .sku-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .sku-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700; font-size: 13px; margin: 3px 4px 3px 0; transition: all 0.15s; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.on-g, .btn.on-g:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.on-a { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.on-a:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .cart-box { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--bg); margin-top: 10px; }
+    pre.code { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 05 <span>· Flutter 商城实战工作台</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn primary" href="../slides/index.html#/19">返回 PPT 第 19 页</a>
+      <a class="nav-btn" href="06_第五篇随堂闯关自测_Flutter自绘与Dart实战10题.html">下一实验 06 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>StarMall 实战工作台：Sliver 吸顶预览、SKU 规格选品与整数分结算</h1>
+    <p class="sub">左侧在模拟设备内滑动体验 SliverPersistentHeader 吸顶分类栏；右侧操作多规格矩阵、整数分算价与订单履约流转。</p>
+
+    <div class="grid2">
+      <section class="panel">
+        <h3 style="margin:0 0 8px">📱 1. CustomScrollView + Sliver 吸顶商品墙</h3>
+        <div class="phone-scroll">
+          <div class="sliver-appbar">✦ StarMall Flutter 跨端严选旗舰店</div>
+          <div class="sliver-sticky" id="catTabs"></div>
+          <div class="sku-grid" id="skuGrid"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 style="margin:0 0 8px">🛒 2. SKU 多规格选品、整数分算价与订单流转</h3>
+        <div id="specPanel"></div>
+        <div class="cart-box" id="cartBox"></div>
+        <pre class="code">// 整数分派生算价与防重复下单锁定
+final totalCents = cartLines.fold(0, (s, l) => s + l.unitCents * l.qty);
+String formatYuan(int c) => '¥${c ~/ 100}.${(c % 100).toString().padLeft(2, "0")}';</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const PRODUCTS = [
+      { id: 'P1', cat: '音频', name: '降噪耳机 Pro', baseCents: 89900 },
+      { id: 'P2', cat: '充电', name: '氮化镓 65W 充', baseCents: 12900 },
+      { id: 'P3', cat: '外设', name: '矮轴机械键盘', baseCents: 45900 },
+      { id: 'P4', cat: '音频', name: '开放运动耳夹', baseCents: 39900 },
+      { id: 'P5', cat: '充电', name: '磁吸快充宝', baseCents: 19900 },
+      { id: 'P6', cat: '外设', name: '无线双模鼠标', baseCents: 24900 }
+    ];
+
+    const COLORS = ['曜石黑', '月光白', '松石绿'];
+    const EDITIONS = [
+      { name: '标准版', add: 0 },
+      { name: '礼盒快充版', add: 5000 }
+    ];
+    // 模拟缺货规则：松石绿 + 礼盒快充版无库存
+    let curCat = '全部';
+    let pickedProd = PRODUCTS[0];
+    let pickedColor = '曜石黑';
+    let pickedEd = '标准版';
+    let cart = [];
+    let orderState = '待下单';
+
+    function formatYuan(cents) {
+      const y = Math.floor(cents / 100);
+      const f = String(cents % 100).padStart(2, '0');
+      return `¥${y}.${f}`;
+    }
+
+    function renderCatalog() {
+      const cats = ['全部', '音频', '充电', '外设'];
+      document.getElementById('catTabs').innerHTML = cats.map((c) => {
+        const cls = curCat === c ? 'btn on-g' : 'btn';
+        return `<button class="${cls}" style="padding:4px 10px;font-size:12px" onclick="setCat('${esc(c)}')">${esc(c)}</button>`;
+      }).join('');
+
+      const list = curCat === '全部' ? PRODUCTS : PRODUCTS.filter((p) => p.cat === curCat);
+      document.getElementById('skuGrid').innerHTML = list.map((p) => {
+        const cls = pickedProd.id === p.id ? 'sku-card active' : 'sku-card';
+        return [
+          `<div class="${cls}" onclick="pickProd('${esc(p.id)}')">`,
+          `  <div style="font-size:12px;color:var(--muted)">${esc(p.cat)}</div>`,
+          `  <strong style="font-size:13.5px">${esc(p.name)}</strong>`,
+          `  <div style="color:var(--accent);font-weight:800;margin-top:4px">${formatYuan(p.baseCents)}</div>`,
+          '</div>'
+        ].join('');
+      }).join('');
+    }
+
+    function renderSpecAndCart() {
+      const edObj = EDITIONS.find((e) => e.name === pickedEd);
+      const unitCents = pickedProd.baseCents + edObj.add;
+      const colorBtns = COLORS.map((c) => {
+        const disabled = c === '松石绿' && pickedEd === '礼盒快充版';
+        const cls = pickedColor === c ? 'btn on-g' : 'btn';
+        return `<button class="${cls}" ${disabled ? 'disabled' : ''} onclick="setColor('${esc(c)}')">${esc(c)}</button>`;
+      }).join('');
+
+      const edBtns = EDITIONS.map((e) => {
+        const disabled = pickedColor === '松石绿' && e.name === '礼盒快充版';
+        const cls = pickedEd === e.name ? 'btn on-g' : 'btn';
+        return `<button class="${cls}" ${disabled ? 'disabled' : ''} onclick="setEd('${esc(e.name)}')">${esc(e.name)}</button>`;
+      }).join('');
+
+      document.getElementById('specPanel').innerHTML = [
+        `<div style="font-size:15px;font-weight:800">当前选品：${esc(pickedProd.name)} · <span style="color:var(--accent)">${formatYuan(unitCents)}</span></div>`,
+        `<div style="margin-top:8px;font-size:13px">颜色（松石绿+礼盒缺货禁用）：<br>${colorBtns}</div>`,
+        `<div style="margin-top:6px;font-size:13px">版本：<br>${edBtns}</div>`,
+        '<div style="margin-top:10px"><button class="btn on-a" onclick="addToCart()">+ 加入购物车（cents 算价）</button></div>'
+      ].join('');
+
+      const totalCents = cart.reduce((s, item) => s + item.unitCents * item.qty, 0);
+      const linesHtml = cart.length === 0
+        ? '<div style="color:var(--muted);font-size:13px">购物车为空，请先选择规格加入商品。</div>'
+        : cart.map((item, idx) => [
+            '<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:4px 0">',
+            `  <span>${esc(item.label)} × ${item.qty}</span>`,
+            `  <span><b>${formatYuan(item.unitCents * item.qty)}</b> <button class="btn" style="padding:2px 8px" onclick="incCart(${idx})">+1</button></span>`,
+            '</div>'
+          ].join('')).join('');
+
+      document.getElementById('cartBox').innerHTML = [
+        linesHtml,
+        `<div style="border-top:1px dashed var(--border);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center">`,
+        `  <span>合计：<strong>${formatYuan(totalCents)}</strong>（<code>${totalCents} 分</code>）</span>`,
+        `  <span style="font-size:12.5px;font-weight:700;color:var(--accent)">订单状态：${esc(orderState)}</span>`,
+        '</div>',
+        '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">',
+        '  <button class="btn on-g" onclick="payOrder()">💳 MethodChannel 支付下单</button>',
+        '  <button class="btn" onclick="nextOrderState()">📦 推进履约状态</button>',
+        '  <button class="btn" onclick="clearCart()">清空</button>',
+        '</div>'
+      ].join('');
+    }
+
+    window.setCat = (c) => { curCat = c; renderCatalog(); };
+    window.pickProd = (id) => {
+      pickedProd = PRODUCTS.find((p) => p.id === id);
+      renderCatalog();
+      renderSpecAndCart();
+    };
+    window.setColor = (c) => { pickedColor = c; renderSpecAndCart(); };
+    window.setEd = (e) => { pickedEd = e; renderSpecAndCart(); };
+    window.addToCart = () => {
+      const edObj = EDITIONS.find((e) => e.name === pickedEd);
+      const unitCents = pickedProd.baseCents + edObj.add;
+      const key = `${pickedProd.id}-${pickedColor}-${pickedEd}`;
+      const found = cart.find((x) => x.key === key);
+      if (found) {
+        found.qty += 1;
+      } else {
+        cart.push({ key, label: `${pickedProd.name}(${pickedColor}/${pickedEd})`, unitCents, qty: 1 });
+      }
+      orderState = '待支付';
+      renderSpecAndCart();
+    };
+    window.incCart = (idx) => { cart[idx].qty += 1; renderSpecAndCart(); };
+    window.payOrder = () => {
+      if (cart.length === 0) return;
+      orderState = '待发货（已生物支付）';
+      renderSpecAndCart();
+    };
+    window.nextOrderState = () => {
+      if (orderState.startsWith('待发货')) orderState = '运输中';
+      else if (orderState === '运输中') orderState = '已签收完成';
+      renderSpecAndCart();
+    };
+    window.clearCart = () => { cart = []; orderState = '待下单'; renderSpecAndCart(); };
+
+    renderCatalog();
+    renderSpecAndCart();
+  </script>
+</body>
+</html>

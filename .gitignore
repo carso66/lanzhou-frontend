@@ -1,0 +1,16 @@
+# 系统文件
+.DS_Store
+._*
+Thumbs.db
+
+# 仅限评委使用 / 历史冗余归档，不随课程仓库公开
+答辩抽题卡/
+_archive/
+
+# 依赖、构建产物与环境变量
+node_modules/
+dist/
+build/
+.env
+.env.*
+*.log

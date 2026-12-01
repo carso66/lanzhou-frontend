@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>实验 04：CPU 密集阻塞主线程与 worker_threads 分流演练</title>
+  <style>
+    :root {
+      --bg: #fbfaf6; --card: #ffffff; --surface: #f4f1e8;
+      --ink: #2a2418; --ink-soft: #5a5140; --muted: #8a7f68;
+      --border: rgba(60,45,20,0.14); --accent: #2d7d6e; --accent-soft: #eff7f5;
+      --amber: #a45b16; --amber-soft: #fff8ed; --red: #8f3520; --red-soft: #fdf3f1;
+      --walnut: #282219;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "PingFang SC","Microsoft YaHei",sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .lab-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .lab-nav .brand { font-weight: 800; color: var(--accent); font-size: 16px; }
+    .lab-nav .links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: #2a2418; background: var(--bg); transition: all 0.15s; }
+    .nav-btn:hover { border-color: var(--accent); color: #1f5c50; background: var(--accent-soft); }
+    .nav-btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .nav-btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 44px; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 14px; }
+    .mode-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--card); color: #2a2418; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: #1f5c50; }
+    .btn.active, .btn.active:hover { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.amber { background: #a45b16; border-color: #a45b16; color: #fff; }
+    .btn.amber:hover { background: #8e4c10; border-color: #8e4c10; color: #fff; }
+    .btn.primary { background: #2d7d6e; border-color: #2d7d6e; color: #fff; }
+    .btn.primary:hover { background: #236457; border-color: #236457; color: #fff; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .metric b { display: block; font-size: 20px; color: var(--accent); }
+    .metric span { font-size: 12px; color: var(--muted); }
+    .lane { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .req-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border); font-size: 13px; }
+    .req-row.slow { border-left: 4px solid #8f3520; background: var(--red-soft); }
+    .req-row.fast { border-left: 4px solid #2d7d6e; background: var(--accent-soft); }
+    pre.code { margin: 10px 0 0; padding: 13px; border-radius: 10px; background: var(--walnut); color: #f4f1e8; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <nav class="lab-nav">
+    <div class="brand">✦ StarMall 实验 04 <span>· CPU 密集阻塞主线程与 worker_threads 分流演练</span></div>
+    <div class="links">
+      <a class="nav-btn" href="index.html">← 返回实验大厅</a>
+      <a class="nav-btn" href="03_原生HTTP报文分片组装与路由匹配沙盒.html">← 上一实验 03</a>
+      <a class="nav-btn primary" href="../slides/index.html#/10">返回 PPT 第 10 页</a>
+      <a class="nav-btn" href="05_原生版StarMall商品与下单接口排障台.html">下一实验 05 →</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <h1>B 端商家报表重计算 vs C 端买家高并发响应：主线程阻塞与 Worker 分流</h1>
+    <p class="sub">先选择调度模式，再触发一次耗时 1200ms 的商家加密算账任务，同时并发发送 4 个买家商品查询与健康检查请求，对比事件循环延迟。</p>
+
+    <div class="mode-bar">
+      <div class="btn-group">
+        <button id="modeBlock" class="btn active">模式 A：主线程同步循环计算（阻塞 Event Loop）</button>
+        <button id="modeWorker" class="btn">模式 B：worker_threads 工作线程分流</button>
+      </div>
+      <div class="btn-group">
+        <button id="runBtn" class="btn amber">⚡ 触发 B 端重计算 + 4 路 C 端并发</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="metrics">
+          <div class="metric"><b id="lagVal">1.2 ms</b><span>Event Loop Lag</span></div>
+          <div class="metric"><b id="cLatency">3 ms</b><span>C 端 P99 响应</span></div>
+          <div class="metric"><b id="threadCount">1 线程</b><span>活跃 V8 实例</span></div>
+        </div>
+        <strong style="font-size:15px">📊 并发请求排队与响应时间线</strong>
+        <div id="timeline" class="lane"></div>
+      </div>
+
+      <div class="panel">
+        <strong style="font-size:15px">📄 当前模式核心服务端源码对比</strong>
+        <pre id="codeView" class="code"></pre>
+        <div id="noteBox" style="margin-top:12px;padding:11px 14px;border-radius:10px;background:var(--amber-soft);border-left:4px solid #a45b16;font-size:13.5px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      block: {
+        lag: '1204 ms',
+        cLat: '1210 ms (超时风险)',
+        threads: '1 个主循环',
+        note: '同步计算把主线程完全占满 1.2 秒，后面所有 C 端商品读取和心跳探测全部在 poll 队列外排队等待。',
+        code: [
+          "// ❌ 主线程同步阻塞写法",
+          "if (pathname === '/api/b/report/sign') {",
+          "  const digest = heavyPbkdf2Loop(100000); // 卡住主线程 1.2s",
+          "  res.end(JSON.stringify({ code: 0, data: digest }));",
+          "}"
+        ].join('\n'),
+        rows: [
+          ['[t=0ms] B 端商家 /api/b/report/sign', '占用主线程 CPU 空转 1200ms', true],
+          ['[t=40ms] C 端买家 /api/c/products', '被锁死等待至 t=1202ms 才开始处理', true],
+          ['[t=120ms] C 端买家 /api/c/orders', '排队阻塞 1085ms 后返回', true],
+          ['[t=300ms] K8s 探针 /health', '超时未响应触发告警', true]
+        ]
+      },
+      worker: {
+        lag: '1.8 ms',
+        cLat: '4.5 ms',
+        threads: '主线程 + Worker',
+        note: '主线程发出 postMessage 后立刻回到事件循环继续服务 C 端请求；Worker 在独立 CPU 核心算完后异步发回消息。',
+        code: [
+          "// ✅ 使用 node:worker_threads 分流",
+          "import { Worker } from 'node:worker_threads';",
+          "const digest = await new Promise((resolve, reject) => {",
+          "  const w = new Worker('./sign-worker.mjs', { workerData: rows });",
+          "  w.on('message', resolve); w.on('error', reject);",
+          "});"
+        ].join('\n'),
+        rows: [
+          ['[t=0ms] B 端商家 /api/b/report/sign', '派发至 Worker 线程计算，主线程立即释放', false],
+          ['[t=40ms] C 端买家 /api/c/products', '4ms 内正常响应 200 OK', false],
+          ['[t=120ms] C 端买家 /api/c/orders', '5ms 内核价下单完成 201 Created', false],
+          ['[t=300ms] K8s 探针 /health', '1ms 毫秒级返回健康状态', false],
+          ['[t=1205ms] Worker 计算完成回传', '主线程收到 message 事件并响应 B 端商家', false]
+        ]
+      }
+    };
+
+    let mode = 'block';
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render(triggered) {
+      const m = MODES[mode];
+      document.getElementById('modeBlock').className = 'btn' + (mode === 'block' ? ' active' : '');
+      document.getElementById('modeWorker').className = 'btn' + (mode === 'worker' ? ' active' : '');
+      document.getElementById('codeView').textContent = m.code;
+      document.getElementById('noteBox').textContent = m.note;
+
+      if (!triggered) {
+        document.getElementById('lagVal').textContent = '1.0 ms';
+        document.getElementById('cLatency').textContent = '3 ms';
+        document.getElementById('threadCount').textContent = mode === 'block' ? '1 个主循环' : '主线程 + Worker';
+        document.getElementById('timeline').innerHTML = '<div class="req-row">点击右上角琥珀色按钮发起并发压测模拟...</div>';
+        return;
+      }
+
+      document.getElementById('lagVal').textContent = m.lag;
+      document.getElementById('lagVal').style.color = mode === 'block' ? '#8f3520' : '#2d7d6e';
+      document.getElementById('cLatency').textContent = m.cLat;
+      document.getElementById('cLatency').style.color = mode === 'block' ? '#8f3520' : '#2d7d6e';
+      document.getElementById('threadCount').textContent = m.threads;
+
+      document.getElementById('timeline').innerHTML = m.rows.map(([title, desc, isSlow]) => {
+        const cls = isSlow ? 'req-row slow' : 'req-row fast';
+        return `<div class="${cls}"><strong>${esc(title)}</strong><span>${esc(desc)}</span></div>`;
+      }).join('');
+    }
+
+    document.getElementById('modeBlock').addEventListener('click', () => { mode = 'block'; render(false); });
+    document.getElementById('modeWorker').addEventListener('click', () => { mode = 'worker'; render(false); });
+    document.getElementById('runBtn').addEventListener('click', () => render(true));
+    render(false);
+  </script>
+</body>
+</html>
