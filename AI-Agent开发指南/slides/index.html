@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-themes="minimal-white,corporate-clean,blueprint,tokyo-night,dracula,academic-paper" data-theme-base="../assets/themes/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Agent 开发指南</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/base.css">
+  <link rel="stylesheet" href="../assets/animations/animations.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tpl-dev-history">
+<div class="deck">
+
+  <!-- ============ P01: 封面 ============ -->
+  <section class="slide full" data-title="P01 · 封面：AI Agent 开发指南">
+    <div class="cover-split">
+      <div>
+        <p class="kicker">AI 应用开发技术分享</p>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          AI Agent <em class="accent-em">开发指南</em>
+        </h1>
+        <p class="lede">结合大模型接口特点与常见工程方案，梳理从单次模型调用、服务端状态管理，到动态流程编排、多智能体分工与成本控制的完整开发思路。</p>
+        <div class="row mt-l" style="gap:12px;flex-wrap:wrap">
+          <span class="pill-academic">← → 翻页</span>
+          <span class="pill-academic">F 全屏演示</span>
+          <span class="pill-academic">S 演讲者提词器</span>
+          <span class="pill-academic">O 全览大纲</span>
+          <span class="pill-academic">T 切换主题</span>
+        </div>
+      </div>
+
+      <div class="cover-bookmark">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="cover-bookmark-title">课程目录</span>
+          <span class="pill-academic">共 24 页</span>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">01</span>
+          <div><strong class="bm-title">基础概念：从模型调用到 Agent（P02–P05）</strong><div class="bm-sub">说明大模型接口基础限制、Chat/Workflow/Agent 边界与开发方式演变</div></div>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">02</span>
+          <div><strong class="bm-title">模型底座：核心能力与选型策略（P06–P09）</strong><div class="bm-sub">介绍受限解码、推理模式变化、缓存机制与大小模型搭配方法</div></div>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">03</span>
+          <div><strong class="bm-title">服务链路：状态管理与前端交互（P10–P13）</strong><div class="bm-sub">说明服务端五层拆分、历史消息管理、结构化 UI 协议与 SSE 流式通信</div></div>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">04</span>
+          <div><strong class="bm-title">流程编排：动态推理与状态图（P14–P19）</strong><div class="bm-sub">梳理路由/执行/优化三层结构、StateGraph 用法、快照保存与人工审批</div></div>
+        </div>
+        <div class="bm-row">
+          <span class="bm-num">05</span>
+          <div><strong class="bm-title">多智能体协作与成本控制（P20–P24）</strong><div class="bm-sub">说明多智能体拆分原因、常见协作结构、Token 消耗分析与降本方法</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="cover-footer">
+      <span>AI Agent 开发指南 · 离线可浏览版本</span>
+      <span class="slide-number" data-current="1" data-total="24"></span>
+    </div>
+    <aside class="notes">
+      <p>今天这次分享主要介绍 AI Agent 的开发方法。很多开发者在刚接触大模型时都会有一个直观体会：写段代码把接口调通并不难，但要把模型放进真实业务里稳定完成任务，往往会遇到对话记不住、返回格式不稳定、流程不好控制、调用费用偏高等具体工程问题。</p>
+      <p>这份课件共二十四个页面，分为五个章节。我们会从基础概念和模型能力讲起，再到服务端封装、动态流程编排，最后聊多智能体分工和成本控制，把背后通用的设计逻辑梳理清楚。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P02: 基础问题 ============ -->
+  <section class="slide" data-title="P02 · 基础问题：直接调用大模型离完成业务还差什么">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="current">01 基础概念：从模型调用到 Agent</li>
+          <li>02 模型底座：核心能力与选型策略</li>
+          <li>03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">无状态接口</span>
+          <span class="pill-academic">外部工具</span>
+          <span class="pill-academic">工程补齐</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 01</span><span class="slide-number" data-current="2" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">02 · 基础问题</p>
+        <h2 class="h2">直接调用大模型接口，离完成实际业务<em class="accent-em">还差什么</em>？</h2>
+        <p class="lede">大模型 API 本质上是一次无状态的文本生成调用；要让它在业务系统中稳定执行任务，需要用工程代码补齐四类基础限制。</p>
+      </div>
+
+      <div class="grid g2 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-amber">
+          <span class="comp-tag amber">限制一 · 接口无状态（Stateless）</span>
+          <h4>单次请求彼此独立，不保留上下文</h4>
+          <p>接口本身不会记住上一轮讨论的业务单号或任务进展，多轮历史记录与中间状态必须由服务端按会话维度保存并在每次请求时重新传入。</p>
+        </div>
+
+        <div class="concept-box top-rust">
+          <span class="comp-tag rust">限制二 · 缺少内部业务数据</span>
+          <h4>训练知识有时效性，不了解私有规则</h4>
+          <p>模型在预训练阶段读过大量公开资料，但无法知晓公司内部的接口规范、最新策略或实时业务数据，仅凭记忆回答容易生成不准确内容。</p>
+        </div>
+
+        <div class="concept-box top-rust">
+          <span class="comp-tag rust">限制三 · 无法直接操作外部系统</span>
+          <h4>只能输出文本，不能产生实际动作</h4>
+          <p>纯对话接口不能自行查询数据库、读写文件或调用后端服务，必须通过工具调用机制把外部操作权限按约定交给程序代码去执行。</p>
+        </div>
+
+        <div class="concept-box top-green">
+          <span class="comp-tag">限制四 · 纯文本交互效率有限</span>
+          <h4>大段文字不便嵌入业务界面流转</h4>
+          <p>长篇文本需要用户自己阅读归纳后再打字回复，后端又要二次解析用户意图；实际产品往往需要表单、选项卡片等结构化交互方式。</p>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>核心思路：</b>Agent 开发的关键不是单纯依靠提示词让模型一次做对所有事，而是通过软件架构补齐<strong>状态记忆、工具执行、流程控制与接口契约</strong>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在讲具体技术之前，我们先看清楚裸调大模型接口的四个基础限制。第一，模型接口本身是无状态的，每次请求都彼此独立，你不把前面的对话传给它，它就不知道上一句说了什么；第二，它的参数知识停留在训练时间点，不知道你们团队内部的业务文档和实时数据；第三，模型只能返回文字，不能自己去查数据库或改文件；第四，只返回大段文本时，用户操作起来比较繁琐，系统也很难直接衔接下一步流程。</p>
+      <p>所以做 Agent 开发，本质上就是用工程代码把状态管理、外部工具调用、控制流程和前后端交互这四块能力搭起来，让模型在清晰的边界里稳定干活。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P03: Chat / Workflow / Agent 边界 ============ -->
+  <section class="slide" data-title="P03 · 概念区分：Chat、Workflow 与 Agent 的边界">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="current">01 基础概念：从模型调用到 Agent</li>
+          <li>02 模型底座：核心能力与选型策略</li>
+          <li>03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">控制流归属</span>
+          <span class="pill-academic">Workflow</span>
+          <span class="pill-academic">按需选型</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 01</span><span class="slide-number" data-current="3" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">03 · 概念区分</p>
+        <h2 class="h2">Chat、Workflow 与 Agent 的区别：<em class="accent-em">执行流程由谁决定</em>？</h2>
+        <p class="lede">并不是在代码里调用了大模型就叫 Agent。区分这三种开发形态，主要看任务下一步该怎么走的控制权掌握在谁手里。</p>
+      </div>
+
+      <div class="era-grid anim-stagger-list" data-anim-target>
+        <div class="era-card c1">
+          <span class="era-badge">控制权在人工 · Chat</span>
+          <h4>单轮或多轮对话</h4>
+          <p><strong>运行特点：</strong>用户问一句、模型答一句，下一步要继续追问什么、何时结束任务完全由使用者手动推动。</p>
+          <p><strong>适用场景：</strong>日常问答辅助、文案润色、临时代码片段查询。</p>
+          <div class="note-strip">特点：实现最简单、响应快，但无法自动推进复杂任务</div>
+        </div>
+
+        <div class="era-card c2">
+          <span class="era-badge">控制权在代码 · Workflow</span>
+          <h4>固定编排 + 局部推理</h4>
+          <p><strong>运行特点：</strong>步骤顺序与分支规则在代码编写期就已固定；模型只在单个节点内部完成字段抽取或内容分析。</p>
+          <p><strong>适用场景：</strong>流程固定的审核流、标准化报告生成、结构化提取任务。</p>
+          <div class="note-strip rust">特点：结果可预测、方便测试，单次成本有明确上限</div>
+        </div>
+
+        <div class="era-card c3">
+          <span class="era-badge">控制权在运行时模型 · Agent</span>
+          <h4>运行期动态决策</h4>
+          <p><strong>运行特点：</strong>模型根据环境观察结果，在运行过程中自己决定下一步选哪条路径、调哪个工具以及何时停止。</p>
+          <p><strong>适用场景：</strong>步骤不固定的问题排查、开放式调研、需要多步试错的任务。</p>
+          <div class="note-strip green">特点：灵活度高，但延迟、调用费用与不确定性也随之上升</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>选型建议：</b>运行自由度越高，延迟、调用成本与出错概率就越大。<strong>能用单次调用或固定 Workflow 稳定解决的需求，没必要强行做成开放式 Agent。</strong>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在实际沟通中，“Agent”这个词经常被用得比较宽泛。从开发视角来看，只需要问一个问题就能把几种形态分清：下一步执行流程到底由谁决定？如果完全靠用户一句句往下聊，这是 Chat；如果步骤一二三都是程序员在代码里定死的，模型只是在每个步骤里做点信息提取或总结，这就是固定工作流 Workflow；只有当模型能根据工具返回的结果自己判断“下面要换一条路还是多查一次”，这才是真正的 Agent。</p>
+      <p>做项目选型时要保持克制。在大量企业系统里，固定 Workflow 依然非常实用，因为它可测试、好排查、花费可预估；只有在步骤无法预先写死的场景里，才适合把控制权交给运行时模型。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P04: 演进脉络 ============ -->
+  <section class="slide" data-title="P04 · 演变过程：Agent 开发方式的四个阶段">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="current">01 基础概念：从模型调用到 Agent</li>
+          <li>02 模型底座：核心能力与选型策略</li>
+          <li>03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">DAG 流程</span>
+          <span class="pill-academic">状态图</span>
+          <span class="pill-academic">上下文管理</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 01</span><span class="slide-number" data-current="4" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">04 · 演变过程</p>
+        <h2 class="h2">2023–2026 年 Agent 开发方式的<em class="accent-em">四个阶段</em></h2>
+        <p class="lede">过去几年行业工具与框架的变化，主要围绕如何在“模型的自主灵活性”与“软件工程的可控性”之间取得平衡。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">第一阶段 · 2023 初</span><h4>无约束循环探索</h4><p>代表：AutoGPT。纯靠长提示词不断循环，常因中间偏差累积而失控</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">第二阶段 · 2023–2024</span><h4>固定流程图编排</h4><p>代表：Chains / Dify / Coze。用 DAG 流程图保证稳定，但难以回退修正</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">第三阶段 · 2024–2025</span><h4>有状态图结构</h4><p>代表：LangGraph / Agents SDK。显式管理状态，支持循环、快照与人工确认</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">第四阶段 · 2025–2026</span><h4>强推理与上下文协同</h4><p>模型自带多步规划能力，开发重点转向状态隔离、缓存复用与成本控制</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box left-amber">
+          <h4>早期做法：反复调整单条提示词</h4>
+          <p>把主要精力放在打磨一段长提示词的措辞、语气与手写思维模板上，希望靠“写好一段话”让模型一次做完复杂任务，实际维护起来很不稳定。</p>
+        </div>
+        <div class="concept-box left-green">
+          <h4>当前重点：结构设计与上下文管理</h4>
+          <p>依托能力更强的推理模型，工程重心转向<strong>定义清晰的输出契约、控制好每一步传入的信息量、划定状态边界并压低重复调用成本</strong>。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>我们简单梳理一下 2023 年以来主流开发思路的四个变化阶段。最开始大家尝试把目标写进一段很长的提示词，让模型无限循环自己跑，结果经常在五六步之后就偏离目标甚至死循环；随后行业转用固定 DAG 流程图，把顺序画死，稳定性提高不少，但遇到需要退回重做或灵活调整的场景还是不好处理。</p>
+      <p>从 2024 年下半年到现在，主流框架普遍转向了有状态图结构，把共享状态、条件分支、有限循环和断点保存做成了标准基础设施。同时，随着基座模型自带多步推理能力，开发者的重心也不再是绞尽脑汁改提示词措辞，而是放在设计合理的流程边界和管好上下文信息上。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P05: 四层整体结构 ============ -->
+  <section class="slide" data-title="P05 · 整体结构：实用 Agent 系统的四个核心层次">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="current">01 基础概念：从模型调用到 Agent</li>
+          <li>02 模型底座：核心能力与选型策略</li>
+          <li>03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">四层结构</span>
+          <span class="pill-academic">职责划分</span>
+          <span class="pill-academic">后续路线</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 01</span><span class="slide-number" data-current="5" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">05 · 整体结构</p>
+        <h2 class="h2">构建实用 Agent 系统的<em class="accent-em">四个核心层次</em></h2>
+        <p class="lede">后续四章将自下而上依次展开这四个部分，每一层都在解决上一层无法单独处理的问题。</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target>
+        <div class="arch-tier">
+          <div class="arch-label"><small>Part 03 · 服务与交互层</small>基础服务链路</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl">
+              <strong>服务端五层拆分与会话持久化</strong>
+              <span>整理模型调用、提示模板、结构化解析与业务接口，按用户隔离保存对话历史。</span>
+            </div>
+            <div class="arch-cell hl">
+              <strong>结构化 UI 协议与 SSE 流式反馈</strong>
+              <span>输出前端可直接渲染的组件数据，并在同一条流式连接中同步返回文本与进度。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>Part 05 · 协作与成本层</small>多体分工与控制</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell">
+              <strong>Multi-Agent 常见协作结构</strong>
+              <span>按工具和领域边界拆分独立子图，采用 Supervisor 并行调度或 Handoff 交接。</span>
+            </div>
+            <div class="arch-cell">
+              <strong>Token 消耗分析与上下文精简方法</strong>
+              <span>定位无状态接口下的重复发送问题，落实配对裁剪、摘要压缩与预算限制。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>Part 04 · 流程编排层</small>决策与图运行</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl">
+              <strong>路由、执行与优化三层推理结构</strong>
+              <span>按职责组合 Router、ReAct、Plan-and-Execute 与 Critic-Refine 等常用模式。</span>
+            </div>
+            <div class="arch-cell hl">
+              <strong>StateGraph 状态图与保障机制</strong>
+              <span>管理集中状态合并、有限循环、子图封装、Checkpointer 快照与人工审批。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>Part 02 · 模型底座层</small>底层基础能力</div>
+          <div class="arch-cells">
+            <div class="arch-cell">
+              <strong>受限解码结构化输出 · 并行工具调用 · 边执行边思考 · 缓存机制与模型搭配</strong>
+              <span>了解模型底座在格式约束、推理方式与缓存上的运行特点，有助于合理设计上层架构。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在展开细节前，我们先通过这张四层结构图看一下后面的内容安排。最底层是第二章要讲的模型底座，弄明白格式约束、工具调用、深度推理以及缓存机制是怎么工作的；往上一层是第三章的服务与交互层，解决后端分层、多轮对话保存和前端界面联动。</p>
+      <p>再往上是第四章的流程编排层，用三层推理结构和 StateGraph 状态图来控制复杂执行路径；最上层则是第五章的多智能体协作与成本控制，讲清楚什么情况下该拆多个智能体，以及怎样压低 Token 消耗。下面我们从最底层的模型底座开始。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P06: 模型基础能力（一） ============ -->
+  <section class="slide" data-title="P06 · 模型能力（一）：结构化输出与工具调用">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="current">02 模型底座：核心能力与选型策略</li>
+          <li>03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">受限解码</span>
+          <span class="pill-academic">Function Calling</span>
+          <span class="pill-academic">并发调用</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 02</span><span class="slide-number" data-current="6" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">06 · 模型基础能力（上）</p>
+        <h2 class="h2">模型能力演进：<em class="accent-em">受限解码</em>与<em class="amber-em">工具调用</em></h2>
+        <p class="lede">Agent 能够作为可靠程序模块接入业务系统，主要依赖模型在输出格式确定性与参数构造能力上的改进。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green">
+          <span class="comp-tag">结构化输出 · 从提示词约定到语法约束</span>
+          <h4>Constrained Decoding（受限解码）</h4>
+          <ul>
+            <li><strong>早期问题：</strong>仅在提示词里要求返回纯 JSON，模型仍经常附带多余说明文字、代码块标记或漏掉括号，导致程序解析报错。</li>
+            <li><strong>实现机制：</strong>将开发定义的 JSON Schema 编译为状态机，在每一步生成 Token 时过滤掉不符合当前语法位置的词表项。</li>
+            <li><strong>实际效果：</strong>确保输出结果严格符合字段类型与枚举定义，免去大量重复解析与格式重试代码。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber">
+          <span class="comp-tag amber">工具调用 · 参数生成与实际执行分离</span>
+          <h4>Function Calling 与单轮并发调用</h4>
+          <ul>
+            <li><strong>运行方式：</strong>模型<strong>不会直接运行外部函数</strong>，而是根据工具说明生成工具名与参数数据，交由宿主程序执行后再把结果传回模型。</li>
+            <li><strong>严格模式（Strict Schema）：</strong>配合受限解码约束工具入参格式，减少必填字段缺失或类型错误。</li>
+            <li><strong>Parallel Tool Calling：</strong>支持在一次响应中同时发起多个互不依赖的工具调用，让后端并行执行，缩短等待时间。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>开发建议：</b>凡是要进入代码判断分支、数据库写入或前端组件渲染的模型结果，都应直接使用原生结构化输出（如 <code>withStructuredOutput</code>），避免手写正则截取文本。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>这两年做 Agent 开发之所以比早年省心不少，很大程度是因为模型自身补齐了基础能力。先看左边这个受限解码：以前仅靠提示词跟模型约定“只返回 JSON”，上线后还是经常因为模型多加了一句解释或者漏了引号，导致后端解析报错。现在通过受限解码，系统会在模型逐个生成字符的阶段就把不符合 Schema 规则的选项屏蔽掉，从机制上保证输出格式完全合规。</p>
+      <p>再看右边的工具调用：有一点需要明确，大模型本身从来不执行函数，它做的事情是结合工具描述吐出“该调哪个工具、传什么参数”，真正的查询和写操作是由你的后端代码跑完再把返回值递回去的。另外现在主流模型也支持在一轮里同时发出多个工具请求，方便服务端并发查询、减少耗时。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P07: 模型基础能力（二） ============ -->
+  <section class="slide" data-title="P07 · 模型能力（二）：从单步响应到边执行边思考">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="current">02 模型底座：核心能力与选型策略</li>
+          <li>03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">深度推理模型</span>
+          <span class="pill-academic">交错思考</span>
+          <span class="pill-academic">错误调整</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 02</span><span class="slide-number" data-current="7" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">07 · 模型基础能力（下）</p>
+        <h2 class="h2">推理方式演进：从单步响应到<em class="accent-em">边执行边思考</em></h2>
+        <p class="lede">新一代推理模型（如 o 系列/GPT-5、Claude Thinking、Gemini Thinking、DeepSeek-R1）在工具环境中经过强化学习训练，具备更稳的多步调整能力。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust">
+          <span class="comp-tag rust">常规快速模型</span>
+          <h4>依靠外部提示词引导推理步骤</h4>
+          <ul>
+            <li>常需在系统提示词中写明 <code>Thought / Action</code> 格式，要求模型先把思考过程写出来再调用工具。</li>
+            <li>遇到工具返回报错或异常数据时，往往缺乏有效的排查思路，容易用同一组错误参数重复调用。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green">
+          <span class="comp-tag">交错式推理模型（Interleaved Thinking）</span>
+          <h4>每次拿到工具结果后再次分析与校验</h4>
+          <ul>
+            <li>模型在发起调用前先分析策略，拿到工具返回的 <code>Observation</code> 后<strong>再次进行思考</strong>，检查先前的判断是否正确。</li>
+            <li>发现缺少参数或路径不通时，能自动根据报错信息换用其他工具或补充查询，减少外层繁琐的提示词引导。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step hl"><span class="step-no">先分析</span><h4>确定当前步骤</h4><p>拆解目标并检查所需条件</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">发起调用</span><h4>输出 Tool Call</h4><p>构造参数请求外部工具</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">获取反馈</span><h4>接收工具返回</h4><p>得到查询结果或报错说明</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">再思考</span><h4>验证并调整方向</h4><p>根据返回结果决定继续或修改方案</p></div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>模型的第二个重要变化，是推理方式从“直接作答”走向了“边执行边思考”。早期的常规指令模型，如果不靠提示词一步步规定好思考模板，往往考虑不周就直接调工具；一旦工具返回了报错，模型也经常不懂得变通，拿着原来的参数反复重试。</p>
+      <p>现在的深度推理模型经过大量多步工具环境训练后，能够在每次收到工具返回值时停下来重新分析：刚才的猜想成不成立、报错提示缺了什么前置信息、接下来该换哪个接口去查。因此开发者在写系统提示时，不必再手把手教模型每一步怎么思考，而应把重点放在写清楚任务边界，并让工具返回足够明确、包含排查线索的错误提示。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P08: 长上下文局限与 Prefix Cache ============ -->
+  <section class="slide" data-title="P08 · 运行特点：长上下文局限与 Prefix Cache 机制">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="current">02 模型底座：核心能力与选型策略</li>
+          <li>03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">注意力稀释</span>
+          <span class="pill-academic">Prefix Caching</span>
+          <span class="pill-academic">前缀稳定</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 02</span><span class="slide-number" data-current="8" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">08 · 运行与缓存特点</p>
+        <h2 class="h2">长上下文的实际局限与 <em class="accent-em">Prefix Cache</em> 缓存机制</h2>
+        <p class="lede">即使模型支持数十万甚至上百万字上下文窗口，将所有资料和历史记录不加筛选地全部传入请求依然会影响效果与成本。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-rust">
+          <span class="comp-tag rust">窗口上限 ≠ 理想处理效果</span>
+          <h4>输入过长带来的三类常见问题</h4>
+          <ul>
+            <li><strong>中间信息容易遗漏：</strong>重要约束若放在超长上下文的中间段落，模型在推理时遵循与召回的准确率会有所下降。</li>
+            <li><strong>无关内容干扰判断：</strong>大量无效工具日志与早期试错记录会分散注意力，增加选错工具的概率。</li>
+            <li><strong>延迟与费用同步上升：</strong>单次输入越长，首字返回越慢，并且在每次请求重传机制下费用明显增加。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green">
+          <span class="comp-tag">Prefix Caching · 复用前置计算结果降低开销</span>
+          <h4>保持前缀一致，提高缓存命中率</h4>
+          <ul>
+            <li><strong>基本原理：</strong>连续请求中只要开头部分内容完全一致，模型服务商即可直接复用已计算好的键值缓存，命中部分单价可显著降低。</li>
+            <li><strong>做法 ① 固定静态内容在最前：</strong>将系统提示词和工具定义放在开头，<strong>不要在头部插入动态时间戳或每次变化的编号</strong>。</li>
+            <li><strong>做法 ② 历史消息顺序追加：</strong>新对话和工具返回统一接在末尾，避免频繁修改或重排早期的历史消息内容导致缓存失效。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>设计要点：</b>上下文空间需要精心管理——既要只保留与当前步骤最相关的高质量信息，也要尽量保持输入前缀稳定以充分利用缓存机制。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>很多团队在开始做项目时会有一个想法：现在模型窗口已经很大了，能不能直接把几十页文档和几十轮历史全塞进请求里？从实际效果看，这样做往往事倍功半。一方面，文本太长之后，夹在中间段的业务规则很容易被模型忽略，无关的工具日志也会干扰它判断；另一方面，输入变长会直接拉慢响应速度、推高费用。</p>
+      <p>此外，开发 Agent 时还要特别留意模型厂商普遍支持的 Prefix Caching 前缀缓存机制。连续多轮调用中，只要开头一段内容一字不改，服务端就能直接复用上次的计算状态，命中部分的输入成本和延迟都会大幅下降。所以工程上有一个实用原则：把固定不变的系统指令和工具定义稳稳放在最前面，千万别在开头加实时变化的时间或随机数，历史消息则坚持向后追加、不要随便改写前面的内容。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P09: 异构模型配比与接入方式 ============ -->
+  <section class="slide" data-title="P09 · 选型策略：大小模型搭配与工具接入方式">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="current">02 模型底座：核心能力与选型策略</li>
+          <li>03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">模型搭配</span>
+          <span class="pill-academic">API vs GUI</span>
+          <span class="pill-academic">成本平衡</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 02</span><span class="slide-number" data-current="9" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">09 · 模型与接口选型</p>
+        <h2 class="h2">模型选型策略：<em class="accent-em">大小模型搭配</em>与工具接入方式</h2>
+        <p class="lede">实际项目很少只用单一模型跑完全流程，通常按任务难度配置不同档位模型，并优先选择稳定省流的工具交互接口。</p>
+      </div>
+
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>模型档位</th>
+            <th>主要特点</th>
+            <th>系统中的常见分工</th>
+            <th>耗时与费用特点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="role-col">强推理模型</td>
+            <td>擅长复杂任务拆解、多条件权衡与质量复核</td>
+            <td>全局任务规划、多专家调度、最终结果审查与复杂代码修改</td>
+            <td>单价较高、思考耗时较长，适合用在关键决策点</td>
+          </tr>
+          <tr>
+            <td class="role-col">通用主力模型</td>
+            <td>指令遵循稳定、代码与工具调用表现均衡</td>
+            <td>常规领域分析执行、结构化信息抽取与报告正文生成</td>
+            <td>综合性价比均衡，承担主流程中段的主要工作</td>
+          </tr>
+          <tr>
+            <td class="role-col">轻量快速模型</td>
+            <td>首字响应快、单次调用费用低</td>
+            <td>入口意图分类、长历史对话摘要压缩、初步信息过滤</td>
+            <td>价格远低于旗舰模型，适合高并发和简单判断环节</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid g2">
+        <div class="concept-box left-green">
+          <h4>优先采用：结构化 API / CLI 接口</h4>
+          <p>参数有明确的 Schema 校验、执行结果稳定、返回纯文本或 JSON 占用 Token 少，适用于绝大部分业务数据读写与系统集成场景。</p>
+        </div>
+        <div class="concept-box left-amber">
+          <h4>补充方案：多模态 GUI 操作（Computer Use）</h4>
+          <p>通过截屏识别界面并模拟鼠标键盘操作软件或浏览器，Token 消耗高且易受界面改版影响，主要用在<strong>没有开放接口的旧系统或界面验证场景</strong>。</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第二章的最后，我们看下具体项目里的选型配合。很多原型系统习惯从头到尾全用最贵的旗舰模型，但一旦面向真实用户放量，响应慢和费用高的问题很快就会显现。比较合理的做法是按节点难度搭配使用：像入口分流、文本初筛、对话压缩这种高频且规则简单的环节，交给轻量快速模型；常规的字段抽取和工具调用交给主力通用模型；只有在需要全局拆解和最终质量把关时，才调用强推理模型。</p>
+      <p>在给 Agent 接入外部系统时也有明确优先级：只要目标应用有 API 或命令行工具，就优先用结构化接口，又快又省钱；只有碰到确实没有接口的老旧软件或者必须核对视觉画面的端到端测试时，才用看图模拟键鼠的 GUI 操作来兜底。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P10: 服务端五层拆分 ============ -->
+  <section class="slide" data-title="P10 · 服务端结构：单次模型调用的五层拆分">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="current">03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">五层拆分</span>
+          <span class="pill-academic">后端治理</span>
+          <span class="pill-academic">配置分离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 03</span><span class="slide-number" data-current="10" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">10 · 服务端基础结构</p>
+        <h2 class="h2">单次模型调用的<em class="accent-em">五层拆分</em>与后端职责边界</h2>
+        <p class="lede">将分散在业务代码里的提示词拼接、模型请求与结果处理整理为清晰的服务端模块，是后续扩展复杂流程的基础。</p>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">01 · 模型层</span><h4>统一调用封装</h4><p>封装 <code>invoke / stream / batch</code> 与重试逻辑</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">02 · 提示层</span><h4>模板集中管理</h4><p>分离提示词与业务代码，方便迭代维护</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">03 · 解析层</span><h4>格式校验约束</h4><p>把模型输出转为可被代码消费的结构</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">04 · 工具层</span><h4>确定性校验</h4><p>把精准计算与外部查询交给后端函数</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">05 · 接口层</span><h4>业务服务入口</h4><p>整合为可鉴权、可测试的后端 API</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green">
+          <h4>为什么核心链路要放在独立后端？</h4>
+          <ul>
+            <li><strong>保护凭证安全：</strong>模型密钥、数据库权限与外部工具令牌不能暴露在浏览器或薄前端层。</li>
+            <li><strong>便于运行治理：</strong>AI 请求常伴随长耗时流式连接、重试超时、限流与后台任务，独立服务更易统一管控。</li>
+          </ul>
+        </div>
+        <div class="concept-box top-amber">
+          <h4>配置管理的两类分离原则</h4>
+          <ul>
+            <li><strong>环境变量：</strong>专门管理 API Key、服务地址、数据库连接串等敏感且随部署环境变化的配置。</li>
+            <li><strong>配置文件 / 数据库：</strong>管理模型型号、温度参数、检索条数等运行时调优项，改参数无需改动核心代码。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>进入第三章，我们看最基础的服务端工程怎么搭。很多项目在刚起步时，容易把提示词字符串和 SDK 调用直接写在接口控制器里。一两个接口没问题，但链路一长就会变得很难测试、提示词改起来也到处都是。更稳妥的做法是从一开始就拆出上面这五层：模型适配层管统一调用、超时和重试，提示层集中管理模板，解析层管结构化约束，工具层负责确定性的校验和查询，最后再对外暴露成标准的业务服务接口。</p>
+      <p>同时在架构分工上，界面层和薄 BFF 只管展示与转发，真正核心的智能体逻辑和密钥管理必须留在后端服务里；配置项也要把敏感密钥和模型运行参数分开存放，这样后面做多模型切换或参数微调都会顺畅很多。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P11: 多轮会话管理 ============ -->
+  <section class="slide" data-title="P11 · 会话管理：历史持久化存储与用户隔离">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="current">03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Messages 重建</span>
+          <span class="pill-academic">用户隔离</span>
+          <span class="pill-academic">长短记忆区分</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 03</span><span class="slide-number" data-current="11" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">11 · 多轮会话管理</p>
+        <h2 class="h2">无状态接口如何实现连续对话？<em class="accent-em">历史重建</em>与用户隔离</h2>
+        <p class="lede">多轮沟通中出现“模型忘掉前面条件”，通常不是模型本身的问题，而是服务端没有按会话正确读取、整理并回写上下文。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-green">
+          <span class="comp-tag">工程实现 · 每次请求重新组装消息</span>
+          <h4>从进程内存验证走向数据库持久化</h4>
+          <ul>
+            <li><strong>组装过程：</strong>服务端收到新消息后，按 <code>conversationId</code> 读取数据库历史，拼装成 <code>[System, ...History, Human]</code> 发给模型，结束后再将新消息落库。</li>
+            <li><strong>内存与生产的区别：</strong>进程内存里的历史表一旦服务重启就会丢失，也不支持多实例部署；正式系统需要落库并严格绑定 <code>userId</code> 做权限隔离。</li>
+            <li><strong>关联状态保存：</strong>把任务执行状态与生成结果元数据一起存库，确保页面刷新后仍能恢复完整记录。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-amber">
+          <span class="comp-tag amber">区分管理 · 短期会话与长期信息</span>
+          <h4>不同有效期的信息采用不同加载方式</h4>
+          <ul>
+            <li><strong>当前会话短期记录：</strong>保存本轮任务的连续问答与工具交互过程，接近长度上限时进行裁剪或摘要压缩。</li>
+            <li><strong>跨会话长期信息：</strong>沉淀用户常用偏好、历史结论与业务文档切片，只在与当前问题相关时通过检索按需带入。</li>
+            <li><strong>管理原则：</strong>并不是把历史全量拼进去效果就更好，保持上下文紧凑、切题同样关键。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>基本流程：</b>多轮对话能力的可靠运行，依赖后端对消息生命周期的稳定管理——<strong>鉴权校验、读库重建、按需带入、结果落库</strong>四步缺一不可。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>打通单次调用后，真实业务往往需要多轮沟通才能把条件补全。前面提过模型接口本身是无状态的，所以工程上让对话不断线的办法很直接：每次用户发来新消息，后端都拿着会话 ID 去数据库里查出之前的聊天记录，连同系统设定和最新提问一起重新发给模型，拿到回答后再存进数据库。</p>
+      <p>这里有两个实际开发中经常遇到的细节：第一，做原型时可以用内存 Map 暂存对话，但上到正式环境一定要尽早换成数据库持久化，并且加上用户身份校验，避免不同人的上下文混在一起；第二，把“当前这次任务的对话”和“跨会话沉淀的长期偏好或文档”分开管理，长期信息靠检索按需带入，不要一股脑全部堆进对话历史里。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P12: 前端交互改进 ============ -->
+  <section class="slide" data-title="P12 · 前端交互：基于结构化协议的动态界面渲染">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="current">03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">UI 协议</span>
+          <span class="pill-academic">type 字段映射</span>
+          <span class="pill-academic">操作回传</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 03</span><span class="slide-number" data-current="12" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">12 · 结构化前端交互</p>
+        <h2 class="h2">改进交互体验：基于<em class="accent-em">结构化 UI 协议</em>的组件渲染</h2>
+        <p class="lede">让模型不仅能输出阅读文本，还能直接返回前端可渲染的表单、选项或确认框，减少用户反复打字确认的成本。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-amber">
+          <span class="comp-tag amber">纯文本输出局限 → 结构化指令闭环</span>
+          <h4>为什么复杂功能不能只靠聊天框文字？</h4>
+          <ul>
+            <li><strong>操作链路繁琐：</strong>系统给出三个分支选项，用户得自己看懂后再打字回复“选第二个”，后端还要再调一次模型识别含义。</li>
+            <li><strong>统一 <code>type</code> 协议约定：</strong>前后端共同约定组件类型（如 <code>selection</code> / <code>form</code> / <code>confirmation</code> / <code>steps</code>），每段数据自带完整渲染字段。</li>
+            <li><strong>确定性操作回传：</strong>用户点击选项或提交表单后，前端回传明确的 <code>UIAction</code> 结构数据，直接推进后端流程状态。</li>
+          </ul>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>结构化 UI 响应协议示例（按 type 区分）</span>
+            <span>模型输出 ⇄ 前端渲染</span>
+          </div>
+          <pre><span class="cmt">// 模型按 Schema 约束输出组件指令</span>
+{
+  <span class="str">"type"</span>: <span class="str">"selection"</span>,           <span class="cmt">// 前端按该字段匹配组件</span>
+  <span class="str">"title"</span>: <span class="str">"请选择优先分析维度"</span>,
+  <span class="str">"options"</span>: [
+    { <span class="str">"id"</span>: <span class="str">"completeness"</span>, <span class="str">"label"</span>: <span class="str">"完整性检查"</span> },
+    { <span class="str">"id"</span>: <span class="str">"conflict"</span>,     <span class="str">"label"</span>: <span class="str">"现有冲突检测"</span> }
+  ]
+}
+<span class="cmt">// 用户点选后回传结构化结果，后端直接继续处理</span>
+<span class="kw">POST</span> /api/ui-action → { <span class="str">"type"</span>: <span class="str">"select"</span>, <span class="str">"selectedId"</span>: <span class="str">"conflict"</span> }</pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>协议作用：</b>前后端共用同一套 <code>UIResponse</code> 类型定义，既省去了前端猜测文本格式的麻烦，也把后续的用户确认变成确定性的接口请求。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在实际做 AI 产品时，纯靠聊天框输出大段文字很容易遇到体验瓶颈。比如后端分析完列出三个可选方案让用户挑一个，如果只返回纯文字，用户就得打字说“我选第二个”，后端收到后还得再用模型去猜这句话对应哪个方案，既麻烦又容易出错。</p>
+      <p>比较顺畅的解法是前后端一起定一套简单的结构化 UI 协议：利用受限解码能力，让模型输出带有 type 字段的 JSON，比如 selection 代表单选卡、form 代表动态表单、confirmation 代表确认框。前端拿到 type 直接渲染成对应组件；用户点完按钮，前端把确定好的选项 ID 或表单内容传回后端，这样既好看好用，后续流程也变得确定可控。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P13: SSE 流式通信 ============ -->
+  <section class="slide" data-title="P13 · 流式通信：使用 SSE 同步推送执行进度与内容">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="current">03 服务链路：状态管理与前端交互</li>
+          <li>04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">SSE 流式推送</span>
+          <span class="pill-academic">fetchEventSource</span>
+          <span class="pill-academic">事件持久化</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 03</span><span class="slide-number" data-current="13" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">13 · 实时流式通信</p>
+        <h2 class="h2">流式通信方案：使用 <em class="accent-em">SSE</em> 同步推送执行进度与内容</h2>
+        <p class="lede">多步 Agent 任务通常耗时十余秒以上，通过同一条流式连接实时传回过程进度与增量文本，可以缓解等待过程中的不确定感。</p>
+      </div>
+
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>事件类型</th>
+            <th>主要数据字段</th>
+            <th>前端处理方式与作用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="role-col">progress</td>
+            <td><code>{ stage, agent, percent, status }</code></td>
+            <td>更新步骤条与当前执行节点提示，让用户清楚任务正在进行哪一步</td>
+          </tr>
+          <tr>
+            <td class="role-col">token / markdown</td>
+            <td><code>{ delta, messageId }</code></td>
+            <td>增量拼接最终文本内容，缩短用户看到第一段回复的等待时间</td>
+          </tr>
+          <tr>
+            <td class="role-col">ui</td>
+            <td><code>UIResponse</code> 结构化数据</td>
+            <td>在对话过程中穿插渲染选项卡片、确认弹窗或右侧报告预览面板</td>
+          </tr>
+          <tr>
+            <td class="role-col">meta &amp; done</td>
+            <td><code>{ traceId, usage, artifactId }</code></td>
+            <td>返回请求追踪 ID 与本次 Token 统计，并作为连接正常结束的标识</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout green">
+        <b>实现要点：</b>前端推荐使用 <code>fetchEventSource</code>（支持 <strong>POST 传参和请求头携带 JWT</strong>）替代原生 <code>EventSource</code>；相比 WebSocket 更轻量易部署，同时<strong>关键节点事件建议同步写入数据库</strong>，防止刷新页面后状态丢失。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第三章的最后一页看下前后端通信方式。由于智能体常常要串联多次检索和推理，完整跑完一次经常需要十秒以上。如果让接口一直阻塞等到全部算完再返回，用户只能盯着加载动画干等，也容易触发网关超时。</p>
+      <p>工程上一般优先使用 SSE（Server-Sent Events），配合 fetchEventSource 就能用 POST 请求发长文本、在请求头里带认证令牌，比维护 WebSocket 连接更简单。我们可以把这一条流按事件类型分成四类：progress 通知前端走到哪一步，token 负责打字机式吐字，ui 用于推送交互控件，最后用 meta 和 done 收尾，并把关键状态事件顺手存库方便断线恢复。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P14: 从固定流水线到动态路径选择 ============ -->
+  <section class="slide" data-title="P14 · 编排升级：从固定流水线到动态路径选择">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="current">04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">静态编排局限</span>
+          <span class="pill-academic">路径级推理</span>
+          <span class="pill-academic">动态循环</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 04</span><span class="slide-number" data-current="14" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">14 · 从固定流程到动态编排</p>
+        <h2 class="h2">从固定流水线到<em class="accent-em">动态路径选择</em>：何时需要升级？</h2>
+        <p class="lede">固定流水线并不是“没有推理”，它的推理发生在单个节点内部，而节点之间的跳转顺序是在写代码时定死的。</p>
+      </div>
+
+      <div class="grid g2">
+        <div class="concept-box top-amber">
+          <span class="comp-tag amber">固定编排（Static Orchestration）的四类局限</span>
+          <h4>路径写死后，面对变化较多的输入会受限</h4>
+          <ul>
+            <li><strong>无法跳过步骤：</strong>即使首步已判断是一条简单需求，后续流程仍会按固定顺序把所有分析节点走完。</li>
+            <li><strong>无法自动回退：</strong>某一步生成质量不足或缺少信息，流程不能自动退回上一阶段重新处理。</li>
+            <li><strong>无法临时加分支：</strong>中间阶段发现涉及特殊合规或性能问题时，无法动态插入对应检查环节。</li>
+            <li><strong>缺少整体复核：</strong>各节点只管输出自己那一段，末尾缺少通读全文检查前后矛盾的环节。</li>
+          </ul>
+        </div>
+
+        <div class="concept-box top-green">
+          <span class="comp-tag">路径级推理（Path-level Reasoning）</span>
+          <h4>在运行过程中根据状态决定下一步</h4>
+          <ul>
+            <li><strong>核心变化：</strong>推理不仅用于节点内部生成内容，也参与决定<strong>节点之间的跳转方向、是否调用工具以及何时结束</strong>。</li>
+            <li><strong>适用时机：</strong>当任务需要几步、按什么顺序执行无法在开发阶段完全确定时，就需要引入运行时路径判断。</li>
+            <li><strong>安全条件：</strong>状态需要在节点间共享，并且每条回退或循环路径都要有明确的退出条件与次数上限。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">01 · Observe</span><h4>获取当前状态</h4><p>读取用户输入、历史与工具结果</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">02 · Decide</span><h4>判断下一步路径</h4><p>选择分支、调用工具或结束</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">03 · Act</span><h4>执行具体动作</h4><p>运行对应节点或外部工具</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">04 · Re-Observe</span><h4>更新共享状态</h4><p>带入最新结果进入下一轮判断</p></div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第四章开始讨论 Agent 的核心编排逻辑。先澄清一个概念：很多固定流水线其实里面也有模型推理，比如第一步抽取字段、第二步分析风险，每个节点都在做判断；真正固定不变的是节点之间的连线。</p>
+      <p>这种固定结构在简单场景下很好用，但一旦遇到输入类型混杂、步骤数量不固定的任务，就会碰到不能跳步、不能回退、不能临时插分支、也不能统一复核的局限。只要下一步走哪条路必须在运行期根据中间结果来定，就进入了动态路径推理阶段，对应下面的“观察—决策—执行—再观察”循环。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P15: 三层动态推理总框架 ============ -->
+  <section class="slide" data-title="P15 · 三层推理结构：路由层、执行层与优化层">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="current">04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">三层结构</span>
+          <span class="pill-academic">分层配合</span>
+          <span class="pill-academic">职责分离</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 04</span><span class="slide-number" data-current="15" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">15 · 动态推理总结构</p>
+        <h2 class="h2">动态推理的三层结构：<em class="accent-em">路由层、执行层与优化层</em></h2>
+        <p class="lede">常见误区是把 ReAct、Plan-and-Execute、Reflexion 当成互斥的三选一；实际上它们分属不同层次，在系统中按层配合。</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target>
+        <div class="arch-tier">
+          <div class="arch-label"><small>第一层 · 入口分流</small>路由层 Routing</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl">
+              <strong>解决什么问题：任务应该交给哪条链路处理？</strong>
+              <span>根据输入特征识别任务类型，把请求分发到对应的处理分支（如区分查询、闲聊与深度分析）。</span>
+            </div>
+            <div class="arch-cell">
+              <strong>常用方式与类比：Router / Classifier</strong>
+              <span>类似医院分诊台，只负责把病人分配到合适科室，不参与后续具体诊疗步骤。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>第二层 · 任务推进</small>执行层 Execution</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl">
+              <strong>解决什么问题：进入链路后每一步怎么推进？</strong>
+              <span>结合目标与当前状态决定下一步操作，直到收集齐所需信息或生成任务初稿。</span>
+            </div>
+            <div class="arch-cell">
+              <strong>常用方式：Fixed Workflow / ReAct / Plan-and-Execute</strong>
+              <span>固定流程在这一层仍然很有用，适合作为路由下游稳定可靠的处理单元。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-tier">
+          <div class="arch-label"><small>第三层 · 结果检查</small>优化层 Optimization</div>
+          <div class="arch-cells c2">
+            <div class="arch-cell hl">
+              <strong>解决什么问题：产出的结果是否达标、要不要修改？</strong>
+              <span>在执行完成后对结果做审查、打分、局部修订或多次采样对比，减少漏项与前后矛盾。</span>
+            </div>
+            <div class="arch-cell">
+              <strong>常用方式：Reflexion / Critic-Refine / Self-Consistency</strong>
+              <span>类似上线前复核，不负责推进新任务，只负责检验和改善已经生成的内容。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>组合思路：</b>设计系统时应<strong>逐层选型</strong>——分流不管具体执行，执行不替代复核；很多业务只需在最外层加一个路由，内部继续走稳定的固定流程即可。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>在接触各种 Agent 论文和教程时，大家常会听到 ReAct、Plan-and-Execute、Reflexion 这些名词，容易以为它们是互相替代的方案。其实把整个执行过程拆成三层来看，关系就非常清楚了。</p>
+      <p>最前面是路由层，作用像分诊台，看一眼输入就知道该走哪条业务链；中间是执行层，负责真正把任务一步步做完，这里既可以用固定工作流，也可以用 ReAct 或先规划再执行；最后面是优化层，任务做完后统一做一次质检，不达标就修订或者重跑。三层职责互不重叠，按实际需要组合起来就行。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P16: 路由层与执行层深度对比 ============ -->
+  <section class="slide" data-title="P16 · 执行方式对比：ReAct 与 Plan-and-Execute 如何选择">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="current">04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Routing 组合</span>
+          <span class="pill-academic">ReAct</span>
+          <span class="pill-academic">Plan-and-Execute</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 04</span><span class="slide-number" data-current="16" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">16 · 路由与执行对比</p>
+        <h2 class="h2">执行方式对比：<em class="amber-em">ReAct</em> vs <em class="accent-em">Plan-and-Execute</em></h2>
+        <p class="lede">选定链路之后，执行层最核心的选择在于“边做边看、局部决策”还是“先定全局计划、再按步推进”。</p>
+      </div>
+
+      <div class="callout green">
+        <b>常用高性价比方案（Routing + Fixed Workflow）：</b>大部分实际场景并不需要每一步都自由循环。前端放一个轻量分类器做分流，后面接入多条稳定的固定流程，兼顾了灵活性与可控性。
+      </div>
+
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>对比维度</th>
+            <th>ReAct（局部决策 · 边想边做）</th>
+            <th>Plan-and-Execute（全局规划 · 先谋后动）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="role-col">决策时机</td>
+            <td>每完成一步，结合最新观察结果再决定下一步动作</td>
+            <td>任务开始时先生成完整步骤列表，随后按计划逐项执行</td>
+          </tr>
+          <tr>
+            <td class="role-col">决策视野</td>
+            <td>关注当前状态和紧接着的下一两个步骤</td>
+            <td>事先考虑整体目标拆解、步骤依赖与并发执行顺序</td>
+          </tr>
+          <tr>
+            <td class="role-col">模型成本搭配</td>
+            <td>每轮循环一般都需要能力较强的模型，步数多时消耗偏高</td>
+            <td><strong>规划阶段用强模型，具体执行步骤可交由轻量模型或固定函数完成</strong></td>
+          </tr>
+          <tr>
+            <td class="role-col">异常处理方式</td>
+            <td>根据最新返回结果自然调整方向，适合探索型场景</td>
+            <td>常规按既定计划推进，遇重大偏差时重新触发重规划（Replan）</td>
+          </tr>
+          <tr>
+            <td class="role-col">选型判断标准</td>
+            <td><strong>“下一步必须先看到上一步的返回结果才能决定”</strong>（如故障排查）</td>
+            <td>步骤结构较明确、可提前拆解的任务（如批量评估多个模块并汇总）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <aside class="notes">
+      <p>具体来看执行层的选型。先说一个在生产里非常实用但常被低估的组合：Router 加上固定工作流。只要把不同类型的请求分对链，后面走固定步骤既稳定又省钱，没必要一上来就全都做成自由循环。</p>
+      <p>当任务本身确实需要动态执行时，怎么在 ReAct 和 Plan-and-Execute 之间二选一？可以问自己一个很直白的问题：这一步如果不看上一步的返回结果，事先能不能列出来？比如排查问题、到处查线索，必须见招拆招，就用 ReAct；如果是要依次分析十个独立文件最后出总结，结构很清晰，用 Plan-and-Execute 先列好清单再分步跑会更稳，而且还能在执行阶段换用便宜的小模型。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P17: 优化层深度对比 ============ -->
+  <section class="slide" data-title="P17 · 优化层：整链重跑、局部修改与多次投票">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="current">04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Reflexion</span>
+          <span class="pill-academic">Critic-Refine</span>
+          <span class="pill-academic">Self-Consistency</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 04</span><span class="slide-number" data-current="17" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">17 · 结果检查与修正</p>
+        <h2 class="h2">优化层三种策略：<em class="rust-em">整链重跑</em>、<em class="accent-em">局部修改</em>还是<em class="amber-em">投票</em>？</h2>
+        <p class="lede">执行层跑完并不代表内容一定符合要求；引入优化层可以对输出结果做质量复核与定向修正。</p>
+      </div>
+
+      <div class="era-grid anim-stagger-list" data-anim-target>
+        <div class="era-card c2">
+          <span class="era-badge">整链回溯 · Reflexion</span>
+          <h4>整体评估 + 带反馈重跑</h4>
+          <p><strong>运行方式：</strong>任务完成后由评估节点通读审查；若不合格，提炼失败原因，让执行链路带着改进意见从头重跑一次。</p>
+          <p><strong>适用场景：</strong>执行过程中间检索或思路容易跑偏、对响应耗时不敏感的后台长任务。</p>
+          <div class="note-strip rust">注意：整链重跑会显著增加调用耗时与费用</div>
+        </div>
+
+        <div class="era-card c3">
+          <span class="era-badge">局部修改 · Critic-Refine</span>
+          <h4>指出问题 + 局部修订（最常用）</h4>
+          <p><strong>运行方式：</strong>默认前序收集的数据可信，仅由审查节点指出初稿的具体缺漏，修改节点只更新有问题段落。</p>
+          <p><strong>适用场景：</strong>分析报告、结构化文档或代码产出，常见缺陷集中在遗漏章节或表述不清。</p>
+          <div class="note-strip green">优势：不重复前序工作，修改速度快且费用可控</div>
+        </div>
+
+        <div class="era-card c1">
+          <span class="era-badge">多路采样 · Self-Consistency</span>
+          <h4>多次独立推理 + 多数投票</h4>
+          <p><strong>运行方式：</strong>针对同一输入并行跑 3–5 次独立推理，统计出现次数最多的选项作为最终结论。</p>
+          <p><strong>适用场景：</strong>分类判断、风险等级评估、冲突检测等存在明确有限答案的选择类任务。</p>
+          <div class="note-strip">限制：不适用于开放式长篇文章生成</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>重要保护：</b>所有包含审查和修改回边的流程，都必须设置<strong>最大修订次数上限（例如 <code>maxRevisions = 2</code>）</strong>，避免因审查条件苛刻导致无限循环。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>再看第三层优化层。任务跑完准备返回前，如果想再多一层质量把关，通常有三种做法。第一种 Reflexion 是整链重跑：评估节点觉得整个推理方向或收集的资料就有缺陷，会把原因总结出来，让执行链路带着这份教训再完整跑一遍，比较耗时耗钱；第二种 Critic-Refine 是实际项目用得最多的：前面查到的信息没问题，只是最终写出来的报告漏了排期建议或者格式不规范，由审查节点指明哪里不行，修订节点只改那一块就行，快而且省钱。</p>
+      <p>第三种 Self-Consistency 则是做选择题的好办法，比如判断一条需求的优先级或风险等级，独立跑三五次取多数结果，比单次采样稳定很多。不过要记得，只要流程里有“检查—修改”这种往回跳的循环，代码里一定要写死最多改几轮，防止模型反复修改停不下来。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P18: StateGraph 状态图编排 ============ -->
+  <section class="slide" data-title="P18 · 流程编排：使用 StateGraph 管理状态与循环">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="current">04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">State + Reducer</span>
+          <span class="pill-academic">条件回边</span>
+          <span class="pill-academic">子图封装</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 04</span><span class="slide-number" data-current="18" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">18 · 状态图流程编排</p>
+        <h2 class="h2">流程编排升级：使用 <em class="accent-em">StateGraph</em> 管理状态与循环</h2>
+        <p class="lede">手写多层 <code>if/else + while</code> 很难维护跨步骤状态与流式事件；采用状态图运行时可以把节点逻辑和流转规则分离开。</p>
+      </div>
+
+      <div class="grid g2" style="align-items:stretch">
+        <div class="concept-box top-green">
+          <span class="comp-tag">StateGraph 四个核心概念</span>
+          <h4>节点专注于计算，图负责状态合并与跳转</h4>
+          <ul>
+            <li><strong>集中式 State + Reducer：</strong>全图共享一份状态数据结构，由各字段的 Reducer 指定更新方式是“覆盖替换”还是“列表追加”。</li>
+            <li><strong>Node 返回增量更新：</strong>每个节点只读取需要的字段，并仅返回自己修改的部分（<code>Partial&lt;State&gt;</code>），省去层层传参。</li>
+            <li><strong>条件边与有限循环：</strong>依据当前 State 动态决定下一跳节点，结合上限保护实现稳定的工具循环与修订闭环。</li>
+            <li><strong>子图作为节点：</strong>把一张完整编译后的子图直接放进外层图当成普通节点使用，方便模块化拆装。</li>
+          </ul>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>StateGraph 状态合并规则与条件边示例</span>
+            <span>核心结构示意</span>
+          </div>
+          <pre><span class="cmt">// 1. 声明集中状态：注意区分“追加”与“覆盖”规则</span>
+State = {
+  messages: <span class="fn">appendReducer</span>,     <span class="cmt">// 消息与工具记录：不断追加</span>
+  draft:    <span class="fn">overwriteReducer</span>,  <span class="cmt">// 报告初稿：每次修改直接覆盖</span>
+  reviseCount: <span class="fn">overwriteReducer</span>
+}
+
+<span class="cmt">// 2. 声明条件跳转与次数上限，防止无限循环</span>
+graph.<span class="fn">addConditionalEdges</span>(<span class="str">'critic'</span>, (s) =&gt; {
+  <span class="kw">if</span> (s.passed || s.reviseCount &gt;= <span class="str">2</span>) <span class="kw">return</span> END;
+  <span class="kw">return</span> <span class="str">'refine'</span>;
+});</pre>
+        </div>
+      </div>
+
+      <div class="callout rust">
+        <b>常见踩坑提醒：</b>Reducer 配置错误很容易引发异常——若把 <code>draft / summary</code> 这类单值产物误配成追加型，会导致每次修改都把旧草稿拼接到新内容前面，越改越乱。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>理清三层决策后，落实到代码上用什么方式编排最合适？现在比较通用的是 StateGraph 状态图模式，比如 LangGraph 的做法。如果硬用普通代码写一堆判断和循环，状态传着传着就会混乱，而且前后端要监控节点进度也很麻烦。</p>
+      <p>使用 StateGraph 主要围绕四个基础概念：第一是集中式 State 加上 Reducer 更新规则，这里最容易出错的是把报告草稿这种该覆盖更新的字段配成了追加，结果每次修订都叠在前一版后面；第二是每个节点只返回自己改动的字段；第三是用条件边配合次数上限实现安全回退；第四是“子图即节点”，外层可以把一个内部带循环的复杂子图当成单个节点来调用，结构非常清晰。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P19: Checkpointer 与人工审批 ============ -->
+  <section class="slide" data-title="P19 · 长流程保障：Checkpointer 快照与人工审批">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="current">04 流程编排：动态推理与状态图</li>
+          <li>05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Checkpointer</span>
+          <span class="pill-academic">断点续跑</span>
+          <span class="pill-academic">Human-in-the-Loop</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 04</span><span class="slide-number" data-current="19" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">19 · 长流程保障机制</p>
+        <h2 class="h2">长流程保障机制：<em class="accent-em">Checkpointer</em> 快照与<em class="amber-em">人工审批（HITL）</em></h2>
+        <p class="lede">状态图按节点推进的运行机制，让系统能够低成本地实现“每步自动存档”以及“高风险操作前暂停等人工确认”。</p>
+      </div>
+
+      <div class="balance-grid">
+        <div class="formula-box">
+          <h4>Checkpointer（节点边界自动状态快照）</h4>
+          <p>图每执行完一个节点，运行时自动按 <code>thread_id</code> 将当前完整 State 序列化保存到数据库（如 PostgresSaver）。</p>
+          <div class="formula-math">断点恢复 · 多轮上下文衔接 · 历史状态回溯排查</div>
+          <p>如果流程中途遇到模型限流或网络中断，修复后可直接从最近一个检查点继续运行，不必重新执行前序节点。</p>
+        </div>
+
+        <div class="formula-box">
+          <h4>Human-in-the-Loop（敏感操作挂起审批）</h4>
+          <p>遇到改写数据、发送通知或高消耗操作前，节点触发 <code>interrupt()</code> 暂停执行并<strong>释放当前服务资源</strong>，无需阻塞连接等待。</p>
+          <div class="formula-math rust">保存挂起快照 ⇄ 用户确认/修改 ⇄ Command(resume) 恢复执行</div>
+          <p>即使过几个小时用户才在界面点确认，后端也能加载快照并通过 <code>Command</code> 传入审批结果，接续跑完后续节点。</p>
+        </div>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">正常推进</span><h4>到达敏感步骤</h4><p>准备执行写操作或补充确认</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">暂停存档</span><h4>interrupt() 保存快照</h4><p>结束本次请求并推送审批卡片</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">人工处理</span><h4>用户审核确认</h4><p>点击批准、拒绝或修改参数</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">恢复执行</span><h4>Command 唤醒续跑</h4><p>从断点继续完成剩余流程</p></div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>状态图还有两个在真实业务里很实用的保障机制：Checkpointer 状态快照和人工审批 HITL。Checkpointer 可以看作流程的自动存档功能，每跑完一个节点就把整份 State 按会话线程 ID 存进数据库。这样一旦后面某一步因为网络抖动或者模型报错挂了，不用从头再来重新跑一遍前面已经花过费用的节点，直接从上一个存档点续跑就行，排查问题时也能翻看每一步的输入输出快照。</p>
+      <p>有了存档机制，人工介入才好落地。当智能体准备执行修改数据或对外发消息等敏感操作时，调用 interrupt 暂停，此时服务进程可以直接释放，不用一直占着连接和内存干等；等用户确认后，后端用 Command 传入用户的批复并加载快照，流程就会从刚才停下的位置继续往下跑。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P20: Multi-Agent 拆分原因 ============ -->
+  <section class="slide" data-title="P20 · Multi-Agent：单智能体的三类常见瓶颈">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="done">04 流程编排：动态推理与状态图</li>
+          <li class="current">05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">工具过载</span>
+          <span class="pill-academic">模块隔离</span>
+          <span class="pill-academic">专家子图</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 05</span><span class="slide-number" data-current="20" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">20 · 为什么需要多智能体</p>
+        <h2 class="h2">为什么要拆分 <em class="accent-em">Multi-Agent</em>？单智能体的三类瓶颈</h2>
+        <p class="lede">拆出多个 Agent 并不是为了模拟人类开会讨论，而是当单上下文承载不下过多工具与规则时的工程隔离方案。</p>
+      </div>
+
+      <div class="era-grid anim-stagger-list" data-anim-target>
+        <div class="era-card c1">
+          <span class="era-badge">瓶颈一 · 工具过多易出错</span>
+          <h4>15+ 工具描述互相干扰</h4>
+          <p><strong>原因：</strong>单个 Agent 同时绑定十几个跨领域工具时，相近的工具说明和参数定义会互相干扰，模型选错工具或填错参数的概率明显上升。</p>
+          <div class="note-strip">做法：按业务域拆分工具，每个子 Agent 只保留 2–5 个相关工具</div>
+        </div>
+
+        <div class="era-card c2">
+          <span class="era-badge">瓶颈二 · 提示词过长失焦</span>
+          <h4>多套规范混在一起易遗漏</h4>
+          <p><strong>原因：</strong>把功能检查、性能指标、安全规则全写进一份系统提示词里，不仅每次调用都消耗大量 Token，模型也更容易遗漏部分细则。</p>
+          <div class="note-strip rust">做法：每个领域专家使用独立、简短的系统提示词与上下文</div>
+        </div>
+
+        <div class="era-card c3">
+          <span class="era-badge">瓶颈三 · 修改互相影响</span>
+          <h4>调优某一领域波及全局表现</h4>
+          <p><strong>原因：</strong>所有逻辑耦合在同一张图和同一份提示词里，团队尝试优化安全审核质量时，往往意外影响到功能分析模块的稳定性。</p>
+          <div class="note-strip green">做法：把专业能力封装成独立子图，各自单独迭代与测试评估</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>拆分本质：</b>Multi-Agent 的核心作用是<strong>“工具集隔离 + 提示词解耦 + 独立上下文沙盒”</strong>——如果单个 Agent 搭配少数工具就能做好，就没有必要强行拆成多个角色。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>第五章我们来看多智能体协作和成本控制。很多时候大家容易把 Multi-Agent 理解成让几个 AI 互相聊天演戏，但从工程角度出发，拆分智能体其实只有三个很现实的驱动力。</p>
+      <p>第一是工具变多以后模型容易选错，通常一个 Agent 上挂载超过十几个工具，选择准确率就会明显下降；第二是跨领域的规范全写进同一段系统提示词里，上下文太长导致模型抓不住重点；第三是修改耦合，改了一句安全规则结果把功能分析带偏了。遇到这三种情况时，把它们拆成各自带 2 到 5 个专属工具、规则独立、互不干扰的专业子图，维护起来会轻松很多。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P21: 多智能体三种协作结构 ============ -->
+  <section class="slide" data-title="P21 · 协作结构：多智能体的三种常见组织方式">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="done">04 流程编排：动态推理与状态图</li>
+          <li class="current">05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Supervisor 并行</span>
+          <span class="pill-academic">Handoff 交接</span>
+          <span class="pill-academic">避免过度拆分</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 05</span><span class="slide-number" data-current="21" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">21 · 多智能体协作结构</p>
+        <h2 class="h2">多智能体的<em class="accent-em">三种常见协作结构</em>与适用场景</h2>
+        <p class="lede">利用状态图“子图即节点”的封装特点，可以把原有单 Agent 节点平滑替换成多专家并行结构，主流程接口无需大改。</p>
+      </div>
+
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>协作方式</th>
+            <th>调度与流转结构</th>
+            <th>主要优点</th>
+            <th>工程代价与适用场景</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="role-col">Supervisor（中心化并行）</td>
+            <td>调度节点判断需要哪些专家参与，<strong>并行分发</strong>到各专家子图，完成后由聚合节点统一汇总</td>
+            <td>职责清晰、无依赖子任务并发缩短总耗时、上下文互相隔离</td>
+            <td>会多出调度与汇总两次调用；适合多维度评审、并行核查与报告综合</td>
+          </tr>
+          <tr>
+            <td class="role-col">Handoff / Swarm（去中心化）</td>
+            <td>分诊或当前 Agent 识别到专业归属后，直接把对话控制权移交给下一位专家 Agent</td>
+            <td>省去中心节点二次转发，由专家直接延续对话，响应延迟更低</td>
+            <td>多个专家间来回跳转时路径不易收敛；适合客服转接、多轮专职接力</td>
+          </tr>
+          <tr>
+            <td class="role-col">Planner–Workers–Evaluator</td>
+            <td>外层规划拆解子任务 → 隔离执行器各自完成 → 末端独立评估节点检查或触发修订</td>
+            <td>处理复杂长目标更稳健，便于给规划和执行阶段配不同档位模型</td>
+            <td>整体链路较长、状态维护较重；适合深度专题调研与多步骤交付流程</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout rust">
+        <b>避免过度拆分：</b>每多一层 Agent 转发，都会带来<strong>额外的调用耗时、信息转述丢失以及错误逐级放大的风险</strong>。只有当工具集和领域规则相互独立时才考虑拆分。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>拆完之后的协作方式，主流主要有三种结构。第一种 Supervisor 模式由一个中心调度员决定本次请哪几个专家上场，互不依赖的专家可以并发执行，最后由聚合节点收拢结论，结构最规整，也很适合并行提速。</p>
+      <p>第二种 Handoff 模式没有中心节点，当前 Agent 发现问题归另一个专家管，就直接把控制权移交过去，少了中间转发的损耗，在客服分诊这类场景很顺手；第三种则是规划、隔离执行加评估的三段式分层结构。不过无论采用哪种方式，都要避免把简单问题强行拆成五六个角色互相传来传去，那样只会徒增延迟和出错概率。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P22: Token 消耗分析 ============ -->
+  <section class="slide" data-title="P22 · 调用成本分析：Token 消耗为什么增长快">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="done">04 流程编排：动态推理与状态图</li>
+          <li class="current">05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">Token 成本</span>
+          <span class="pill-academic">重复发送</span>
+          <span class="pill-academic">上下文累积</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 05</span><span class="slide-number" data-current="22" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">22 · 调用成本分析</p>
+        <h2 class="h2">调用成本分析：Multi-Agent 的 Token 消耗为什么<em class="rust-em">增长快</em>？</h2>
+        <p class="lede">多智能体系统费用偏高，不只是因为调用次数变多，更因为无状态接口会让同一批上下文在各节点间被重复计费。</p>
+      </div>
+
+      <div class="balance-grid">
+        <div class="formula-box">
+          <h4>线性估算误区 vs 实际累计规律</h4>
+          <div class="formula-math rust">单次请求总输入 ≠ 各节点新内容之和，而是前序上下文的反复重传</div>
+          <p>一条 9–12 步的多专家加评审链路，如果默认全量传递上下文且全用高价模型，单次分析输入累计容易达到 <strong>20K–30K+ Tokens</strong>；且多数模型<strong>输出单价明显高于输入</strong>，日均上百次请求后月度费用差距很大。</p>
+        </div>
+
+        <div class="formula-box">
+          <h4>无状态调用下的四类主要重复消耗</h4>
+          <p>① <strong>追加式消息历史：</strong><code>append reducer</code> 只增不减，下游节点反复重读上游全部记录。<br>
+          ② <strong>工具 Schema 定义：</strong>多轮工具循环中，每次请求都要把工具 JSON Schema 完整重发一遍。<br>
+          ③ <strong>系统提示词重发：</strong>每个节点每次调用模型，都要为系统角色规则再次计费。<br>
+          ④ <strong>中间产物与修订倍增：</strong>各专家分析报告汇总后，每轮 Critic-Refine 都将其全部重推。</p>
+        </div>
+      </div>
+
+      <div class="flow-chain anim-stagger-list" data-anim-target>
+        <div class="flow-step"><span class="step-no">Step 1–3</span><h4>分诊 / 提取 / 澄清</h4><p>累计输入约 5.7K Tokens</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">Step 4–6</span><h4>调度 + 多专家循环</h4><p>累计输入升至约 14.7K</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step"><span class="step-no">Step 7–8</span><h4>汇总 + 风险评估</h4><p>前序产物汇入约 18.7K</p></div>
+        <div class="flow-arr">→</div>
+        <div class="flow-step hl"><span class="step-no">Step 9</span><h4>综合 + Critic-Refine ×2</h4><p>重读全链超过 23.7K+</p></div>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>系统跑顺了以后，上线前必须算清楚一笔成本账。很多开发者做预算时会按“一共有九个节点，每个节点两千字，加起来差不多一两万字”去算，但实际看计费明细往往会发现支出明显超出预期。</p>
+      <p>核心原因在于模型接口无状态：每次调用都得把当前上下文完整重发一遍。从下面这条累计阶梯可以看到，不仅对话消息只增不减，每次 ReAct 调工具还要把所有工具的参数 Schema 重新传一遍——这往往是容易被忽略的消耗项——再加上前面所有专家的产出全汇总到末尾的 Critic-Refine 修订循环里反复重读，导致累计输入迅速放大。搞清这四个来源，后面的省流优化才有针对性。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P23: 控制上下文长度与成本的六种方法 ============ -->
+  <section class="slide" data-title="P23 · 成本控制：精简上下文与降低费用的六种方法">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">AI Agent 开发指南</div>
+        <div class="sub-brand">原理、流程编排与成本控制</div>
+        <h5>目录进度</h5>
+        <ul class="obj-list">
+          <li class="done">01 基础概念：从模型调用到 Agent</li>
+          <li class="done">02 模型底座：核心能力与选型策略</li>
+          <li class="done">03 服务链路：状态管理与前端交互</li>
+          <li class="done">04 流程编排：动态推理与状态图</li>
+          <li class="current">05 多智能体协作与成本控制</li>
+        </ul>
+        <h5>关键词</h5>
+        <div class="term-wrap">
+          <span class="pill-academic">成对裁剪</span>
+          <span class="pill-academic">摘要压缩</span>
+          <span class="pill-academic">预算控制</span>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="page-progress"><span>Part 05</span><span class="slide-number" data-current="23" data-total="24"></span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div>
+        <p class="kicker">23 · 上下文与成本控制</p>
+        <h2 class="h2">控制上下文长度与调用成本的<em class="accent-em">六种常用方法</em></h2>
+        <p class="lede">降本提速的核心思路很统一：减少无关内容进入上下文、保持前缀不变以命中缓存、把简单判断交给轻量模型。</p>
+      </div>
+
+      <div class="grid g3 anim-stagger-list" data-anim-target>
+        <div class="concept-box top-green">
+          <h4>1. 精简提示词与工具说明</h4>
+          <p>去掉客套寒暄与重复规则，用列表和简短字段描述替代长段说明；在多轮循环和并发调用下，每次节省几十 Token 累计也很可观。</p>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h4>2. 按 tool_call_id 成对裁剪</h4>
+          <p>滑动窗口截断旧消息时，必须保证 <code>AIMessage(tool_calls)</code> 与对应 <code>ToolMessage</code> <strong>同时保留或同时移除</strong>，避免孤立消息引发 API 报错。</p>
+        </div>
+
+        <div class="concept-box top-green">
+          <h4>3. 早期历史做摘要压缩</h4>
+          <p>当对话超过一定长度（如 2000+ Tokens）时，用轻量模型把早期轮次压缩为要点摘要，只保留最近 N 条完整原文，平衡记忆与长度。</p>
+        </div>
+
+        <div class="concept-box top-amber">
+          <h4>4. 子图按需传入必要字段</h4>
+          <p>专家子图不需要读取上游全部聊天过程，只需从共享 State 中读取整理后的结构化字段即可，减少无效信息跨节点传递。</p>
+        </div>
+
+        <div class="concept-box top-green">
+          <h4>5. 固定输入前缀复用缓存</h4>
+          <p>将稳定的系统指令与工具定义置顶、变化内容追加在末尾，提高 Prefix Caching 命中率，同时降低延迟与输入单价。</p>
+        </div>
+
+        <div class="concept-box top-rust">
+          <h4>6. 大小模型混用与预算限制</h4>
+          <p>记录节点级真实 <code>usage</code> 消耗；路由、摘要用轻量模型，关键推理用强模型；配置单次或日预算上限，接近阈值自动降级模型或停止。</p>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <b>综合收益：</b>将“全流程使用强模型且不裁剪历史”改为“按角色搭配大小模型 + 子图数据隔离 + 配对裁剪与前缀缓存”后，同等效果下整体 Token 费用通常可降低 <strong>70% 以上</strong>。
+      </div>
+    </div>
+    <aside class="notes">
+      <p>针对上一页提到的消耗来源，这六种方法在工程上最常组合使用。第一是把系统提示词和工具描述写精简，去掉废话；第二做滑动窗口裁剪时有一个技术细节要盯紧：千万别按固定条数硬截断，如果把模型发起 tool_calls 的那条消息切掉了却留下了对应的工具返回消息，模型接口会直接报格式错，必须按 tool_call_id 保证成对留存或一起清理。</p>
+      <p>第三，对话较长时用小模型把早期消息压成摘要；第四，给子图只传它关心的结构化 State 字段，不透传全量聊天记录；第五，保持输入前缀固定以利用前缀缓存；第六，做好每次调用的用量统计，按环节合理混用大小模型，并设好预算保护线。几项叠加下来，通常能把整体费用压低七成左右。</p>
+    </aside>
+  </section>
+
+  <!-- ============ P24: 总结与回顾 ============ -->
+  <section class="slide full" data-title="P24 · 总结与回顾：AI Agent 开发的四点实践建议">
+    <div style="max-width:1360px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:22px">
+      <div>
+        <p class="kicker">24 · 总结与回顾</p>
+        <h2 class="h2" style="font-size:46px">AI Agent 开发的四点实践建议</h2>
+        <p class="lede">模型版本与开发框架会不断更新，但把大模型作为可控工程组件接入业务系统的基础原则长期适用。</p>
+      </div>
+
+      <div class="stack anim-stagger-list" data-anim-target>
+        <div class="mcq">
+          <div class="letter">01</div>
+          <div>
+            <b>合理分配流程控制权：能用固定工作流解决，就不盲目放开自由循环</b>
+            <p>优先考虑“轻量路由 + 多条专用固定流程”覆盖高频常规需求，只在步骤确实无法预先写死的场景里使用动态循环。</p>
+          </div>
+        </div>
+        <div class="mcq">
+          <div class="letter">02</div>
+          <div>
+            <b>贴合模型特性设计接口：用受限解码建契约，保持前缀稳定利用缓存</b>
+            <p>充分使用原生结构化输出与推理模型能力，减少脆弱的文本解析代码；固定系统提示前缀、顺序追加历史，按环节难度搭配大小模型。</p>
+          </div>
+        </div>
+        <div class="mcq">
+          <div class="letter">03</div>
+          <div>
+            <b>按层组织复杂流程：区分路由、执行与优化，配齐快照与人工审批</b>
+            <p>按三层结构组合 ReAct、Plan-and-Execute 与 Critic-Refine，借助 StateGraph 的状态合并规则、Checkpointer 断点恢复与人工审批保障长流程稳定。</p>
+          </div>
+        </div>
+        <div class="mcq">
+          <div class="letter">04</div>
+          <div>
+            <b>重视上下文与费用管理：按工具边界拆分专家，控制跨节点重传消耗</b>
+            <p>仅在工具和规则互相干扰时拆分 Multi-Agent，避免过度复杂化；落实 tool_call_id 成对裁剪、摘要压缩与节点级用量监控。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout green" style="font-size:19.5px;padding:16px 24px">
+        <b>结语：</b>不要把 AI Agent 看作单纯的聊天对话窗口，而要当作<strong>有明确数据契约、有清晰状态流转、可中断恢复且成本受控的工程模块</strong>来设计与维护。
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border)">
+        <span style="font-size:17px;color:var(--text-3)">感谢聆听，欢迎交流讨论</span>
+        <span style="font-size:17px;color:var(--text-3);font-family:'SF Mono',ui-monospace,monospace">
+          <span class="slide-number" data-current="24" data-total="24"></span>
+        </span>
+      </div>
+    </div>
+    <aside class="notes">
+      <p>今天关于《AI Agent 开发指南》的内容就全部介绍完了。最后用四点实践建议做个收尾：第一，流程控制权要按需放开，多数业务用轻量路由加固定工作流就已经够稳、够省；第二，架构设计顺应模型底座特点，用好受限解码保证数据格式，保持输入前缀稳定复用缓存，合理搭配大小模型。</p>
+      <p>第三，面对复杂任务时用路由、执行、优化三层结构去拆分，并用 StateGraph 状态图、断点快照和人工确认机制做好托底；第四，拆 Multi-Agent 要看工具和规则是不是真的相互干扰，同时通过成对裁剪、摘要压缩和用量统计把上下文和账单管住。感谢大家的聆听，欢迎随时交流具体实现细节。</p>
+    </aside>
+  </section>
+
+</div>
+<script src="../assets/runtime.js"></script>
+</body>
+</html>
